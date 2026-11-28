@@ -491,3 +491,46 @@ class TestApplyMode:
         assert str(cut / "SKILL.md") in out
         after = (broken / "SKILL.md").read_text(), (cut / "SKILL.md").read_text()
         assert after == before
+
+    @pytest.mark.unit
+    def test_a_rewritable_file_is_counted_and_a_clean_one_is_skipped(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ):
+        """
+        Scenario: --apply over a rewritable, a clean and an unparseable skill
+        Given only the first can be rewritten automatically
+        When --apply runs
+        Then the first is rewritten and counted, the clean one is not
+        listed, and the unparseable one is named for a manual fix
+        """
+        old = tmp_path / "test" / "skills" / "old"
+        old.mkdir(parents=True)
+        (old / "SKILL.md").write_text(
+            "---\nname: old\ndescription: Analyze code.\n"
+            "use_when: improving code quality\n---\n"
+        )
+        clean = tmp_path / "test" / "skills" / "clean"
+        clean.mkdir(parents=True)
+        clean_text = (
+            "---\nname: clean\ndescription: Does a thing. Use when needed.\n---\n"
+        )
+        (clean / "SKILL.md").write_text(clean_text)
+        broken = tmp_path / "test" / "skills" / "broken"
+        broken.mkdir(parents=True)
+        (broken / "SKILL.md").write_text("---\nname: broken\ndescription: [x\n---\n")
+        monkeypatch.setattr(
+            sys, "argv", ["fix_descriptions.py", "--path", str(tmp_path), "--apply"]
+        )
+
+        assert main() == 0
+
+        out = capsys.readouterr().out
+        assert "1 files updated" in out
+        assert "1 files need a manual fix" in out
+        assert "✅ old" in out
+        assert "clean" not in out
+        assert "Use when improving code quality" in (old / "SKILL.md").read_text()
+        assert (clean / "SKILL.md").read_text() == clean_text

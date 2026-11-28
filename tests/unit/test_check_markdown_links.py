@@ -93,3 +93,16 @@ def test_link_inside_inline_code_is_not_checked(repo: Path) -> None:
     result = _check(repo, "doc.md")
 
     assert result.returncode == 0, result.stdout
+
+
+@pytest.mark.unit
+def test_a_template_placeholder_link_is_not_checked(repo: Path) -> None:
+    """GIVEN a template link to ./XXXX-name.md, a file no repo contains
+    WHEN the links are checked
+    THEN the placeholder is skipped and the check passes
+    """
+    (repo / "doc.md").write_text("# Doc\n\nCopy [the template](./XXXX-name.md).\n")
+
+    result = _check(repo, "doc.md")
+
+    assert result.returncode == 0, result.stdout
