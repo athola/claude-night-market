@@ -324,3 +324,187 @@ def test_copying_a_loop_invariant_value_each_pass_is_still_reported() -> None:
         "    return out\n"
     )
     assert len(_space_findings(code)) == 1
+
+
+# Receiver shapes the branch added classification for, each pinned by the
+# one finding that changes when the classification is lost.
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "annotation", ['"set[str]"', "Optional[set[str]]", '"Optional[frozenset[str]]"']
+)
+def test_a_quoted_or_optional_hashed_annotation_is_not_reported(
+    annotation: str,
+) -> None:
+    """GIVEN a param annotated as a set through a forward reference or Optional
+    WHEN its membership is tested inside a loop
+    THEN nothing is reported, as for the bare annotation
+    """
+    code = (
+        f"def pick(names, seen: {annotation}):\n"
+        "    out = []\n"
+        "    for name in names:\n"
+        "        if name in seen:\n"
+        "            out.append(name)\n"
+        "    return out\n"
+    )
+    assert _membership_findings(code) == []
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("annotation", ['"list[str]"', '"not ( valid"', "..."])
+def test_a_quoted_list_or_unparsable_annotation_is_still_reported(
+    annotation: str,
+) -> None:
+    """GIVEN a forward reference that names a list, or does not parse
+    WHEN its membership is tested inside a loop
+    THEN the finding stands: only a hashed container lifts it
+    """
+    code = (
+        f"def pick(names, seen: {annotation}):\n"
+        "    out = []\n"
+        "    for name in names:\n"
+        "        if name in seen:\n"
+        "            out.append(name)\n"
+        "    return out\n"
+    )
+    assert len(_membership_findings(code)) == 1
+
+
+@pytest.mark.unit
+def test_substring_tests_against_an_f_string_are_not_reported() -> None:
+    """GIVEN a local built from an f-string
+    WHEN `x in label` runs inside a loop
+    THEN it is a substring test, not list membership, and is not reported
+    """
+    code = (
+        "def tag(parts, a, b):\n"
+        "    label = f'{a}-{b}'\n"
+        "    for p in parts:\n"
+        "        if p in label:\n"
+        "            yield p\n"
+    )
+    assert _membership_findings(code) == []
+
+
+@pytest.mark.unit
+def test_substring_tests_against_each_split_line_are_not_reported() -> None:
+    """GIVEN a loop over text.splitlines()
+    WHEN each line is searched with `in`
+    THEN the loop variable is a string and nothing is reported
+    """
+    code = (
+        "def todos(text, needles):\n"
+        "    for line in text.splitlines():\n"
+        "        for n in needles:\n"
+        "            if n in line:\n"
+        "                yield line\n"
+    )
+    assert _membership_findings(code) == []
+
+
+@pytest.mark.unit
+def test_an_annotated_local_assigned_a_set_is_not_reported() -> None:
+    """GIVEN `seen: Collection[str] = set(names)`, whose annotation is not hashed
+    WHEN its membership is tested inside a loop
+    THEN the assigned set decides it, and nothing is reported
+    """
+    code = (
+        "def pick(names, wanted):\n"
+        "    seen: Collection[str] = {n for n in names}\n"
+        "    for w in wanted:\n"
+        "        if w in seen:\n"
+        "            yield w\n"
+    )
+    assert _membership_findings(code) == []
+
+
+@pytest.mark.unit
+def test_membership_inside_an_async_for_loop_is_reported() -> None:
+    """GIVEN `async for` over a stream with a list membership test inside
+    WHEN the module is scanned
+    THEN it is reported like the same test inside a plain `for`
+    """
+    code = (
+        "async def pick(stream, allowed):\n"
+        "    async for item in stream:\n"
+        "        if item in allowed:\n"
+        "            yield item\n"
+    )
+    assert len(_membership_findings(code)) == 1
+
+
+@pytest.mark.unit
+def test_a_for_else_block_inside_an_outer_loop_is_still_scanned() -> None:
+    """GIVEN an inner `for ... else` whose else block tests list membership
+    WHEN it sits inside an outer loop
+    THEN the else block is scanned, and the test is reported
+    """
+    code = (
+        "def pick(groups, allowed):\n"
+        "    for group in groups:\n"
+        "        for item in group:\n"
+        "            break\n"
+        "        else:\n"
+        "            if group in allowed:\n"
+        "                yield group\n"
+    )
+    assert len(_membership_findings(code)) == 1
+
+
+@pytest.mark.unit
+def test_a_set_imported_two_packages_up_is_followed(tmp_path: Path) -> None:
+    """GIVEN `from ..consts import NAMES`, where consts binds NAMES to a set
+    WHEN membership in NAMES is tested inside a loop
+    THEN the import is followed up two levels and nothing is reported
+    """
+    (tmp_path / "pkg" / "sub").mkdir(parents=True)
+    (tmp_path / "pkg" / "consts.py").write_text("NAMES = {'a', 'b'}\n")
+    module = tmp_path / "pkg" / "sub" / "mod.py"
+    code = (
+        "from ..consts import NAMES\n"
+        "def pick(items):\n"
+        "    for i in items:\n"
+        "        if i in NAMES:\n"
+        "            yield i\n"
+    )
+    module.write_text(code)
+    assert _membership_findings(code, str(module)) == []
+
+
+@pytest.mark.unit
+def test_a_bare_relative_import_is_not_followed(tmp_path: Path) -> None:
+    """GIVEN `from . import consts`, which names no module to read
+    WHEN membership in a name from it is tested inside a loop
+    THEN the scan does not guess, and the finding stands
+    """
+    (tmp_path / "pkg").mkdir()
+    (tmp_path / "pkg" / "consts.py").write_text("NAMES = {'a'}\n")
+    module = tmp_path / "pkg" / "mod.py"
+    code = (
+        "from . import NAMES\n"
+        "def pick(items):\n"
+        "    for i in items:\n"
+        "        if i in NAMES:\n"
+        "            yield i\n"
+    )
+    module.write_text(code)
+    assert len(_membership_findings(code, str(module))) == 1
+
+
+@pytest.mark.unit
+def test_a_name_bound_before_the_annotated_set_it_copies_is_not_reported() -> None:
+    """GIVEN `ALIAS = SEEN` written above `SEEN: Collection[str] = {...}`
+    WHEN membership in ALIAS is tested inside a loop
+    THEN a second classification pass carries the set to ALIAS
+    """
+    code = (
+        "ALIAS = SEEN\n"
+        "SEEN: Collection[str] = {'a', 'b'}\n"
+        "def pick(wanted):\n"
+        "    for w in wanted:\n"
+        "        if w in ALIAS:\n"
+        "            yield w\n"
+    )
+    assert _membership_findings(code) == []

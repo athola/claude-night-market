@@ -403,6 +403,8 @@ class TestBugReviewSkill:
             "t = Thread(target=f)\nt.daemon = True\nt.start()\n",
             "Thread(target=f, daemon=True).start()\n",
             "t = Thread(target=lambda: f(g(x)), daemon=True)\nt.start()\n",
+            "t = Thread(target=Thread(target=f, daemon=True).start, daemon=True)\n"
+            "t.start()\n",
         ],
         ids=[
             "not-a-thread",
@@ -420,6 +422,7 @@ class TestBugReviewSkill:
             "daemon-attribute",
             "unbound-daemon",
             "daemon-with-nested-calls",
+            "daemon-inside-daemon",
         ],
     )
     def test_start_is_a_thread_leak_only_for_an_unjoined_thread(
