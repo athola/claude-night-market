@@ -298,3 +298,29 @@ class TestGateDeniesWhenTheIndexCannotBeRead:
         assert output["permissionDecision"] == "deny"
         assert "unable to read" in output["permissionDecisionReason"]
         assert not (tmp_gauntlet_dir / "state" / "gated_index.json").exists()
+
+    def test_staged_files_unreadable_after_the_hash_denies(
+        self, tmp_gauntlet_dir: Path
+    ) -> None:
+        """GIVEN git answered the index hash but not the staged-file list
+        WHEN a gate-mode commit has no pass token
+        THEN it is denied for an unreadable index, and nothing is recorded
+        """
+        with (
+            patch.object(
+                precommit_gate, "_get_gauntlet_dir", return_value=tmp_gauntlet_dir
+            ),
+            patch.object(precommit_gate, "_get_staged_hash", return_value="abc123"),
+            patch.object(precommit_gate, "_get_staged_files", return_value=None),
+            patch.object(precommit_gate, "_graph_risk_context", return_value=None),
+            patch.object(precommit_gate, "_graph_staleness_warning", return_value=None),
+        ):
+            decision = precommit_gate.main(
+                {"tool_input": {"command": "git commit -m x"}}
+            )
+
+        assert decision is not None
+        output = decision["hookSpecificOutput"]
+        assert output["permissionDecision"] == "deny"
+        assert "unable to read" in output["permissionDecisionReason"]
+        assert not (tmp_gauntlet_dir / "state" / "gated_index.json").exists()
