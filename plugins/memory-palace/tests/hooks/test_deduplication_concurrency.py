@@ -190,3 +190,26 @@ def test_parallel_writers_on_a_large_index_all_finish_inside_the_lock_deadline(
     assert sum(1 for key in written if key.startswith("https://example.com/big")) == (
         _LARGE_INDEX_WRITERS
     )
+
+
+def test_the_index_round_trips_without_libyaml(monkeypatch: pytest.MonkeyPatch) -> None:
+    """GIVEN a PyYAML built without libyaml, as on a bare system Python
+    WHEN the index is dumped and parsed again
+    THEN the pure-Python loader and dumper carry it whole, and no C class
+        is touched
+    """
+    import shared.deduplication as dedup
+
+    class _Absent:
+        def __init__(self, *_args: object, **_kwargs: object) -> None:
+            raise AssertionError("a C class was used without libyaml")
+
+    monkeypatch.setattr(dedup.yaml, "__with_libyaml__", False)
+    monkeypatch.setattr(dedup.yaml, "CSafeLoader", _Absent, raising=False)
+    monkeypatch.setattr(dedup.yaml, "CSafeDumper", _Absent, raising=False)
+    index = {
+        "entries": {"https://example.com/a": {"content_hash": "sha256:01"}},
+        "hashes": {"sha256:01": "data/staging/a.md"},
+    }
+
+    assert dedup._parse_index(dedup._dump_index(index)) == index
