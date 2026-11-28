@@ -47,8 +47,9 @@ with public APIs. We also maintain 58 executable hooks.
 Validation and analysis framework for the ecosystem.
 Includes commands for creating and validating skills, hooks,
 and plugins (`validate-plugin`, `create-skill`).
-Skills focus on governance, authoring, and evaluation, including `skills-eval`,
-`rules-eval`, `modular-skills`, and `hook-scope-guide`.
+Skills focus on governance, authoring, and evaluation, including
+`skills-eval-playbook`, `rules-eval-playbook`, `modular-skills`, and
+`hook-scope-guide`.
 A daily learning aggregation hook generates LEARNINGS.md
 and promotes findings to GitHub Issues or Discussions based on severity.
 
