@@ -807,7 +807,7 @@ wheels = [
 
 [[package]]
 name = "minister"
-version = "1.10.4"
+version = "1.10.5"
 source = { editable = "." }
 
 [package.dev-dependencies]
