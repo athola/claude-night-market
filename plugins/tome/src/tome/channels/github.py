@@ -66,8 +66,22 @@ def build_github_api_search(topic: str) -> str:
         URL string for the GitHub search/repositories endpoint,
         sorted by stars descending.
     """
-    encoded = quote_plus(topic)
+    encoded = quote_plus(_within_search_limit(topic))
     return f"https://api.github.com/search/repositories?q={encoded}&sort=stars&order=desc&per_page=10"
+
+
+#: GitHub search refuses a ``q`` longer than this with HTTP 422.
+_GITHUB_QUERY_LIMIT = 256
+
+
+def _within_search_limit(topic: str) -> str:
+    """The topic's leading words that fit GitHub's query length limit."""
+    words: list[str] = []
+    for word in topic.split():
+        if len(" ".join([*words, word])) > _GITHUB_QUERY_LIMIT:
+            break
+        words.append(word)
+    return " ".join(words)
 
 
 # ---------------------------------------------------------------------------

@@ -9,6 +9,7 @@ So that agents can retrieve relevant code repositories without coupling to HTTP
 from __future__ import annotations
 
 from typing import Any
+from urllib.parse import parse_qs, urlparse
 
 import pytest
 
@@ -515,3 +516,18 @@ def test_api_relevance_matches_a_topic_word_inside_a_repo_name() -> None:
     findings = parse_github_api_response(data, "kafka")
 
     assert findings[0].relevance == 0.95
+
+
+def test_a_long_topic_is_cut_to_the_search_api_limit() -> None:
+    """GIVEN a research topic longer than the 256 characters GitHub search
+    accepts in ``q``
+    WHEN the API search URL is built
+    THEN ``q`` holds the topic's leading words within the limit, rather
+    than a query GitHub refuses with HTTP 422
+    """
+    topic = "anti-slop writing for LLM output " * 20
+    q = parse_qs(urlparse(build_github_api_search(topic)).query)["q"][0]
+
+    assert 0 < len(q) <= 256
+    assert topic.startswith(q)
+    assert not q.endswith(" ")
