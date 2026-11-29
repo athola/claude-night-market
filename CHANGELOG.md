@@ -30,13 +30,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `commit <paths>` (#1172). The README shows the one-line install. A
   plugin update that removes the script turns the hook into a warning
   naming `--install`, rather than failing every commit in the repository.
+  In gate mode the PreToolUse gate denies a Bash command that runs two
+  commits, because it records one index and the first commit consumes it.
 
 ### Changed
 
 - **activation eval:** a command and the playbook skill it invokes
-  score as one answer in the router metric and the live analysis, so a
-  prompt routed to either reaches its target. The router MRR baseline
-  moves from 0.4400 to 0.4629 with no description changed.
+  score as one answer in the router metric and the live analysis. A
+  prompt routed to either reaches its target. 31 pairs, including
+  `tome:research-session` with `tome:research-playbook`. The router MRR
+  baseline moves from 0.4400 to 0.4629 with no description changed.
+- **scripts:** `fix_descriptions.py --apply` exits 1 when a file still
+  needs a manual fix.
 - **gauntlet, breaking for direct callers:** `get_changed_files` raises
   `ChangedFilesUnavailableError` on every git failure. Its `strict`
   parameter and the fallback to staged files are gone, because the
@@ -85,9 +90,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   again (#1306, #1312: 12 posts of one finding). Two sessions stopping
   together also both posted, and the later one's save erased the
   other's record, because each hook held the registry as read at
-  start. Every check and write now rereads the file, and writes land by
-  rename. A record saved before this release does not match the new
-  hash, and its finding posts once more before it stops.
+  start. Every check and write now rereads the file, writes land by
+  rename, and a poster claims the finding under a file lock before it
+  posts. A record saved before this release does not match the new hash,
+  and its finding posts once more before it stops.
+- **abstract:** the homeostatic monitor's context line names
+  `/abstract:improve-skills`, or the metacognitive skill, when a skill
+  reaches its improvement threshold. The flag used to reach only debug
+  output and stderr.
+- **pensive:** performance review no longer lets a `set` or `dict`
+  argument in one function hide a list scan of the same name in another.
 - **egregore:** an untracked file whose name is not UTF-8 is diffed and
   reverted like any other. Git's error text no longer reaches the
   babysitter as a diff when a file vanishes before its diff (#1308,
