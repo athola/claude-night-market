@@ -79,6 +79,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **abstract:** the insight engine opens one Learnings discussion per
+  observation. The unused-skill and critical-failure health checks
+  carried live counts in the dedup hash, and each new count posted
+  again (#1306, #1312: 12 posts of one finding). Two sessions stopping
+  together also both posted, and the later one's save erased the
+  other's record, because each hook held the registry as read at
+  start. Every check and write now rereads the file, and writes land by
+  rename. A record saved before this release does not match the new
+  hash, and its finding posts once more before it stops.
+- **egregore:** an untracked file whose name is not UTF-8 is diffed and
+  reverted like any other. Git's error text no longer reaches the
+  babysitter as a diff when a file vanishes before its diff (#1308,
+  #1311), and the name unquotes to the bytes on disk instead of a path
+  that does not exist.
 - **herald, egregore:** the Stop hooks allow a stop by leaving out
   `decision`, as the hooks reference documents, instead of sending
   `"approve"`, a deprecated PreToolUse value.
