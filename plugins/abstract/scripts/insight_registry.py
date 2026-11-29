@@ -8,6 +8,7 @@ persists state to disk.
 from __future__ import annotations
 
 import json
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -18,7 +19,13 @@ STALENESS_DAYS = 30
 
 
 class InsightRegistry:
-    """Tracks posted insights and prevents duplicates."""
+    """Tracks posted insights and prevents duplicates.
+
+    Several sessions can stop at once and each Stop hook holds its own
+    registry, so every read and every write goes back to the file. A copy
+    held from start-up would post what another session just posted, and
+    writing it back would erase that session's record.
+    """
 
     def __init__(self, state_path: Path | None = None):
         self._path = state_path or (
@@ -38,8 +45,12 @@ class InsightRegistry:
         self._state.setdefault("last_snapshot", {})
 
     def _save(self) -> None:
+        # A reader that meets a half-written file loads nothing and reposts
+        # every finding, so the new state lands by rename.
         self._path.parent.mkdir(parents=True, exist_ok=True)
-        self._path.write_text(json.dumps(self._state, indent=2))
+        staging = self._path.with_name(f"{self._path.name}.{os.getpid()}.tmp")
+        staging.write_text(json.dumps(self._state, indent=2))
+        os.replace(staging, self._path)
 
     def check_local(self, finding: Finding) -> str:
         """Check if a finding is a local duplicate.
@@ -49,6 +60,7 @@ class InsightRegistry:
             "create" if new or stale.
 
         """
+        self._load()
         h = finding_hash(finding)
         entry = self._state["posted_hashes"].get(h)
         if entry is None:
@@ -62,6 +74,7 @@ class InsightRegistry:
 
     def record_posted(self, finding: Finding, url: str) -> None:
         """Record that a finding was posted."""
+        self._load()
         h = finding_hash(finding)
         today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
         self._state["posted_hashes"][h] = {
@@ -74,6 +87,7 @@ class InsightRegistry:
 
     def save_snapshot(self, snapshot: dict) -> None:
         """Save a metrics snapshot for delta comparison."""
+        self._load()
         self._state["last_snapshot"] = snapshot
         self._save()
 
