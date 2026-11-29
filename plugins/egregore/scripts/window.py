@@ -35,7 +35,7 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from typing import Optional, Protocol
+from typing import Literal, Optional, Protocol
 
 #: How long to wait when a limit was hit but nothing said when it lifts.
 #: A named constant rather than a guess dressed as a computation: it is
@@ -70,6 +70,10 @@ class CooldownState(Protocol):
     cooldown_until: Optional[str]
 
 
+#: The refusals ``classify`` can name.
+LimitKind = Literal["spend_limit", "rate_limit", "capacity"]
+
+
 class UsageLimited(Exception):
     """Raised when a run was refused for quota rather than for correctness.
 
@@ -80,7 +84,7 @@ class UsageLimited(Exception):
     would be a second copy that the walk's ``except`` does not catch.
     """
 
-    def __init__(self, kind: str, text: str) -> None:
+    def __init__(self, kind: LimitKind, text: str) -> None:
         """Record which limit was hit and the response that said so."""
         super().__init__(f"{kind}: {text[:200]}")
         self.kind = kind
@@ -91,7 +95,7 @@ def _now(now: Optional[datetime] = None) -> datetime:
     return now or datetime.now(timezone.utc)
 
 
-def classify(text: str) -> Optional[str]:
+def classify(text: str) -> Optional[LimitKind]:
     """Name what kind of refusal ``text`` describes.
 
     Returns ``"spend_limit"``, ``"rate_limit"``, ``"capacity"``, or None.
