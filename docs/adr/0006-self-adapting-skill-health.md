@@ -48,8 +48,9 @@ plugin and keep their state under `~/.claude/skills/` (or
    atomic and taken under a file lock.
 
 3. **Improvement Trigger**: when a skill reaches 3 flags, the monitor
-   reports `improvement_triggered: true` in its hook output and on
-   stderr. No hook starts an agent. The operator runs
+   names `/abstract:improve-skills` in the context line the session
+   sees, and reports `improvement_triggered: true` in its debug output
+   and on stderr. No hook starts an agent. The operator runs
    `/abstract:improve-skills`, which uses the `abstract:skill-improver`
    agent and its LEARNINGS.md, log, and ImprovementMemory inputs.
 

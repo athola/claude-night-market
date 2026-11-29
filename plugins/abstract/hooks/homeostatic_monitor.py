@@ -108,8 +108,10 @@ def _emit(output: dict) -> None:
     """Print what the session should see of a verdict (ADR-0006, #1053).
 
     The harness reads ``additionalContext`` and drops the report's other
-    keys, so a healthy verdict prints nothing and an unstable one prints
-    one line. HOMEOSTATIC_MONITOR_DEBUG=1 prints the whole report.
+    keys, so this prints one line: the skill's status, and what to run when
+    the verdict triggered an improvement or a metacognitive review. Callers
+    exit before it on a healthy verdict. HOMEOSTATIC_MONITOR_DEBUG=1 prints
+    the whole report.
     """
     if _debug():
         print(json.dumps(output))
@@ -120,6 +122,13 @@ def _emit(output: dict) -> None:
         f"(stability gap {report['stability_gap']:.2f}). Check its output "
         "before relying on it."
     )
+    if report.get("metacognitive_needed"):
+        context += (
+            " It is due for improvement, and a review of the improvement "
+            "process is recommended: Skill(abstract:metacognitive-self-mod)."
+        )
+    elif report.get("improvement_triggered"):
+        context += " It is due for improvement: /abstract:improve-skills."
     print(
         json.dumps(
             {

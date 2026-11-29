@@ -39,9 +39,11 @@ This skill should be invoked automatically when:
 
 ### Hook integration
 
-The homeostatic monitor emits
-`"improvement_triggered": true` when a skill crosses the
-flag threshold. At that point, before dispatching the
+When a skill crosses the flag threshold, the homeostatic
+monitor's context line names `/abstract:improve-skills`, or
+this skill when a review is due. Its debug output
+(`HOMEOSTATIC_MONITOR_DEBUG=1`) carries
+`"improvement_triggered": true`. At that point, before dispatching the
 skill-improver, check if metacognitive analysis is
 warranted:
 

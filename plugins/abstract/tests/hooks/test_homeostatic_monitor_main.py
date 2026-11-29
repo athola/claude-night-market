@@ -336,3 +336,33 @@ class TestWhatTheSessionSees:
         _, out, _ = _run_main(monkeypatch, capsys, tmp_path, _skill_payload())
 
         assert json.loads(out)["hookSpecificOutput"]["status"] == "healthy"
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("extra", "phrase"),
+    [
+        ({"improvement_triggered": True}, "/abstract:improve-skills"),
+        (
+            {"improvement_triggered": True, "metacognitive_needed": True},
+            "Skill(abstract:metacognitive-self-mod)",
+        ),
+    ],
+    ids=["improvement", "metacognitive"],
+)
+def test_a_triggered_improvement_reaches_the_session(
+    monkeypatch: pytest.MonkeyPatch, capsys, extra: dict, phrase: str
+) -> None:
+    """GIVEN a verdict that triggered improvement or metacognition
+    WHEN it is emitted outside debug mode
+    THEN the one context line the session sees names what to run
+    """
+    monkeypatch.delenv("HOMEOSTATIC_MONITOR_DEBUG", raising=False)
+    output = hm._build_output(SKILL, 0.6, "critical", 0, None, **extra)
+
+    hm._emit(output)
+
+    context = json.loads(capsys.readouterr().out)["hookSpecificOutput"][
+        "additionalContext"
+    ]
+    assert phrase in context
