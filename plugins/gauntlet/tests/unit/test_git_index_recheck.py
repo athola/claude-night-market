@@ -48,7 +48,7 @@ def repo(tmp_path: Path) -> Path:
 
 
 def _stage_hash(repo: Path) -> str:
-    return precommit_gate._hash_stage_listing(_git(repo, "ls-files", "--stage"))
+    return precommit_gate.hash_stage_listing(_git(repo, "ls-files", "--stage"))
 
 
 def _record_now(repo: Path) -> None:
@@ -324,3 +324,136 @@ class TestGateDeniesWhenTheIndexCannotBeRead:
         assert output["permissionDecision"] == "deny"
         assert "unable to read" in output["permissionDecisionReason"]
         assert not (tmp_gauntlet_dir / "state" / "gated_index.json").exists()
+
+
+@pytest.mark.unit
+class TestOneCommitPerCommand:
+    """The gate records one index, so it can stand behind one commit (R1)."""
+
+    def _decide(self, tmp_gauntlet_dir: Path, command: str):
+        with (
+            patch.object(
+                precommit_gate, "_get_gauntlet_dir", return_value=tmp_gauntlet_dir
+            ),
+            patch.object(precommit_gate, "_get_staged_hash", return_value="abc123"),
+            patch.object(precommit_gate, "_graph_risk_context", return_value=None),
+            patch.object(precommit_gate, "_graph_staleness_warning", return_value=None),
+        ):
+            return precommit_gate.main({"tool_input": {"command": command}})
+
+    def test_a_second_commit_in_one_command_is_denied(
+        self, tmp_gauntlet_dir: Path
+    ) -> None:
+        """GIVEN gate mode
+        WHEN one Bash command runs two git commits
+        THEN it is denied before either runs, and nothing is recorded
+        """
+        decision = self._decide(
+            tmp_gauntlet_dir, "git commit -m a && git add b && git commit -m b"
+        )
+
+        assert decision is not None
+        output = decision["hookSpecificOutput"]
+        assert output["permissionDecision"] == "deny"
+        assert "one git commit" in output["permissionDecisionReason"]
+        assert not (tmp_gauntlet_dir / "state" / "gated_index.json").exists()
+
+    def test_nudge_mode_lets_two_commits_through(self, tmp_gauntlet_dir: Path) -> None:
+        """GIVEN nudge mode, where nothing is recorded or refused
+        WHEN one Bash command runs two git commits
+        THEN the gate does not deny it for that
+        """
+        (tmp_gauntlet_dir / "config.json").write_text(
+            json.dumps({"precommit": {"mode": "nudge"}})
+        )
+        decision = self._decide(tmp_gauntlet_dir, "git commit -m a; git commit -m b")
+
+        reason = (
+            (decision or {})
+            .get("hookSpecificOutput", {})
+            .get("permissionDecisionReason", "")
+        )
+        assert "one git commit" not in reason
+
+
+@pytest.mark.unit
+class TestInstalledHookCatchesTheIndexGitBuilds:
+    """commit -a and commit <paths> commit an index git builds in the command."""
+
+    @pytest.mark.parametrize(
+        "command", ["git commit -qam sneak", "git commit -qm sneak a.py"]
+    )
+    def test_the_commit_is_refused(self, repo: Path, command: str) -> None:
+        """GIVEN the gate recorded the index and the hook is installed
+        WHEN a commit stages tracked a.py itself
+        THEN git's hook refuses it and no commit lands
+        """
+        git_index_recheck.install(repo)
+        _record_now(repo)
+        (repo / "a.py").write_text("x = 2\n")
+
+        commit = subprocess.run(
+            ["sh", "-c", command],
+            cwd=repo,
+            env={**os.environ, **_AGENT_ENV},
+            capture_output=True,
+            text=True,
+        )
+
+        assert commit.returncode != 0
+        assert "gauntlet" in commit.stderr
+        assert _git(repo, "log", "--oneline").count("\n") == 1
+
+
+@pytest.mark.unit
+class TestRecheckWhenGitFails:
+    """A git failure while listing the index refuses with a message (R18)."""
+
+    def test_refuses_without_a_traceback(self, repo: Path) -> None:
+        """GIVEN a gate record
+        WHEN git cannot list the index during the recheck
+        THEN recheck returns a refusal naming the failure instead of raising
+        """
+        _record_now(repo)
+
+        with patch.object(git_index_recheck.subprocess, "run", fake_git(None)):
+            refusal = git_index_recheck.recheck(repo, _AGENT_ENV)
+
+        assert refusal is not None
+        assert "could not list the index" in refusal
+
+
+@pytest.mark.unit
+class TestGatedIndexRecord:
+    """The record's writer and reader live together and agree on its shape."""
+
+    def test_an_empty_hash_is_refused_at_the_writer(
+        self, tmp_gauntlet_dir: Path
+    ) -> None:
+        """GIVEN git did not answer, which reads as an empty hash
+        WHEN it would be recorded
+        THEN recording raises, because the recheck would blame a git add
+        """
+        with pytest.raises(ValueError, match="empty"):
+            precommit_gate.record_gated_index(tmp_gauntlet_dir, "")
+
+    def test_consume_returns_the_hash_once(self, tmp_gauntlet_dir: Path) -> None:
+        """GIVEN a recorded index
+        WHEN it is consumed twice
+        THEN the first read returns the hash and the second finds no record
+        """
+        precommit_gate.record_gated_index(tmp_gauntlet_dir, "abc123")
+
+        assert precommit_gate.consume_gated_index(tmp_gauntlet_dir) == "abc123"
+        assert precommit_gate.consume_gated_index(tmp_gauntlet_dir) is None
+
+    def test_a_corrupt_record_consumes_as_empty(self, tmp_gauntlet_dir: Path) -> None:
+        """GIVEN a record that does not parse
+        WHEN it is consumed
+        THEN it reads as "" (present but unusable) and is removed
+        """
+        record = tmp_gauntlet_dir / "state" / "gated_index.json"
+        record.write_text("{not json")
+
+        assert precommit_gate.consume_gated_index(tmp_gauntlet_dir) == ""
+        assert not record.exists()

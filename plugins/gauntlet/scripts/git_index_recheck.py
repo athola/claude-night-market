@@ -14,13 +14,15 @@ one made by a script the gate never saw, passes. A record has no expiry:
 the gate writes it before the whole command runs, so a long test run ahead
 of the ``git add`` would otherwise outlast any window and open the gate.
 
-``--install`` writes ``.git/hooks/pre-commit`` to call this script. An
-existing hook is left alone, and the line to add to it is printed.
+``--install`` writes ``pre-commit`` in git's hooks directory (``git
+rev-parse --git-path hooks``, which follows ``core.hooksPath`` and linked
+worktrees) to call this script. An existing hook is left alone, and the line
+to add to it is printed. The gate denies a command with two commits: it
+records one index, and the first commit consumes the record.
 """
 
 from __future__ import annotations
 
-import json
 import os
 import subprocess
 import sys
@@ -30,10 +32,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent / "hooks"))
 
 from precommit_gate import (
-    _GATED_INDEX_FILENAME,
-    _hash_stage_listing,
     _load_config,
     _precommit_mode,
+    consume_gated_index,
+    hash_stage_listing,
 )
 
 _REFUSAL = (
@@ -56,25 +58,23 @@ def recheck(repo_root: Path, env: Mapping[str, str]) -> str | None:
     if _precommit_mode(_load_config(gauntlet_dir)) != "gate":
         return None
 
-    record_path = gauntlet_dir / "state" / _GATED_INDEX_FILENAME
-    if not record_path.exists():
+    gated_hash = consume_gated_index(gauntlet_dir)
+    if gated_hash is None:
         return None
-    try:
-        record = json.loads(record_path.read_text())
-    except (json.JSONDecodeError, OSError):
-        record = None
-    record_path.unlink(missing_ok=True)
-    if not isinstance(record, dict):
+    if not gated_hash:
         return _REFUSAL
 
-    listing = subprocess.run(
-        ["git", "ls-files", "--stage"],
-        cwd=repo_root,
-        check=True,
-        capture_output=True,
-        text=True,
-    ).stdout
-    if record.get("staged_hash") != _hash_stage_listing(listing):
+    try:
+        listing = subprocess.run(
+            ["git", "ls-files", "--stage"],
+            cwd=repo_root,
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout
+    except (subprocess.CalledProcessError, OSError) as exc:
+        return f"gauntlet: could not list the index to recheck it ({exc}). Retry the commit."
+    if gated_hash != hash_stage_listing(listing):
         return _REFUSAL
     return None
 

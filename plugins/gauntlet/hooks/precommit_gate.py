@@ -28,7 +28,7 @@ if str(_src_path) not in sys.path:
 
 from _gauntlet_config import load_config
 
-from gauntlet._vendored_leyline_shell_command import is_git_commit
+from gauntlet._vendored_leyline_shell_command import git_commit_spans, is_git_commit
 from gauntlet.knowledge_store import KnowledgeStore
 from gauntlet.progress import ProgressTracker
 
@@ -226,12 +226,12 @@ def _get_staged_hash(deadline: float | None = None) -> str:
     """
     try:
         result = _run_git(["git", "ls-files", "--stage"], deadline)
-        return _hash_stage_listing(result.stdout)
+        return hash_stage_listing(result.stdout)
     except _GIT_FAILURES:
         return ""
 
 
-def _hash_stage_listing(listing: str) -> str:
+def hash_stage_listing(listing: str) -> str:
     """Hash ``git ls-files --stage`` output; git_index_recheck hashes the same way."""
     return hashlib.sha256(listing.strip().encode()).hexdigest()[:12]
 
@@ -240,11 +240,35 @@ _GATED_INDEX_FILENAME = "gated_index.json"
 
 
 def record_gated_index(gauntlet_dir: Path, staged_hash: str) -> None:
-    """Record the index this gate let a commit through; git_index_recheck reads it."""
+    """Record the index this gate let a commit through; git_index_recheck reads it.
+
+    An empty hash means git did not answer. Recorded, it would make the
+    recheck refuse the commit and blame a git add that never happened.
+    """
+    if not staged_hash:
+        raise ValueError("refusing to record an empty index hash")
     state_dir = gauntlet_dir / "state"
     state_dir.mkdir(parents=True, exist_ok=True)
     record = {"staged_hash": staged_hash}
     (state_dir / _GATED_INDEX_FILENAME).write_text(json.dumps(record))
+
+
+def consume_gated_index(gauntlet_dir: Path) -> str | None:
+    """Read and remove the gate's record: its hash, "" if corrupt, None if absent.
+
+    Consumed on read, so a record left by a commit that never ran cannot
+    approve a later one.
+    """
+    record_path = gauntlet_dir / "state" / _GATED_INDEX_FILENAME
+    if not record_path.exists():
+        return None
+    try:
+        record = json.loads(record_path.read_text())
+    except (json.JSONDecodeError, OSError):
+        record = None
+    record_path.unlink(missing_ok=True)
+    staged_hash = record.get("staged_hash") if isinstance(record, dict) else None
+    return staged_hash if isinstance(staged_hash, str) else ""
 
 
 def _get_developer_id(deadline: float | None = None) -> str:
@@ -514,6 +538,26 @@ def _unreadable_index(mode: str) -> dict[str, Any] | None:
     }
 
 
+def _one_commit_per_command() -> dict[str, Any]:
+    """Deny a command that commits twice.
+
+    The gate reads and records one index before the command runs, and git's
+    pre-commit recheck consumes that record on the first commit. A second
+    commit then has no record to be checked against and would pass.
+    """
+    return {
+        "hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": "deny",
+            "permissionDecisionReason": (
+                "Gauntlet: one git commit per Bash command. The gate checks "
+                "the index once, before the command runs, so run each commit "
+                "as its own command."
+            ),
+        }
+    }
+
+
 def _let_through(
     gauntlet_dir: Path, staged_hash: str, mode: str, risk_context: str | None
 ) -> dict[str, Any] | None:
@@ -553,6 +597,8 @@ def main(
 
     if mode == "off":
         return None
+    if mode == "gate" and len(git_commit_spans(command)) > 1:
+        return _one_commit_per_command()
 
     if deadline is None:
         deadline = _new_deadline()
