@@ -30,13 +30,15 @@ Returns a recommendation with:
 
 ```bash
 uv run python plugins/attune/scripts/template_customizer.py \
-  --paradigm cqrs-es \
+  --paradigm hexagonal \
   --module my_project \
   --language python
 ```
 
 Prints the paradigm-appropriate directory structure (e.g.,
-`commands/`, `queries/`, `events/` for CQRS). It writes nothing.
+`domain/ports/` and `infrastructure/` for hexagonal). It writes nothing.
+Templates exist for `functional-core`, `hexagonal` and `layered`; any other
+paradigm raises `Unknown paradigm`.
 
 ## Full Interactive Flow
 

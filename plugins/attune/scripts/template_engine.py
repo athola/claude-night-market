@@ -94,7 +94,7 @@ def python_module_name(project_name: str) -> str:
 
 
 # One default for every scaffold path: init, arch-init, upgrade. System
-# Python is 3.9.6 (C-001); a higher floor fails on the host interpreter.
+# Python on macOS is 3.9.6; a higher floor fails on the host interpreter.
 DEFAULT_PYTHON_VERSION = "3.9"
 
 
