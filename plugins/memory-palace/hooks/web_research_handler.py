@@ -648,7 +648,12 @@ def store_websearch_results(
     query: str,
     results: list[dict[str, str]],
 ) -> str | None:
-    """Store WebSearch results to queue and return the stored path."""
+    """Store WebSearch results in the queue and return the path.
+
+    When the same query and results are already indexed, nothing is written
+    and the existing capture's path comes back. A caller that announces or
+    registers a new capture checks ``get_stored_at`` first.
+    """
     if not results:
         return None
 
@@ -915,38 +920,35 @@ def _handle_websearch(
 
     new_urls, known_urls = _partition_by_known(results)
 
-    canonical = (
-        get_stored_at(_websearch_content(query, results)[1])
-        if auto_capture and new_urls
-        else None
-    )
-    if canonical is not None:
-        # store_websearch_results would hand back this path, and reading
-        # it as a new store announced and registered the capture again.
-        context_parts.append(
-            "Memory Palace: this search matches an existing capture, "
-            f"{Path(canonical).name}. Not stored again.",
-        )
-    elif auto_capture and new_urls:
-        stored_path = store_websearch_results(query, results)
-        if stored_path:
-            prune_queue(QUEUE_DIR)
-            backlog = queue_backlog(QUEUE_DIR)
-            notice = capture_notice(
-                f"search: {query}", Path(stored_path).name, 0, backlog
-            )
+    if auto_capture and new_urls:
+        canonical = get_stored_at(_websearch_content(query, results)[1])
+        if canonical is not None:
+            # store_websearch_results would hand back this path, and reading
+            # it as a new store announced and registered the capture again.
             context_parts.append(
-                notice.replace(
-                    ", 0 chars",
-                    f", {len(new_urls)} new and {len(known_urls)} known sources",
-                ),
+                "Memory Palace: this search matches an existing capture, "
+                f"{Path(canonical).name}. Not stored again.",
             )
         else:
-            context_parts.append(
-                f"Memory Palace: WebSearch found {len(new_urls)} new sources "
-                "not in memory palace (auto-capture failed):",
-            )
-            context_parts.extend(_format_new_url_lines(new_urls))
+            stored_path = store_websearch_results(query, results)
+            if stored_path:
+                prune_queue(QUEUE_DIR)
+                backlog = queue_backlog(QUEUE_DIR)
+                notice = capture_notice(
+                    f"search: {query}", Path(stored_path).name, 0, backlog
+                )
+                context_parts.append(
+                    notice.replace(
+                        ", 0 chars",
+                        f", {len(new_urls)} new and {len(known_urls)} known sources",
+                    ),
+                )
+            else:
+                context_parts.append(
+                    f"Memory Palace: WebSearch found {len(new_urls)} new sources "
+                    "not in memory palace (auto-capture failed):",
+                )
+                context_parts.extend(_format_new_url_lines(new_urls))
     elif new_urls:
         context_parts.append(
             f"Memory Palace: WebSearch found {len(new_urls)} new sources not in memory palace:",

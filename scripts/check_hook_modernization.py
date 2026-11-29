@@ -14,8 +14,8 @@ Neither form is deprecated, and the scanner flags neither. See
 issue #517 for the diagnosis history.
 
 Exit codes:
-    0 - no issues found (or --json mode)
-    1 - issues detected (text mode only)
+    0 - no errors found
+    1 - errors detected, in text and --json mode alike
 """
 
 from __future__ import annotations

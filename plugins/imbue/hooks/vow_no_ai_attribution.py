@@ -72,8 +72,9 @@ _TOOL_DOMAIN_RE = re.compile(rf"\b(?:{_TOOL_DOMAIN_GROUP})\b", re.IGNORECASE)
 # --trailer, spaced, attached or with `=`) and its optional quote. Mid-line
 # is prose and passes, "Co-authored-by" included: only the commit's own
 # message text is anchored, so an echo chained after it is not read.
-# A flag starts after whitespace, so `-system` and `custom-form` in prose
-# are not `-m`; a $'...' newline counts only as the message's own text.
+# A flag starts after whitespace, so a hyphenated word (`sub-system`,
+# `custom-form`) is not `-m`; a $'...' newline counts only as the
+# message's own text.
 _FLAG = r"(?<![\w-])(?:-[a-zA-Z]*m|--message|--trailer)(?:\s+|=)?"
 # A here-string (`git commit -F - <<< $'...'`) is the message too.
 _ANSI_C_OWNER = rf"(?:{_FLAG}|<<<\s*)"
