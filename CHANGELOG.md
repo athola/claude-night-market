@@ -11,6 +11,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **scribe:** the slop catalog catches what the unslop and stop-slop
+  skills flag and it missed: inflated words (supercharge, democratize,
+  vibrant), buzzwords beside cutting-edge (world-class, game-changer,
+  future-proof, enterprise-grade), the "I hope this helps" sign-off,
+  "Here's the thing:", and claims credited to unnamed experts. A
+  `slop-detector` module compares the external skills and what each
+  measured.
+- **scribe:** voice profiles carry 3-5 exemplars, a banned list applied
+  after drafting, and a preserve list the cleanup pass leaves alone,
+  gathered by an interview step in `voice-extract`.
+- A project `CLAUDE.md` holds the maintainer's writing rules, with
+  caveats from ADR-0032.
+
 - **sanctum:** `pr-review` records whether the need and the approach were
   settled before the PR, and where. A settled decision is checked rather
   than re-argued, and disagreement with it is a new REVISIT finding,
@@ -34,6 +47,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   commits, because it records one index and the first commit consumes it.
 
 ### Changed
+
+- **rules:** `.claude/rules/slop-scan-for-docs.md` loads a core of 846
+  words in every session, down from about 3,900. Its pattern lists sit
+  in `.claude/rules/slop/` and load through `paths:` when markdown, the
+  scorer or the detector is in play (ADR-0032).
+- **scribe:** `doc-generator` and `voice-generate` draft without the ban
+  list in the prompt, then audit the draft and rewrite only flagged
+  spans. Voice review runs after those fixes, and an em dash is
+  rewritten instead of swapped for parentheses.
+- **imbue:** `rigorous-reasoning` restates a user's claim as a question
+  and answers it under the opposite assumption before agreeing.
 
 - **activation eval:** a command and the playbook skill it invokes
   score as one answer in the router metric and the live analysis. A
@@ -83,6 +107,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   nothing reads, and abstract's unused `build` dev dependency.
 
 ### Fixed
+
+- **tome:** a channel reporting `result_count: null` no longer stops a
+  session's synthesis, and the GitHub API search trims a long topic to
+  the 256-character limit instead of failing with HTTP 422.
 
 - **abstract:** the insight engine opens one Learnings discussion per
   observation. The unused-skill and critical-failure health checks
