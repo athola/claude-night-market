@@ -177,3 +177,24 @@ def test_a_workflow_and_its_playbook_stay_separate(tmp_path):
     assert by_id["p:rev"].kind == "workflow"
     assert by_id["p:rev"].alias is None
     assert by_id["p:rev-playbook"].alias is None
+
+
+def test_a_session_command_pairs_with_the_playbook_it_invokes(tmp_path):
+    """GIVEN a split where the command took -session and the skill -playbook
+    WHEN the inventory is built
+    THEN the two are one answer, as tome:research-session and
+    tome:research-playbook are
+    """
+    write(
+        tmp_path / "plugins/p/commands/research-session.md",
+        "---\ndescription: Run a research session.\n---\n\n"
+        "Invoke `Skill(p:research-playbook)`.\n",
+    )
+    write(
+        tmp_path / "plugins/p/skills/research-playbook/SKILL.md",
+        "---\nname: research-playbook\ndescription: Research method.\n---\n",
+    )
+    by_id = {i.id: i for i in build_inventory(tmp_path)}
+
+    assert by_id["p:research-session"].alias == "p:research-playbook"
+    assert by_id["p:research-playbook"].alias == "p:research-session"

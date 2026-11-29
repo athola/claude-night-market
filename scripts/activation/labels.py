@@ -17,7 +17,7 @@ from pathlib import Path
 
 import yaml
 
-from .inventory import Item, _frontmatter, build_inventory
+from .inventory import Item, _frontmatter, alias_map, build_inventory
 
 TYPES = ("positive", "near_miss", "negative")
 _ID = re.compile(r"^[a-z0-9.-]+$")
@@ -95,7 +95,7 @@ def _disabled_ids(root: Path) -> set[str]:
 
 def validate(cases: list[Case], items: list[Item], root: Path) -> None:
     known = {i.id for i in items}
-    aliases = {i.id: i.alias for i in items if i.alias}
+    aliases = alias_map(items)
     disabled = _disabled_ids(root)
     seen: set[str] = set()
     for case in cases:

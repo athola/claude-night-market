@@ -171,7 +171,12 @@ def analyze_host(host: Path) -> dict:
                 hits = [is_answer(f, case.target, aliases) for f in fired]
                 row["hit"] += any(hits)
                 row["fa"] += bool(fired) and not hits[0]
-                top = (case.target if hits[0] else fired[0]) if fired else "none"
+                if not fired:
+                    top = "none"
+                elif hits[0]:
+                    top = case.target
+                else:
+                    top = fired[0]
                 confusion.setdefault(case.target, Counter())[top] += 1
             else:
                 row["fa"] += bool(fired)

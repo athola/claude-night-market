@@ -410,8 +410,9 @@ sharing by giving the skill a suffix: `hooks-eval` the command and
 `hooks-eval-playbook` the skill it invokes. Either one reaches the same
 workflow, so the router and the live analysis count a fired command as
 a hit for its playbook, and the reverse. The pair is the command and
-the same-plugin skill named `<command>-playbook` or `<command>-session`
-that the command file invokes as `Skill(...)`. 30 pairs on 2026-11-28.
+the same-plugin skill named `<base>-playbook` that the command file
+invokes as `Skill(...)`, where `<base>` is the command's id less a
+`-session` suffix. 31 pairs on 2026-11-28.
 A near miss whose competitor is its own pair is rejected, because it
 measures nothing. A workflow is never paired, though four still sit
 beside a suffixed skill (`pensive:unified-review`, `tome:research`,

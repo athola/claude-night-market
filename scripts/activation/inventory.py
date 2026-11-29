@@ -112,17 +112,20 @@ def build_inventory(root: Path) -> list[Item]:
     return sorted(_pair_aliases(merged, root), key=lambda i: i.id)
 
 
-#: Suffixes the #1055 renames gave a skill that had shared a command's id.
-_SPLIT_SUFFIXES = ("-playbook", "-session")
+#: The #1055 renames split an id shared by a command and a skill: the
+#: skill took ``-playbook``, and where a workflow kept the id the command
+#: took ``-session`` (``tome:research-session``, ``tome:research-playbook``).
+_SKILL_SUFFIX = "-playbook"
+_COMMAND_SUFFIX = "-session"
 
 
 def _pair_aliases(items: list[Item], root: Path) -> list[Item]:
     """Pair each command with the skill it was split from.
 
-    The #1055 renames gave a skill that shared its id with a command a
-    suffix, and the command now invokes that skill. Routing to either
-    reaches the same workflow, so scoring counts them as one answer. A
-    same-named skill the command does not invoke stays separate.
+    The #1055 renames gave the skill a ``-playbook`` suffix, and the
+    command now invokes that skill. Routing to either reaches the same
+    workflow, so scoring counts them as one answer. A same-named skill the
+    command does not invoke stays separate.
     """
     by_id = {i.id: i for i in items}
     alias: dict[str, str] = {}
@@ -130,10 +133,10 @@ def _pair_aliases(items: list[Item], root: Path) -> list[Item]:
         if item.kind != "command":
             continue
         body = (root / item.path).read_text(encoding="utf-8")
-        for suffix in _SPLIT_SUFFIXES:
-            skill = by_id.get(item.id + suffix)
-            if skill and skill.kind == "skill" and f"Skill({skill.id})" in body:
-                alias[item.id], alias[skill.id] = skill.id, item.id
+        base = item.id.removesuffix(_COMMAND_SUFFIX)
+        skill = by_id.get(base + _SKILL_SUFFIX)
+        if skill and skill.kind == "skill" and f"Skill({skill.id})" in body:
+            alias[item.id], alias[skill.id] = skill.id, item.id
     return [replace(i, alias=alias.get(i.id)) for i in items]
 
 
