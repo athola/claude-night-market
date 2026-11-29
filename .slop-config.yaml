@@ -28,6 +28,7 @@ exclude_patterns:
   - plugins/scribe/agents/*                                      # slop-hunter, prose-reviewer and doc-editor name what they hunt
   - plugins/scribe/README.md                                     # its vocabulary table and before/after samples quote each tell the detector finds
   - .claude/rules/slop-scan-for-docs.md                          # the house checklist quotes every category it bans
+  - .claude/rules/slop/*                                         # the checklist's path-scoped modules, quoting each pattern they define
   - plugins/hookify/skills/rule-catalog/rules/documentation/*    # the two slop hookify rules carry the regexes and rewrite tables
   - tests/fixtures/slop/*                                       # the planted control the gate must flag; tests/test_gates_fail_closed.py scores it on purpose
   - plugins/memory-palace/data/*                                 # captured external pages, not prose authored here
