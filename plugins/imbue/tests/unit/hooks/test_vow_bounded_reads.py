@@ -604,27 +604,35 @@ class TestBudgetBoundary:
         assert _counter_value(counter_path) == 15
 
     @pytest.mark.unit
-    def test_write_failure_exits_cleanly(self, hook_module, capsys):
+    def test_write_failure_exits_cleanly(self, hook_module, capsys, tmp_path):
         """
         Scenario: Counter write failure exits 0 without crashing the hook
-        Given os.open raises PermissionError (sandbox deny or /tmp full)
+        Given the counter open raises PermissionError (sandbox deny or /tmp full)
         When main() fires a Read tool call
         Then exit code is 0 and stdout is empty (hook must not crash the agent)
+        And the increment's own handler reports it, not main()'s catch-all
 
-        The patch is scoped to ``hook_module.os.open`` rather than the
-        global ``os.open`` so a module-init call to ``os.open`` on this
-        platform cannot mask a regression in the hook's error path
-        (issue #496).
+        ``hook_module.os`` is the global ``os``, so patching its ``open``
+        fails every open on the path and main()'s catch-all hides a broken
+        counter handler (issues #496, #1304). The patch is on the hook's
+        own ``secure_open`` instead.
         """
+        counter_path = tmp_path / "vow_read_counter_perm-error.json"
         stdin_data = _make_input(tool_name="Read", session_id="perm-error")
-        with patch.object(
-            hook_module.os, "open", side_effect=PermissionError("no space")
-        ):
-            with patch("sys.stdin", StringIO(stdin_data)):
-                with pytest.raises(SystemExit) as exc:
-                    hook_module.main()
+        with patch.object(hook_module, "_counter_path", return_value=counter_path):
+            with patch.object(
+                hook_module, "secure_open", side_effect=PermissionError("no space")
+            ) as counter_open:
+                with patch("sys.stdin", StringIO(stdin_data)):
+                    with pytest.raises(SystemExit) as exc:
+                        hook_module.main()
         assert exc.value.code == 0
-        assert capsys.readouterr().out.strip() == ""
+        counter_open.assert_called_once()
+        assert counter_open.call_args.args[0] == counter_path
+        captured = capsys.readouterr()
+        assert captured.out.strip() == ""
+        assert "counter increment failed: no space" in captured.err
+        assert not counter_path.exists()
 
 
 class TestIntegration:
