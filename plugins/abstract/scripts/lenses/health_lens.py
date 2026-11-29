@@ -94,6 +94,7 @@ def _find_critical_failures(metrics: dict[str, Any]) -> list[Finding]:
                         "Investigate error logs and consider disabling until fixed."
                     ),
                     source="health-lens",
+                    dedup_key="critical-failure",
                 )
             )
 

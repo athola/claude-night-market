@@ -87,3 +87,29 @@ def test_unused_skills_finding_posts_once_as_the_count_moves(tmp_path):
 
     assert first.summary != later.summary
     assert registry.check_local(later) == "skip"
+
+
+def test_critical_failure_finding_posts_once_as_its_numbers_move(tmp_path):
+    """A skill that keeps failing must not open a Discussion per run.
+
+    GIVEN a critical-failure finding already posted for a:failing
+    WHEN a later run sees more failures and a different success rate
+    THEN the registry skips it, and a second failing skill still posts
+    """
+    registry = InsightRegistry(state_path=tmp_path / "insights_posted.json")
+
+    def failing(skill, rate, failures):
+        metrics = {
+            skill: MockSummary(
+                skill, total=100, success_rate=rate, failure_count=failures
+            )
+        }
+        return analyze(_ctx(metrics=metrics))[0]
+
+    first = failing("a:failing", 10.0, 90)
+    registry.record_posted(first, "https://example.com/1")
+    later = failing("a:failing", 8.0, 92)
+
+    assert first.summary != later.summary
+    assert registry.check_local(later) == "skip"
+    assert registry.check_local(failing("b:failing", 10.0, 90)) == "create"
