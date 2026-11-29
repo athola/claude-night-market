@@ -57,11 +57,15 @@ survives.
 
 ### Vocabulary and Style
 
-Avoid business jargon and linguistic tics like mirrored
-sentence structures or em dash overuse. Use the imperative
-mood for docstrings ("Validate input", not "Validates").
-Do not humanize non-living constructs ("the code wants",
-"the function speaks to").
+Write the plain word a practitioner would say aloud, and vary
+sentence shape so no two in a row share a skeleton. Use the
+imperative mood for docstrings ("Validate input"). Give code a
+mechanism rather than a mind: "the parser accepts nested
+blocks". These are stated as what to do, with the reason in
+reach, because a list of banned forms in the drafting prompt
+costs content: banning one word at generation cut response
+comprehensiveness 14-48% across seven models (arXiv
+2604.13006). The detector in Step 4 carries the bans.
 
 | Instead of | Use |
 |------------|-----|
@@ -122,6 +126,12 @@ For new documentation:
 **Style profile**: [profile name or "default"]
 ```
 
+Give the **Length target** as a number of words. Current
+Claude models default to longer responses, and Anthropic's
+prompting guide for Opus 5 says to prompt for length explicitly,
+since lowering effort does not reliably shorten what it writes.
+A number also lets the result be checked.
+
 The **Thesis** field is required. If you cannot state the
 takeaway in one sentence, the scope is not ready. Audience
 size and read frequency feed the reader-time budget (see
@@ -157,7 +167,13 @@ Apply voice, vocabulary, and structural guidelines.
 
 **Lead with the thesis.** The first paragraph must state the
 single takeaway. If a reader stops after the lead, they should
-still leave with the message. Echo the thesis once in the body
+still leave with the message. This orders the finished text, not
+the thinking: work the content out first, then put its
+conclusion in the lead. A model told to state an answer before
+it reasons loses accuracy, up to a 67% relative drop (arXiv
+2601.22035), and answer-first output schemas cause steep drops
+where reasoning-first ones match free-form (Structure Tax, AACL
+2026). Echo the thesis once in the body
 and once at the close. Cut every other repetition.
 
 Follow the 10 core principles above. For each section:
@@ -197,6 +213,14 @@ including the low-confidence and opt-in categories the merge
 gate does not score. The skill says how to rewrite each one.
 Fix the findings before proceeding, and leave `(low)` and
 `(medium)` hits for a person to judge.
+
+The fix is a second pass over the draft, scoped to what fired:
+rewrite each flagged span and leave every other sentence as
+drafted. Numbers, code, commands, links and named sources come
+through the rewrite unchanged, and a fix that would change one
+is a question for the author. Two-pass generation recovered
+59-96% of the length a constrained single pass lost (arXiv
+2604.13006).
 
 ### Step 5: Quality Gate
 

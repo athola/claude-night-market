@@ -63,9 +63,12 @@ unavailable.
 
 ## Fix before committing
 
-- Replace em dashes with colons, periods, commas, or
-  parentheses. In prevention mode (docs you just generated),
-  the target is zero em-dashes
+- Rewrite the sentence an em dash sits in, ending it or
+  joining with a comma. A parenthesis or a double hyphen in its
+  place is the same tell in a new form: one practitioner's
+  em dash ban produced parentheses in every paragraph, and the
+  unslop skill bans both substitutes (rule 13). In prevention
+  mode (docs you just generated), the target is zero em-dashes
 - Replace "structured" with nothing (usually filler) or a
   specific word
 - Replace "actionable" with "specific" or "concrete"
