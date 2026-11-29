@@ -274,8 +274,8 @@ NIST SSDF PW.7 (Review and analyze human-readable code).
 
 The skill composes (rather than re-implements):
 
-- `pensive:rust-review`: full Rust audit when Rust is present
-- `pensive:bug-review`: bug-hunting backbone
+- `pensive:rust-review-playbook`: full Rust audit when Rust is present
+- `pensive:bug-review-playbook`: bug-hunting backbone
 - `pensive:safety-critical-patterns`: NASA Power-of-10 adapted
 - `pensive:tiered-audit`: three-tier discipline (`--tier 1/2/3`)
 - `pensive:blast-radius`: change-impact assessment for proposals

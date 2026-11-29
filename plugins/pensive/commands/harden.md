@@ -51,7 +51,7 @@ practices for Python and Rust.
    hooks, and secret-bearing config in the repo.
 2. **Citation-backed scan.** Runs the `pensive:harden-playbook` skill,
    which composes existing skills:
-   - `pensive:rust-review` for deep Rust audits
+   - `pensive:rust-review-playbook` for deep Rust audits
    - `leyline:supply-chain-advisory` for dependency posture
    - `leyline:authentication-patterns` for auth/credential review
    - `leyline:content-sanitization` for input handling
@@ -113,7 +113,7 @@ practices for Python and Rust.
 ## See Also
 
 - `Skill(pensive:harden-playbook)`: the skill this command invokes
-- `pensive:rust-review`, `pensive:bug-review`,
+- `pensive:rust-review-playbook`, `pensive:bug-review-playbook`,
   `pensive:safety-critical-patterns` (composed)
 - `leyline:supply-chain-advisory`,
   `leyline:authentication-patterns`,

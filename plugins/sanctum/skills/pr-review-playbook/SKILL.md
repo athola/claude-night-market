@@ -74,10 +74,10 @@ The goal is to validate the implementation meets its stated requirements without
 
 - Preparing PRs - use pr-prep instead
 - Deep code
-  review - use pensive:unified-review
+  review - use pensive:unified-review-playbook
 - Preparing PRs - use pr-prep instead
 - Deep code
-  review - use pensive:unified-review
+  review - use pensive:unified-review-playbook
 
 ## Scope Classification Framework
 
@@ -201,12 +201,13 @@ per its severity tables.
 
 ### Phase 4: Code Review with Scope Context
 
-Use `pensive:unified-review` on the changed files. For comment quality assessment, see `modules/comment-guidelines.md`.
+Use `pensive:unified-review-playbook` on the changed files. For comment quality assessment, see `modules/comment-guidelines.md`.
 
 Order the reading by risk (Q3) and read every file for fit with the
-rest of the system (Q4). Pass the risky files to `pensive:unified-review`
-as its first targets, and build the report's "read in full" and "Read
-lightly" lists from what it reports having read, not from the plan.
+rest of the system (Q4). Pass the risky files to
+`pensive:unified-review-playbook` as its first targets, and build the
+report's "read in full" and "Read lightly" lists from what it reports
+having read, not from the plan.
 `modules/review-questions.md` lists what counts as risky.
 
 **Critical:** Evaluate each finding against the scope baseline:
@@ -417,7 +418,7 @@ instead: `modules/anti-patterns.md`.
 
 - **`/fix-pr`**: After review identifies issues, use this to address them
 - **`/prepare-pr`**: To prepare a PR before review
-- **`pensive:unified-review`**: For the actual code analysis
+- **`pensive:unified-review-playbook`**: For the actual code analysis
 - **`pensive:bug-review`**: For deeper bug hunting if needed
 - **`scribe:slop-detector`**: For documentation AND commit message quality analysis
 - **`scribe:doc-generator`**: For PR description writing guidelines (slop-free)

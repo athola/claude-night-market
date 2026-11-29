@@ -33,7 +33,7 @@ skills rather than re-implementing them.
 - **Citation-backed scan**: Every finding ships with a CWE +
   NIST SSDF citation; without one, the finding is downgraded to
   ADVISORY.
-- **Composed reviews**: Calls `pensive:rust-review` for Rust
+- **Composed reviews**: Calls `pensive:rust-review-playbook` for Rust
   audits, `leyline:supply-chain-advisory` for dependency
   posture, `leyline:authentication-patterns` for auth review,
   `leyline:content-sanitization` for input handling,
@@ -159,8 +159,8 @@ Returns:
 
 ## Composed Skills (do not re-implement)
 
-- `pensive:rust-review`: full Rust audit
-- `pensive:bug-review`: bug-hunting backbone
+- `pensive:rust-review-playbook`: full Rust audit
+- `pensive:bug-review-playbook`: bug-hunting backbone
 - `pensive:safety-critical-patterns`: NASA Power-of-10
 - `pensive:tiered-audit`: three-tier discipline
 - `pensive:blast-radius`: change-impact assessment
