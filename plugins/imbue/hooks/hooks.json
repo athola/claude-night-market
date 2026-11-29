@@ -106,7 +106,7 @@
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/guard_package_hallucination.py\"",
             "timeout": 8,
-            "if": "Bash(*npm*i *)"
+            "if": "Bash(*npm i *)"
           }
         ]
       },
@@ -117,7 +117,29 @@
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/guard_package_hallucination.py\"",
             "timeout": 8,
-            "if": "Bash(*npm*i\t*)"
+            "if": "Bash(*npm i\t*)"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/guard_package_hallucination.py\"",
+            "timeout": 8,
+            "if": "Bash(*npm\ti *)"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/guard_package_hallucination.py\"",
+            "timeout": 8,
+            "if": "Bash(*npm\ti\t*)"
           }
         ]
       },

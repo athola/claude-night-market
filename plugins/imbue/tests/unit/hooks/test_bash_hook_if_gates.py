@@ -287,6 +287,9 @@ class TestPackageGuardGates:
             "npm run lint",
             "npm run build",
             "pnpm run lint",
+            # Bash(*npm*i *) still matched an "i " later in the line.
+            "npm run build:ui -- --watch",
+            "npm run lint:ci && make",
             "cargo build --release",
             "cargo test",
             "cat Cargo.toml",
