@@ -121,6 +121,9 @@ source, and was wrong. The real finding is sharper.
 | Anthropic, [Skill authoring best practices](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices) | "Match the level of specificity to the task's fragility and variability." "Only add context Claude doesn't already have." Keep SKILL.md under 500 lines. Only `name` and `description` are pre-loaded for discovery |
 | "On the Paradoxical Interference between Instruction-Following and Task Solving" ([arXiv 2601.22047](https://arxiv.org/abs/2601.22047)) | Inserting a constraint that the model's own correct answer already satisfied still caused substantial performance drops, across mathematics, multi-hop QA and code generation, including on Claude Sonnet 4.5. Failed cases allocated significantly more attention to the constraint than successful ones |
 | "When Built-in Thinking Helps and Hurts" ([arXiv 2606.09662](https://arxiv.org/abs/2606.09662)) | On IFEval with Qwen3 1.7B-32B, reasoning moves the aggregate pass rate by only -0.55 to -3.52 points while 10-20% of individual prompts flip between pass and fail. It helps Planning constraints (counting, structure, coordination) and consistently hurts Precision constraints (exact local form) |
+| "Structure Tax" ([AACL 2026](https://aclanthology.org/2026.aacl-long.209/)) | Across many models, datasets and schemas, reasoning-first field order matches or beats free-form accuracy, while answer-first order causes steep drops, most in smaller models. Peer reviewed |
+| "Thinking Out of Order" ([arXiv 2601.22035](https://arxiv.org/abs/2601.22035)) | A prompt asking for the answer before the reasoning cost autoregressive models up to a 67% relative accuracy drop against chain-of-thought order, on GSM8K, Math500 and ReasonOrderQA |
+| "One Token Away from Collapse" ([arXiv 2604.13006](https://arxiv.org/abs/2604.13006)) | Banning one punctuation mark or common word cut response comprehensiveness 14-48% across seven models; two-pass generation recovered 59-96% of the length. Pairwise judging saw a 23% drop where single-answer judging saw 3.5% |
 | Matt Pocock, [mattpocock/skills](https://github.com/mattpocock/skills) | Skills should be "small, easy to adapt, and composable"; the reader is invited to "hack around with them, make them your own" |
 | Matt Pocock, "The Missing Manual: How to Write Great Skills" ([talk](https://youtu.be/UNzCG3lw6O0)) | Names pruning as one of four things separating good skill sets from bad: sediment accumulates when people add and never remove |
 
@@ -145,6 +148,17 @@ added constraint were merely redundant, the cost would be tokens. It is
 not: a constraint the model was already satisfying still cost accuracy,
 and the attention measurement says why. Constraints are not free even
 when they are right.
+
+The Structure Tax and Thinking Out of Order rows settle what "lead
+with the answer" may mean in an instruction. It orders the finished
+text: the reasoning happens, then its conclusion goes first in what the
+reader sees. An instruction that makes the model commit to an answer
+before it reasons is the reordering the first row describes. A
+"Result, then Justify" layout scored 5.3 points above chain of thought
+in one study (arXiv 2601.07233), which bounds the claim without
+reversing it: a presentation order is not a reasoning order. The
+Collapse row is why the slop catalog stays out of the drafting prompt
+and in the detector (`slop-scan-for-docs.md`).
 
 The Built-in Thinking row is the reason this rule keeps its exceptions.
 The paper studies thinking on or off over IFEval, not instruction
