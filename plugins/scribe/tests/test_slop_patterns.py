@@ -2483,7 +2483,7 @@ class TestAntiSlopSkillGaps:
         THEN the sign-off is a sycophantic hit (unslop rule 20)
         """
         assert _findings("Done. I hope this helps!", "sycophantic") == [
-            "i hope this helps"
+            "hope this helps"
         ]
 
     def test_heres_the_thing_with_a_colon_is_throat_clearing(self) -> None:
@@ -2514,3 +2514,31 @@ class TestAntiSlopSkillGaps:
         THEN nothing fires
         """
         assert _category_hits("vague_attribution", "Knuth argues the opposite.") == 0
+
+
+class TestAntiSlopGapRefinements:
+    """Feature: the red team's probe of the new patterns (2026-11-29)."""
+
+    def test_observers_as_the_observer_pattern_are_not_an_attribution(self) -> None:
+        """GIVEN "observers", a design-pattern term of art in this repo
+        WHEN a sentence says what observers do
+        THEN no vague-attribution hit fires
+        """
+        text = "Observers say nothing until the subject notifies them."
+        assert _category_hits("vague_attribution", text) == 0
+
+    def test_hope_this_helps_without_i_is_sycophantic(self) -> None:
+        """GIVEN the bare sign-off
+        WHEN it ends a document
+        THEN it is a sycophantic hit, like the "I hope" form
+        """
+        assert _findings("Done. Hope this helps!", "sycophantic") == ["hope this helps"]
+
+    def test_world_class_without_a_hyphen_is_tier_2(self) -> None:
+        """GIVEN the open spelling
+        WHEN prose uses it
+        THEN it scores like the hyphenated form
+        """
+        assert _findings("A world class team. " + "word " * 120, "tier2") == [
+            "world class"
+        ]

@@ -130,6 +130,7 @@ tier2:
     - user-friendly
     - best-in-class
     - world-class
+    - world class
     - game-changer
     - future-proof
     - enterprise-grade
@@ -182,8 +183,9 @@ sycophantic:
     - "That's a wonderful point"
     - "I'm glad you asked"
     - "You're absolutely right"
-    # A chat reply's sign-off left in a document (unslop rule 20).
-    - "I hope this helps"
+    # A chat reply's sign-off left in a document (unslop rule 20). The
+    # bare form also catches "I hope this helps".
+    - "hope this helps"
 tier5:
   spatial_copula:
     score: 2
@@ -536,12 +538,13 @@ tier5:
   vague_attribution:
     # A claim credited to nobody in particular (unslop rule 5,
     # Wikipedia's "Signs of AI writing" weasel wording). Name the source
-    # or cut the claim. A named authority ("Knuth argues") is unmatched.
+    # or cut the claim. A named authority ("Knuth argues") is unmatched,
+    # and so is "observers", the observer-pattern term of art.
     score: 2
     confidence: high
     ignore_case: true
     patterns:
-      - '\b(?:experts|critics|analysts|observers)\s+(?:believe|argue|agree|say|suggest)\b'
+      - '\b(?:experts|critics|analysts)\s+(?:believe|argue|agree|say|suggest)\b'
       - '\bindustry reports suggest\b'
   semicolon_splice:
     # Prose semicolons read as a sophistication marker: a clause
