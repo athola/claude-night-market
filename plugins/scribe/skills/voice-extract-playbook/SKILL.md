@@ -267,14 +267,6 @@ Few-shot excerpts matched the author's style up to 23.5x more often
 than zero-shot prompting (arXiv 2509.24930), and voice-generate puts
 these in the generation prompt]
 
-## Banned Phrases
-
-[Standard AI vocabulary list + user additions. Applied to the draft
-after generation, not pasted into the generation prompt]
-
-## Preserve
-
-[Habits from the interview that a cleanup pass leaves alone]
 
 ## Notes
 
@@ -283,6 +275,14 @@ after generation, not pasted into the generation prompt]
 - Sample count: {n}
 - Total word count: {words}
 ```
+
+Write the interview's two lists as their own files beside it, never
+into `extraction.md`, which voice-generate pastes whole into the
+generation prompt:
+
+- `banned-phrases.md`: the standard AI vocabulary list plus the
+  writer's additions, applied to drafts after generation
+- `preserve.md`: the habits a cleanup pass leaves alone
 
 Create default register at `registers/default.md` from the
 extraction output.

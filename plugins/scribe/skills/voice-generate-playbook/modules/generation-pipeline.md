@@ -53,10 +53,9 @@ Final text (user may edit further)
 Applied immediately after generation, before review:
 
 ```bash
-# Em dash replacement (context-aware)
-# Before a clause: use comma or colon
-# Parenthetical: use parentheses
-# List separator: use semicolons
+# Em dash: rewrite the sentence. End it, or join with a comma.
+# A parenthesis or a double hyphen in its place is the same tell
+# (unslop rule 13). Skip any habit the profile's preserve.md keeps.
 
 # Banned phrase removal
 # "Furthermore," -> "" (start sentence without it)

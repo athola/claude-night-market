@@ -78,7 +78,8 @@ Agent(craft-reviewer):
 
 Apply all auto-fixes from prose reviewer silently:
 - Remove/replace banned phrases
-- Replace em dashes with appropriate punctuation
+- Rewrite each em dash's sentence (no parentheses or double hyphens
+  in its place), and leave any habit in the profile's `preserve.md`
 - Rewrite negation-correction patterns
 
 Report: "Fixed N hard failures (X banned phrases, Y em dashes, Z patterns)"

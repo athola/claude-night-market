@@ -62,6 +62,8 @@ Read in order:
 3. `craft-rules.md` - Shared craft techniques (if exists)
 4. `banned-phrases.md` - Phrases the writer never uses (if exists).
    Held for Step 5, not pasted into the generation prompt
+5. `preserve.md` - The writer's habits a cleanup pass keeps (if exists).
+   Also held for Step 5
 
 Check for per-project override:
 ```bash
@@ -153,10 +155,11 @@ seven models, arXiv 2604.13006) and can prime the form it names
 (arXiv 2601.08070).
 
 After generation:
-1. Run `scripts/slop_score.py --audit` on the draft and match it
-   against `banned-phrases.md` when the profile has one
+1. Audit the draft with `Skill(scribe:slop-detector)` (in this
+   repository, `scripts/slop_score.py --audit`), and match it against
+   the profile's `banned-phrases.md` when it has one
 2. Rewrite each flagged span and leave the rest as drafted, except a
-   span the profile's `## Preserve` list names, which stays. An em
+   span the profile's `preserve.md` names, which stays. An em
    dash's sentence is rewritten, not given parentheses or a double
    hyphen in its place
 3. When a review is wanted, run voice-review last. Any rewrite
