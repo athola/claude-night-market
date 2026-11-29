@@ -207,6 +207,7 @@ def main():
         print(f"⚠️  {len(manual)} files need a manual fix:")
         for f, reason in manual:
             print(f"   {f} {reason}")
+        return 1
     return 0
 
 

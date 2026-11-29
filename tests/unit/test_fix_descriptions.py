@@ -466,7 +466,7 @@ class TestApplyMode:
         Scenario: one skill has broken YAML, one a truncated 'DO NOT.'
         Given neither can be rewritten automatically
         When --apply or the dry run runs
-        Then both are named for a manual fix, and none counts as updated
+        Then both are named for a manual fix, none counts as updated, and it exits 1
         """
         broken = tmp_path / "test" / "skills" / "broken"
         broken.mkdir(parents=True)
@@ -482,7 +482,7 @@ class TestApplyMode:
         argv = ["fix_descriptions.py", "--path", str(tmp_path)]
         monkeypatch.setattr(sys, "argv", argv + (["--apply"] if apply else []))
 
-        assert main() == 0
+        assert main() == 1
 
         out = capsys.readouterr().out
         assert "0 files updated" in out
@@ -505,6 +505,7 @@ class TestApplyMode:
         When --apply runs
         Then the first is rewritten and counted, the clean one is not
         listed, and the unparseable one is named for a manual fix
+        And the run exits 1, because a file is still unfixed
         """
         old = tmp_path / "test" / "skills" / "old"
         old.mkdir(parents=True)
@@ -525,7 +526,7 @@ class TestApplyMode:
             sys, "argv", ["fix_descriptions.py", "--path", str(tmp_path), "--apply"]
         )
 
-        assert main() == 0
+        assert main() == 1
 
         out = capsys.readouterr().out
         assert "1 files updated" in out
