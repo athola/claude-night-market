@@ -102,7 +102,8 @@ def test_a_tool_that_cannot_start_is_recorded_as_an_error(
 ) -> None:
     """GIVEN an executable file with no interpreter line
     WHEN the probe cannot exec it
-    THEN it gets an error row instead of stopping the analysis
+    THEN it gets an error row naming the exception instead of stopping
+    the analysis
     """
     _tool(tmp_path, "garbage.bin", "\x00\x01 not a program")
 
@@ -112,6 +113,7 @@ def test_a_tool_that_cannot_start_is_recorded_as_an_error(
 
     assert row["error"] is True
     assert row["success"] is False
+    assert row["error_message"].startswith("OSError")
 
 
 @pytest.mark.unit
@@ -120,7 +122,8 @@ def test_a_tool_printing_invalid_utf8_is_recorded_as_an_error(
 ) -> None:
     """GIVEN a tool whose --help output is not valid UTF-8
     WHEN it is probed
-    THEN it gets an error row instead of stopping the analysis
+    THEN it gets an error row naming the exception instead of stopping
+    the analysis
     """
     _tool(tmp_path, "binary.sh", "#!/bin/sh\nprintf '\\377'\n")
 
@@ -130,6 +133,7 @@ def test_a_tool_printing_invalid_utf8_is_recorded_as_an_error(
 
     assert row["error"] is True
     assert row["success"] is False
+    assert row["error_message"].startswith("UnicodeDecodeError")
 
 
 @pytest.mark.unit

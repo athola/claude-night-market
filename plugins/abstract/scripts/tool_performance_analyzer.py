@@ -40,6 +40,8 @@ class ToolPerformanceAnalyzer(_LibraryAnalyzer):
             for flag in ("timeout", "error"):
                 if row.get(flag):
                     perf[flag] = True
+            if "error_message" in row:
+                perf["error_message"] = row["error_message"]
             tools[row["name"]] = perf
         return {"total_tools": len(tools), "tools": tools}
 

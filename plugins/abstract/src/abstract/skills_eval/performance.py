@@ -139,9 +139,10 @@ class ToolPerformanceAnalyzer:
                     tool_info["name"], Path(tool_info["path"])
                 )
                 tool_results.append(metrics)
-            except (OSError, UnicodeDecodeError):
+            except (OSError, UnicodeDecodeError) as exc:
                 # Cannot start, or printed bytes that are not UTF-8: either
-                # way the tool gets a row rather than ending the benchmark.
+                # way the tool gets a row rather than ending the benchmark,
+                # and the row says which.
                 tool_results.append(
                     {
                         "name": tool_info["name"],
@@ -149,6 +150,7 @@ class ToolPerformanceAnalyzer:
                         "execution_time": 0,
                         "success": False,
                         "error": True,
+                        "error_message": f"{type(exc).__name__}: {exc}",
                     },
                 )
 
