@@ -155,7 +155,8 @@ seven models, arXiv 2604.13006) and can prime the form it names
 After generation:
 1. Run `scripts/slop_score.py --audit` on the draft and match it
    against `banned-phrases.md` when the profile has one
-2. Rewrite each flagged span and leave the rest as drafted. An em
+2. Rewrite each flagged span and leave the rest as drafted, except a
+   span the profile's `## Preserve` list names, which stays. An em
    dash's sentence is rewritten, not given parentheses or a double
    hyphen in its place
 3. When a review is wanted, run voice-review last. Any rewrite

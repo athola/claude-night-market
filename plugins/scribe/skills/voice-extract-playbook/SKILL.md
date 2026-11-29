@@ -144,6 +144,23 @@ Create `manifest.json`:
 - Each sample minimum 100 words
 - Variety check: warn if all samples share obvious topic
 
+### Interview: what to keep, what to avoid
+
+Samples show what the writer does. Ask what they never do and what
+they want kept, because a linter will flag some of their real habits:
+
+1. Which words, phrases or constructions do you never use? These
+   go to `banned-phrases.md`, applied to drafts after generation.
+2. Which of your habits should survive a cleanup pass, even where a
+   slop check flags them (first person, very short paragraphs, a
+   dash you do use)? These go to `preserve.md`.
+3. What do these samples have in common that your other writing
+   does not (venue, reader, formality)?
+
+Ask the third because imitation from samples holds up in structured
+genres such as news and email and falls off in informal blogs and
+forums (arXiv 2509.14543). Note the genre in the manifest.
+
 ## Step 2: Baseline Generation
 
 For each sample's topic/context, generate Claude's default
@@ -243,9 +260,21 @@ AI detectability:
 - Human-moment anchoring: Ground abstractions in lived experience
 - Aphoristic destinations: Write sentences worth repeating alone
 
+## Exemplars
+
+[3-5 excerpts of 100-200 words from the samples, chosen for range.
+Few-shot excerpts matched the author's style up to 23.5x more often
+than zero-shot prompting (arXiv 2509.24930), and voice-generate puts
+these in the generation prompt]
+
 ## Banned Phrases
 
-[Standard AI vocabulary list + user additions]
+[Standard AI vocabulary list + user additions. Applied to the draft
+after generation, not pasted into the generation prompt]
+
+## Preserve
+
+[Habits from the interview that a cleanup pass leaves alone]
 
 ## Notes
 
