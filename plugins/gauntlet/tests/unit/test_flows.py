@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from gauntlet.flows import (
+    CachedGraphReads,
     compute_criticality,
     detect_entry_points,
     trace_flows,
@@ -359,3 +360,18 @@ def test_trace_flows_reads_each_node_once_across_flows(
     assert all(f["node_count"] == 4 for f in flows)
     assert max(reads.values()) == 1, reads
     assert max(node_reads.values()) == 1, node_reads
+
+
+def test_cached_edges_cannot_be_changed_by_a_caller(store: GraphStore) -> None:
+    """GIVEN a cached edge read shared by every flow in one trace
+    WHEN a caller is handed the edges
+    THEN they come as a tuple, which no caller can grow or sort in place
+    """
+    _add_chain(store, ["app.py::a", "app.py::b"])
+    reads = CachedGraphReads(store)
+
+    edges = reads.get_edges_by_source("app.py::a")
+
+    assert isinstance(edges, tuple)
+    assert reads.get_edges_by_source("app.py::a") == edges
+    assert len(edges) == 1

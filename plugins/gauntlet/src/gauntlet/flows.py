@@ -85,14 +85,17 @@ class CachedGraphReads:
     def __init__(self, graph: GraphStore) -> None:
         """Wrap ``graph``; nothing is read until a lookup asks."""
         self._graph = graph
-        self._edges: dict[str, list[GraphEdge]] = {}
+        self._edges: dict[str, tuple[GraphEdge, ...]] = {}
         self._nodes: dict[str, GraphNode | None] = {}
 
-    def get_edges_by_source(self, qualified_name: str) -> list[GraphEdge]:
-        """Return ``GraphStore.get_edges_by_source``, reading it once."""
+    def get_edges_by_source(self, qualified_name: str) -> tuple[GraphEdge, ...]:
+        """Return ``GraphStore.get_edges_by_source``, reading it once.
+
+        A tuple, because every flow in the trace shares the one read.
+        """
         if qualified_name not in self._edges:
-            self._edges[qualified_name] = self._graph.get_edges_by_source(
-                qualified_name
+            self._edges[qualified_name] = tuple(
+                self._graph.get_edges_by_source(qualified_name)
             )
         return self._edges[qualified_name]
 

@@ -42,8 +42,8 @@ if TYPE_CHECKING:
 
 
 # One match per number as written. Matching bare digit runs split
-# "12,345" into two integers and "1.5" into two, and shifted "000" to "3"
-# (#1172). A grouped or plain integer, then any fractional or dotted parts
+# "12,345" into two integers and "1.5" into two, and turned each "000"
+# group of "1,000,000" into "3" (#1172). A grouped or plain integer, then any fractional or dotted parts
 # (1,234.56, 1.10.4), read whole. A number touching a letter (3.5e2,
 # 1.0x, 1,234ms) or a fraction (.5) is left alone rather than read in part.
 # A comma before anything but a three-digit group separates list items,
