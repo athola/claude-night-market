@@ -278,7 +278,9 @@ def _git_unquote(name: str) -> str:
     character, or a non-ASCII byte, and spells the odd bytes as octal. A
     quoted name matches no allowlist entry, and ``git clean`` given the
     quoted spelling matches nothing and exits 0, which read as a revert
-    that never happened.
+    that never happened. Bytes that are not UTF-8 decode as surrogates,
+    which ``os`` and subprocess argv encode back to the same bytes, so the
+    name still reaches the file on disk.
     """
     if len(name) < 2 or not (name.startswith('"') and name.endswith('"')):
         return name
@@ -302,7 +304,7 @@ def _git_unquote(name: str) -> str:
         else:
             raw += escaped.encode("utf-8")
             index += 2
-    return raw.decode("utf-8", errors="replace")
+    return raw.decode("utf-8", errors="surrogateescape")
 
 
 def _changed_files(runner: Runner, workdir: Path) -> list[str]:
@@ -1187,7 +1189,9 @@ def write_proof(item_dir: Path, result: ItemResult) -> Path:
 
     item_dir.mkdir(parents=True, exist_ok=True)
     path = item_dir / "proof.md"
-    path.write_text("\n".join(lines))
+    # A path that is not UTF-8 holds surrogates, which strict encoding
+    # refuses, and the proof is the record of the run.
+    path.write_text("\n".join(lines), encoding="utf-8", errors="backslashreplace")
     return path
 
 
