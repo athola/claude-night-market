@@ -60,7 +60,8 @@ Read in order:
 1. `extraction.md` - Core voice features
 2. `registers/{register}.md` - Active register
 3. `craft-rules.md` - Shared craft techniques (if exists)
-4. `banned-phrases.md` - Anti-patterns to avoid (if exists)
+4. `banned-phrases.md` - Phrases the writer never uses (if exists).
+   Held for Step 5, not pasted into the generation prompt
 
 Check for per-project override:
 ```bash
@@ -129,18 +130,6 @@ Follow them as concrete instructions, not suggestions.
 - Aphoristic destinations: At least one sentence per section
   should be worth repeating out of context
 
-## Banned (never use)
-
-{banned_phrases content, or default list:}
-- Em dashes (use commas, colons, semicolons, parentheses)
-- ", so" tails on fact after fact (cut the consequence, or give it
-  its own sentence)
-- "delve", "utilize", "leverage", "facilitate"
-- "it's important to note", "in today's world"
-- "here's the thing", "let that sink in"
-- "furthermore", "moreover", "comprehensive"
-- Negation-correction patterns ("This isn't X. This is Y.")
-
 ## Source Material
 
 {framed source material from Step 3}
@@ -148,8 +137,8 @@ Follow them as concrete instructions, not suggestions.
 ## Task
 
 Write the piece. Follow the voice features precisely. Apply
-craft techniques. Do not use any banned phrases. The output
-should read as if the writer produced it themselves.
+craft techniques. The output should read as if the writer
+produced it themselves.
 
 Length: {user_specified or ~same as source material}
 Format: {user_specified or prose paragraphs}
@@ -157,10 +146,22 @@ Format: {user_specified or prose paragraphs}
 
 ## Step 5: Post-Generation
 
+The banned phrases are applied here, to the draft, rather than in
+the generation prompt. Naming a banned form while drafting costs
+content (banning one word cut comprehensiveness 14-48% across
+seven models, arXiv 2604.13006) and can prime the form it names
+(arXiv 2601.08070).
+
 After generation:
-1. Scan output for banned phrases (auto-fix silently)
-2. Check for em dashes (replace with appropriate punctuation)
-3. Dispatch to voice-review skill if user wants review
+1. Run `scripts/slop_score.py --audit` on the draft and match it
+   against `banned-phrases.md` when the profile has one
+2. Rewrite each flagged span and leave the rest as drafted. An em
+   dash's sentence is rewritten, not given parentheses or a double
+   hyphen in its place
+3. When a review is wanted, run voice-review last. Any rewrite
+   pulls text toward a shared polished register (fewer
+   contractions, function words and first-person pronouns, arXiv
+   2604.22142), so the voice check comes after the slop fixes
 4. Save pre-review snapshot if learning mode is active
 
 ## Model Routing
