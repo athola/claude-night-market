@@ -21,6 +21,8 @@ SCRIPTS_DIR = Path(__file__).resolve().parent.parent.parent / "scripts"
 sys.path.insert(0, str(SCRIPTS_DIR))
 
 from clawhub_export import (
+    PLUGINS_DIR,
+    TOP_SKILLS,
     _clean_description,
     discover_skills,
     export_all,
@@ -798,3 +800,22 @@ class TestValidation:
         issues = validate_export(tmp_path / "nonexistent")
         assert len(issues) > 0
         assert "does not exist" in issues[0]
+
+
+def test_every_top_skill_resolves_to_a_skill_md() -> None:
+    """GIVEN the hand-curated export list
+    WHEN each id is looked up on disk
+    THEN it names a skill, because a stale id drops out of the export unseen
+    """
+    missing = [
+        skill_id
+        for skill_id in TOP_SKILLS
+        if not (
+            PLUGINS_DIR
+            / skill_id.split(":")[0]
+            / "skills"
+            / skill_id.split(":")[1]
+            / "SKILL.md"
+        ).is_file()
+    ]
+    assert missing == []

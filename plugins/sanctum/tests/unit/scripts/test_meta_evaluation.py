@@ -1004,3 +1004,18 @@ class TestCheckCrossReferences:
         # Assert
         assert result is True
         assert evaluator.issues == []
+
+
+def test_every_evaluation_skill_resolves_to_a_skill_md() -> None:
+    """GIVEN the evaluation skills the meta-evaluator checks
+    WHEN each is looked up on disk
+    THEN it names a skill, so a rename cannot leave the list pointing at nothing
+    """
+    plugins = Path(__file__).parents[4]
+    missing = [
+        f"{plugin}:{name}"
+        for plugin, names in MetaEvaluator.EVALUATION_SKILLS.items()
+        for name in names
+        if not (plugins / plugin / "skills" / name / "SKILL.md").is_file()
+    ]
+    assert missing == []
