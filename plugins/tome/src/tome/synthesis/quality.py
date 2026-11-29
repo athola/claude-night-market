@@ -194,7 +194,9 @@ def parse_envelope(envelope: dict[str, Any]) -> list[QueryLog]:
                     channel=str(channel),
                     query=str(entry.get("query", UNRECORDED_QUERY)),
                     source=str(entry.get("source", channel)),
-                    result_count=int(entry.get("result_count", 0)),
+                    # An agent that could not read a query's output says
+                    # so with null; the query still ran and is logged.
+                    result_count=int(entry.get("result_count") or 0),
                     error=kind,
                 )
             )
