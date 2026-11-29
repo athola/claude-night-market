@@ -10,10 +10,16 @@ from ._helpers import (
     _empty_list_locals,
     _has_self_call,
     _is_memoized,
+    _is_re_compile,
     _iter_name,
     _names_bound_in_loop,
     _names_in,
     _string_literal_locals,
+)
+from ._receivers import (
+    _function_non_list_names,
+    _hashed_return_functions,
+    _is_known_non_list,
 )
 
 _MIN_NESTED_LOOP_DEPTH = 2
@@ -43,6 +49,8 @@ class _PerfVisitor(ast.NodeVisitor):
         self._str_locals_stack: list[set[str]] = []
         self._func_stack: list[ast.FunctionDef | ast.AsyncFunctionDef] = []
         self._non_list_names: set[str] = non_list_names or set()
+        self._hashed_calls: frozenset[str] = frozenset()
+        self._hashed_args_stack: list[set[str]] = []
         # Per-function frames of Names initialized to `[]` in that
         # function's body. S1 suppresses appends to these because they
         # are the canonical accumulator pattern: `out = []; for ...:
@@ -53,6 +61,10 @@ class _PerfVisitor(ast.NodeVisitor):
         # inside one resolves to a module-level function, never to the
         # method itself, since a class body is not an enclosing scope.
         self._method_ids: set[int] = set()
+
+    def visit_Module(self, node: ast.Module) -> None:
+        self._hashed_calls = _hashed_return_functions(node)
+        self.generic_visit(node)
 
     # ---- function tracking (T5, T4 scoping) -------------------------
 
@@ -98,11 +110,14 @@ class _PerfVisitor(ast.NodeVisitor):
                 )
             )
         self._str_locals_stack.append(_string_literal_locals(node))
+        frame = _function_non_list_names(node, self._non_list_names, self._hashed_calls)
+        self._hashed_args_stack.append(frame)
         self._func_stack.append(node)
         self._local_accumulators_stack.append(_empty_list_locals(node))
 
     def _exit_func(self) -> None:
         self._str_locals_stack.pop()
+        self._hashed_args_stack.pop()
         self._func_stack.pop()
         self._local_accumulators_stack.pop()
 
@@ -151,8 +166,7 @@ class _PerfVisitor(ast.NodeVisitor):
         return bool(_names_in(*exprs) & set().union(*self._loop_bound_stack))
 
     def visit_AsyncFor(self, node: ast.AsyncFor) -> None:
-        cur_iter = node.iter.id if isinstance(node.iter, ast.Name) else None
-        self._enter_loop(node, cur_iter)
+        self._enter_loop(node, _iter_name(node))
 
     # ---- T2: `x in <Name>` inside a loop ---------------------------
 
@@ -170,7 +184,9 @@ class _PerfVisitor(ast.NodeVisitor):
         if self._loop_stack and not is_string_lhs:
             for op, right in zip(node.ops, node.comparators):
                 if isinstance(op, ast.In) and isinstance(right, ast.Name):
-                    if right.id in self._non_list_names:
+                    if _is_known_non_list(
+                        right.id, self._non_list_names, self._hashed_args_stack
+                    ):
                         # RHS is provably a dict, set, or string,
                         # not a list. Skip.
                         continue
@@ -197,7 +213,7 @@ class _PerfVisitor(ast.NodeVisitor):
 
     def _check_recompile_in_loop(self, node: ast.Call) -> None:
         """T3: ``re.compile()`` called inside a loop body."""
-        if not (self._loop_stack and self._is_re_compile(node)):
+        if not (self._loop_stack and _is_re_compile(node)):
             return
         if self._uses_per_pass_name(*node.args, *(k.value for k in node.keywords)):
             return  # the pattern changes per pass, so there is nothing to hoist
@@ -376,16 +392,3 @@ class _PerfVisitor(ast.NodeVisitor):
                 )
             )
         self.generic_visit(node)
-
-    # ---- helpers ---------------------------------------------------
-
-    @staticmethod
-    def _is_re_compile(call: ast.Call) -> bool:
-        """True iff call is `re.compile(...)`."""
-        func = call.func
-        return (
-            isinstance(func, ast.Attribute)
-            and func.attr == "compile"
-            and isinstance(func.value, ast.Name)
-            and func.value.id == "re"
-        )

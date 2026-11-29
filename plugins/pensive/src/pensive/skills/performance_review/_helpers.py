@@ -8,6 +8,10 @@ classification for the membership check is in ``_receivers``.
 from __future__ import annotations
 
 import ast
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 _MEMOIZATION_DECORATORS: frozenset[str] = frozenset(
     {
@@ -62,7 +66,7 @@ def _has_self_call(func: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
     return False
 
 
-def _iter_name(for_node: ast.For) -> str | None:
+def _iter_name(for_node: ast.For | ast.AsyncFor) -> str | None:
     """Return the iterable's Name id when `for x in <Name>:`, else None."""
     if isinstance(for_node.iter, ast.Name):
         return for_node.iter.id
@@ -84,8 +88,11 @@ def _is_empty_list_value(value: ast.expr | None) -> bool:
     )
 
 
-def _string_literal_locals(func: ast.FunctionDef | ast.AsyncFunctionDef) -> set[str]:
-    """Names a function assigns a string literal: the T4 accumulators."""
+def _locals_assigned(
+    func: ast.FunctionDef | ast.AsyncFunctionDef,
+    is_match: Callable[[ast.expr], bool],
+) -> set[str]:
+    """Names ``func`` assigns, plainly or annotated, a value ``is_match`` accepts."""
     names: set[str] = set()
     for node in ast.walk(func):
         if isinstance(node, ast.Assign):
@@ -94,9 +101,16 @@ def _string_literal_locals(func: ast.FunctionDef | ast.AsyncFunctionDef) -> set[
             value, targets = node.value, [node.target]
         else:
             continue
-        if isinstance(value, ast.Constant) and isinstance(value.value, str):
+        if is_match(value):
             names.update(t.id for t in targets if isinstance(t, ast.Name))
     return names
+
+
+def _string_literal_locals(func: ast.FunctionDef | ast.AsyncFunctionDef) -> set[str]:
+    """Names a function assigns a string literal: the T4 accumulators."""
+    return _locals_assigned(
+        func, lambda v: isinstance(v, ast.Constant) and isinstance(v.value, str)
+    )
 
 
 def _names_bound_in_loop(loop: ast.For | ast.AsyncFor) -> set[str]:
@@ -119,17 +133,7 @@ def _empty_list_locals(func: ast.FunctionDef | ast.AsyncFunctionDef) -> set[str]
     S1 leaves appends to these alone, since ``out = []; for ...:
     out.append(...); return out`` is the ordinary way to build a result.
     """
-    names: set[str] = set()
-    for node in ast.walk(func):
-        if isinstance(node, ast.Assign) and _is_empty_list_value(node.value):
-            names.update(t.id for t in node.targets if isinstance(t, ast.Name))
-        elif (
-            isinstance(node, ast.AnnAssign)
-            and _is_empty_list_value(node.value)
-            and isinstance(node.target, ast.Name)
-        ):
-            names.add(node.target.id)
-    return names
+    return _locals_assigned(func, _is_empty_list_value)
 
 
 def _names_in(*exprs: ast.expr) -> set[str]:
@@ -137,3 +141,14 @@ def _names_in(*exprs: ast.expr) -> set[str]:
     return {
         sub.id for expr in exprs for sub in ast.walk(expr) if isinstance(sub, ast.Name)
     }
+
+
+def _is_re_compile(call: ast.Call) -> bool:
+    """True iff call is `re.compile(...)`."""
+    func = call.func
+    return (
+        isinstance(func, ast.Attribute)
+        and func.attr == "compile"
+        and isinstance(func.value, ast.Name)
+        and func.value.id == "re"
+    )

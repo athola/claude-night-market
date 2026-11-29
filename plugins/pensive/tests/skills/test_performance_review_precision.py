@@ -508,3 +508,41 @@ def test_a_name_bound_before_the_annotated_set_it_copies_is_not_reported() -> No
         "            yield w\n"
     )
     assert _membership_findings(code) == []
+
+
+def test_a_set_param_in_one_function_does_not_hide_a_list_in_another() -> None:
+    """GIVEN one function takes ``names: set[str]`` and another builds a
+    list called ``names``
+    WHEN the second tests membership against it inside a loop
+    THEN that list scan is reported, because the annotation covers only its
+    own function
+    """
+    code = (
+        "def a(names: set[str]) -> bool:\n"
+        "    return 'x' in names\n"
+        "\n"
+        "def b(rows, wanted):\n"
+        "    names = [r.name for r in rows]\n"
+        "    for w in wanted:\n"
+        "        if w in names:\n"
+        "            pass\n"
+    )
+
+    assert len(_membership_findings(code)) == 1
+
+
+def test_a_set_param_still_covers_a_closure_inside_its_function() -> None:
+    """GIVEN a function annotated ``seen: set[str]`` with a nested helper
+    WHEN the helper tests membership against ``seen`` in a loop
+    THEN it is not reported, since the helper reads the outer argument
+    """
+    code = (
+        "def outer(items, seen: set[str]):\n"
+        "    def inner():\n"
+        "        for x in items:\n"
+        "            if x in seen:\n"
+        "                pass\n"
+        "    inner()\n"
+    )
+
+    assert _membership_findings(code) == []

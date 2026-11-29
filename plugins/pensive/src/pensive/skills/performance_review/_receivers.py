@@ -12,6 +12,7 @@ from pathlib import Path
 from ._classify import _annotation_is_hashed, _classify_rhs
 
 _STRING_ITER_METHODS: frozenset[str] = frozenset({"split", "splitlines", "rsplit"})
+_STRING_ANNOTATIONS: frozenset[str] = frozenset({"str", "bytes"})
 
 
 def _classify_string_iter(value: ast.expr) -> bool:
@@ -39,14 +40,10 @@ def _iter_yields_string(
     classified as string (iter over a string yields chars) or as
     string-iter (the loop var is each string element).
     """
-    if _classify_string_iter(iter_expr):
-        return True
-    if isinstance(iter_expr, ast.Name):
-        if iter_expr.id in string_names:
-            return True
-        if iter_expr.id in string_iter_names:
-            return True
-    return False
+    return _classify_string_iter(iter_expr) or (
+        isinstance(iter_expr, ast.Name)
+        and (iter_expr.id in string_names or iter_expr.id in string_iter_names)
+    )
 
 
 def _add_name(name: str, target_set: set[str]) -> bool:
@@ -105,7 +102,7 @@ def _classify_assign_targets(
     targets: list[ast.expr],
     names: set[str],
     string_iter_names: set[str],
-    hashed_calls: frozenset[str] = frozenset(),
+    hashed_calls: frozenset[str],
 ) -> bool:
     """Classify assignment targets from their shared RHS.
 
@@ -140,12 +137,32 @@ def _classify_assign_targets(
 def _classify_function_args(
     node: ast.FunctionDef | ast.AsyncFunctionDef, names: set[str]
 ) -> bool:
-    """Add args annotated as a set, dict, str or bytes to `names`."""
+    """Add args annotated ``str`` or ``bytes`` to the module-wide `names`.
+
+    A string arg's elements are strings, and that feeds the loop-target
+    chain. Set and dict args are scoped to their own function by the
+    visitor (``_hashed_arg_names``): module-wide, ``names: set[str]`` in
+    one function hid a real list scan of ``names`` in another.
+    """
     changed = False
-    for arg in node.args.posonlyargs + node.args.args + node.args.kwonlyargs:
-        if _annotation_is_hashed(arg.annotation) and _add_name(arg.arg, names):
+    for arg in _all_args(node):
+        annotation = arg.annotation
+        if (
+            isinstance(annotation, ast.Name)
+            and annotation.id in _STRING_ANNOTATIONS
+            and _add_name(arg.arg, names)
+        ):
             changed = True
     return changed
+
+
+def _all_args(node: ast.FunctionDef | ast.AsyncFunctionDef) -> list[ast.arg]:
+    return node.args.posonlyargs + node.args.args + node.args.kwonlyargs
+
+
+def _hashed_arg_names(node: ast.FunctionDef | ast.AsyncFunctionDef) -> set[str]:
+    """Args annotated as a set, dict, str or bytes, for this function only."""
+    return {arg.arg for arg in _all_args(node) if _annotation_is_hashed(arg.annotation)}
 
 
 def _classify_loop_target(
@@ -196,7 +213,10 @@ def _imported_module_path(node: ast.ImportFrom, file_path: str) -> Path | None:
 
 
 def _imported_non_list_names(tree: ast.AST, file_path: str) -> set[str]:
-    """Names imported from a sibling module that binds them to a set or dict."""
+    """Names imported from a sibling module that binds them at top level.
+
+    Bound, that is, to a set, dict or string.
+    """
     names: set[str] = set()
     for node in ast.walk(tree):
         if not isinstance(node, ast.ImportFrom):
@@ -220,7 +240,9 @@ def _collect_non_list_names(tree: ast.AST, file_path: str | None = None) -> set[
 
     Sources, processed iteratively to a fixed point:
     - Assignments whose RHS classifies as dict/set/string.
-    - Function args annotated `str` or `bytes`.
+    - Function args (positional-only included) annotated `str` or `bytes`.
+      Set and dict args belong to their function: see
+      ``_function_non_list_names``.
     - For-loop / async-for loop iter vars whose `iter` expression
       yields string elements (e.g. `lines = s.split(); for line in
       lines:` adds `line`).
@@ -232,7 +254,35 @@ def _collect_non_list_names(tree: ast.AST, file_path: str | None = None) -> set[
     dominates the rare cross-scope reassignment case.
     """
     names: set[str] = _imported_non_list_names(tree, file_path) if file_path else set()
-    hashed_calls = _hashed_return_functions(tree)
+    _close_over(tree, names, _hashed_return_functions(tree))
+    return names
+
+
+def _function_non_list_names(
+    func: ast.FunctionDef | ast.AsyncFunctionDef,
+    module_names: set[str],
+    hashed_calls: frozenset[str],
+) -> set[str]:
+    """What ``func`` adds to the module's names: its set or dict args and their chains.
+
+    Seeded with the args annotated as a set, dict or string and closed over
+    the function's own body, so ``allowed = given or DEFAULTS`` follows
+    ``given: set[str]`` here and nowhere else.
+    """
+    names = set(module_names) | _hashed_arg_names(func)
+    _close_over(func, names, hashed_calls)
+    return names - module_names
+
+
+def _is_known_non_list(
+    name: str, module_names: set[str], function_frames: list[set[str]]
+) -> bool:
+    """Whether ``name`` is a set, dict or string here: module-wide or in a frame."""
+    return name in module_names or any(name in frame for frame in function_frames)
+
+
+def _close_over(tree: ast.AST, names: set[str], hashed_calls: frozenset[str]) -> None:
+    """Add to ``names`` every Name ``tree`` binds from one, to a fixed point."""
     # Names whose VALUE is iterable of strings (e.g. `.split()` result).
     # Tracked separately because they ARE lists (so don't suppress T2
     # when the RHS in a Compare IS this name) but iterating over them
@@ -268,4 +318,3 @@ def _collect_non_list_names(tree: ast.AST, file_path: str | None = None) -> set[
                 node, (ast.For, ast.AsyncFor, ast.comprehension)
             ) and _classify_loop_target(node, names, string_iter_names):
                 changed = True
-    return names
