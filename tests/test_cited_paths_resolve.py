@@ -60,7 +60,7 @@ ASSET_GLOBS = (
     "plugins/*/commands/**/*.md",
     "plugins/*/agents/**/*.md",
     "plugins/*/workflows/**/*.js",
-    ".claude/rules/*.md",
+    ".claude/rules/**/*.md",
 )
 
 # Path-shaped tokens are only checked when rooted at one of these, so
@@ -440,7 +440,7 @@ INVOCATION_GLOBS = (
     "plugins/*/commands/**/*.md",
     "plugins/*/agents/**/*.md",
     "plugins/*/workflows/**/*.js",
-    ".claude/rules/*.md",
+    ".claude/rules/**/*.md",
 )
 
 # Losing a lane must not be silent. A single total across every lane
@@ -453,7 +453,7 @@ INVOCATION_LANE_FLOORS = {
     "plugins/*/commands/**/*.md": 130,
     "plugins/*/agents/**/*.md": 12,
     "plugins/*/workflows/**/*.js": 1,
-    ".claude/rules/*.md": 8,
+    ".claude/rules/**/*.md": 8,
 }
 
 

@@ -117,7 +117,10 @@ every ban backfires. Decision and sources: ADR-0032.
 | `slop/patterns-negation.md` | the scribe catalog and hooks | tier 5 rationale, negation family |
 | `slop/patterns-structure.md` | the scribe catalog and hooks | tier 5 rationale, structural family |
 
-Read a module directly when the work needs it and it has not loaded.
+A module loads when the session reads a file its `paths:` match, and
+never on a Bash command. A session that audits with the command above
+reads `slop/sentence-fixes.md` before fixing what it reports. Read any
+other module directly when the work needs it and it has not loaded.
 `Skill(scribe:slop-detector)` holds the same guidance for a session
 outside this repository.
 

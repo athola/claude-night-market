@@ -1400,3 +1400,18 @@ def test_a_uv_cache_tree_is_not_scanned(tmp_path) -> None:
     (tmp_path / "README.md").write_text("x\n")
     found = slop_score._iter_markdown([str(tmp_path)])
     assert [p.name for p in found] == ["README.md"]
+
+
+def test_the_audit_footer_points_at_the_rewrite_guidance(tmp_path, capsys) -> None:
+    """GIVEN the rewrite guidance moved into a path-scoped rule module, which
+    loads only when a session reads a matching file, never on a Bash run
+    WHEN an audit finishes
+    THEN its footer names that module, so a session auditing by Bash can
+    read it before fixing
+    """
+    doc = tmp_path / "doc.md"
+    doc.write_text("It's a tool, not a toy.\n")
+
+    slop_score.main(["--audit", str(doc)])
+
+    assert ".claude/rules/slop/sentence-fixes.md" in capsys.readouterr().out

@@ -568,7 +568,9 @@ def _audit(paths: list, allow: frozenset, lang: str) -> int:
     print(f"audited {len(paths)} files, {total} findings")
     print(
         "Findings marked (low) or (medium) are for a human to judge and are "
-        "not gated. Rewrite guidance: .claude/rules/slop-scan-for-docs.md."
+        "not gated. Rewrite guidance: .claude/rules/slop/sentence-fixes.md "
+        "(read it before fixing: a path-scoped rule does not load on a "
+        "Bash run)."
     )
     print(
         "A document that defines a pattern matches it. The rule files, the "
