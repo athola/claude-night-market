@@ -18,11 +18,14 @@ tier1:
     - catalyze
     - galvanize
     - amplify
+    - supercharge
+    - democratize
     - underpin
     - unravel
     - demystify
   sophistication_signals:
     - multifaceted
+    - vibrant
     - nuanced
     - intricate
     - meticulous
@@ -126,6 +129,10 @@ tier2:
     - transformative
     - user-friendly
     - best-in-class
+    - world-class
+    - game-changer
+    - future-proof
+    - enterprise-grade
 phrases:
   vapid_openers:
     score: 4
@@ -175,6 +182,8 @@ sycophantic:
     - "That's a wonderful point"
     - "I'm glad you asked"
     - "You're absolutely right"
+    # A chat reply's sign-off left in a document (unslop rule 20).
+    - "I hope this helps"
 tier5:
   spatial_copula:
     score: 2
@@ -510,7 +519,7 @@ tier5:
     confidence: high
     ignore_case: true
     patterns:
-      - '\bHere''s the thing,'
+      - '\bHere''s the thing[,:]'
       - '\bThe thing is,'
       - '(?:^|(?<=\n)|(?<=[.!?]\s))(?-i:Look),'
       - '\bLet that sink in\b'
@@ -524,6 +533,16 @@ tier5:
       - '\blet me explain\.'
       - '\bbear with me\.'
       - '\bthis matters because\b'
+  vague_attribution:
+    # A claim credited to nobody in particular (unslop rule 5,
+    # Wikipedia's "Signs of AI writing" weasel wording). Name the source
+    # or cut the claim. A named authority ("Knuth argues") is unmatched.
+    score: 2
+    confidence: high
+    ignore_case: true
+    patterns:
+      - '\b(?:experts|critics|analysts|observers)\s+(?:believe|argue|agree|say|suggest)\b'
+      - '\bindustry reports suggest\b'
   semicolon_splice:
     # Prose semicolons read as a sophistication marker: a clause
     # spliced with a semicolon usually reads more naturally as two
