@@ -1,6 +1,8 @@
 """Tests for InsightRegistry content-hash deduplication."""
 
+import json
 import sys
+import threading
 from pathlib import Path
 
 import pytest
@@ -172,3 +174,84 @@ def test_two_sessions_recording_posts_keep_both(tmp_path):
     fresh = InsightRegistry(state_path=path)
     assert fresh.check_local(one) == "skip"
     assert fresh.check_local(other) == "skip"
+
+
+def test_only_one_of_two_overlapping_sessions_claims_a_finding(tmp_path):
+    """GIVEN two sessions that both reach the same finding at once
+    WHEN each tries to claim it before posting
+    THEN exactly one claim succeeds, so one Discussion is opened
+    """
+    path = tmp_path / "insights_posted.json"
+    finding = _make_finding()
+    barrier = threading.Barrier(8)
+    won = []
+
+    def session():
+        registry = InsightRegistry(state_path=path)
+        barrier.wait()
+        won.append(registry.claim(finding))
+
+    threads = [threading.Thread(target=session) for _ in range(8)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    assert won.count(True) == 1
+
+
+def test_a_released_claim_can_be_claimed_again(tmp_path):
+    """GIVEN a claim whose post then failed
+    WHEN it is released
+    THEN the next session can claim and post it
+    """
+    path = tmp_path / "insights_posted.json"
+    finding = _make_finding()
+    first = InsightRegistry(state_path=path)
+    assert first.claim(finding)
+
+    first.release(finding)
+
+    assert InsightRegistry(state_path=path).claim(finding)
+
+
+def test_a_claim_left_by_a_crashed_session_expires(tmp_path):
+    """GIVEN a claim from a session that never recorded or released it
+    WHEN an hour has passed
+    THEN another session can claim the finding
+    """
+    path = tmp_path / "insights_posted.json"
+    finding = _make_finding()
+    InsightRegistry(state_path=path).claim(finding)
+    state = json.loads(path.read_text())
+    for entry in state["posted_hashes"].values():
+        entry["claimed_at"] = "2000-01-01T00:00:00+00:00"
+    path.write_text(json.dumps(state))
+
+    assert InsightRegistry(state_path=path).claim(finding)
+
+
+def test_a_corrupt_registry_is_reported(tmp_path, capsys):
+    """GIVEN a registry file that does not parse
+    WHEN it is read
+    THEN a warning names the file, because every finding will post again
+    """
+    path = tmp_path / "insights_posted.json"
+    path.write_text("{not json")
+
+    InsightRegistry(state_path=path).check_local(_make_finding())
+
+    assert str(path) in capsys.readouterr().err
+
+
+def test_a_snapshot_saved_by_another_session_is_read(tmp_path):
+    """GIVEN two registries loaded from the same file
+    WHEN the first saves a snapshot
+    THEN the second reads that snapshot, not the one it loaded with
+    """
+    path = tmp_path / "insights_posted.json"
+    first, second = InsightRegistry(state_path=path), InsightRegistry(state_path=path)
+
+    first.save_snapshot({"a:b": {"total": 1}})
+
+    assert second.load_snapshot() == {"a:b": {"total": 1}}
