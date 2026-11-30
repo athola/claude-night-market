@@ -1747,7 +1747,16 @@ class TestRepeatedIdenticalCallWarning:
         assert oldest == ""
 
     @pytest.mark.unit
-    def test_unwritable_state_never_blocks_or_crashes(self, hook_module, capsys):
+    def test_unwritable_state_never_blocks_or_crashes(
+        self, hook_module, capsys, tmp_path
+    ):
+        """A denied counter open on a repeat-tracked call allows it silently.
+
+        The patch is on the hook's own ``secure_open``: patching the global
+        ``os.open`` lets main()'s catch-all hide a broken counter handler
+        (issue #1304).
+        """
+        counter_path = tmp_path / "vow_read_counter_rep-err.json"
         stdin_data = json.dumps(
             {
                 "tool_name": "Glob",
@@ -1755,15 +1764,21 @@ class TestRepeatedIdenticalCallWarning:
                 "tool_input": {"pattern": "*"},
             }
         )
-        with patch.object(
-            hook_module.os, "open", side_effect=PermissionError("denied")
-        ):
-            with patch("sys.stdin", StringIO(stdin_data)):
-                with pytest.raises(SystemExit) as exc:
-                    hook_module.main()
+        with patch.object(hook_module, "_counter_path", return_value=counter_path):
+            with patch.object(
+                hook_module, "secure_open", side_effect=PermissionError("denied")
+            ) as counter_open:
+                with patch("sys.stdin", StringIO(stdin_data)):
+                    with pytest.raises(SystemExit) as exc:
+                        hook_module.main()
 
         assert exc.value.code == 0
-        assert capsys.readouterr().out.strip() == ""
+        counter_open.assert_called_once()
+        assert counter_open.call_args.args[0] == counter_path
+        captured = capsys.readouterr()
+        assert captured.out.strip() == ""
+        assert "counter increment failed: denied" in captured.err
+        assert not counter_path.exists()
 
     @pytest.mark.unit
     def test_a_denied_call_is_not_remembered_as_seen(
