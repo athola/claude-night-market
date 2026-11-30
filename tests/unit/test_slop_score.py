@@ -1415,3 +1415,53 @@ def test_the_audit_footer_points_at_the_rewrite_guidance(tmp_path, capsys) -> No
     slop_score.main(["--audit", str(doc)])
 
     assert ".claude/rules/slop/sentence-fixes.md" in capsys.readouterr().out
+
+
+class TestAuditFixHints:
+    """`--audit` prints a one-line fix under each high-confidence finding.
+
+    A medium or low finding prints none, because a person decides whether
+    it is a defect at all.
+    """
+
+    def test_every_high_confidence_category_has_a_fix(self) -> None:
+        """GIVEN the categories `--audit` reports at high confidence
+        WHEN their fixes are looked up
+        THEN each has a non-empty one-line fix
+        """
+        high = {cat for cat, _, conf in slop_score._audit_rules() if conf == "high"}
+        fixes = slop_score.audit_fixes()
+        assert sorted(cat for cat in high if not fixes.get(cat)) == []
+        assert all("\n" not in fixes[cat] for cat in high)
+
+    def test_the_vague_attribution_fix_forbids_inventing_a_source(self) -> None:
+        """GIVEN a claim credited to "experts"
+        WHEN its fix is read
+        THEN it says to name a source you hold or cut, never to invent one
+        """
+        fix = slop_score.audit_fixes()["vague_attribution"].lower()
+        assert "cut" in fix
+        assert "never invent" in fix
+
+    def test_audit_prints_a_fix_under_high_findings_only(self, tmp_path: Path) -> None:
+        """GIVEN a file with a high tier1 hit and a medium ", so" tail
+        WHEN it is audited
+        THEN the tier1 line is followed by its fix and the medium line is not
+        """
+        doc = tmp_path / "doc.md"
+        doc.write_text(
+            "A comprehensive guide.\n\nThe index was stale, so the lookup missed.\n",
+            encoding="utf-8",
+        )
+        run = subprocess.run(
+            [sys.executable, str(SCRIPT), "--audit", str(doc)],
+            capture_output=True,
+            text=True,
+            cwd=REPO_ROOT,
+            check=False,
+        )
+        lines = run.stdout.splitlines()
+        tier1 = next(i for i, line in enumerate(lines) if "tier1" in line)
+        medium = next(i for i, line in enumerate(lines) if "(medium)" in line)
+        assert lines[tier1 + 1].strip().startswith("fix:")
+        assert not lines[medium + 1].strip().startswith("fix:")

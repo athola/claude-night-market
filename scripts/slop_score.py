@@ -276,6 +276,32 @@ def _audit_rules(language: str = "en") -> list:
     return rules
 
 
+#: Fixes for the categories built in code or from word lists, where the
+#: YAML has no per-category entry to carry one.
+_DEFAULT_FIXES = {
+    "tier1": "Delete the word, or replace it with a specific one.",
+    "tier2": "Delete the word, or replace it with a specific one.",
+    "em_dash": "Rewrite the sentence with a period or a comma, without parentheses.",
+    "double_dash": "Use a colon, or rewrite the sentence.",
+}
+_FIXES_CACHE: dict[str, dict[str, str]] = {}
+
+
+def audit_fixes(language: str = "en") -> dict[str, str]:
+    """Map each category to the one-line rewrite `--audit` prints under it."""
+    if language not in _FIXES_CACHE:
+        patterns = load_language_patterns(language)
+        fixes = dict(_DEFAULT_FIXES)
+        section = patterns.get("sycophantic", {})
+        if isinstance(section, dict) and section.get("fix"):
+            fixes["sycophantic"] = section["fix"]
+        for name, entry in patterns.get("tier5", {}).items():
+            if isinstance(entry, dict) and entry.get("fix"):
+                fixes[name] = entry["fix"]
+        _FIXES_CACHE[language] = fixes
+    return _FIXES_CACHE[language]
+
+
 #: Categories scanned against the raw document rather than the prose
 #: copy. Blanking a fence is right for a vocabulary rule, where a slop
 #: word in code is a symbol. It is wrong for a character with no glyph:
@@ -557,9 +583,13 @@ def _audit(paths: list, allow: frozenset, lang: str) -> int:
         if not hits and not density and not so_density:
             continue
         print(f"{path}")
+        fixes = audit_fixes(_language_for(text, lang))
         for hit in hits:
             marker = "" if hit.confidence == "high" else f" ({hit.confidence})"
             print(f"  {path}:{hit.line}  {hit.category}{marker}  {hit.match!r}")
+            # A medium or low hit may be correct prose, so it gets no fix.
+            if hit.confidence == "high" and hit.category in fixes:
+                print(f"    fix: {fixes[hit.category]}")
         for finding in density:
             print(f"  {path}: negation density  {finding.detail}")
         for so_finding in so_density:
