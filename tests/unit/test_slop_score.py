@@ -1039,6 +1039,26 @@ class TestCFamilyCommentsAreScanned:
         assert "0 findings" in self._audit(source)
 
     @pytest.mark.unit
+    def test_a_multiline_string_keeps_later_comments_on_their_lines(self) -> None:
+        """Guard: a template literal spanning lines moves no comment off its line.
+
+        The scanner counts newlines inside a string as it skips it. Missing
+        one would shift every later finding up a line.
+        """
+        source = "const t = `first\n// not a comment\nlast`;\n// real note\n"
+        lines = slop_score._comment_prose(source, single_quote_strings=True).split("\n")
+        assert lines[1] == ""
+        assert lines[3] == "real note"
+
+    @pytest.mark.unit
+    def test_an_escaped_quote_does_not_end_the_string(self) -> None:
+        """Guard: `\\"` inside a string leaves the scanner in the string."""
+        source = 'let s = "a \\" // still a string";\n// note\n'
+        lines = slop_score._comment_prose(source).split("\n")
+        assert lines[0] == ""
+        assert lines[1] == "note"
+
+    @pytest.mark.unit
     def test_the_projection_keeps_every_line(self) -> None:
         """Guard: blanking, not extracting, keeps finding lines true."""
         source = 'let a = "x"; // trailing note\n/* one\n   two */\nlet b = 1;\n'
