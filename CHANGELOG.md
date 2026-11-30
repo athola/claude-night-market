@@ -145,6 +145,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **tome:** a channel reporting `result_count: null` no longer stops a
   session's synthesis, and the GitHub API search trims a long topic to
   the 256-character limit instead of failing with HTTP 422.
+- **imbue:** the two `vow_bounded_reads` tests of a denied counter open
+  patch the hook's `secure_open` and check the increment handler's own
+  warning (#1304, #1332). Patching the global `os.open` let `main()`'s
+  catch-all pass them with that handler deleted.
 
 - **abstract:** the insight engine opens one Learnings discussion per
   observation. The unused-skill and critical-failure health checks
