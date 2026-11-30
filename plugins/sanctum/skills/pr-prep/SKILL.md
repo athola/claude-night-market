@@ -100,6 +100,21 @@ reviewer then spends their time on what a machine cannot judge. Use
 dimensions, or `/code-review` for a smaller one. Fix or answer each
 finding before posting.
 
+Then run the three checks reviewers kept finding missed on agent-written
+changes. They are the author's to run, and a model's review of its own
+work is not a substitute: in a code-modernization study, models
+endorsed 31.7% of their own behavior-changing outputs as preserving
+behavior ([arXiv 2605.21537](https://arxiv.org/abs/2605.21537)):
+
+- The change lenses in `Skill(pensive:bug-review-playbook)` whose
+  triggers the diff matches.
+- Every added or modified test against the merge base, then each
+  behavior-changing hunk reverted alone:
+  `Skill(sanctum:validate-pr-playbook)` Step 3.
+- A search outside the diff for comments and docs that name what the
+  diff renamed, removed or changed:
+  `Skill(sanctum:pr-review-playbook)` module `review-questions.md`, Q4.
+
 **Additive bias audit:**
 
 Run `Skill(imbue:justify-playbook)` to compute the additive bias
@@ -285,5 +300,8 @@ If project-specific commands like `make` or `npm` are unavailable, verify the en
       Step 4 fires, with an expected result on every step
 - [ ] Additive bias score from `imbue:justify` is GREEN, or YELLOW
       with each flagged signal explicitly justified
+- [ ] No added or modified test passes on the merge base in a
+      behavior-changing commit, and no comment or doc outside the diff
+      still names behavior the diff removed
 - [ ] PR description contains none of the tier-1 slop words (delve,
       comprehensive, leverage, robust, seamless, etc.)

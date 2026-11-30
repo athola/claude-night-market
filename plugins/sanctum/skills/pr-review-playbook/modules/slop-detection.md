@@ -22,6 +22,22 @@ For all changed `.md` files, invoke `Skill(scribe:slop-detector)`:
 - Score ≥ 3.0: Flag as IN-SCOPE (should remediate)
 - Score ≥ 5.0: Flag as BLOCKING if `--strict` mode
 
+## Code Comment Review
+
+Audit the comments in changed source files, named directly:
+
+```bash
+DEFAULT=$(git symbolic-ref --short refs/remotes/origin/HEAD)
+git diff --name-only --diff-filter=AM "$DEFAULT"...HEAD -- \
+  '*.py' '*.rs' '*.kt' '*.ts' '*.tsx' '*.js' '*.go' '*.java' '*.swift' \
+  | xargs -r uv run --with pyyaml python scripts/slop_score.py --audit
+```
+
+A `temporal_residue` hit in a doc comment is a comment written against
+code the change removed. Report it on that line as a SUGGESTION to
+restate the current behavior. The commit message is where the change
+belongs. Leave a rationale comment that cites an incident alone.
+
 ## Commit Message Review
 
 Scan all PR commit messages for slop markers:

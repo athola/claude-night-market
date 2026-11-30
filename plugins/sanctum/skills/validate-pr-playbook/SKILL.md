@@ -149,7 +149,38 @@ done
 
 ## Step 3: Revert-Test Quality Check
 
-Prove at least one test is a genuine guard.
+Prove each behavior-changing hunk has a test that guards it. Two
+passes, cheap first.
+
+**Pass 1: run every new or changed test, not one representative,
+against the merge base.** A worktree keeps the working tree out of it:
+
+```bash
+DEFAULT=$(git symbolic-ref --short refs/remotes/origin/HEAD)
+BASE=$(git merge-base "$DEFAULT" HEAD)
+WT=$(mktemp -d)
+git worktree add -q "$WT" "$BASE"
+# copy each added or modified test file from HEAD into the worktree
+git diff --name-only --diff-filter=AM "$BASE" HEAD \
+  | grep -E '(^|/)tests?/|test_[^/]*$|_test\.[a-z]+$' \
+  | while read -r f; do mkdir -p "$WT/$(dirname "$f")"; git show "HEAD:$f" > "$WT/$f"; done
+# run those tests in "$WT", then remove the worktree
+git worktree remove --force "$WT"
+```
+
+A test of behavior that existed at the base, and passes there in a
+commit that changes that behavior, is a `FAIL` row: it cannot tell the
+old code from the new. A refactor commit is exempt, since its tests are
+meant to pass on both. This pass says nothing about a test of new code,
+which errors on the base, or about a Rust `#[cfg(test)]` module inside a
+changed file, which cannot be copied there. Pass 2 covers both.
+
+**Pass 2: revert each behavior-changing hunk.** One at a time, put the
+hunk back to its base text, run the tests that cover the file, and
+restore. A hunk whose revert leaves every test green has no guard: a
+`FAIL` row. That is what a deleted check or a validator no test reaches
+looks like. When there are more than ten such hunks, run the ten in the
+riskiest files and list the rest as INCONCLUSIVE by name.
 
 **Safety: abort if the working tree has uncommitted changes.**
 
@@ -160,9 +191,9 @@ if ! git diff --exit-code > /dev/null 2>&1; then
 fi
 ```
 
-**Algorithm (one representative fix):**
+**Algorithm (per hunk in Pass 2):**
 
-1. From the changed source files, find one that has a corresponding test.
+1. For the hunk, find the tests that cover its file.
    - Rust: a `#[test]` in the same crate that exercises a changed function.
    - Python: `tests/test_<module>.py` for a changed `<module>.py`.
    - Shell: a test harness that invokes the changed script.
@@ -271,6 +302,11 @@ INCONCLUSIVE results are reported but do not halt the workflow.
 - [ ] Every detected area has at least one row in the summary table
 - [ ] Every row shows an Evidence reference (`[E1]`, `[E2]`, etc.) with the
   actual command output, not fabricated
+- [ ] Every added or modified test was run against the merge base, and
+  each one that passed there in a behavior-changing commit is a FAIL row
+- [ ] Each behavior-changing hunk was reverted alone (up to ten, the rest
+  named INCONCLUSIVE), and each revert that left every test green is a
+  FAIL row
 - [ ] Revert-test attempted for at least one area with a covering test, or
   documented as INCONCLUSIVE with reason
 - [ ] Final full-suite run appears in the summary table

@@ -25,6 +25,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   combinations, event order, nondeterministic choice, contract
   collapse, pinned dependency behavior), each run only when its trigger
   matches the diff and posted only with its evidence.
+- **sanctum:** `pr-review` runs each new or changed test against the
+  merge base and reports one that passes there, then reverts each
+  behavior-changing hunk and reports one no test notices. Q4 searches
+  outside the diff for comments and docs that still state behavior the
+  diff changed. `validate-pr` runs both checks on every test and hunk,
+  and `pr-prep` runs the same checks before the PR opens.
 
 ### Fixed
 

@@ -92,6 +92,19 @@ of what reviewers find concerns understandability. For each file, ask:
 - Could a teammate explain this change from the code and the description?
 - Does it introduce a new pattern where the codebase already has one?
 
+Q4 also reaches files the diff did not touch. For each function, type,
+config key or rule the diff renames, removes or changes in meaning,
+search the repository for comments and docs that name it. A line
+outside the diff that still states the old behavior is a finding. The
+platforms anchor inline comments to diff lines only. Post it in the
+summary review with both locations: the changed line and the stale one.
+`post_formal_review.py` lists a finding on an untouched file there.
+Review agents do worse on bugs that need reasoning beyond the changed
+code ([arXiv 2610.13668](https://arxiv.org/abs/2610.13668)), and a change
+that leaves a comment inconsistent is about 1.5 times as likely to lead
+to a bug-introducing commit
+([arXiv 2409.10781](https://arxiv.org/abs/2409.10781)).
+
 ## Report block
 
 ```markdown

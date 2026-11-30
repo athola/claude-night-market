@@ -210,6 +210,14 @@ report's "read in full" and "Read lightly" lists from what it reports
 having read, not from the plan.
 `modules/review-questions.md` lists what counts as risky.
 
+For a behavior-changing commit, run each new or changed test against
+the merge base, then revert each behavior-changing hunk in the files
+read in full, both as `Skill(sanctum:validate-pr-playbook)` Step 3
+describes. A test of existing behavior that also passes on the base is
+an IN-SCOPE finding, posted with both command outputs. So is a hunk
+whose revert leaves every test green, posted with the test run. A
+refactor commit is exempt, since its tests are meant to pass on both.
+
 **Critical:** Evaluate each finding against the scope baseline:
 
 ```text

@@ -93,6 +93,40 @@ def add(a, b):
 
 **Solution**: Update comments with code changes. Delete outdated TODOs.
 
+### Narrates History
+
+**Problem**: The comment narrates the change that produced the code:
+"This no longer retries", "replaces the old handler", "used to be a
+list". The reader came for what the code does now, and the comment is
+written against code that is gone.
+
+**Solution**: State the current behavior and let the commit message
+carry the change. A comment that cites the incident behind a guard is
+rationale and stays. `scripts/slop_score.py --audit <file>` reports
+these as `temporal_residue` in Python, Rust, Kotlin, TypeScript, Go,
+Java and Swift comments.
+
+### Narrates Every Branch
+
+**Problem**: A doc comment walks the implementation, branch by branch,
+with inline code, where the caller needed the contract. Implementation
+detail goes stale faster than the contract does
+([Google's Rust course](https://google.github.io/comprehensive-rust/idiomatic/foundations-api-design/meaningful-doc-comments/what-why-not-how-where.html)).
+
+```rust
+// Narrates the branches
+/// If the key is cached, the fast arm clones it; otherwise the slow
+/// arm takes the write lock, calls `load`, and inserts the result.
+
+// States the contract
+/// Returns the value for `key`, loading it on first use. Errors when
+/// the loader fails; a failed load is not cached.
+```
+
+**Solution**: Say what the call returns and when, what each error
+means, and any ordering a caller relies on. Keep the branch detail in
+the code.
+
 ### Commented-Out Code
 
 **Problem**: Dead code clutters codebase and confuses readers.
@@ -152,7 +186,9 @@ When reviewing code comments:
 - [ ] No redundant comments restating code
 - [ ] Complex logic is documented
 - [ ] Business rules have context
-- [ ] No stale/outdated comments
+- [ ] No stale/outdated comments, outside the diff included
+- [ ] No comment that narrates the change instead of the code
+- [ ] Doc comments state the contract, not every branch
 - [ ] No commented-out code
 - [ ] Public APIs have docstrings
 - [ ] TODOs have issue references
