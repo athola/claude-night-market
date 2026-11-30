@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   moved. It never fails, and its cutoffs are uncalibrated.
 - **scribe:** `slop_score.py --audit` prints a one-line fix under each
   high-confidence finding.
+- **scribe:** `slop_score.py` reads the `//` and `/* */` comments of
+  Rust, Kotlin, TypeScript, JavaScript, Java, Go and Swift files named
+  directly, so a doc comment written against removed code surfaces as
+  `temporal_residue`.
 
 ### Fixed
 

@@ -22,9 +22,12 @@ one.
 `--python` adds `.py` files to a directory sweep and scores their
 comments and docstrings, which is where half of this behavior lives. A
 caller passing a file list needs no flag: a `.py` path named directly is
-always read that way.
+always read that way. So is a Rust, Kotlin, TypeScript, JavaScript,
+Java, Go or Swift path, read as its `//` and `/* */` comments with
+string literals skipped. No directory sweep reaches those: an audit of
+a diff names the files it changed.
 
-A Python score is floored at 150 words, because under that the number
+A code file's score is floored at 150 words, because under that the number
 measures its denominator. The score is weighted hits per 100 words and
 a tier 1 hit is worth 3. A module with 14 words of docstring and one
 finding scored 21.43 against 1.55 for a 1029-word ADR carrying twelve.
