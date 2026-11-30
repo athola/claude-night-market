@@ -18,11 +18,14 @@ tier1:
     - catalyze
     - galvanize
     - amplify
+    - supercharge
+    - democratize
     - underpin
     - unravel
     - demystify
   sophistication_signals:
     - multifaceted
+    - vibrant
     - nuanced
     - intricate
     - meticulous
@@ -126,6 +129,11 @@ tier2:
     - transformative
     - user-friendly
     - best-in-class
+    - world-class
+    - world class
+    - game-changer
+    - future-proof
+    - enterprise-grade
 phrases:
   vapid_openers:
     score: 4
@@ -168,6 +176,7 @@ phrases:
       - "it's worth pointing out"
 sycophantic:
   score: 3
+  fix: 'Delete the phrase.'
   patterns:
     - "I'd be happy to"
     - "Great question!"
@@ -175,10 +184,14 @@ sycophantic:
     - "That's a wonderful point"
     - "I'm glad you asked"
     - "You're absolutely right"
+    # A chat reply's sign-off left in a document (unslop rule 20). The
+    # bare form also catches "I hope this helps".
+    - "hope this helps"
 tier5:
   spatial_copula:
     score: 2
     confidence: high
+    fix: 'Replace the verb with "is", "has" or "uses", or delete it.'
     ignore_case: true
     patterns:
       - '\b(?:lives?|sits?|stands?|rests?|dwells?)\s+(?:in|at|on|between|within|atop)\b'
@@ -186,6 +199,7 @@ tier5:
   negative_parallelism:
     score: 3
     confidence: high
+    fix: 'State the affirmed half and delete the negated half.'
     ignore_case: true
     patterns:
       - '\bNot\s+just\s+\w+,?\s+but(?:\s+also)?\s+\w+'
@@ -226,6 +240,7 @@ tier5:
     # "about ... it's about", or a copula after the comma.
     score: 3
     confidence: high
+    fix: 'State the affirmed half and delete the negated half.'
     ignore_case: true
     patterns:
       # ", not just Y" anywhere in the sentence. The trailing form in
@@ -277,6 +292,7 @@ tier5:
     # throughout this repository.
     score: 2
     confidence: high
+    fix: 'Say it positively: "not uncommon" becomes "common".'
     ignore_case: true
     patterns:
       - '\bnot\s+un(?:common|like|usual|important|reasonable|clear|related|helpful|welcome|expected|aware|willing|able|necessary|fair|true|kind|familiar)\b'
@@ -293,6 +309,7 @@ tier5:
     # reach the registry"), which these patterns leave alone.
     score: 2
     confidence: high
+    fix: 'Delete the phrase, or state the consequence it claims.'
     ignore_case: true
     patterns:
       - '\bcannot\s+be\s+over(?:stated|emphasi[sz]ed|estimated)\b'
@@ -441,12 +458,14 @@ tier5:
   three_fragment_burst:
     score: 2
     confidence: high
+    fix: 'Join the fragments into one sentence that says what they describe.'
     ignore_case: false
     patterns:
       - '\b([A-Z][a-z]+)\.\s+([A-Z][a-z]+)\.\s+([A-Z][a-z]+)\.'
   smart_quotes:
     score: 1
     confidence: high
+    fix: 'Replace each curly quote with a straight quote.'
     ignore_case: false
     patterns:
       - '[“”‘’]'
@@ -472,6 +491,7 @@ tier5:
     # position zero passes and anywhere else does not.
     score: 2
     confidence: high
+    fix: 'Delete the invisible character.'
     ignore_case: false
     patterns:
       - '[\u00AD\u200B\u200E\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFDD0-\uFDEF\uFFF9-\uFFFB\uFFFE\uFFFF\U000E0000-\U000E007F]'
@@ -490,27 +510,31 @@ tier5:
     # than grep" recommends, "never uses grep rather than rg" postures.
     score: 2
     confidence: high
+    fix: 'Say what the thing does and delete the alternative.'
     ignore_case: true
     patterns:
       - '\b(?:never|not|no\s+longer|doesn''t|does\s+not|isn''t|is\s+not|aren''t|are\s+not|won''t|will\s+not|cannot|can''t|didn''t|did\s+not|wasn''t|was\s+not)\b[^.;:!?\n]{0,60}?\b(?:instead\s+of|rather\s+than)\b'
   plus_sign_conjunction:
     score: 1
     confidence: high
+    fix: 'Replace the "+" with "and", or rewrite the sentence.'
     ignore_case: false
     patterns:
       - '[A-Za-z]{2,}\s\+\s[A-Za-z]{2,}'
   arrow_connector:
     score: 1
     confidence: high
+    fix: 'Replace the arrow with "to", "into" or "produces".'
     ignore_case: false
     patterns:
       - '\s->\s|→'
   throat_clearing:
     score: 2
     confidence: high
+    fix: 'Delete the opener and start at the content.'
     ignore_case: true
     patterns:
-      - '\bHere''s the thing,'
+      - '\bHere''s the thing[,:]'
       - '\bThe thing is,'
       - '(?:^|(?<=\n)|(?<=[.!?]\s))(?-i:Look),'
       - '\bLet that sink in\b'
@@ -524,6 +548,18 @@ tier5:
       - '\blet me explain\.'
       - '\bbear with me\.'
       - '\bthis matters because\b'
+  vague_attribution:
+    # A claim credited to nobody in particular (unslop rule 5,
+    # Wikipedia's "Signs of AI writing" weasel wording). Name the source
+    # or cut the claim. A named authority ("Knuth argues") is unmatched,
+    # and so is "observers", the observer-pattern term of art.
+    score: 2
+    confidence: high
+    fix: 'Name a source you hold, or cut the claim. Never invent a source.'
+    ignore_case: true
+    patterns:
+      - '\b(?:experts|critics|analysts)\s+(?:believe|argue|agree|say|suggest)\b'
+      - '\bindustry reports suggest\b'
   semicolon_splice:
     # Prose semicolons read as a sophistication marker: a clause
     # spliced with a semicolon usually reads more naturally as two
@@ -543,6 +579,7 @@ tier5:
     # position, which cost 9.9s on a 94KB table.
     score: 1
     confidence: high
+    fix: 'Split it into two sentences, or join the clauses with "and" or "but".'
     ignore_case: false
     patterns:
       - '[A-Za-z][^,;:.!?]{5,120}; [a-z][^,;.!?]{5,120}[.!?]'
@@ -556,6 +593,7 @@ tier5:
     # false-positive risk; disable via .slop-config.yaml there.
     score: 3
     confidence: high
+    fix: 'Delete the honesty framing and state the claim.'
     ignore_case: true
     patterns:
       - '\bto be honest[,.]?\b'
@@ -581,6 +619,7 @@ tier5:
     # adjacent repos can disable the category via .slop-config.yaml.
     score: 3
     confidence: high
+    fix: 'Name the specific work, or delete the phrase.'
     ignore_case: true
     patterns:
       - '\b(?:survey|surveying|surveys) (?:the )?prior art\b'
@@ -597,6 +636,7 @@ tier5:
     # that merely uses the word does not trip.
     score: 2
     confidence: high
+    fix: 'End the sentence at the comma and state the consequence in a new sentence.'
     ignore_case: true
     patterns:
       - ',\s+highlighting\b'
@@ -613,6 +653,7 @@ tier5:
     # sentence.
     score: 2
     confidence: high
+    fix: 'Delete the phrase.'
     ignore_case: true
     patterns:
       - '\bfull stop\.'
@@ -625,6 +666,7 @@ tier5:
     # "i cannot provide" is not a model speaking in a finished document.
     score: 5
     confidence: high
+    fix: 'Delete the model self-reference.'
     patterns:
       - '(?i:\bas an? (?:large )?language model\b)'
       - '(?i:\bas an ai (?:language )?(?:model|assistant)\b)'
@@ -634,6 +676,7 @@ tier5:
     # P0: citation residue pasted from a chat UI. Nothing a person types.
     score: 5
     confidence: high
+    fix: 'Delete the citation artifact.'
     patterns:
       - 'contentReference\[oaicite:'
       - '\boaicite:\d'
@@ -647,6 +690,7 @@ tier5:
     # ("a last will and testament", "setting the stage lights") pass.
     score: 2
     confidence: high
+    fix: 'Delete the phrase, or state the specific effect.'
     ignore_case: true
     patterns:
       - '\b(?:stands?|serves?)\s+as\s+a\s+testament\s+to\b'
@@ -694,6 +738,7 @@ tier5:
     # intent sense reliably enough for an auto-flag tier.
     score: 2
     confidence: high
+    fix: 'Name the mechanism, such as "runs", "accepts" or "returns".'
     ignore_case: true
     patterns:
       - '\b(?:the|this|that|these|those|a|an|its|our|their)\s+(?:[a-z]+\s+){0,2}(?:scheduler|parser|lexer|module|package|cache|buffer|queue|pool|system|compiler|linter|formatter|resolver|router|client|server|allocator|handler|migration|gateway|adapter|wrapper|serializer|validator|encoder|decoder|transformer|loader|mapper|factory|controller|repository|store|storage|session|request|response|socket|stream|channel|payload|config|configuration|script|binary|library|framework|runtime|engine|kernel|driver|plugin|algorithm|function|method|class|struct|interface|api|endpoint|database|query|index|thread|process|worker|job|task|pipeline|build|container|hook|program|application|protocol|layer|backend|frontend|middleware|logger|tracer|profiler|generator|renderer|template|codebase|repo|branch|commit|test|suite|fixture|mock|harness|type\s+system|type\s+checker)s?\s+(?:knows?(?:\s+about)?|understands?|wants?\s+to|decides?|thinks?|believes?|remembers?|forgets?|learns?|cares?\s+about|tries?\s+to|is\s+happy\s+to|are\s+happy\s+to|is\s+aware\s+of|are\s+aware\s+of|agrees?|refuses?|is\s+smart\s+enough\s+to|are\s+smart\s+enough\s+to|reaches?\s+into|walks?\s+the|speaks?\s+to)\b'

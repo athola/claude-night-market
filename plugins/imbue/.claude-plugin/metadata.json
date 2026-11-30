@@ -1,12 +1,12 @@
 {
   "name": "imbue",
-  "version": "1.10.4",
+  "version": "1.10.5",
   "main": "skills",
   "skills": [
     "skills/review-core",
     "skills/structured-output",
     "skills/diff-analysis",
-    "skills/catchup"
+    "skills/catchup-playbook"
   ],
   "dependencies": {
     "abstract": ">=2.0.0"

@@ -568,7 +568,7 @@ class TestRecursiveValidation:
         """
         skills = evaluator.EVALUATION_SKILLS
         assert "abstract" in skills
-        assert "skills-eval" in skills["abstract"]
+        assert "skills-eval-playbook" in skills["abstract"]
 
     @pytest.mark.bdd
     @pytest.mark.unit
@@ -581,7 +581,7 @@ class TestRecursiveValidation:
         Then hooks-eval should be present
         """
         skills = evaluator.EVALUATION_SKILLS
-        assert "hooks-eval" in skills.get("abstract", [])
+        assert "hooks-eval-playbook" in skills.get("abstract", [])
 
     @pytest.mark.bdd
     @pytest.mark.unit
@@ -1004,3 +1004,18 @@ class TestCheckCrossReferences:
         # Assert
         assert result is True
         assert evaluator.issues == []
+
+
+def test_every_evaluation_skill_resolves_to_a_skill_md() -> None:
+    """GIVEN the evaluation skills the meta-evaluator checks
+    WHEN each is looked up on disk
+    THEN it names a skill, so a rename cannot leave the list pointing at nothing
+    """
+    plugins = Path(__file__).parents[4]
+    missing = [
+        f"{plugin}:{name}"
+        for plugin, names in MetaEvaluator.EVALUATION_SKILLS.items()
+        for name in names
+        if not (plugins / plugin / "skills" / name / "SKILL.md").is_file()
+    ]
+    assert missing == []

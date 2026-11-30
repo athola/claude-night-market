@@ -152,7 +152,28 @@ class TestCounterFilePath:
         Then a valid path is still returned
         """
         path = hook_module._counter_path("")
-        assert isinstance(path, Path)
+        assert path.name == "vow_read_counter_default.json"
+
+    @pytest.mark.unit
+    def test_counter_path_stays_in_the_private_dir_for_a_hostile_id(self, hook_module):
+        """
+        Scenario: A session id carrying path separators cannot escape
+        Given a session id from hook stdin with forward and back slashes
+        When _counter_path is called
+        Then the file sits in the same private dir as any other counter
+        """
+        private_dir = hook_module._counter_path("plain").parent
+        for hostile in ("../../etc/x", "a\\..\\b"):
+            path = hook_module._counter_path(hostile)
+            assert path.parent == private_dir
+            assert "/" not in path.name
+            assert "\\" not in path.name
+
+    @pytest.mark.unit
+    def test_counter_path_caps_a_long_session_id(self, hook_module):
+        """A 1000-char id keeps the filename under the 255-byte name limit."""
+        path = hook_module._counter_path("s" * 1000)
+        assert path.name == f"vow_read_counter_{'s' * 200}.json"
 
 
 class TestReadWriteCounter:
@@ -1726,7 +1747,16 @@ class TestRepeatedIdenticalCallWarning:
         assert oldest == ""
 
     @pytest.mark.unit
-    def test_unwritable_state_never_blocks_or_crashes(self, hook_module, capsys):
+    def test_unwritable_state_never_blocks_or_crashes(
+        self, hook_module, capsys, tmp_path
+    ):
+        """A denied counter open on a repeat-tracked call allows it silently.
+
+        The patch is on the hook's own ``secure_open``: patching the global
+        ``os.open`` lets main()'s catch-all hide a broken counter handler
+        (issue #1304).
+        """
+        counter_path = tmp_path / "vow_read_counter_rep-err.json"
         stdin_data = json.dumps(
             {
                 "tool_name": "Glob",
@@ -1734,15 +1764,21 @@ class TestRepeatedIdenticalCallWarning:
                 "tool_input": {"pattern": "*"},
             }
         )
-        with patch.object(
-            hook_module.os, "open", side_effect=PermissionError("denied")
-        ):
-            with patch("sys.stdin", StringIO(stdin_data)):
-                with pytest.raises(SystemExit) as exc:
-                    hook_module.main()
+        with patch.object(hook_module, "_counter_path", return_value=counter_path):
+            with patch.object(
+                hook_module, "secure_open", side_effect=PermissionError("denied")
+            ) as counter_open:
+                with patch("sys.stdin", StringIO(stdin_data)):
+                    with pytest.raises(SystemExit) as exc:
+                        hook_module.main()
 
         assert exc.value.code == 0
-        assert capsys.readouterr().out.strip() == ""
+        counter_open.assert_called_once()
+        assert counter_open.call_args.args[0] == counter_path
+        captured = capsys.readouterr()
+        assert captured.out.strip() == ""
+        assert "counter increment failed: denied" in captured.err
+        assert not counter_path.exists()
 
     @pytest.mark.unit
     def test_a_denied_call_is_not_remembered_as_seen(
@@ -1892,6 +1928,26 @@ class TestRepeatedIdenticalCallWarning:
             )
             assert later["permissionDecision"] == "deny"
             assert "limit under" not in later["permissionDecisionReason"]
+
+    @pytest.mark.unit
+    def test_escape_read_message_says_reads_are_denied_until_an_edit(
+        self, hook_module, capsys, tmp_path, monkeypatch
+    ):
+        """A variable rename once leaked into this text as 'verdict.denied'."""
+        monkeypatch.setenv("VOW_SHADOW_MODE", "0")
+        monkeypatch.setattr(hook_module, "_BUDGET", 1)
+        counter_path = tmp_path / "vow_read_counter_escape_text.json"
+        counter_path.write_text(json.dumps({"count": 2.0}))
+
+        escape = self._run_read(
+            hook_module,
+            capsys,
+            counter_path,
+            {"file_path": "/target.py", "offset": 1, "limit": 20},
+        )
+
+        assert escape["additionalContext"].endswith("reads are denied until then.")
+        assert "verdict." not in escape["additionalContext"]
 
     @pytest.mark.unit
     def test_past_twice_the_budget_a_full_read_is_told_the_short_read_is_left(

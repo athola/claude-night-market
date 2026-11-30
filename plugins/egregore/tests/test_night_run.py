@@ -489,6 +489,37 @@ def test_git_unquote_decodes_simple_escapes_in_a_quoted_path() -> None:
     assert night_run._git_unquote('"col\\tumn\\nrow"') == "col\tumn\nrow"
 
 
+def test_git_unquote_keeps_the_bytes_of_a_name_that_is_not_utf8() -> None:
+    r"""A Latin-1 name must unquote to the file that is on disk.
+
+    GIVEN the name ``caf\351.txt`` as git quotes the byte 0xE9
+    WHEN the name is unquoted and handed to the filesystem
+    THEN it encodes back to the original bytes, so ``git clean`` and the
+    diff reach the real file rather than a replacement character's path
+    """
+    name = night_run._git_unquote('"caf\\351.txt"')
+
+    assert os.fsencode(name) == b"caf\xe9.txt"
+
+
+def test_a_proof_names_a_reverted_file_that_is_not_utf8(tmp_path: Path) -> None:
+    """GIVEN an item that reverted a file whose name is not UTF-8
+    WHEN the proof is written
+    THEN writing succeeds and the proof names the file with its byte
+    escaped
+    """
+    name = os.fsdecode(b"caf\xe9.txt")
+    result = night_run.ItemResult(
+        item="item",
+        status="parked",
+        discarded=night_run.Discarded(files=[name]),
+    )
+
+    proof = night_run.write_proof(tmp_path / "item", result)
+
+    assert "caf\\udce9.txt" in proof.read_text(encoding="utf-8")
+
+
 class TimeoutRecordingRunner(FakeRunner):
     """Records the timeout each command was given."""
 

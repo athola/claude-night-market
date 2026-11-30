@@ -1,10 +1,10 @@
 {
   "name": "abstract",
-  "version": "1.10.4",
+  "version": "1.10.5",
   "main": "skills",
   "skills": [
     "skills/modular-skills",
-    "skills/skills-eval"
+    "skills/skills-eval-playbook"
   ],
   "dependencies": {},
   "provides": {

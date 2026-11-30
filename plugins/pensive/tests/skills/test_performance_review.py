@@ -577,6 +577,31 @@ class TestPerformanceReviewSkill:
 
     @pytest.mark.bdd
     @pytest.mark.unit
+    def test_s1_skipped_for_an_annotated_empty_list_accumulator(
+        self, mock_skill_context
+    ) -> None:
+        """
+        Scenario: S1 negative: the accumulator carries a type annotation
+        Given `out: list[tuple[int, int]] = []` appended to from nested loops
+        When the skill analyzes the file
+        Then S1 does NOT fire, as for the unannotated `out = []`
+        """
+        code = (
+            "def all_pairs(xs):\n"
+            "    out: list[tuple[int, int]] = []\n"
+            "    for x in xs:\n"
+            "        for y in xs:\n"
+            "            out.append((x, y))\n"
+            "    return out\n"
+        )
+        mock_skill_context.get_file_content.return_value = code
+        result = self.skill.analyze(mock_skill_context, "module.py")
+
+        s1 = [f for f in result.issues if f.category == "space"]
+        assert s1 == [], f"S1 false-positive on annotated accumulator: {s1}"
+
+    @pytest.mark.bdd
+    @pytest.mark.unit
     def test_s2_list_wrapping_generator_in_reducer(self, mock_skill_context) -> None:
         """
         Scenario: S2 `max(list(g))`, list materializes generator

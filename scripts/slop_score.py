@@ -276,6 +276,32 @@ def _audit_rules(language: str = "en") -> list:
     return rules
 
 
+#: Fixes for the categories built in code or from word lists, where the
+#: YAML has no per-category entry to carry one.
+_DEFAULT_FIXES = {
+    "tier1": "Delete the word, or replace it with a specific one.",
+    "tier2": "Delete the word, or replace it with a specific one.",
+    "em_dash": "Rewrite the sentence with a period or a comma, without parentheses.",
+    "double_dash": "Use a colon, or rewrite the sentence.",
+}
+_FIXES_CACHE: dict[str, dict[str, str]] = {}
+
+
+def audit_fixes(language: str = "en") -> dict[str, str]:
+    """Map each category to the one-line rewrite `--audit` prints under it."""
+    if language not in _FIXES_CACHE:
+        patterns = load_language_patterns(language)
+        fixes = dict(_DEFAULT_FIXES)
+        section = patterns.get("sycophantic", {})
+        if isinstance(section, dict) and section.get("fix"):
+            fixes["sycophantic"] = section["fix"]
+        for name, entry in patterns.get("tier5", {}).items():
+            if isinstance(entry, dict) and entry.get("fix"):
+                fixes[name] = entry["fix"]
+        _FIXES_CACHE[language] = fixes
+    return _FIXES_CACHE[language]
+
+
 #: Categories scanned against the raw document rather than the prose
 #: copy. Blanking a fence is right for a vocabulary rule, where a slop
 #: word in code is a symbol. It is wrong for a character with no glyph:
@@ -520,14 +546,74 @@ def _python_prose(source: str) -> str:
     return "\n".join(kept)
 
 
+_COMMENT_SUFFIXES = frozenset(
+    {".rs", ".kt", ".kts", ".ts", ".tsx", ".js", ".jsx", ".java", ".go", ".swift"}
+)
+_SINGLE_QUOTE_STRINGS = frozenset({".ts", ".tsx", ".js", ".jsx"})
+
+
+def _comment_prose(source: str, single_quote_strings: bool = False) -> str:
+    """The `//` and `/* */` comment text of C-family *source*, on its lines.
+
+    The same projection as `_python_prose`: code lines come back blank
+    and the line count holds. String literals are skipped, so the `//`
+    in a URL opens no comment. With *single_quote_strings*, as in
+    JavaScript, a `'` opens a string. Otherwise it opens a character
+    literal only when it closes within three characters, which leaves a
+    Rust lifetime such as `'a` as code.
+    """
+    kept = [[] for _ in range(source.count("\n") + 1)]
+    line, index, size = 0, 0, len(source)
+    while index < size:
+        char = source[index]
+        if char == "\n":
+            line += 1
+            index += 1
+        elif source.startswith("//", index):
+            end = source.find("\n", index)
+            end = size if end == -1 else end
+            kept[line].append(source[index:end].lstrip("/!"))
+            index = end
+        elif source.startswith("/*", index):
+            end = source.find("*/", index + 2)
+            end = size if end == -1 else end
+            for offset, part in enumerate(source[index + 2 : end].split("\n")):
+                kept[line + offset].append(part.strip().lstrip("*"))
+            line += source.count("\n", index, end)
+            index = end + 2
+        elif char in '"`' or (
+            char == "'"
+            and (single_quote_strings or "'" in source[index + 2 : index + 4])
+        ):
+            index += 1
+            while index < size and source[index] != char:
+                if source[index] == "\n":
+                    line += 1
+                index += 2 if source[index] == "\\" else 1
+            index += 1
+        else:
+            index += 1
+    return "\n".join(" ".join(parts).strip() for parts in kept)
+
+
+def _project(path: Path, text: str) -> str:
+    """The scorable prose of *text*, read as the kind of file *path* is."""
+    if path.suffix == ".py":
+        return _python_prose(text)
+    if path.suffix in _COMMENT_SUFFIXES:
+        return _comment_prose(text, path.suffix in _SINGLE_QUOTE_STRINGS)
+    return text
+
+
 def _below_word_floor(path: Path, words: int) -> bool:
-    """True when *path* is Python prose too short to score meaningfully.
+    """True when *path* is code whose comments are too short to score.
 
     Gating only. `--audit` reports every finding whatever the length,
     because a finding is true regardless of how much surrounds it. It
     is the ratio that needs a denominator worth dividing by.
     """
-    return path.suffix == ".py" and words < PYTHON_WORD_FLOOR
+    code = path.suffix == ".py" or path.suffix in _COMMENT_SUFFIXES
+    return code and words < PYTHON_WORD_FLOOR
 
 
 def _language_for(text: str, lang: str) -> str:
@@ -541,9 +627,8 @@ def _language_for(text: str, lang: str) -> str:
 
 
 def _read_prose(path: Path) -> str:
-    """The scorable prose of *path*: all of a .md, the comments of a .py."""
-    text = path.read_text(errors="replace")
-    return _python_prose(text) if path.suffix == ".py" else text
+    """The scorable prose of *path*: all of a .md, the comments of code."""
+    return _project(path, path.read_text(errors="replace"))
 
 
 def _audit(paths: list, allow: frozenset, lang: str) -> int:
@@ -557,9 +642,13 @@ def _audit(paths: list, allow: frozenset, lang: str) -> int:
         if not hits and not density and not so_density:
             continue
         print(f"{path}")
+        fixes = audit_fixes(_language_for(text, lang))
         for hit in hits:
             marker = "" if hit.confidence == "high" else f" ({hit.confidence})"
             print(f"  {path}:{hit.line}  {hit.category}{marker}  {hit.match!r}")
+            # A medium or low hit may be correct prose, so it gets no fix.
+            if hit.confidence == "high" and hit.category in fixes:
+                print(f"    fix: {fixes[hit.category]}")
         for finding in density:
             print(f"  {path}: negation density  {finding.detail}")
         for so_finding in so_density:
@@ -568,7 +657,9 @@ def _audit(paths: list, allow: frozenset, lang: str) -> int:
     print(f"audited {len(paths)} files, {total} findings")
     print(
         "Findings marked (low) or (medium) are for a human to judge and are "
-        "not gated. Rewrite guidance: .claude/rules/slop-scan-for-docs.md."
+        "not gated. Rewrite guidance: .claude/rules/slop/sentence-fixes.md "
+        "(read it before fixing: a path-scoped rule does not load on a "
+        "Bash run)."
     )
     print(
         "A document that defines a pattern matches it. The rule files, the "
@@ -599,7 +690,7 @@ def _base_text(path: Path, ref: str) -> str | None:
     )
     if shown.returncode != 0:
         return None
-    return _python_prose(shown.stdout) if path.suffix == ".py" else shown.stdout
+    return _project(path, shown.stdout)
 
 
 def _ratchet(paths: list, allow: frozenset, ref: str, threshold: float) -> int:

@@ -23,6 +23,7 @@ _EXPORTS: dict[str, str] = {
     "EscalationFlag": "pensive.skills",
     "MakefileReviewSkill": "pensive.skills",
     "MathReviewSkill": "pensive.skills",
+    "PerformanceReviewSkill": "pensive.skills",
     "RustReviewSkill": "pensive.skills",
     "TestReviewSkill": "pensive.skills",
     "Tier1Results": "pensive.skills",
@@ -42,6 +43,7 @@ __all__ = [
     "MakefileReviewSkill",
     "MathReviewSkill",
     "PensiveError",
+    "PerformanceReviewSkill",
     "PluginError",
     "RustReviewSkill",
     "TestReviewSkill",
@@ -50,7 +52,7 @@ __all__ = [
     "should_escalate_to_tier2",
 ]
 
-__version__ = "1.10.4"
+__version__ = "1.10.5"
 
 
 def __getattr__(name: str) -> Any:

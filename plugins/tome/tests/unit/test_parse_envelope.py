@@ -7,7 +7,7 @@ I want each channel agent's report of its own work recorded
 So that an empty channel can be interpreted instead of guessed at
 
 The four channel agents already return `errors` and per-channel
-metadata. `skills/research/SKILL.md` told the orchestrator to parse the
+metadata. `skills/research-playbook/SKILL.md` told the orchestrator to parse the
 findings and nothing else, so both were dropped at that boundary and no
 Python type ever modeled the envelope.
 
@@ -276,3 +276,26 @@ class TestTopLevelQueriesAreNotDropped:
             }
         )
         assert [log.query for log in logs] == ["meta"]
+
+
+def test_a_null_result_count_is_read_as_unknown_zero() -> None:
+    """GIVEN an agent that reports ``result_count: null`` for a query whose
+    output it could not read
+    WHEN the envelope is parsed
+    THEN the query is logged with a count of 0 instead of crashing the
+    session's synthesis
+    """
+    envelope = {
+        "channel": "academic",
+        "findings": [],
+        "metadata": {
+            "queries": [
+                {"source": "arxiv", "query": "length control", "result_count": None}
+            ]
+        },
+    }
+
+    (log,) = parse_envelope(envelope)
+
+    assert log.result_count == 0
+    assert log.query == "length control"

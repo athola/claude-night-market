@@ -967,6 +967,138 @@ class TestPythonCommentsAreScanned:
         assert "negative_parallelism" in completed.stdout
 
 
+class TestCFamilyCommentsAreScanned:
+    """Rust, Kotlin and TypeScript comments reach the scorer as Python's do.
+
+    Reviewers on agent-written changes asked for doc comments to be
+    rewritten because they described code the change had removed. That
+    text sat in `///` and `/** */` comments the scorer never read, and
+    the residue category that names it could not fire.
+    """
+
+    @staticmethod
+    def _audit(path: Path) -> str:
+        return _run(["--audit", str(path)]).stdout
+
+    @pytest.mark.unit
+    def test_a_rust_doc_comment_finding_reports_its_real_line(
+        self, tmp_path: Path
+    ) -> None:
+        """Scenario: residue in a `///` comment is located, not merely counted."""
+        source = tmp_path / "header.rs"
+        source.write_text(
+            "use std::net::Ipv4Addr;\n"
+            "\n"
+            "/// Parses a header line.\n"
+            "/// This used to be a tuple.\n"
+            "fn pause() {}\n",
+            encoding="utf-8",
+        )
+        out = self._audit(source)
+        assert "temporal_residue" in out
+        assert f"{source}:4" in out
+
+    @pytest.mark.unit
+    def test_a_kotlin_block_comment_is_read_without_its_stars(
+        self, tmp_path: Path
+    ) -> None:
+        """Scenario: a KDoc block reaches the scorer, its gutter stripped."""
+        source = tmp_path / "Report.kt"
+        source.write_text(
+            "/**\n"
+            " * Reports a failed action.\n"
+            " * This replaces the old listener callback.\n"
+            " */\n"
+            "fun report() {}\n",
+            encoding="utf-8",
+        )
+        out = self._audit(source)
+        assert "temporal_residue" in out
+        assert f"{source}:3" in out
+
+    @pytest.mark.unit
+    def test_code_and_strings_outside_a_comment_are_not_scored(
+        self, tmp_path: Path
+    ) -> None:
+        """Guard: an identifier is not prose, and `//` in a URL opens no comment."""
+        source = tmp_path / "fetch.ts"
+        source.write_text(
+            'const robustSeamless = "https://comprehensive.example/robust";\n'
+            "const actionable = `// not a comment, seamless`;\n",
+            encoding="utf-8",
+        )
+        assert "0 findings" in self._audit(source)
+
+    @pytest.mark.unit
+    def test_a_single_quoted_js_string_opens_no_comment(self, tmp_path: Path) -> None:
+        """Guard: in JavaScript and TypeScript a `'` delimits a string."""
+        source = tmp_path / "links.ts"
+        source.write_text(
+            "const u = 'https://x.dev/comprehensive';\n", encoding="utf-8"
+        )
+        assert "0 findings" in self._audit(source)
+
+    @pytest.mark.unit
+    def test_a_multiline_string_keeps_later_comments_on_their_lines(self) -> None:
+        """Guard: a template literal spanning lines moves no comment off its line.
+
+        The scanner counts newlines inside a string as it skips it. Missing
+        one would shift every later finding up a line.
+        """
+        source = "const t = `first\n// not a comment\nlast`;\n// real note\n"
+        lines = slop_score._comment_prose(source, single_quote_strings=True).split("\n")
+        assert lines[1] == ""
+        assert lines[3] == "real note"
+
+    @pytest.mark.unit
+    def test_an_escaped_quote_does_not_end_the_string(self) -> None:
+        """Guard: `\\"` inside a string leaves the scanner in the string."""
+        source = 'let s = "a \\" // still a string";\n// note\n'
+        lines = slop_score._comment_prose(source).split("\n")
+        assert lines[0] == ""
+        assert lines[1] == "note"
+
+    @pytest.mark.unit
+    def test_the_projection_keeps_every_line(self) -> None:
+        """Guard: blanking, not extracting, keeps finding lines true."""
+        source = 'let a = "x"; // trailing note\n/* one\n   two */\nlet b = 1;\n'
+        prose = slop_score._comment_prose(source)
+        assert prose.count("\n") == source.count("\n")
+        lines = prose.split("\n")
+        assert "trailing note" in lines[0]
+        assert "let" not in lines[0]
+        assert "two" in lines[2]
+        assert lines[3] == ""
+
+    @pytest.mark.unit
+    def test_a_short_rust_file_is_floored_out_of_the_gate(self, tmp_path: Path) -> None:
+        """Scenario: the Python word floor holds for any code file's comments."""
+        source = tmp_path / "short.rs"
+        source.write_text("/// A comprehensive helper.\nfn h() {}\n", encoding="utf-8")
+        completed = _run(["--threshold", "3.0", str(source)])
+        assert "under the 150-word floor, not scored" in completed.stdout
+        assert completed.returncode == 0
+
+    @pytest.mark.integration
+    def test_the_ratchet_base_is_projected_like_the_working_copy(
+        self, repo: Path
+    ) -> None:
+        """Guard: both sides of the ratchet read comments only.
+
+        A base read whole counts every identifier as prose, so it scores
+        worse than the projected working copy and a file that got worse
+        would pass.
+        """
+        source = repo / "lib.rs"
+        committed = "/// Reads a record.\nlet robust = comprehensive;\n"
+        source.write_text(committed, encoding="utf-8")
+        _git(repo, "add", "lib.rs")
+        _git(repo, "commit", "-qm", "base")
+        base = slop_score._base_text(source, "HEAD")
+        assert base == slop_score._comment_prose(committed)
+        assert "robust" not in base
+
+
 class TestPythonWordFloor:
     """A short docstring's score measures its denominator.
 
@@ -1400,3 +1532,68 @@ def test_a_uv_cache_tree_is_not_scanned(tmp_path) -> None:
     (tmp_path / "README.md").write_text("x\n")
     found = slop_score._iter_markdown([str(tmp_path)])
     assert [p.name for p in found] == ["README.md"]
+
+
+def test_the_audit_footer_points_at_the_rewrite_guidance(tmp_path, capsys) -> None:
+    """GIVEN the rewrite guidance moved into a path-scoped rule module, which
+    loads only when a session reads a matching file, never on a Bash run
+    WHEN an audit finishes
+    THEN its footer names that module, so a session auditing by Bash can
+    read it before fixing
+    """
+    doc = tmp_path / "doc.md"
+    doc.write_text("It's a tool, not a toy.\n")
+
+    slop_score.main(["--audit", str(doc)])
+
+    assert ".claude/rules/slop/sentence-fixes.md" in capsys.readouterr().out
+
+
+class TestAuditFixHints:
+    """`--audit` prints a one-line fix under each high-confidence finding.
+
+    A medium or low finding prints none, because a person decides whether
+    it is a defect at all.
+    """
+
+    def test_every_high_confidence_category_has_a_fix(self) -> None:
+        """GIVEN the categories `--audit` reports at high confidence
+        WHEN their fixes are looked up
+        THEN each has a non-empty one-line fix
+        """
+        high = {cat for cat, _, conf in slop_score._audit_rules() if conf == "high"}
+        fixes = slop_score.audit_fixes()
+        assert sorted(cat for cat in high if not fixes.get(cat)) == []
+        assert all("\n" not in fixes[cat] for cat in high)
+
+    def test_the_vague_attribution_fix_forbids_inventing_a_source(self) -> None:
+        """GIVEN a claim credited to "experts"
+        WHEN its fix is read
+        THEN it says to name a source you hold or cut, never to invent one
+        """
+        fix = slop_score.audit_fixes()["vague_attribution"].lower()
+        assert "cut" in fix
+        assert "never invent" in fix
+
+    def test_audit_prints_a_fix_under_high_findings_only(self, tmp_path: Path) -> None:
+        """GIVEN a file with a high tier1 hit and a medium ", so" tail
+        WHEN it is audited
+        THEN the tier1 line is followed by its fix and the medium line is not
+        """
+        doc = tmp_path / "doc.md"
+        doc.write_text(
+            "A comprehensive guide.\n\nThe index was stale, so the lookup missed.\n",
+            encoding="utf-8",
+        )
+        run = subprocess.run(
+            [sys.executable, str(SCRIPT), "--audit", str(doc)],
+            capture_output=True,
+            text=True,
+            cwd=REPO_ROOT,
+            check=False,
+        )
+        lines = run.stdout.splitlines()
+        tier1 = next(i for i, line in enumerate(lines) if "tier1" in line)
+        medium = next(i for i, line in enumerate(lines) if "(medium)" in line)
+        assert lines[tier1 + 1].strip().startswith("fix:")
+        assert not lines[medium + 1].strip().startswith("fix:")

@@ -2452,3 +2452,93 @@ def test_words_the_rule_calls_tier_1_are_scored_as_tier_1() -> None:
     tier1 = set(get_tier1_words(patterns))
     assert {"myriad", "empower", "actionable", "seamless"} <= tier1
     assert not {"actionable", "seamless"} & set(get_tier2_words(patterns))
+
+
+class TestAntiSlopSkillGaps:
+    """Feature: phrases the unslop and stop-slop skills flag that the catalog
+    missed (tome session c63a2875, 2026-11-29).
+    """
+
+    @pytest.mark.parametrize("word", ["supercharge", "democratize", "vibrant"])
+    def test_an_inflated_word_is_tier_1(self, word: str) -> None:
+        """GIVEN a word unslop's rule 7 or the house banned list names
+        WHEN prose uses it
+        THEN the gate scores it as tier 1
+        """
+        assert _findings(f"Our {word} plan. " + "word " * 120, "tier1") == [word]
+
+    @pytest.mark.parametrize(
+        "word", ["world-class", "game-changer", "future-proof", "enterprise-grade"]
+    )
+    def test_a_marketing_buzzword_is_tier_2(self, word: str) -> None:
+        """GIVEN a buzzword of the cutting-edge and state-of-the-art kind
+        WHEN prose uses it
+        THEN the gate scores it beside them, as tier 2
+        """
+        assert _findings(f"Our {word} plan. " + "word " * 120, "tier2") == [word]
+
+    def test_a_chatbot_sign_off_is_sycophantic(self) -> None:
+        """GIVEN a document that ends the way a chat reply does
+        WHEN it is scored
+        THEN the sign-off is a sycophantic hit (unslop rule 20)
+        """
+        assert _findings("Done. I hope this helps!", "sycophantic") == [
+            "hope this helps"
+        ]
+
+    def test_heres_the_thing_with_a_colon_is_throat_clearing(self) -> None:
+        """GIVEN the colon form unslop lists, beside the comma form already caught
+        WHEN it opens a sentence
+        THEN it is a throat-clearing hit
+        """
+        assert _category_hits("throat_clearing", "Here's the thing: it fails.") == 1
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Experts believe the cache helps.",
+            "Industry reports suggest adoption is rising.",
+            "Some critics argue the API is too wide.",
+        ],
+    )
+    def test_an_unnamed_authority_is_a_vague_attribution(self, text: str) -> None:
+        """GIVEN a claim credited to nobody in particular (unslop rule 5)
+        WHEN it is scored
+        THEN it is a vague-attribution hit, to name the source or cut it
+        """
+        assert _category_hits("vague_attribution", text) == 1
+
+    def test_a_named_source_is_not_a_vague_attribution(self) -> None:
+        """GIVEN the authority is named
+        WHEN it is scored
+        THEN nothing fires
+        """
+        assert _category_hits("vague_attribution", "Knuth argues the opposite.") == 0
+
+
+class TestAntiSlopGapRefinements:
+    """Feature: the red team's probe of the new patterns (2026-11-29)."""
+
+    def test_observers_as_the_observer_pattern_are_not_an_attribution(self) -> None:
+        """GIVEN "observers", a design-pattern term of art in this repo
+        WHEN a sentence says what observers do
+        THEN no vague-attribution hit fires
+        """
+        text = "Observers say nothing until the subject notifies them."
+        assert _category_hits("vague_attribution", text) == 0
+
+    def test_hope_this_helps_without_i_is_sycophantic(self) -> None:
+        """GIVEN the bare sign-off
+        WHEN it ends a document
+        THEN it is a sycophantic hit, like the "I hope" form
+        """
+        assert _findings("Done. Hope this helps!", "sycophantic") == ["hope this helps"]
+
+    def test_world_class_without_a_hyphen_is_tier_2(self) -> None:
+        """GIVEN the open spelling
+        WHEN prose uses it
+        THEN it scores like the hyphenated form
+        """
+        assert _findings("A world class team. " + "word " * 120, "tier2") == [
+            "world class"
+        ]

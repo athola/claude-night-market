@@ -148,9 +148,9 @@ def post_findings(
     posted_urls: list[str] = []
 
     for finding in findings:
-        # Check local dedup
-        action = registry.check_local(finding)
-        if action == "skip":
+        # Claimed under the registry's lock, so a session stopping at the
+        # same moment sees this one's claim and does not post it too.
+        if not registry.claim(finding):
             continue
 
         title = format_insight_title(finding)
@@ -158,14 +158,16 @@ def post_findings(
 
         try:
             url = create_discussion(repo_id, category_id, title, body)
-            registry.record_posted(finding, url)
-            posted_urls.append(url)
-            print(f"Posted insight: {url}")
         except (RuntimeError, KeyError, TypeError) as e:
+            registry.release(finding)
             print(
                 f"Warning: Could not post insight: {e}",
                 file=sys.stderr,
             )
+            continue
+        registry.record_posted(finding, url)
+        posted_urls.append(url)
+        print(f"Posted insight: {url}")
 
     return posted_urls
 

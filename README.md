@@ -1,6 +1,6 @@
 # Claude Night Market
 
-[![Version](https://img.shields.io/badge/version-1.10.4-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.10.5-blue)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Plugins](https://img.shields.io/badge/plugins-23-orange)](book/src/plugins/)
 [![Skills](https://img.shields.io/badge/skills-199-teal)](book/src/reference/capabilities-reference.md)
@@ -77,7 +77,7 @@ The commands you reach for most:
 | Prepare a pull request | `/prepare-pr` |
 | Write a spec | `/speckit-specify` |
 | Catch up on changes | `/catchup` |
-| Package project knowledge as skills | `/attune:skill-library` |
+| Package project knowledge as skills | `/attune:skill-library-session` |
 | Clean up the codebase | `/unbloat` |
 | Pressure-test a decision | `/attune:war-room` |
 

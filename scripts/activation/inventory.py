@@ -38,6 +38,8 @@ class Item:
     description: str
     path: str
     shadowed: tuple[str, ...] = ()
+    # The command or playbook skill this item is the same answer as.
+    alias: str | None = None
 
 
 def normalize(text: str) -> str:
@@ -107,7 +109,45 @@ def build_inventory(root: Path) -> list[Item]:
         group.sort(key=lambda i: (PRECEDENCE[i.kind], i.path))
         winner = group[0]
         merged.append(replace(winner, shadowed=tuple(i.path for i in group[1:])))
-    return sorted(merged, key=lambda i: i.id)
+    return sorted(_pair_aliases(merged, root), key=lambda i: i.id)
+
+
+#: The #1055 renames split an id shared by a command and a skill: the
+#: skill took ``-playbook``, and where a workflow kept the id the command
+#: took ``-session`` (``tome:research-session``, ``tome:research-playbook``).
+_SKILL_SUFFIX = "-playbook"
+_COMMAND_SUFFIX = "-session"
+
+
+def _pair_aliases(items: list[Item], root: Path) -> list[Item]:
+    """Pair each command with the skill it was split from.
+
+    The #1055 renames gave the skill a ``-playbook`` suffix, and the
+    command now invokes that skill. Routing to either reaches the same
+    workflow, so scoring counts them as one answer. A same-named skill the
+    command does not invoke stays separate.
+    """
+    by_id = {i.id: i for i in items}
+    alias: dict[str, str] = {}
+    for item in items:
+        if item.kind != "command":
+            continue
+        body = (root / item.path).read_text(encoding="utf-8")
+        base = item.id.removesuffix(_COMMAND_SUFFIX)
+        skill = by_id.get(base + _SKILL_SUFFIX)
+        if skill and skill.kind == "skill" and f"Skill({skill.id})" in body:
+            alias[item.id], alias[skill.id] = skill.id, item.id
+    return [replace(i, alias=alias.get(i.id)) for i in items]
+
+
+def alias_map(items: list[Item]) -> dict[str, str]:
+    """Map each paired id to its partner."""
+    return {i.id: i.alias for i in items if i.alias}
+
+
+def is_answer(fired: str, target: str | None, aliases: dict[str, str]) -> bool:
+    """Whether firing ``fired`` reaches the workflow ``target`` names."""
+    return fired == target or (target is not None and aliases.get(target) == fired)
 
 
 def _sha(text: str) -> str:

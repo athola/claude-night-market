@@ -1,7 +1,7 @@
 ---
 name: arch-init
 description: "Initialize projects with architecture-aware templates using paradigm research and selection guidance for the target domain."
-usage: /attune:arch-init [--name NAME] [--lang python|rust|typescript] [--arch PARADIGM]
+usage: /attune:arch-init [--name NAME] [--arch PARADIGM]
 ---
 
 # Attune Architecture-Aware Init Command
@@ -32,13 +32,13 @@ Avoid this command if:
 /attune:arch-init --name my-project
 
 # Specify language and let it recommend architecture
-/attune:arch-init --name my-project --lang python
+/attune:arch-init --name my-project
 
 # Specify both language and architecture
-/attune:arch-init --name my-project --lang python --arch hexagonal
+/attune:arch-init --name my-project --arch hexagonal
 
 # Accept recommended architecture without prompting
-/attune:arch-init --name my-project --lang python --accept-recommendation
+/attune:arch-init --name my-project --accept-recommendation
 ```
 
 ## What This Command Does
@@ -100,17 +100,21 @@ Skill(attune:architecture-aware-init)
 # 3. After architecture selected, initializes project
 python3 plugins/attune/scripts/attune_arch_init.py \
   --name my-project \
-  --lang python \
   --arch hexagonal
 ```
 
 ## Arguments
 
 - `--name <name>` - Project name
-- `--lang <language>` - Project language (python, rust, typescript)
-- `--arch <paradigm>` - Architecture paradigm (e.g., hexagonal, functional-core, cqrs-es)
+- `--arch <paradigm>` (alias `--architecture`) - Architecture paradigm
+  (e.g., hexagonal, functional-core, cqrs-es)
 - `--accept-recommendation` - Accept recommended architecture without prompting
-- `--skip-research` - Skip online research phase (use decision matrix only)
+- `--no-research` - Skip online research phase (use decision matrix only)
+- `--research-file <path>` - JSON `{"preferred": [...], "avoid": [...]}`
+  written after the research queries were run
+- `--path <path>` - Project path (default: current directory)
+
+The language is chosen from an interactive menu; there is no flag for it.
 
 ## Architecture Decision Matrix
 
@@ -128,7 +132,7 @@ The command uses a decision matrix based on team size and domain complexity:
 ### Example 1: Web API for Fintech
 
 ```bash
-/attune:arch-init --name payment-service --lang python
+/attune:arch-init --name payment-service
 ```
 
 Interactive flow:
@@ -153,7 +157,7 @@ Creating project structure for CQRS/ES architecture...
 ### Example 2: CLI Tool with Explicit Architecture
 
 ```bash
-/attune:arch-init --name my-cli --lang python --arch functional-core
+/attune:arch-init --name my-cli --arch functional-core
 ```
 
 Creates Functional Core, Imperative Shell structure:

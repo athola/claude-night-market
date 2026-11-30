@@ -3,8 +3,13 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 from typing import Any
+
+# The package is not installed into the test environment, so a unit test
+# file run on its own found no `scribe` to import.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
 
 def _make_jsonl(records: list[dict[str, Any]]) -> str:

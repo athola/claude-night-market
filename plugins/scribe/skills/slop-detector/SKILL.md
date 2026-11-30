@@ -36,6 +36,7 @@ modules:
 - modules/config-file.md
 - modules/reporting.md
 - modules/ci-integration.md
+- modules/external-skills.md
 role: library
 ---
 # AI Slop Detection
@@ -72,7 +73,11 @@ Step 9's anti-goals apply to them: surface, never auto-apply.
 
 A `.py` path is read as its comments and docstrings, with the
 code blanked and the line numbers kept. `--python` extends that
-to a directory sweep. The classification below already names
+to a directory sweep. A `.rs`, `.kt`, `.kts`, `.ts`, `.tsx`,
+`.js`, `.jsx`, `.java`, `.go` or `.swift` path named directly is
+read as its `//` and `/* */` comments the same way, so a doc
+comment that narrates removed code surfaces as `temporal_residue`.
+The classification below already names
 code comments as a target; until the collector reached them,
 every category here was checked against markdown alone.
 
@@ -474,6 +479,8 @@ in a separate section. Do not silently apply them.
 
 - See `modules/fiction-patterns.md` for narrative-specific slop markers
 - See `modules/remediation-strategies.md` for fix recommendations
+- See `modules/external-skills.md` for stop-slop, unslop, humanizer and
+  others: what each ships and what was measured
 
 ## Integration with Remediation
 

@@ -2,7 +2,7 @@
 name: harden-orchestrator
 description: Orchestrates active security hardening. Discovers languages, dispatches per-area scans, synthesizes findings with NIST/CWE citations, and proposes concrete remediations the user can approve.
 tools: [Read, Grep, Glob, Bash, Task, Skill]
-skills: pensive:harden
+skills: pensive:harden-playbook
 
 examples:
   - context: User wants to harden the codebase
@@ -33,7 +33,7 @@ skills rather than re-implementing them.
 - **Citation-backed scan**: Every finding ships with a CWE +
   NIST SSDF citation; without one, the finding is downgraded to
   ADVISORY.
-- **Composed reviews**: Calls `pensive:rust-review` for Rust
+- **Composed reviews**: Calls `pensive:rust-review-playbook` for Rust
   audits, `leyline:supply-chain-advisory` for dependency
   posture, `leyline:authentication-patterns` for auth review,
   `leyline:content-sanitization` for input handling,
@@ -102,7 +102,7 @@ skills rather than re-implementing them.
    re-run gates, revert on gate failure.
 9. **Report**: write `reviews/harden-<date>.md`, and optionally
    post to Discussions via
-   `abstract:post_review_insights`.
+   `plugins/abstract/scripts/post_review_insights.py`.
 
 Every finding must cite a real `file:line` and a verbatim
 `Anchor` copied from that line. Before reporting, write
@@ -159,8 +159,8 @@ Returns:
 
 ## Composed Skills (do not re-implement)
 
-- `pensive:rust-review`: full Rust audit
-- `pensive:bug-review`: bug-hunting backbone
+- `pensive:rust-review-playbook`: full Rust audit
+- `pensive:bug-review-playbook`: bug-hunting backbone
 - `pensive:safety-critical-patterns`: NASA Power-of-10
 - `pensive:tiered-audit`: three-tier discipline
 - `pensive:blast-radius`: change-impact assessment

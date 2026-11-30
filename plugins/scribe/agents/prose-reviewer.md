@@ -35,7 +35,9 @@ You receive:
 These are never advisory. Fix them without reporting:
 
 - **Banned phrases**: Any phrase from the banned list
-- **Em dashes**: Replace with commas, colons, semicolons, or parentheses
+- **Em dashes**: Rewrite the sentence, ending it or joining with a
+  comma. Parentheses and double hyphens are the same tell in a new
+  form. A dash the profile's `preserve.md` keeps stays
 - **Plus-sign conjunction in prose**: "X + Y" -> "X and Y" (keep
   in code, math, version strings, diagram labels)
 - **ASCII/Unicode arrow connectors in prose**: `->` / `→` -> "to" /

@@ -257,26 +257,28 @@ class TestStagedChangesAreFenced:
         assert "+print('hi')" in diff
         assert night_run._diff_line_count(runner, repo) == 1
 
-    def test_an_untracked_file_git_cannot_access_stops_the_review(
+    def test_an_untracked_name_that_is_not_utf8_is_reviewed_and_reverted(
         self, tmp_path: Path
     ) -> None:
-        """A name that is not UTF-8 decodes to a path that does not exist.
+        """A Latin-1 name is reviewed and reverted like any other file.
 
-        ``git diff --no-index`` then exits 1 with "Could not access", the
-        same code as a real difference, and the error text reached the
-        babysitter as if it were a diff.
+        Unquoted with replacement characters it named a path that did not
+        exist: the diff raised "Could not access", and ``git clean`` given
+        that spelling matched nothing and left the file in the tree.
         """
         repo = self._repo(tmp_path)
         runner = night_run.SubprocessRunner()
+        name = os.fsdecode(b"caf\xe9.txt")
         try:
-            (repo / os.fsdecode(b"caf\xe9.txt")).touch()
+            (repo / name).write_text("hi\n")
         except (OSError, UnicodeError):
             pytest.skip("the filesystem refuses a name that is not UTF-8")
 
-        with pytest.raises(night_run.GitFailed, match="--no-index"):
-            night_run._review_diff(runner, repo)
-        with pytest.raises(night_run.GitFailed, match="--no-index"):
-            night_run._diff_line_count(runner, repo)
+        assert "+hi" in night_run._review_diff(runner, repo)
+        assert night_run._diff_line_count(runner, repo) == 1
+        assert night_run._untracked(runner, repo) == [name]
+        assert night_run._revert_offenders(runner, repo, [name]) == []
+        assert not os.path.lexists(repo / name)
 
     def test_the_task_commit_leaves_a_staged_stray_out(self, tmp_path: Path) -> None:
         repo = self._repo(tmp_path)
