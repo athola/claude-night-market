@@ -26,6 +26,7 @@ dependencies:
 - imbue:review-core
 - imbue:structured-output
 modules:
+- modules/change-lenses.md
 - modules/defect-documentation.md
 - modules/fix-preparation.md
 - modules/language-detection.md
@@ -106,6 +107,11 @@ Review code line-by-line, logging each bug with:
 - **Severity**: Critical, High, Medium, Low
 - **Root cause**: Logic error, API misuse, concurrency, resource leak
 - **Impact**: What breaks and how
+
+When reviewing a diff, run the lenses in `modules/change-lenses.md`
+whose triggers it matches: state combinations, event order,
+nondeterministic choice, contract collapse, and pinned dependency
+behavior. Each lens names the evidence its findings must carry.
 
 Run static analyzers (`cargo clippy`, `ruff check`, `golangci-lint`, `eslint`).
 
@@ -191,6 +197,8 @@ the verifier rejects.
 ## Exit Criteria
 
 - [ ] All defects documented with precise references
+- [ ] On a diff, each change lens whose trigger matched was run, and
+      each lens finding carries the evidence its section names
 - [ ] Every defect carries a `file:line` + verbatim `Anchor`, and
       `citation_verifier.py` confirmed all citations (exit `0`) or unverified
       defects were dropped or labeled `UNVERIFIED`

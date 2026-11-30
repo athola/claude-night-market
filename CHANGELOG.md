@@ -21,6 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Rust, Kotlin, TypeScript, JavaScript, Java, Go and Swift files named
   directly, so a doc comment written against removed code surfaces as
   `temporal_residue`.
+- **pensive:** `bug-review` carries five change lenses (state
+  combinations, event order, nondeterministic choice, contract
+  collapse, pinned dependency behavior), each run only when its trigger
+  matches the diff and posted only with its evidence.
 
 ### Fixed
 
