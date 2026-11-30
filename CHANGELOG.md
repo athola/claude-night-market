@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.10.5] - 2026-11-30
+
 ### Added
 
 - **scribe:** `scribe.preservation` compares a draft with its revision
@@ -31,29 +33,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   outside the diff for comments and docs that still state behavior the
   diff changed. `validate-pr` runs both checks on every test and hunk,
   and `pr-prep` runs the same checks before the PR opens.
-
-### Changed
-
-- **sanctum:** an inline `pr-review` comment states the defect, then
-  its trigger and evidence, then a suggestion or one question naming
-  the options. Severity headers and the Why, Proof and Teachable Moment
-  paragraphs move to the summary review. `post_formal_review.py` posts
-  the finding body alone, with `optional:` on a suggestion. An inline
-  code suggestion is the strongest measured predictor of resolution
-  (arXiv 2607.21997).
-
-### Fixed
-
-- **scribe:** voice profile bans no longer reach the generation prompt,
-  the preserve list is loaded, and no skill offers parentheses for an
-  em dash.
-- A Bash `--audit` run points at the slop guidance it never loads.
-- `vague_attribution` no longer matches "observers".
-
-## [1.10.5] - 2026-11-28
-
-### Added
-
 - **scribe:** the slop catalog catches what the unslop and stop-slop
   skills flag and it missed: inflated words (supercharge, democratize,
   vibrant), buzzwords beside cutting-edge (world-class, game-changer,
@@ -91,6 +70,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **sanctum:** an inline `pr-review` comment states the defect, then
+  its trigger and evidence, then a suggestion or one question naming
+  the options. Severity headers and the Why, Proof and Teachable Moment
+  paragraphs move to the summary review. `post_formal_review.py` posts
+  the finding body alone, with `optional:` on a suggestion. An inline
+  code suggestion is the strongest measured predictor of resolution
+  (arXiv 2607.21997).
 - **rules:** `.claude/rules/slop-scan-for-docs.md` loads a core of 846
   words in every session, down from about 3,900. Its pattern lists sit
   in `.claude/rules/slop/` and load through `paths:` when markdown, the
@@ -151,6 +137,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **scribe:** voice profile bans no longer reach the generation prompt,
+  the preserve list is loaded, and no skill offers parentheses for an
+  em dash.
+- A Bash `--audit` run points at the slop guidance it never loads.
+- `vague_attribution` no longer matches "observers".
 - **tome:** a channel reporting `result_count: null` no longer stops a
   session's synthesis, and the GitHub API search trims a long topic to
   the 256-character limit instead of failing with HTTP 422.
