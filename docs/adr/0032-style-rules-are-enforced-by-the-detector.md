@@ -81,8 +81,28 @@ two with real evaluations report a no-ship and a missed criterion
   pairwise (arXiv 2604.13006 found single-answer judging missed most of
   the loss), is the test that settles it.
 
-## Not built
+## Built later, at the owner's request
 
 A meaning-preservation validator, a stylometric voice-drift gate and a
 replacement per catalog pattern came from TRIZ analogies, which are
-hypotheses rather than evidence. They wait for a measured need.
+hypotheses rather than evidence. This ADR first deferred them until a
+measured need. The owner asked for them on 2026-11-29, and a war-room
+review narrowed each before it was built. No external model was
+reachable, and the panel was Claude-only (Sonnet, Fable and Opus). One
+model family's agreement is weaker evidence than a mixed panel's.
+
+- `scribe.preservation` checks that a revision kept the draft's
+  numbers, code, links, paths, versions and arXiv ids, and exits 1 on a
+  loss. It is named for what it checks: a flipped verb keeps every
+  token and passes.
+- `scribe.voice_drift` reports contractions, first-person pronouns,
+  function words and sentence length that a revision moved. It is a
+  report, never a gate, and always exits 0. A flag asks a person to
+  compare the versions, since another rewrite pulls the same way. Its
+  cutoffs (30% and 5, a 150-word floor) are uncalibrated.
+- `--audit` prints a one-line fix under each high-confidence finding.
+
+The Red Team dissent stands: none of the three has the measured need
+this ADR asked for, and the owner's request is the need recorded. If
+either check flags more than one draft in five in use, its cutoffs are
+wrong, and they move on data rather than by hand.

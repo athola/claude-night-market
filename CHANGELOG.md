@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **scribe:** `scribe.preservation` compares a draft with its revision
+  and exits 1 when the fix pass dropped a number, code span, link,
+  path, version or arXiv id. `doc-generator` and `voice-generate` run it
+  after the fix pass.
+- **scribe:** `scribe.voice_drift` reports the voice markers a revision
+  moved. It never fails, and its cutoffs are uncalibrated.
+- **scribe:** `slop_score.py --audit` prints a one-line fix under each
+  high-confidence finding.
+
+### Fixed
+
+- **scribe:** voice profile bans no longer reach the generation prompt,
+  the preserve list is loaded, and no skill offers parentheses for an
+  em dash.
+- A Bash `--audit` run points at the slop guidance it never loads.
+- `vague_attribution` no longer matches "observers".
+
 ## [1.10.5] - 2026-11-28
 
 ### Added
