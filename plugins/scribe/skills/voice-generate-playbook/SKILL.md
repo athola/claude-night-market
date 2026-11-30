@@ -165,11 +165,16 @@ After generation:
 3. Run `python -m scribe.preservation` on the copy and the revised
    draft (from the scribe plugin, with `PYTHONPATH=src`). A number,
    code span, link or source it reports missing goes back in
-4. When a review is wanted, run voice-review last. Any rewrite
+4. Run `python -m scribe.voice_drift` on the same pair. It reports
+   contractions, first-person pronouns, function words and sentence
+   length that moved, and always exits 0. A flag means a person
+   compares the two versions. Do not rewrite again on it, because a
+   second pass pulls the same way. Its cutoffs are uncalibrated
+5. When a review is wanted, run voice-review last. Any rewrite
    pulls text toward a shared polished register (fewer
    contractions, function words and first-person pronouns, arXiv
    2604.22142), so the voice check comes after the slop fixes
-5. Save pre-review snapshot if learning mode is active
+6. Save pre-review snapshot if learning mode is active
 
 ## Model Routing
 

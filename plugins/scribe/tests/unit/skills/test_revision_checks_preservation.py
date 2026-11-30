@@ -24,3 +24,14 @@ def test_the_revision_step_runs_the_preservation_check(skill: str) -> None:
     text = (SKILLS / skill / "SKILL.md").read_text(encoding="utf-8")
     assert "scribe.preservation" in text
     assert "copy" in text.lower() or "cp " in text
+
+
+@pytest.mark.unit
+def test_voice_drift_is_a_report_not_another_rewrite() -> None:
+    """GIVEN voice-generate's post-generation steps
+    WHEN they name the voice-drift report
+    THEN they say a flag is not a cue to rewrite again
+    """
+    text = (SKILLS / "voice-generate-playbook" / "SKILL.md").read_text(encoding="utf-8")
+    step = text[text.index("scribe.voice_drift") :][:400]
+    assert "Do not rewrite again" in step
