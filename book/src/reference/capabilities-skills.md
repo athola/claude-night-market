@@ -367,7 +367,9 @@ Systematic bug hunting.
 **Invocation**: `Skill(pensive:bug-review-playbook)`
 
 Targets logic errors, null/undefined handling, resource leaks,
-and race conditions.
+and race conditions. On a diff, five change lenses run when their
+triggers match: state combinations, event order, nondeterministic
+choice, contract collapse, and pinned dependency behavior.
 
 ### `pensive:api-review`
 API surface evaluation.
@@ -476,6 +478,10 @@ Detect AI-generated content markers.
   "cannot be overstated")
 - Tier 3: Structural markers (em dash density, bullet ratio,
   sentence uniformity)
+
+`scripts/slop_score.py --audit` also reads the comments of a Python,
+Rust, Kotlin, TypeScript, JavaScript, Java, Go or Swift file named
+directly.
 
 ### `scribe:style-learner`
 Extract writing style from exemplar text.
