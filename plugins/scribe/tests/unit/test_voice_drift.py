@@ -157,3 +157,12 @@ class TestCommandLine:
         run = self._run(tmp_path, CASUAL, POLISHED)
         assert "drift: contractions" in run.stdout
         assert "look" in run.stdout.lower()
+
+    def test_a_short_text_is_reported_as_not_judged(self, tmp_path: Path) -> None:
+        """GIVEN a text under the word floor
+        WHEN the report runs
+        THEN it says the pair was not judged and prints no drift line
+        """
+        run = self._run(tmp_path, "Too short.", "Short.")
+        assert f"not judged: a text is under {MIN_WORDS} words" in run.stdout
+        assert "drift:" not in run.stdout

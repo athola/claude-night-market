@@ -1907,6 +1907,26 @@ class TestRepeatedIdenticalCallWarning:
             assert "limit under" not in later["permissionDecisionReason"]
 
     @pytest.mark.unit
+    def test_escape_read_message_says_reads_are_denied_until_an_edit(
+        self, hook_module, capsys, tmp_path, monkeypatch
+    ):
+        """A variable rename once leaked into this text as 'verdict.denied'."""
+        monkeypatch.setenv("VOW_SHADOW_MODE", "0")
+        monkeypatch.setattr(hook_module, "_BUDGET", 1)
+        counter_path = tmp_path / "vow_read_counter_escape_text.json"
+        counter_path.write_text(json.dumps({"count": 2.0}))
+
+        escape = self._run_read(
+            hook_module,
+            capsys,
+            counter_path,
+            {"file_path": "/target.py", "offset": 1, "limit": 20},
+        )
+
+        assert escape["additionalContext"].endswith("reads are denied until then.")
+        assert "verdict." not in escape["additionalContext"]
+
+    @pytest.mark.unit
     def test_past_twice_the_budget_a_full_read_is_told_the_short_read_is_left(
         self, hook_module, capsys, tmp_path, monkeypatch
     ):

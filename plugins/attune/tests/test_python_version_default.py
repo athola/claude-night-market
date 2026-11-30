@@ -14,6 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent / "scripts"))
 
 from attune_init import _build_parser  # noqa: E402 - after sys.path insert
+from attune_upgrade import ProjectUpgrader  # noqa: E402 - after sys.path insert
 from template_engine import get_default_variables  # noqa: E402 - after sys.path insert
 
 COMMAND_DOC = Path(__file__).parent.parent / "commands" / "project-init.md"
@@ -32,3 +33,14 @@ def test_project_init_doc_states_the_default_the_cli_uses() -> None:
     """/attune:project-init names the default the CLI applies."""
     expected = f"Python version (default: {_template_default()})"
     assert expected in COMMAND_DOC.read_text(encoding="utf-8")
+
+
+def test_upgrade_without_requires_python_falls_back_to_the_template_default(
+    tmp_path: Path,
+) -> None:
+    """Upgrading a pyproject with no requires-python once scaffolded 3.10."""
+    (tmp_path / "pyproject.toml").write_text('[project]\nname = "mine"\n')
+
+    variables = ProjectUpgrader(tmp_path, "python")._infer_variables()
+
+    assert variables["PYTHON_VERSION"] == _template_default()

@@ -166,3 +166,14 @@ class TestCommandLine:
         """
         run = self._run(tmp_path, "It cut 48% of it.", "It removed 48% of it.")
         assert run.returncode == 0, run.stdout + run.stderr
+
+    def test_an_allowed_loss_exits_0(self, tmp_path: Path) -> None:
+        """GIVEN a revision that dropped a number on purpose
+        WHEN the command runs with that number passed to --allow
+        THEN it exits 0 and reports nothing missing
+        """
+        run = self._run(
+            tmp_path, "It cut 48% of it.", "It cut much of it.", "--allow", "48"
+        )
+        assert run.returncode == 0, run.stdout + run.stderr
+        assert "missing:" not in run.stdout
