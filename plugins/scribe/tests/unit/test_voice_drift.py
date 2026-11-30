@@ -67,6 +67,19 @@ class TestWhatIsFlagged:
         assert "sentence_length" in _flagged(short, long)
 
 
+def test_function_word_rate_falling_is_flagged() -> None:
+    """GIVEN a draft dense with function words
+    WHEN the revision strips them into telegraphic prose
+    THEN the function-word rate is flagged
+    """
+    dense = "The cat and the dog sat on the mat in the sun at the end of the day. " * 10
+    sparse = (
+        "Cat, dog sat, mat warm, sun high, day ending. Pets rested near porch steps. "
+        * 12
+    )
+    assert "function_word_rate" in _flagged(dense, sparse)
+
+
 class TestWhatIsNotFlagged:
     """Feature: small or tiny changes stay quiet."""
 
