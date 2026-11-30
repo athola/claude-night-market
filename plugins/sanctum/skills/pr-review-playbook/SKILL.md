@@ -296,6 +296,11 @@ IN-SCOPE finding MUST include educational insights per
 (generalized lesson). SUGGESTION findings include Why and
 optionally Proof. BACKLOG items need only a brief rationale.
 
+Inline comments take the shape in `modules/suggestion-comments.md`
+(The Finding Comment): the fact, its trigger and evidence, then a
+suggestion or one closed question. The educational paragraphs go in
+the summary review under the finding's id, not in the inline comment.
+
 With `--concise`, none of those paragraphs is posted. Each finding
 on a diff line becomes a suggestion block the author can apply,
 with a short explanation beside it only for clarification purposes.

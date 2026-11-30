@@ -703,12 +703,10 @@ where a plain comment is the honest shape are in
      -f body="Inline comments attached." \
      -f 'comments[][path]=middleware/auth.py' \
      -F 'comments[][line]=45' \
-     -f 'comments[][body]=**[B1] Missing token validation**
+     -f 'comments[][body]=`verify_token` returns True for every token, so an expired or forged JWT passes.
+   Any request with an Authorization header reaches the handler: `curl -H "Authorization: Bearer x" /api/me` returns 200.
 
-   Issue: Always returns True, validation not implemented
-   Severity: BLOCKING
-
-   **Fix:** Implement JWT signature verification'
+   Should this verify the signature with the configured key, or reject every token until that lands?'
    ```
 
    **For multiple inline comments in one review (use JSON input):**
@@ -724,13 +722,13 @@ where a plain comment is the honest shape are in
          "path": "middleware/auth.py",
          "line": 45,
          "side": "RIGHT",
-         "body": "**[B1] Issue description**"
+         "body": "The defect, as a fact about this line. The case or event order that triggers it, with its evidence. A suggestion block, or one question naming the options."
        },
        {
          "path": "models/user.py",
          "line": 123,
          "side": "RIGHT",
-         "body": "**[B2] Another issue**"
+         "body": "optional: A finding the author may decline, in the same shape."
        }
      ]
    }
@@ -799,13 +797,16 @@ where a plain comment is the honest shape are in
 
 **Comment Format for Line Comments:**
 ```markdown
-**[ID] Title**
+<The defect, as a fact about this line.>
+<The case or event order that triggers it, with its evidence.>
 
-Issue: <description>
-Severity: BLOCKING | IN_SCOPE | SUGGESTION
-
-**Fix:** <recommended action>
+<A suggestion block, or one question that names the options.>
 ```
+
+A SUGGESTION starts with `nit:` or `optional:`. The id,
+severity and educational paragraphs go in the summary review. Full
+rule: `Skill(sanctum:pr-review-playbook)` module
+`modules/suggestion-comments.md`, The Finding Comment.
 
 **Key API Differences:**
 | Endpoint | Use Case | Notes |

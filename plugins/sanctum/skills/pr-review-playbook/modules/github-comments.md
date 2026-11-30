@@ -49,11 +49,10 @@ gh api repos/{owner}/{repo}/pulls/{pr_number}/reviews \
   -f 'comments[][path]=src/auth/jwt.rs' \
   -F 'comments[][line]=63' \
   -f 'comments[][side]=RIGHT' \
-  -f 'comments[][body]=**[IN-SCOPE]** JWT secondary secret
+  -f 'comments[][body]=`load_secret` falls back to a hard-coded key when `JWT_SECRET` is unset.
+A deploy that forgets the variable signs every token with a key that is in the repository.
 
-This fallback secret poses a security risk.
-
-**Recommendation:** Fail-fast on missing JWT_SECRET.'
+Should startup fail when `JWT_SECRET` is missing, or should the fallback only apply under a dev flag?'
 ```
 
 ## Pattern: Multiple Inline Comments
@@ -72,13 +71,13 @@ gh api repos/{owner}/{repo}/pulls/{pr_number}/reviews \
       "path": "src/auth.rs",
       "line": 26,
       "side": "RIGHT",
-      "body": "**[IN-SCOPE]** Basic email validation"
+      "body": "`register` stores any string as an email. An empty one passes and later breaks the reset mail. Should this reject an address with no `@`, or validate with the existing `is_email` helper?"
     },
     {
       "path": "src/routes.rs",
       "line": 45,
       "side": "RIGHT",
-      "body": "**[SUGGESTION]** Consider rate limiting"
+      "body": "optional: `/login` has no rate limit, so a password can be guessed at request speed. The `throttle` middleware used on `/reset` would cover it."
     }
   ]
 }

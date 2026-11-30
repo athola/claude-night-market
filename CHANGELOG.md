@@ -32,6 +32,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   diff changed. `validate-pr` runs both checks on every test and hunk,
   and `pr-prep` runs the same checks before the PR opens.
 
+### Changed
+
+- **sanctum:** an inline `pr-review` comment states the defect, then
+  its trigger and evidence, then a suggestion or one question naming
+  the options. Severity headers and the Why, Proof and Teachable Moment
+  paragraphs move to the summary review. `post_formal_review.py` posts
+  the finding body alone, with `optional:` on a suggestion. An inline
+  code suggestion is the strongest measured predictor of resolution
+  (arXiv 2607.21997).
+
 ### Fixed
 
 - **scribe:** voice profile bans no longer reach the generation prompt,

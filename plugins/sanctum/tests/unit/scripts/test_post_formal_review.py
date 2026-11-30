@@ -163,6 +163,7 @@ class TestGitHub:
         assert cli.graphql("addPullRequestReviewThread") == []
         body = cli.graphql("submitPullRequestReview")[0]["variables"]["body"]
         assert "docs/other.md:3" in body and "body S2" in body
+        assert "S2 (important)" in body
 
     def test_an_own_pr_is_submitted_as_a_comment(self) -> None:
         cli = _github(author="alice")
@@ -529,3 +530,21 @@ def test_main_reports_cli_failure_without_traceback(
     )
     assert rc != 0
     assert "HTTP 502" in capsys.readouterr().err
+
+
+class TestInlineCommentShape:
+    """An inline comment opens on the defect, not on a severity header.
+
+    The id and severity live in the summary review. A header at the top
+    of every inline comment pushed the fact below the fold, and long
+    agent review comments are resolved less often (arXiv 2607.21997).
+    """
+
+    @pytest.mark.parametrize("severity", ["blocking", "critical", "important"])
+    def test_a_required_finding_posts_its_body_alone(self, severity: str) -> None:
+        finding = pfr.Finding("B1", severity, "a.py", 3, "  `f` drops the row.\n")
+        assert finding.text() == "`f` drops the row."
+
+    def test_a_suggestion_is_marked_optional(self) -> None:
+        finding = pfr.Finding("G1", "suggestion", "a.py", 3, "Rename `x`.")
+        assert finding.text() == "optional: Rename `x`."

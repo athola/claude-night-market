@@ -69,8 +69,13 @@ class Finding:
     body: str
 
     def text(self) -> str:
-        """Render the comment body, labeled with severity and id."""
-        return f"**[{self.severity}] {self.id}**\n\n{self.body.strip()}"
+        """Render the inline comment: the finding, opening on the defect.
+
+        The summary review carries the id and severity. Only a suggestion
+        is labeled here, so the author can tell it is not required.
+        """
+        body = self.body.strip()
+        return f"optional: {body}" if self.severity == "suggestion" else body
 
 
 def run_cli(argv: list[str], stdin: str | None = None) -> str:
@@ -118,7 +123,8 @@ def _with_outside(summary: str, outside: list[Finding]) -> str:
         return summary
     parts = [summary.rstrip(), "", "### Findings outside the changed files", ""]
     for finding in outside:
-        parts += [f"`{_location(finding)}`", "", finding.text(), ""]
+        label = f"`{_location(finding)}` {finding.id} ({finding.severity})"
+        parts += [label, "", finding.text(), ""]
     return "\n".join(parts).rstrip() + "\n"
 
 

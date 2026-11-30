@@ -72,6 +72,30 @@ class TestClaimsOutsideTheDiff:
         assert "Post it in the summary review with both locations" in text
 
 
+class TestTheFindingComment:
+    """An inline comment states the fact, the trigger, then a fix or a choice."""
+
+    @pytest.mark.parametrize(
+        "clause",
+        [
+            "The first sentence states the defect as a fact about the code",
+            "The second gives the sequence or the case that triggers it",
+            "one closed question that names the options",
+            "Repeats of one pattern go in one comment",
+        ],
+    )
+    def test_suggestion_comments_define_the_shape(self, clause: str) -> None:
+        assert clause in _text(MODULES / "suggestion-comments.md")
+
+    def test_educational_paragraphs_move_to_the_summary(self) -> None:
+        text = _text(PR_REVIEW / "SKILL.md")
+        assert "The educational paragraphs go in the summary review" in text
+
+    def test_the_posting_example_follows_the_shape(self) -> None:
+        """The example a session copies must not teach the old shape."""
+        assert "Severity: BLOCKING" not in _text(PHASES_1_4)
+
+
 class TestCodeCommentChecks:
     """Doc comments state the contract and the current behavior."""
 
