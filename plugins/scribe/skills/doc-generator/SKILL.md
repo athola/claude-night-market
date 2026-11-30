@@ -222,6 +222,18 @@ is a question for the author. Two-pass generation recovered
 59-96% of the length a constrained single pass lost (arXiv
 2604.13006).
 
+Copy the draft before the fix pass, then check that the fixes
+dropped none of those facts:
+
+```bash
+cp draft.md draft.pre.md        # before the fix pass
+cd plugins/scribe && PYTHONPATH=src uv run python -m scribe.preservation \
+  ../../draft.pre.md ../../draft.md
+```
+
+It exits 1 and names each lost fact. A deletion the fix meant,
+such as a hallucinated path, is passed with `--allow`.
+
 ### Step 5: Quality Gate
 
 Verify against checklist:

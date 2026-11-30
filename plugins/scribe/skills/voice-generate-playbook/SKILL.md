@@ -158,15 +158,18 @@ After generation:
 1. Audit the draft with `Skill(scribe:slop-detector)` (in this
    repository, `scripts/slop_score.py --audit`), and match it against
    the profile's `banned-phrases.md` when it has one
-2. Rewrite each flagged span and leave the rest as drafted, except a
-   span the profile's `preserve.md` names, which stays. An em
-   dash's sentence is rewritten, not given parentheses or a double
-   hyphen in its place
-3. When a review is wanted, run voice-review last. Any rewrite
+2. Copy the draft, then rewrite each flagged span and leave the rest
+   as drafted, except a span the profile's `preserve.md` names, which
+   stays. An em dash's sentence is rewritten, not given parentheses or
+   a double hyphen in its place
+3. Run `python -m scribe.preservation` on the copy and the revised
+   draft (from the scribe plugin, with `PYTHONPATH=src`). A number,
+   code span, link or source it reports missing goes back in
+4. When a review is wanted, run voice-review last. Any rewrite
    pulls text toward a shared polished register (fewer
    contractions, function words and first-person pronouns, arXiv
    2604.22142), so the voice check comes after the slop fixes
-4. Save pre-review snapshot if learning mode is active
+5. Save pre-review snapshot if learning mode is active
 
 ## Model Routing
 

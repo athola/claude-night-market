@@ -1,0 +1,26 @@
+"""The skills that revise a draft run the preservation check after it.
+
+ADR-0032 holds numbers, code, links and sources as drafted through the
+fix pass. ``scribe.preservation`` checks that, but only where a skill
+tells the session to copy the draft first and compare afterward.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+SKILLS = Path(__file__).resolve().parents[3] / "skills"
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("skill", ["doc-generator", "voice-generate-playbook"])
+def test_the_revision_step_runs_the_preservation_check(skill: str) -> None:
+    """GIVEN a skill whose fix pass rewrites flagged spans
+    WHEN its SKILL.md is read
+    THEN it copies the draft and runs scribe.preservation on both versions
+    """
+    text = (SKILLS / skill / "SKILL.md").read_text(encoding="utf-8")
+    assert "scribe.preservation" in text
+    assert "copy" in text.lower() or "cp " in text
