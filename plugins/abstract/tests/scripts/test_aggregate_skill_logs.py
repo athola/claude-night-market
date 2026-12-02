@@ -16,6 +16,7 @@ from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
+import yaml
 
 # Add scripts directory to path
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "scripts"))
@@ -1007,6 +1008,29 @@ class TestGenerateLearningsMd:
         content = generate_learnings_md(result, existing_pinned="My pinned note.")
         assert "Pinned Learnings" in content
         assert "My pinned note." in content
+
+    @pytest.mark.unit
+    def test_output_opens_with_frontmatter_carrying_a_description(self) -> None:
+        """LEARNINGS.md lives in ~/.claude/skills, and skill sync copies it
+        to Cursor and Codex, which reject a skill without a description.
+        """
+        result = AggregationResult(
+            timestamp=datetime.now(timezone.utc),
+            skills_analyzed=0,
+            total_executions=0,
+            high_impact_issues=[],
+            slow_skills=[],
+            low_rated_skills=[],
+            metrics_by_skill={},
+        )
+        content = generate_learnings_md(result)
+
+        assert content.startswith("---\n")
+        frontmatter, body = content[4:].split("\n---\n", 1)
+        description = yaml.safe_load(frontmatter)["description"]
+        assert isinstance(description, str)
+        assert 0 < len(description) <= 1024
+        assert body.lstrip().startswith("# Skill Performance Learnings")
 
     @pytest.mark.unit
     def test_with_high_impact_issues_includes_section(self) -> None:

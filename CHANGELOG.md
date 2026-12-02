@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **abstract:** the generated `LEARNINGS.md` opens with frontmatter
+  carrying a `description`. It sits in `~/.claude/skills`, so skill sync
+  tools copy it to Cursor and Codex, which refused to load it without one.
+
 ## [1.10.5] - 2026-11-30
 
 ### Added

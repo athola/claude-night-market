@@ -796,7 +796,14 @@ def generate_learnings_md(result: AggregationResult, existing_pinned: str = "") 
         Markdown content for LEARNINGS.md
 
     """
+    # The file sits in ~/.claude/skills, so skill sync copies it to Cursor
+    # and Codex, which refuse to load a skill without a description.
     lines = [
+        "---",
+        "description: Skill performance learnings aggregated from execution"
+        " logs. Read when improving, debugging or evaluating skills.",
+        "---",
+        "",
         "# Skill Performance Learnings",
         "",
         f"**Last Updated**: {result.timestamp.strftime('%Y-%m-%d %H:%M:%S UTC')}",
