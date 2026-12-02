@@ -179,6 +179,7 @@ A workflow only runs when it is asked for. None starts implicitly.
 | `python-testing` | [parseltongue](../plugins/parseltongue.md) | Pytest/TDD workflows |
 | `quality-gate` | [egregore](../plugins/egregore.md) | Pre-merge quality validation for autonomous sessions |
 | `qwen-delegation` | [conjure](../plugins/conjure.md) | Qwen MCP integration |
+| `red-team-review-playbook` | [pensive](../plugins/pensive.md) | Red-team review of one change: surface area, security, bugs, and blast radius |
 | `release-health-gates` | [minister](../plugins/minister.md) | Release readiness checks |
 | `research-playbook` | [tome](../plugins/tome.md) | Multi-source research orchestration |
 | `response-compression` | [conserve](../plugins/conserve.md) | Response compression patterns |
@@ -328,6 +329,7 @@ A workflow only runs when it is asked for. None starts implicitly.
 | `/promote-discussions` | abstract | Promote highly-voted community learnings from Discussions to Issues |
 | `/record-browser` | scry | Record browser session |
 | `/record-terminal` | scry | Create terminal recording |
+| `/red-team-review` | pensive | Red-team a merge request, pull request, commit, or working tree |
 | `/refine-code` | pensive | Analyze and improve living code quality |
 | `/reinstall-all-plugins` | leyline | Refresh all plugins |
 | `/resolve-threads` | sanctum | Resolve PR review threads |

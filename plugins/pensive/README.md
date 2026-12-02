@@ -34,6 +34,7 @@ Or reference from the marketplace:
 | **fpf-review** | Functional/Practical/Foundation architecture review. |
 | **code-refinement** | Analyzes living code for duplication, algorithmic inefficiency, clean code violations, and architectural misfit. |
 | **blast-radius** | Analyzes code change blast radius with risk scoring, affected nodes, and untested functions. |
+| **red-team-review-playbook** | Red-teams one change for surface area, security, bugs, and blast radius, with evidence-backed findings. |
 | **safety-critical-patterns** | NASA Power of 10 rules adapted for verifiable code with context-appropriate rigor. |
 
 ### Commands
@@ -49,6 +50,7 @@ Or reference from the marketplace:
 | `/math-review` | Verifies mathematical correctness. |
 | `/performance-review` | Detects time and space complexity hotspots via AST scan, with optional cross-language and call-chain analysis through gauntlet. |
 | `/makefile-review` | Audits Makefiles against best practices. |
+| `/red-team-review` | Red-teams a merge request, pull request, commit, or working tree before merge. |
 | `/shell-review` | Checks shell script safety and portability. |
 | `/fpf-review` | Executes an FPF architecture review. |
 | `/refine-code` | Analyzes and improves living code quality across 6 dimensions. |

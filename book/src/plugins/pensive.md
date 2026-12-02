@@ -30,6 +30,7 @@ selecting the right skills for each codebase.
 | `code-refinement` | Code quality analysis | Duplication, efficiency, clean code violations |
 | `performance-review-playbook` | Time and space complexity review | Detecting hotspots via Python AST (Tier 1) with optional gauntlet enrichment |
 | `blast-radius` | Change blast-radius analysis | Risk-scoring affected nodes via the code knowledge graph |
+| `red-team-review-playbook` | Red-team review of one change | Surface, security, bugs, and blast radius before a merge |
 | `tiered-audit` | Three-tier escalation audit | Codebase audits starting from git history |
 
 ## Commands
@@ -46,6 +47,7 @@ selecting the right skills for each codebase.
 | `/math-review` | Run mathematical review |
 | `/shell-review` | Run shell script safety review |
 | `/performance-review` | Run time and space complexity hotspot review |
+| `/red-team-review` | Red-team a merge request, pull request, commit, or working tree |
 | `/refine-code` | Analyze and improve living code quality |
 | `/skill-review` | Analyze skill runtime metrics and stability gaps (canonical) |
 | `/skill-history` | View recent skill executions |
