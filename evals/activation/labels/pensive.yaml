@@ -1457,3 +1457,41 @@ cases:
     router: conserve:bloat-sweep
     judge: pensive:unified-review
     judge_runner_up: null
+- id: pensive.red-team-review-playbook.p1
+  type: positive
+  prompt: red-team merge request 207 before I merge it. what can break, what else
+    does it touch, and is there a security hole in the inputs it handles?
+  target: pensive:red-team-review-playbook
+  competitor: null
+  cluster: pensive:red-team-review-playbook
+  proposers:
+  - writer
+  adjudicated: false
+  notes: written with the skill on 2026-12-02; the change review the skill exists
+    for, named by its own verb
+- id: pensive.red-team-review-playbook.p2
+  type: positive
+  prompt: Before we merge this PR, map its blast radius, run an attacker's pass over
+    the new endpoint, and tell me which bugs would bite in normal use. Cite file and
+    line for each one.
+  target: pensive:red-team-review-playbook
+  competitor: null
+  cluster: pensive:red-team-review-playbook
+  proposers:
+  - writer
+  adjudicated: false
+  notes: written with the skill on 2026-12-02; names surface, security and bugs on
+    one change without the word red-team
+- id: pensive.red-team-review-playbook.p3
+  type: positive
+  prompt: adversarially review my uncommitted changes. assume they are wrong and tell
+    me who gets hurt, whether it can be turned off, and what an attacker could do
+    with them
+  target: pensive:red-team-review-playbook
+  competitor: null
+  cluster: pensive:red-team-review-playbook
+  proposers:
+  - writer
+  adjudicated: false
+  notes: written with the skill on 2026-12-02; working-tree target, phrased as
+    impact and reversibility
