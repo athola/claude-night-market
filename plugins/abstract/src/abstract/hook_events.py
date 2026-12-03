@@ -3,7 +3,9 @@
 ``frontmatter.py`` and ``scripts/hook_validator.py`` each kept their own copy.
 The frontmatter copy stopped at the 2.1.50 roster of 19 and called 14 real
 events invalid, so the two disagreed about the same hooks.json. The source is
-the event headings of code.claude.com/docs/en/hooks (33 events at 2.1.289).
+the event headings of code.claude.com/docs/en/hooks (34 events at 2.1.335),
+plus ``Interrupt``, which the 2.1.335 CHANGELOG added before the reference
+documented it.
 
 Standard library only: ``hook_validator.py`` runs under the operator's bare
 ``python3``.
@@ -20,6 +22,7 @@ HOOK_EVENTS = frozenset(
         "ElicitationResult",
         "FileChanged",
         "InstructionsLoaded",
+        "Interrupt",
         "MessageDisplay",
         "Notification",
         "PermissionDenied",
@@ -31,6 +34,7 @@ HOOK_EVENTS = frozenset(
         "PostToolUseFailure",
         "PreCompact",
         "PreModelSwitch",
+        "PreSkillShellCommand",
         "PreToolUse",
         "SessionEnd",
         "SessionStart",

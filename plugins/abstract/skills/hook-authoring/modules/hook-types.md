@@ -507,8 +507,20 @@ See `Skill(abstract:hook-authoring)` for the full hook development guide and exa
 Quick reference for the events most plugins use. Every event also
 receives the common fields (`session_id`, `transcript_path`, `cwd`,
 `hook_event_name`, and `permission_mode` where it applies). The full
-roster of 33 events is `plugins/abstract/src/abstract/hook_events.py`,
+roster of 35 events is `plugins/abstract/src/abstract/hook_events.py`,
 and each event's input is in code.claude.com/docs/en/hooks.
+
+Two matcher facts decide whether a tool hook fires at all:
+
+- On macOS, Linux and WSL the Glob and Grep tools are absent by default.
+  Claude searches with `find` and `grep` through Bash. A hook matching
+  only `Grep|Glob` never fires there. Match `Bash` as well
+  (code.claude.com/docs/en/tools-reference#glob-tool-behavior).
+- PreToolUse never sees a skill's injected `` !`cmd` `` shell lines. A
+  guard that must block those also registers on `PreSkillShellCommand`
+  (2.1.332 or later), matcher `Bash|PowerShell`, with
+  `onFailure: "block"`. An older harness warns about the unknown event in
+  a settings file.
 
 | Event | Trigger Point | Parameters | Common Use Cases |
 |-------|--------------|------------|------------------|
