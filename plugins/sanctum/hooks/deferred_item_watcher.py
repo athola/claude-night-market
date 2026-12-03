@@ -178,6 +178,24 @@ def _coerce_tool_input(value: object) -> dict:
     return {}
 
 
+def _cursor_tool_response(tool_output: object) -> object:
+    """Map Cursor's ``tool_output`` onto the ``tool_response`` shape.
+
+    Cursor sends no ``tool_response``. It sends ``tool_output`` as a JSON
+    string such as ``{"exitCode":0,"stdout":"..."}``
+    (https://docs.grok.com/build/agents-window/hooks.md). An object is
+    returned parsed. Anything else is kept as raw text under ``output``,
+    the key a 2026-11-20 probe of real Cursor returned.
+    """
+    if not isinstance(tool_output, str):
+        return tool_output
+    try:
+        parsed = json.loads(tool_output)
+    except ValueError:
+        parsed = None
+    return parsed if isinstance(parsed, dict) else {"output": tool_output}
+
+
 def read_payload() -> dict:
     """Read the PostToolUse payload Claude Code delivers as JSON on stdin.
 
@@ -215,6 +233,13 @@ def read_payload() -> dict:
                 f"deferred_item_watcher: ignoring malformed stdin JSON: {exc}\n"
             )
             payload = None
+
+    if (
+        isinstance(payload, dict)
+        and "tool_response" not in payload
+        and "tool_output" in payload
+    ):
+        payload["tool_response"] = _cursor_tool_response(payload["tool_output"])
 
     if not isinstance(payload, dict):
         payload = {
