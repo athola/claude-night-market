@@ -52,6 +52,24 @@ def _legacy_env_payload() -> dict[str, Any]:
     }
 
 
+def _cursor_tool_response(tool_output: Any) -> Any:
+    """Map Cursor's ``tool_output`` onto the ``tool_response`` shape.
+
+    Cursor sends no ``tool_response``. It sends ``tool_output`` as a JSON
+    string such as ``{"exitCode":0,"stdout":"..."}``
+    (https://docs.grok.com/build/agents-window/hooks.md). An Any is
+    returned parsed. Anything else is kept as raw text under ``output``,
+    the key a 2026-11-20 probe of real Cursor returned.
+    """
+    if not isinstance(tool_output, str):
+        return tool_output
+    try:
+        parsed = json.loads(tool_output)
+    except ValueError:
+        parsed = None
+    return parsed if isinstance(parsed, dict) else {"output": tool_output}
+
+
 def read_hook_payload() -> dict[str, Any]:
     """Return the hook payload, preferring stdin JSON over legacy env vars.
 
@@ -90,6 +108,8 @@ def read_hook_payload() -> dict[str, Any]:
 
     payload["tool_name"] = payload.get("tool_name") or ""
     payload["tool_input"] = _coerce_tool_input(payload.get("tool_input", {}))
+    if "tool_response" not in payload and "tool_output" in payload:
+        payload["tool_response"] = _cursor_tool_response(payload["tool_output"])
     payload["tool_response"] = payload.get("tool_response") or ""
     # Session id: payload value wins, else legacy env, else "unknown".
     payload["session_id"] = (
