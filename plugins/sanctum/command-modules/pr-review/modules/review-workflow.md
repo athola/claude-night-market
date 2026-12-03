@@ -2,7 +2,7 @@
 
 Detailed workflow phases, examples, and advanced features.
 
-> **See Also**: [Main Command](../../pr-review.md) |
+> **See Also**: [Main Command](../../../commands/pr-review.md) |
 > [Framework](review-framework.md) |
 > [Configuration](review-configuration.md)
 

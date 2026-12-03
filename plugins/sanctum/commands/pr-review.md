@@ -52,9 +52,9 @@ Integrates Sanctum's disciplined scope validation with superpowers:receiving-cod
 
 | Document | Purpose |
 |----------|---------|
-| **[Workflow Details](pr-review/modules/review-workflow.md)** | Detailed review phases, examples, advanced features |
-| **[Classification Framework](pr-review/modules/review-framework.md)** | Review classification system and scope modes |
-| **[Configuration & Options](pr-review/modules/review-configuration.md)** | Command options, configuration, best practices |
+| **[Workflow Details](../command-modules/pr-review/modules/review-workflow.md)** | Detailed review phases, examples, advanced features |
+| **[Classification Framework](../command-modules/pr-review/modules/review-framework.md)** | Review classification system and scope modes |
+| **[Configuration & Options](../command-modules/pr-review/modules/review-configuration.md)** | Command options, configuration, best practices |
 
 ## Quick Start
 
@@ -302,7 +302,8 @@ gh pr view $PR_NUM --json body --jq '.body | length > 0'
 `--concise`, only check 1 applies. Checks 2 and 3 return `false` by
 design.
 
-**Full workflow details**: See [Workflow Details](pr-review/modules/review-workflow.md)
+**Full workflow details**: See
+[Workflow Details](../command-modules/pr-review/modules/review-workflow.md)
 
 ## War Room Checkpoint (Automatic)
 
@@ -359,7 +360,8 @@ Reviews classify findings into:
 - **Non-Blocking Improvements** - Nice-to-have enhancements
 - **Out-of-Scope** - Valid ideas for future work
 
-**Classification details**: See [Classification Framework](pr-review/modules/review-framework.md)
+**Classification details**: See
+[Classification Framework](../command-modules/pr-review/modules/review-framework.md)
 
 ## Documentation Review
 
@@ -403,7 +405,8 @@ Documentation findings are **non-blocking** by default. Use `--strict` to treat 
 | **standard** | Balanced validation (default) | Most PRs |
 | **flexible** | Minimal scope blocking | Exploratory work, prototypes |
 
-**Mode details**: See [Classification Framework](pr-review/modules/review-framework.md#scope-mode-details)
+**Mode details**: See
+[Classification Framework](../command-modules/pr-review/modules/review-framework.md#scope-mode-details)
 
 ## Agent Teams (Default for Large PRs)
 
@@ -453,9 +456,12 @@ Code quality findings are classified as:
 
 ## Getting Help
 
-- **Workflow Phases**: See [Workflow Details](pr-review/modules/review-workflow.md)
-- **Options Reference**: See [Configuration & Options](pr-review/modules/review-configuration.md)
-- **Framework Guide**: See [Classification Framework](pr-review/modules/review-framework.md)
+- **Workflow Phases**: See
+  [Workflow Details](../command-modules/pr-review/modules/review-workflow.md)
+- **Options Reference**: See
+  [Configuration & Options](../command-modules/pr-review/modules/review-configuration.md)
+- **Framework Guide**: See
+  [Classification Framework](../command-modules/pr-review/modules/review-framework.md)
 
 ## See Also
 

@@ -2,7 +2,7 @@
 
 Command options, configuration, and best practices.
 
-> **See Also**: [Main Command](../fix-pr.md) | [Workflow Steps](workflow-steps.md) | [Troubleshooting](troubleshooting-fixes.md)
+> **See Also**: [Main Command](../../commands/fix-pr.md) | [Workflow Steps](workflow-steps.md) | [Troubleshooting](troubleshooting-fixes.md)
 
 ## Options Reference
 

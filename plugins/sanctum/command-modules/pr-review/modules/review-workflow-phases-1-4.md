@@ -4,7 +4,7 @@ Phases 1 through 4 of the review workflow: scope establishment,
 version validation, slop detection, code analysis, and review output.
 
 > **See Also**:
-> [Main Command](../../pr-review.md) |
+> [Main Command](../../../commands/pr-review.md) |
 > [Workflow Index](review-workflow.md) |
 > [Phases 5-6](review-workflow-phases-5-6.md) |
 > [Enforcement](review-workflow-enforcement.md) |
@@ -303,7 +303,7 @@ This phase uses `Skill(scribe:slop-detector)` to identify AI-generated content m
 
 > **Output contract**: this command also emits text (test plan,
 > review summary, PR description update, line comments). All of it
-> MUST pass `shared/output-hygiene.md` (Contract A) before posting.
+> MUST pass `command-modules/shared/output-hygiene.md` (Contract A) before posting.
 > See "Sanitize the review's own output" at the end of this phase.
 
 1. **Scan Changed Documentation**
@@ -332,13 +332,13 @@ This phase uses `Skill(scribe:slop-detector)` to identify AI-generated content m
      echo "$SLOP_FOUND"
    fi
 
-   # Check for character-level markers (shared/output-hygiene.md, Contract A)
+   # Check for character-level markers (command-modules/shared/output-hygiene.md, Contract A)
    grep -nE '\w \+ \w' /tmp/commits.txt && echo "⚠️ '+' used as conjunction"
    grep -n '—' /tmp/commits.txt          && echo "⚠️ em-dash in commit message"
    grep -n ' -- ' /tmp/commits.txt        && echo "⚠️ double-dash in commit message"
    grep -nE ' -> | → ' /tmp/commits.txt   && echo "⚠️ arrow connector in commit message"
 
-   # Check for AI-removal subject matter (shared/output-hygiene.md, Contract B)
+   # Check for AI-removal subject matter (command-modules/shared/output-hygiene.md, Contract B)
    # Flags both the AI origin and the specific marker named as removed.
    grep -niE 'ai[ -]?slop|ai[ -]?generated|ai[ -]?phrasing|slop marker|de-?slop|remove[d]? ai|strip ai|em[ -]?dash|emdash|smart quote|curly quote' /tmp/commits.txt \
      && echo "⚠️ commit message names AI-slop removal or the stripped marker (identity leak)"
@@ -387,7 +387,7 @@ This phase uses `Skill(scribe:slop-detector)` to identify AI-generated content m
 
    The text this command posts (test plan, review summary, PR
    description, line comments) is held to the same bar as the code
-   under review. Load `shared/output-hygiene.md` (Contract A) and
+   under review. Load `command-modules/shared/output-hygiene.md` (Contract A) and
    scrub each body before it is sent. Inline fallback if that module
    is absent: replace `"+"` used as a conjunction with `and`
    (keep `+` in versions and code), em-dash `—` with a colon or a

@@ -2,7 +2,7 @@
 
 Command options, configuration, best practices, and integration details.
 
-> **See Also**: [Main Command](../../pr-review.md) | [Workflow](review-workflow.md) | [Framework](review-framework.md)
+> **See Also**: [Main Command](../../../commands/pr-review.md) | [Workflow](review-workflow.md) | [Framework](review-framework.md)
 
 **Platform Note**: Commands below show GitHub (`gh`) examples. Check session context for `git_platform:` and consult `Skill(leyline:git-platform)` for GitLab (`glab`) / Bitbucket equivalents.
 

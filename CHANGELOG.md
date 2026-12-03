@@ -21,6 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **sanctum:** `claude plugin validate --strict` passes. The validator read
+  the 28 module files under `commands/` as slash commands and failed each
+  one for having no frontmatter. They moved to `command-modules/` with the
+  same layout, and every reference to them moved too.
 - **hookify:** bash rules now block the shell lines a skill injects while
   it loads. Claude Code runs those without PreToolUse, so a block rule
   never saw them. The guard registers on `PreSkillShellCommand`

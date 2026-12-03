@@ -54,7 +54,8 @@ python3 scripts/check_hook_modernization.py
 python3 scripts/check_hook_modernization.py --json
 ```
 
-See `update-plugins/modules/phase1c-modernization.md` for pattern
+See `command-modules/update-plugins/modules/phase1c-modernization.md` for
+pattern
 reference and fix instructions.
 
 ### Phase 2: Plugin Quality Review
@@ -70,11 +71,11 @@ These modules contain full procedural details: format
 templates, commands, TodoWrite naming conventions, and
 auto-issue creation procedures.
 
-- See `update-plugins/modules/phase2-performance.md` for
+- See `command-modules/update-plugins/modules/phase2-performance.md` for
   skill-review and performance analysis
-- See `update-plugins/modules/phase3-meta-eval.md` for
+- See `command-modules/update-plugins/modules/phase3-meta-eval.md` for
   recursive quality validation
-- See `update-plugins/modules/phase4-queue.md` for knowledge
+- See `command-modules/update-plugins/modules/phase4-queue.md` for knowledge
   queue promotion checks
 
 ## Workflow

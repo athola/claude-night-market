@@ -95,7 +95,8 @@ estimated_tokens: 350
    Also reject: "it's worth noting", "at its core",
    "in essence", "a testament to"
 
-4a. **Character-level slop check**: load `shared/output-hygiene.md`
+4a. **Character-level slop check**: load
+`command-modules/shared/output-hygiene.md`
    (Contract A) and strip these markers. Inline fallback if that
    module is absent:
 

@@ -5,7 +5,7 @@ every review. These checks run during scope establishment
 (Phase 1) and code quality analysis (Phase 2.5).
 
 > **See Also**: [Main Skill](../SKILL.md) |
-> [Review Framework](../../../commands/pr-review/modules/review-framework.md)
+> [Review Framework](../../../command-modules/pr-review/modules/review-framework.md)
 
 ## Principle 1: Self-Review Before Sending
 
