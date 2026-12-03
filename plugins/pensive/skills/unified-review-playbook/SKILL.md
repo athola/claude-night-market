@@ -129,7 +129,8 @@ schedule_skill("bug-review")
 
 ### 3. Execute Reviews
 
-Dispatch selected skills concurrently via the Agent tool.
+Dispatch selected skills concurrently via the Agent tool, or the
+harness's own subagent tool.
 Use this mapping to resolve skill names to agent types:
 
 | Skill Name | Agent Type | Notes |
@@ -157,6 +158,10 @@ Prefer the workflow when the dimension list is known before the work
 and each finding should face an adversarial check. Prefer the Agent
 tool when the roster has to adapt to what the first lens finds, or when
 no workflow was requested: a workflow never starts unasked.
+
+In a harness with no subagent tool, run the lenses one at a time in
+this session. Write each lens's findings before you read the next lens,
+and label the result "sequential, not isolated".
 
 Its subagents take the session's permission mode, so in an accept-edits
 or auto session their edits land unreviewed. The shipped script scopes
@@ -196,6 +201,10 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/deferred_capture.py" \
   --source review \
   --context "Review dimension: <dimension>. <finding description>"
 ```
+
+If `CLAUDE_PLUGIN_ROOT` is unset (Cursor sets `CURSOR_PLUGIN_ROOT`), the
+plugin root is the directory above this skill's `skills/` folder. If the
+script is absent, file the item with `gh issue create`.
 
 The `<dimension>` value should match the review skill that
 surfaced the finding (e.g. `bug-review`, `api-review`,

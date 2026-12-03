@@ -70,43 +70,17 @@ Actions:
 
 **Output**: Complete review deliverable
 
-## TodoWrite Integration
+## Progress Items
 
-Create tasks at workflow start:
+Record these at workflow start with TaskCreate or TodoWrite when the
+session offers them. Otherwise list them with their status in the
+progress update:
 
-```python
-TodoWrite(
-    {
-        "todos": [
-            {
-                "content": "Establish review context",
-                "status": "pending",
-                "activeForm": "Establishing review context",
-            },
-            {
-                "content": "Create scope inventory",
-                "status": "pending",
-                "activeForm": "Creating scope inventory",
-            },
-            {
-                "content": "Perform deep analysis",
-                "status": "pending",
-                "activeForm": "Performing deep analysis",
-            },
-            {
-                "content": "Capture evidence",
-                "status": "pending",
-                "activeForm": "Capturing evidence",
-            },
-            {
-                "content": "Assemble final deliverable",
-                "status": "pending",
-                "activeForm": "Assembling final deliverable",
-            },
-        ]
-    }
-)
-```
+1. Establish review context
+2. Create scope inventory
+3. Perform deep analysis
+4. Capture evidence
+5. Assemble final deliverable
 
 Mark each as `in_progress` when starting, `completed` when finished.
 
