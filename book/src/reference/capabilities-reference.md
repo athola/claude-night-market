@@ -488,7 +488,7 @@ A workflow only runs when it is asked for. None starts implicitly.
 | `rate_limit_hook.py` | egregore | StopFailure | Record a rate limit in budget.json |
 | `research_interceptor.py` | memory-palace | PreToolUse | Cache lookup before web |
 | `research_queue.py` | memory-palace | SessionEnd | Queue research-heavy sessions for knowledge-corpus review |
-| `rule_guard.py` | hookify | PreToolUse, Stop, UserPromptSubmit | Evaluate hookify rules against the event about to run |
+| `rule_guard.py` | hookify | PreSkillShellCommand, PreToolUse, Stop, UserPromptSubmit | Evaluate hookify rules against the event about to run |
 | `sanitize_external_content.py` | leyline | PostToolUse | Sanitize external content for prompt injection |
 | `security_pattern_check.py` | sanctum | PreToolUse | Security anti-pattern detection |
 | `session-start.sh` | conserve, imbue | SessionStart | Session initialization |

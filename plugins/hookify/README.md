@@ -32,6 +32,11 @@ These configurations are processed by the `RuleEngine` to evaluate tool usage
 against the active rule set during execution.
 The `hooks/rule_guard.py` hook runs that evaluation on every Bash, Write,
 Edit, prompt, and stop event and denies or warns as the rule says.
+Bash rules also apply to the `` !`cmd` `` lines a skill injects while it
+loads, which PreToolUse never sees. That needs Claude Code 2.1.332 or
+later. An older harness runs injected lines without calling the hook,
+and bash rules then cover only the commands Claude runs itself. If the guard crashes or times out, the
+command runs, as on every other event.
 The hook runs under the operator's `python3`. When that interpreter
 cannot import PyYAML, the loader reads rule frontmatter with a stdlib
 parser that accepts plain and quoted scalars plus the
