@@ -21,6 +21,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **hookify:** bash rules now block the shell lines a skill injects while
+  it loads. Claude Code runs those without PreToolUse, so a block rule
+  never saw them. The guard registers on `PreSkillShellCommand`
+  (2.1.332+). Older harnesses never call it and keep the PreToolUse
+  coverage.
 - **imbue:** the bounded-discovery vow counts searches made through Bash.
   On macOS, Linux and WSL, Claude Code ships without the Glob and Grep
   tools, and `cat`, `sed -n`, `rg` and `grep` went uncounted. A Bash call
