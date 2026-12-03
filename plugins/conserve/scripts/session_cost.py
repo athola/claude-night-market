@@ -36,11 +36,13 @@ from pathlib import Path
 from typing import Any
 
 # Relative to base input, from platform.claude.com/docs/en/about-claude/pricing
-# (2026-11-20). Writes and output are the same multiple on every model.
+# (2026-11-20). Writes and output are the same multiple on every Claude model.
+# They are Claude's ratios only: another model (GLM through the claude binary
+# writes glm-* ids) gets no rate, and its tokens are left out of the units.
 WRITE_5M_RATE = 1.25
 WRITE_1H_RATE = 2.0
 OUTPUT_RATE = 5.0
-# Cache reads are 0.1x except on these models.
+# Cache reads are 0.1x on Claude models except these.
 _CACHE_READ_RATES = (
     ("claude-fable-5-2", 0.025),
     ("claude-mythos-5-2", 0.025),
@@ -61,12 +63,20 @@ _LABELS = {
 }
 
 
-def cache_read_rate(model: str) -> float:
-    """Return the cache-read multiple for *model*."""
+def cache_read_rate(model: str) -> float | None:
+    """Return the cache-read multiple for *model*, or None when not Claude."""
     for prefix, rate in _CACHE_READ_RATES:
         if model.startswith(prefix):
             return rate
-    return DEFAULT_CACHE_READ_RATE
+    return DEFAULT_CACHE_READ_RATE if model.startswith("claude-") else None
+
+
+def _request_rate(model: str, counts: dict[str, int]) -> float | None:
+    # A request that bills nothing needs no price, so an unknown model
+    # there (Claude Code's <synthetic> messages) costs a known zero.
+    if not any(counts.values()):
+        return cache_read_rate(model) or 0.0
+    return cache_read_rate(model)
 
 
 def _result_chars(content: object) -> int:
@@ -108,7 +118,7 @@ class _Ledger:
         self.resident: list[dict[str, Any]] = []
         # The cache-read rate of each request, in order. A result is sent by
         # every request from the one after it arrives until a compaction.
-        self.request_rates: list[float] = []
+        self.request_rates: list[float | None] = []
         # Cursor rows carry "role" and no "type", and no usage at all.
         self.cursor_rows = 0
 
@@ -122,9 +132,10 @@ class _Ledger:
         if not msg_id or not isinstance(usage, dict):
             return
         model = message.get("model") or ""
+        counts = _usage_tokens(usage)
         if msg_id not in self.usage_by_id:
-            self.request_rates.append(cache_read_rate(model))
-        self.usage_by_id[msg_id] = (model, _usage_tokens(usage))
+            self.request_rates.append(_request_rate(model, counts))
+        self.usage_by_id[msg_id] = (model, counts)
 
     def user(self, message: dict[str, Any]) -> None:
         content = message.get("content")
@@ -149,33 +160,50 @@ class _Ledger:
     def _count_rereads(self) -> None:
         # The first send writes a result to the cache and each later send
         # reads it back, at the rate of the request that sends it.
+        # A re-read by an unpriced request leaves the row's cost unknown.
         cumulative = [0.0]
+        unpriced = [0]
         for rate in self.request_rates:
-            cumulative.append(cumulative[-1] + rate)
+            cumulative.append(cumulative[-1] + (rate or 0.0))
+            unpriced.append(unpriced[-1] + (rate is None))
         for row in self.results:
             end = row["end_request"]
             if end is None:
                 end = len(self.request_rates)
             first_reread = min(row["first_request"] + 1, end)
             row["rereads"] = end - first_reread
-            row["reread_units"] = row["tokens"] * (
-                cumulative[end] - cumulative[first_reread]
-            )
+            if unpriced[end] > unpriced[first_reread]:
+                row["reread_units"] = None
+            else:
+                row["reread_units"] = row["tokens"] * (
+                    cumulative[end] - cumulative[first_reread]
+                )
 
     def report(self, top: int, skipped: int) -> dict[str, Any]:
         tokens = dict.fromkeys(CATEGORIES, 0)
         units = dict.fromkeys(CATEGORIES, 0.0)
+        unpriced_models: set[str] = set()
+        unpriced_tokens = 0
         for model, counts in self.usage_by_id.values():
             for key in CATEGORIES:
                 tokens[key] += counts[key]
+            read_rate = _request_rate(model, counts)
+            if read_rate is None:
+                unpriced_models.add(model or "?")
+                unpriced_tokens += sum(counts.values())
+                continue
             units["input"] += counts["input"]
             units["cache_write_5m"] += counts["cache_write_5m"] * WRITE_5M_RATE
             units["cache_write_1h"] += counts["cache_write_1h"] * WRITE_1H_RATE
-            units["cache_read"] += counts["cache_read"] * cache_read_rate(model)
+            units["cache_read"] += counts["cache_read"] * read_rate
             units["output"] += counts["output"] * OUTPUT_RATE
         total = sum(units.values())
         self._count_rereads()
-        ranked = sorted(self.results, key=lambda row: row["reread_units"], reverse=True)
+        ranked = sorted(
+            self.results,
+            key=lambda row: (row["reread_units"] is not None, row["reread_units"] or 0),
+            reverse=True,
+        )
         cursor = self.cursor_rows > 0 and not self.usage_by_id
         return {
             "format": "cursor" if cursor else "claude",
@@ -184,10 +212,12 @@ class _Ledger:
             "tokens": tokens,
             "units": units,
             "shares": {key: units[key] / total for key in CATEGORIES} if total else {},
+            "unpriced_models": sorted(unpriced_models),
+            "unpriced_tokens": unpriced_tokens,
             "tool_results": {
                 "count": len(self.results),
                 "tokens": sum(row["tokens"] for row in self.results),
-                "reread_units": sum(row["reread_units"] for row in self.results),
+                "reread_units": sum(row["reread_units"] or 0 for row in self.results),
             },
             "top_tool_results": [
                 {key: row[key] for key in ("tool", "tokens", "rereads", "reread_units")}
@@ -373,12 +403,20 @@ def render(report: dict[str, Any]) -> str:
         f"Cache reads spent re-reading tool results: {tools['reread_units']:,.0f} "
         f"units, {reread_share:.1%} of the session.",
     ]
+    if report["unpriced_models"]:
+        out.append(
+            f"No known price ratio for {', '.join(report['unpriced_models'])}: "
+            f"its {report['unpriced_tokens']:,} tokens are left out of the units, "
+            "and re-reads on its requests are unknown."
+        )
     if report["top_tool_results"]:
         out.append("Costliest to keep in context:")
         for row in report["top_tool_results"]:
+            units = row["reread_units"]
+            units_text = "units unknown" if units is None else f"{units:,.0f} units"
             out.append(
                 f"  {row['tool']:<12}{row['tokens']:>9,} tokens, "
-                f"re-read {row['rereads']} times, {row['reread_units']:,.0f} units"
+                f"re-read {row['rereads']} times, {units_text}"
             )
     return "\n".join(out)
 
