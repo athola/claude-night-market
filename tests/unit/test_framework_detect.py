@@ -31,18 +31,61 @@ class TestFrameworkDetection:
     """
 
     @pytest.mark.unit
-    def test_detects_claude_code(self) -> None:
+    def test_detects_claude_code_from_claudecode_marker(self) -> None:
         """
         Scenario: Running inside Claude Code
-        Given CLAUDE_CODE_VERSION is set
+        Given CLAUDECODE=1, the marker Claude Code sets in subprocesses
         When I detect the framework
-        Then it identifies Claude Code.
+        Then it identifies Claude Code with an unknown version.
         """
-        env = {"CLAUDE_CODE_VERSION": "2.1.80", "HOME": "/home/user"}
+        env = {"CLAUDECODE": "1", "HOME": "/home/user"}
+        with patch.dict("os.environ", env, clear=True):
+            info = detect_framework()
+        assert info.name == "claude-code"
+        assert info.version == "unknown"
+
+    @pytest.mark.unit
+    def test_claude_code_version_read_when_present(self) -> None:
+        """
+        Scenario: A version variable accompanies the marker
+        Given CLAUDECODE=1 and CLAUDE_CODE_VERSION set
+        When I detect the framework
+        Then the version comes from CLAUDE_CODE_VERSION.
+        """
+        env = {
+            "CLAUDECODE": "1",
+            "CLAUDE_CODE_VERSION": "2.1.80",
+            "HOME": "/home/user",
+        }
         with patch.dict("os.environ", env, clear=True):
             info = detect_framework()
         assert info.name == "claude-code"
         assert info.version == "2.1.80"
+
+    @pytest.mark.unit
+    def test_claude_code_version_alone_does_not_detect(self) -> None:
+        """
+        Scenario: Only CLAUDE_CODE_VERSION is set
+        Given Claude Code never sets that variable itself
+        When I detect the framework
+        Then it is not taken as proof of Claude Code.
+        """
+        env = {"CLAUDE_CODE_VERSION": "2.1.80", "HOME": "/home/user"}
+        with patch.dict("os.environ", env, clear=True):
+            info = detect_framework()
+        assert info.name == "unknown"
+
+    @pytest.mark.unit
+    def test_claudecode_other_than_one_does_not_detect(self) -> None:
+        """
+        Scenario: CLAUDECODE carries a value other than 1
+        When I detect the framework
+        Then it does not identify Claude Code.
+        """
+        env = {"CLAUDECODE": "0", "HOME": "/home/user"}
+        with patch.dict("os.environ", env, clear=True):
+            info = detect_framework()
+        assert info.name == "unknown"
 
     @pytest.mark.unit
     def test_detects_openclaw(self) -> None:
@@ -121,7 +164,7 @@ class TestFrameworkDetection:
         When I check capabilities
         Then it shows skills, agents, hooks, commands support.
         """
-        env = {"CLAUDE_CODE_VERSION": "2.1.80", "HOME": "/home/user"}
+        env = {"CLAUDECODE": "1", "HOME": "/home/user"}
         with patch.dict("os.environ", env, clear=True):
             info = detect_framework()
         assert info.capabilities["skills"] is True

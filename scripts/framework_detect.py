@@ -107,8 +107,11 @@ def detect_framework() -> FrameworkInfo:
             capabilities=_CAPABILITIES["nemoclaw"],
         )
 
-    # Claude Code
-    if os.environ.get("CLAUDE_CODE_VERSION"):
+    # Claude Code sets CLAUDECODE=1 in Bash and hook subprocesses. It does
+    # not set CLAUDE_CODE_VERSION, which is read only as an optional version.
+    # This runtime marker is checked before OPENCLAW_HOME, a config path a
+    # user may export globally while running Claude Code.
+    if os.environ.get("CLAUDECODE") == "1":
         return FrameworkInfo(
             name="claude-code",
             version=os.environ.get("CLAUDE_CODE_VERSION", "unknown"),
