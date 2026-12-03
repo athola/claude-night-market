@@ -9,6 +9,7 @@ Analyzes skill execution metrics from memory-palace logs to identify:
 from __future__ import annotations
 
 import json
+import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -29,6 +30,20 @@ def _parse_timestamp(text: str) -> datetime | None:
     return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
 
 
+def _claude_home() -> Path:
+    """Return the root abstract writes skill logs under.
+
+    CLAUDE_CONFIG_DIR is the variable Claude Code documents for relocating
+    its config dir, so it wins over CLAUDE_HOME, this repository's own
+    override. An empty value counts as unset.
+    """
+    for name in ("CLAUDE_CONFIG_DIR", "CLAUDE_HOME"):
+        value = os.environ.get(name)
+        if value:
+            return Path(value)
+    return Path.home() / ".claude"
+
+
 class PerformanceAnalyzer:
     """Analyze skill execution metrics."""
 
@@ -37,7 +52,7 @@ class PerformanceAnalyzer:
 
     def __init__(self, log_dir: Path | None = None):
         """Initialize analyzer with optional custom log directory."""
-        self.log_dir = log_dir or Path.home() / ".claude" / "skills" / "logs"
+        self.log_dir = log_dir or _claude_home() / "skills" / "logs"
 
     def analyze_plugin(self, plugin_name: str, days: int = 7) -> dict[str, Any]:
         """Analyze performance metrics for a specific plugin.
