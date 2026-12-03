@@ -29,6 +29,7 @@ _hooks_dir = Path(__file__).resolve().parent
 if str(_hooks_dir) not in sys.path:
     sys.path.insert(0, str(_hooks_dir))
 
+from abstract.paths import get_claude_home  # noqa: E402 - import after path setup
 from shared.hook_io import read_hook_payload  # noqa: E402 - import after path setup
 from shared.skill_utils import parse_skill_name  # noqa: E402 - import after path setup
 from shared.stability import (  # noqa: E402 - import after path setup
@@ -416,11 +417,6 @@ def _stewardship_velocity(project_dir: Path) -> int:
     except OSError as e:
         sys.stderr.write(f"homeostatic_monitor: failed to read {actions_file}: {e}\n")
         return 0
-
-
-def get_claude_home() -> Path:
-    """Get Claude home directory."""
-    return Path(os.environ.get("CLAUDE_HOME", Path.home() / ".claude"))
 
 
 def read_history(claude_home: Path) -> dict:

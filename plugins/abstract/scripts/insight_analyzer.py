@@ -21,6 +21,8 @@ _src = Path(__file__).resolve().parent.parent / "src"
 if str(_src) not in sys.path:
     sys.path.insert(0, str(_src))
 
+from abstract.paths import get_claude_home  # noqa: E402 - import after path setup
+
 try:
     from abstract.improvement_memory import ImprovementMemory
 
@@ -71,7 +73,7 @@ def build_context(
     improvement_memory = None
 
     if _HAS_PERFORMANCE_TRACKER:
-        tracker_file = Path.home() / ".claude" / "skills" / "performance_history.json"
+        tracker_file = get_claude_home() / "skills" / "performance_history.json"
         if tracker_file.exists():
             try:
                 performance_history = PerformanceTracker(tracker_file)
@@ -79,7 +81,7 @@ def build_context(
                 pass
 
     if _HAS_IMPROVEMENT_MEMORY:
-        mem_file = Path.home() / ".claude" / "skills" / "improvement_memory.json"
+        mem_file = get_claude_home() / "skills" / "improvement_memory.json"
         if mem_file.exists():
             try:
                 improvement_memory = ImprovementMemory(mem_file)
