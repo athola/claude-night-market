@@ -280,7 +280,7 @@ def main() -> int:
     trigger = hook_input.get("trigger", "manual")
 
     # Find and analyze session
-    session_file = resolve_session_file()
+    session_file = resolve_session_file(hook_input.get("transcript_path"))
     if not session_file:
         logger.debug("No session file found, skipping preservation")
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreCompact"}}))

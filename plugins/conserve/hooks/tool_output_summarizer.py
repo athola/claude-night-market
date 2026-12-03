@@ -397,7 +397,7 @@ def main() -> int:
             logger.warning("CCR archive failed: %s", exc)
 
     # Cumulative bloat warning across the whole session (unchanged behavior).
-    session_file = resolve_session_file()
+    session_file = resolve_session_file(hook_input.get("transcript_path"))
     if session_file:
         assessment = assess_output_bloat(session_file)
         if assessment["severity"] != "ok":
