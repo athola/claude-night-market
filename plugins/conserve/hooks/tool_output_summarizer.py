@@ -7,7 +7,7 @@ before hitting Anthropic's limits.
 
 Environment variables:
 - CLAUDE_HOME: Claude configuration directory
-- CLAUDE_SESSION_ID: Current session identifier
+- CLAUDE_CODE_SESSION_ID: Current session identifier
 """
 
 from __future__ import annotations

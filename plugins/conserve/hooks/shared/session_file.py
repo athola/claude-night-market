@@ -23,6 +23,18 @@ def project_dir_name(cwd: Path) -> str:
     return name if name.startswith("-") else "-" + name
 
 
+def current_session_id() -> str:
+    """Return the session id Claude Code exports to hook subprocesses.
+
+    Claude Code sets ``CLAUDE_CODE_SESSION_ID``, which matches the
+    payload's ``session_id``. Nothing sets ``CLAUDE_SESSION_ID``. It stays
+    as a fallback for callers that export it by hand.
+    """
+    return os.environ.get("CLAUDE_CODE_SESSION_ID") or os.environ.get(
+        "CLAUDE_SESSION_ID", ""
+    )
+
+
 def resolve_session_file() -> Path | None:
     """Find the current session's JSONL file."""
     claude_dir = Path(os.environ.get("CLAUDE_HOME", str(Path.home() / ".claude")))
@@ -47,7 +59,7 @@ def resolve_session_file() -> Path | None:
             return None
 
     # Find the current session file
-    session_id = os.environ.get("CLAUDE_SESSION_ID", "")
+    session_id = current_session_id()
     jsonl_files = list(project_dir.glob("*.jsonl"))
 
     if not jsonl_files:

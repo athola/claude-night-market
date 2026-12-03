@@ -181,7 +181,11 @@ def _find_current_session(jsonl_files: list[Path]) -> Path | None:
         The session file Path, or None if no active session found.
 
     """
-    session_id = os.environ.get("CLAUDE_SESSION_ID", "")
+    # Claude Code exports CLAUDE_CODE_SESSION_ID to hooks. Nothing sets
+    # CLAUDE_SESSION_ID, which is kept for callers that export it by hand.
+    session_id = os.environ.get("CLAUDE_CODE_SESSION_ID") or os.environ.get(
+        "CLAUDE_SESSION_ID", ""
+    )
     if session_id:
         for f in jsonl_files:
             if f.stem == session_id:
