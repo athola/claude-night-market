@@ -225,6 +225,48 @@ class TestMainHook:
         _popen.assert_called_once()
 
     @pytest.mark.unit
+    def test_a_cursor_shell_commit_refreshes_the_graph(
+        self, gauntlet_dir: Path, monkeypatch: pytest.MonkeyPatch, _popen: MagicMock
+    ) -> None:
+        """Cursor sends "Shell" and a JSON-string tool_output, no tool_response.
+
+        https://docs.grok.com/build/agents-window/hooks.md
+        """
+        (gauntlet_dir / "config.json").write_text(json.dumps({"auto_update": True}))
+        GraphStore(str(gauntlet_dir / "graph.db")).close()
+        event = {
+            "tool_name": "Shell",
+            "tool_input": {"command": "git commit -m 'test'"},
+            "tool_output": json.dumps({"exitCode": 0, "stdout": "[main abc] test"}),
+            "cursor_version": "1.7.0",
+        }
+        monkeypatch.chdir(gauntlet_dir.parent)
+        assert main(event) is not None
+        _popen.assert_called_once()
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize("key", ["stdout", "output"])
+    def test_a_cursor_commit_that_recorded_nothing_is_ignored(self, key: str) -> None:
+        """Real Cursor has been seen sending ``output`` where the docs say stdout."""
+        event = {
+            "tool_name": "Shell",
+            "tool_input": {"command": "git commit -m 'test'"},
+            "tool_output": json.dumps(
+                {"exitCode": 0, key: "nothing to commit, working tree clean"}
+            ),
+        }
+        assert main(event) is None
+
+    @pytest.mark.unit
+    def test_a_string_tool_response_does_not_crash(self) -> None:
+        event = {
+            "tool_name": "Bash",
+            "tool_input": {"command": "git commit -m 'test'"},
+            "tool_response": "nothing to commit, working tree clean",
+        }
+        assert main(event) is None
+
+    @pytest.mark.unit
     @pytest.mark.parametrize(
         ("layout", "found"),
         [("dir", True), ("file", False), ("absent", False)],
