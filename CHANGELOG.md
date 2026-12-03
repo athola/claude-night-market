@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **pensive:** rust-review module `poll-state-machines.md` (#1303,
+  contributed in #1336). It flags a `Poisoned` placeholder variant that
+  exists only to move a shared resource out of `&mut` and put it back,
+  and a stored `Waker` that only a callback the driver polls past ever
+  wakes. Each pattern says when the shape is legitimate, and the waker
+  check asks for the driver's source before removal.
+
 ### Changed
 
 - **sanctum:** `/pr-review` holds each change to one bar in the new
