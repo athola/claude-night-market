@@ -157,7 +157,9 @@ def is_external_tool(tool_name: str, tool_input: dict[str, Any]) -> bool:
     """Check if a tool invocation fetches external content."""
     if tool_name in ("WebFetch", "WebSearch"):
         return True
-    if tool_name == "Bash":
+    # Cursor runs plugin hooks with Bash renamed to Shell:
+    # https://docs.grok.com/build/agents-window/hooks.md
+    if tool_name in ("Bash", "Shell"):
         cmd = tool_input.get("command", "")
         return bool(_EXTERNAL_BASH_RE.search(cmd))
     return False
@@ -349,6 +351,27 @@ def _response_text(tool_response: Any) -> str:
     return ""
 
 
+def _tool_result(payload: dict[str, Any]) -> Any:
+    """Return the tool result from a Claude Code or a Cursor payload.
+
+    Cursor sends no ``tool_response``. It sends ``tool_output`` as a JSON
+    string such as ``{"exitCode":0,"stdout":"..."}``, and real Cursor has
+    been seen using ``output`` for ``stdout``
+    (https://docs.grok.com/build/agents-window/hooks.md). Scanning the
+    whole parsed object covers either key and any stderr field.
+    """
+    if "tool_response" in payload:
+        return payload["tool_response"]
+    raw = payload.get("tool_output", "")
+    if not isinstance(raw, str):
+        return raw
+    try:
+        parsed = json.loads(raw)
+    except ValueError:
+        return raw
+    return parsed if isinstance(parsed, (dict, list)) else raw
+
+
 def process_hook(payload: dict[str, Any]) -> dict[str, Any]:
     """Process a PostToolUse hook payload.
 
@@ -363,7 +386,8 @@ def process_hook(payload: dict[str, Any]) -> dict[str, Any]:
     if not is_external_tool(tool_name, tool_input):
         return {}
 
-    tool_output = _response_text(payload.get("tool_response", ""))
+    response = _tool_result(payload)
+    tool_output = _response_text(response)
     if not tool_output:
         return {}
 
@@ -380,7 +404,6 @@ def process_hook(payload: dict[str, Any]) -> dict[str, Any]:
                 "--- END SANITIZED CONTENT ---"
             ),
         }
-        response = payload.get("tool_response", "")
         try:
             replacement = _sanitized_like(response)
         except RecursionError:
