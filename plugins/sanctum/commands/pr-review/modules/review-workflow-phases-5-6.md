@@ -444,14 +444,17 @@ ${TEST_PLAN}\\
         PLAN_SUMMARY=$(head -20 "plan.md" | grep -E "^## |^- " | head -10)
       fi
 
-      # Build full description
-      NEW_BODY="## Summary
+      # The repository's own template comes first
+      REPO_TEMPLATE=$(ls .github/PULL_REQUEST_TEMPLATE.md \
+        .github/pull_request_template.md \
+        .github/PULL_REQUEST_TEMPLATE/*.md \
+        .gitlab/merge_request_templates/*.md 2>/dev/null | head -1)
 
-$(if [[ -n "$PLAN_SUMMARY" ]]; then echo "$PLAN_SUMMARY"; else echo "This PR includes the following changes:"; fi)
-
-### Changes
-
-$COMMIT_SUMMARY
+      # Draft DRAFTED_BODY from PLAN_SUMMARY and COMMIT_SUMMARY: in the
+      # headings of $REPO_TEMPLATE when it is set, otherwise in the
+      # pr-bar.md template (Overview, Behavior (Current), Behavior
+      # (Desired), Terms, Changes, How It Works (vs. Previous), Tests)
+      NEW_BODY="$DRAFTED_BODY
 
 ---
 
@@ -509,11 +512,18 @@ $NEW_BODY
     2. **Extracts** summary from:
        - Scope artifacts (`docs/plans/`, `plan.md`, `spec.md`)
        - Recent commit messages (last 5 commits)
-    3. **Generates** full description with:
-       - Summary section (from scope or commits)
-       - Changes section (commit list)
-       - Review summary (issue counts, verdict)
-    4. **Creates** complete PR description from scratch
+    3. **Picks the template**. The repository's own template comes
+       first: `.github/PULL_REQUEST_TEMPLATE*` in any letter case, or a
+       file under `.gitlab/merge_request_templates/`. With none, it uses the
+       template in `Skill(sanctum:pr-review-playbook)` module
+       `modules/pr-bar.md`, The Description.
+    4. **Creates** the description in that template's headings, then
+       appends the review summary (issue counts, verdict)
+
+    Either way the description must name the work item, the step, the
+    existing behavior, and the updated behavior. Phase 1 already
+    reported a missing one as an IN-SCOPE finding. This phase does not
+    edit the author's text to add it.
 
     **Existing Description Handling:**
 
@@ -522,23 +532,38 @@ $NEW_BODY
     2. **Prepends** review summary at top
     3. **Separates** with horizontal rule (`---`)
 
-    **Example Generated Description (empty case):**
+    **Example Generated Description (empty case, no repository
+    template):**
 
     ```markdown
-    ## Summary
+    ## Overview
 
-    This PR implements continuous improvement features:
-    - Phase 2 improvement analysis in /update-plugins
-    - Iron Law TDD enforcement
-    - Agent-aware hooks for context optimization
+    #88: Let a dropped download resume instead of starting over.
 
-    ### Changes
+    - **Step:** 1 of 2, resume on the same server
 
-    - feat: release version 1.2.5 with continuous improvement and Iron Law TDD
-    - feat: add agent-aware hooks and integrate proof-of-work enforcement
-    - feat(sanctum): add /update-plugins command and enhance doc-updates workflow
-    - fix(plugins): register missing commands and skills in plugin.json files
-    - docs: sync capabilities-reference with 1.2.4 features
+    ## Behavior (Current)
+
+    A download that drops at 90% starts again from zero.
+
+    ## Behavior (Desired)
+
+    A download that drops at 90% resumes from the bytes already saved.
+
+    ## Changes
+
+    - The downloader asks the server for only the missing bytes.
+    - A partial file is kept after a drop instead of deleted.
+
+    ## How It Works (vs. Previous)
+
+    1. **On a drop:** the partial file stays, where before it was deleted.
+    2. **On retry:** the request starts at the saved size, where before
+       it started at zero.
+
+    ## Tests
+
+    1. `test_resume_after_drop`
 
     ---
 

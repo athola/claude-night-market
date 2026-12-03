@@ -115,14 +115,19 @@ gh pr review $PR_NUMBER \
   --body "$(cat <<'EOF'
 ## PR Review Summary
 
-### Blocking Issues (2)
-- [B1] Missing token validation (auth.py:45)
-- [B2] SQL injection risk (models.py:123)
+Adds token checks: the auth middleware, then the user lookup it calls.
 
-### Suggestions (3)
-- See inline comments for details
+Existing: A request with an expired token reaches the handler.
+Updated: A request with an expired token gets a 401 response.
 
-**Action Required:** Address blocking issues before merge.
+- [B1] BLOCKING. A token must be checked for expiry before use.
+  `auth.py:45` reads the claims and never checks `exp`.
+- [B2] BLOCKING. Request input must reach SQL as a parameter.
+  `models.py:123` joins the user id into the query text.
+
+Split: None
+Ask: #120, step 1 of 2 (token checks)
+Test: `test_expired_token_rejected` fails on the base, passes here
 EOF
 )"
 ```

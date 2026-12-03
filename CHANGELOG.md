@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **sanctum:** `/pr-review` holds each change to one bar in the new
+  `pr-review-playbook` module `pr-bar.md`: one job, a test that fails on
+  the old code, realistic cases only, existing and updated behavior,
+  scope, and the ask with its step. The posted summary review now ends
+  with `Split:`, `Ask:` and `Test:` lines and carries one two-sentence
+  note per finding. The Why, Proof and Teachable Moment paragraphs stay
+  in the local report and are no longer posted. A description written
+  from scratch uses the repository's own template first, and the bar's
+  template only when there is none.
+
 ### Fixed
 
 - **abstract:** the generated `LEARNINGS.md` opens with frontmatter
