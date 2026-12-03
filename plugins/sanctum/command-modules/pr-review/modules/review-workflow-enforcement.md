@@ -4,7 +4,7 @@ Enforcement checks to verify all required outputs were produced, and
 the full list of command options.
 
 > **See Also**:
-> [Main Command](../../pr-review.md) |
+> [Main Command](../../../commands/pr-review.md) |
 > [Workflow Index](review-workflow.md) |
 > [Phases 1-4](review-workflow-phases-1-4.md) |
 > [Phases 5-6](review-workflow-phases-5-6.md) |

@@ -2,7 +2,7 @@
 
 Error handling, troubleshooting guide, and known issues.
 
-> **See Also**: [Main Command](../fix-pr.md) | [Workflow Steps](workflow-steps.md) | [Configuration](configuration-options.md)
+> **See Also**: [Main Command](../../commands/fix-pr.md) | [Workflow Steps](workflow-steps.md) | [Configuration](configuration-options.md)
 
 ## Best Practices
 

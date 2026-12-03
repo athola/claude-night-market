@@ -33,7 +33,11 @@ MODULE = PR_REVIEW / "modules" / "review-questions.md"
 SKILL = PR_REVIEW / "SKILL.md"
 SCOPE = PR_REVIEW / "modules" / "scope-classification.md"
 PHASES_1_4 = (
-    PLUGIN_ROOT / "commands" / "pr-review" / "modules" / "review-workflow-phases-1-4.md"
+    PLUGIN_ROOT
+    / "command-modules"
+    / "pr-review"
+    / "modules"
+    / "review-workflow-phases-1-4.md"
 )
 PR_TEMPLATE = PLUGIN_ROOT / "skills" / "pr-prep" / "modules" / "pr-template.md"
 PR_PREP = PLUGIN_ROOT / "skills" / "pr-prep" / "SKILL.md"

@@ -4,7 +4,7 @@ Phase 5 (test plan generation) and Phase 6 (PR description update)
 of the review workflow.
 
 > **See Also**:
-> [Main Command](../../pr-review.md) |
+> [Main Command](../../../commands/pr-review.md) |
 > [Workflow Index](review-workflow.md) |
 > [Phases 1-4](review-workflow-phases-1-4.md) |
 > [Enforcement](review-workflow-enforcement.md) |

@@ -27,7 +27,7 @@ import pytest
 
 VALIDATE_FILE = (
     Path(__file__).parents[1]
-    / "commands"
+    / "command-modules"
     / "fix-pr-modules"
     / "steps"
     / "5-validate.md"

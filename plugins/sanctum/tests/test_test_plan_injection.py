@@ -19,10 +19,10 @@ import pytest
 
 # Base paths
 SANCTUM_ROOT = Path(__file__).parent.parent
-COMMANDS_DIR = SANCTUM_ROOT / "commands"
-SHARED_DIR = COMMANDS_DIR / "shared"
-FIX_PR_MODULES = COMMANDS_DIR / "fix-pr-modules"
-PR_REVIEW_MODULES = COMMANDS_DIR / "pr-review" / "modules"
+MODULES_DIR = SANCTUM_ROOT / "command-modules"
+SHARED_DIR = MODULES_DIR / "shared"
+FIX_PR_MODULES = MODULES_DIR / "fix-pr-modules"
+PR_REVIEW_MODULES = MODULES_DIR / "pr-review" / "modules"
 
 
 # ==============================================================================
@@ -342,10 +342,10 @@ class TestSharedModuleStructure:
 
     @pytest.mark.unit
     def test_shared_directory_exists(self) -> None:
-        """Scenario: shared/ directory exists under commands/.
+        """Scenario: shared/ directory exists under command-modules/.
 
         Given the sanctum plugin
-        When checking for commands/shared/
+        When checking for command-modules/shared/
         Then the directory should exist
         """
         assert SHARED_DIR.exists(), f"Shared directory not found: {SHARED_DIR}"

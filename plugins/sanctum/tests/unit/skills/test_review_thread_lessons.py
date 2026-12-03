@@ -28,7 +28,11 @@ MODULES = PR_REVIEW / "modules"
 VALIDATE_PR = PLUGIN_ROOT / "skills" / "validate-pr-playbook" / "SKILL.md"
 PR_PREP = PLUGIN_ROOT / "skills" / "pr-prep" / "SKILL.md"
 PHASES_1_4 = (
-    PLUGIN_ROOT / "commands" / "pr-review" / "modules" / "review-workflow-phases-1-4.md"
+    PLUGIN_ROOT
+    / "command-modules"
+    / "pr-review"
+    / "modules"
+    / "review-workflow-phases-1-4.md"
 )
 
 

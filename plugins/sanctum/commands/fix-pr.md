@@ -43,7 +43,8 @@ Use this command when you need to:
 | **5. Validate** | Run tests, version checks, agent-verify manual test plan, then `validate-pr` diff-derived plan with revert-test quality check | Already validated |
 | **6. Complete** | **Reconcile all unworked items**, **reply to & resolve threads** (required), create issues, post summary | Never - issue tracking & thread resolution enforced |
 
-**Detailed Steps**: See [Workflow Steps](fix-pr-modules/workflow-steps.md)
+**Detailed Steps**: See
+[Workflow Steps](../command-modules/fix-pr-modules/workflow-steps.md)
 
 ## Intelligent Step-Skipping
 
@@ -74,9 +75,9 @@ The workflow auto-detects scope and suggests step-skipping:
 
 | Document | Purpose |
 |----------|---------|
-| **[Workflow Steps](fix-pr-modules/workflow-steps.md)** | Detailed guide for each step (Analyze → Complete) |
-| **[Configuration & Options](fix-pr-modules/configuration-options.md)** | Command options, configuration, best practices |
-| **[Troubleshooting](fix-pr-modules/troubleshooting-fixes.md)** | Error handling, known issues, migration notes |
+| **[Workflow Steps](../command-modules/fix-pr-modules/workflow-steps.md)** | Detailed guide for each step (Analyze → Complete) |
+| **[Configuration & Options](../command-modules/fix-pr-modules/configuration-options.md)** | Command options, configuration, best practices |
+| **[Troubleshooting](../command-modules/fix-pr-modules/troubleshooting-fixes.md)** | Error handling, known issues, migration notes |
 
 ## Common Usage Examples
 
@@ -321,9 +322,12 @@ for step in ["analyze", "triage", "plan", "fix", "validate", "complete"]:
 
 ## Getting Help
 
-- **Workflow Details**: See [Workflow Steps](fix-pr-modules/workflow-steps.md)
-- **Options Reference**: See [Configuration & Options](fix-pr-modules/configuration-options.md)
-- **Troubleshooting**: See [Troubleshooting](fix-pr-modules/troubleshooting-fixes.md)
+- **Workflow Details**: See
+  [Workflow Steps](../command-modules/fix-pr-modules/workflow-steps.md)
+- **Options Reference**: See
+  [Configuration & Options](../command-modules/fix-pr-modules/configuration-options.md)
+- **Troubleshooting**: See
+  [Troubleshooting](../command-modules/fix-pr-modules/troubleshooting-fixes.md)
 
 ## Mandatory Exit Gate
 
@@ -405,7 +409,8 @@ The PR summary comment (Step 6.5) must include:
 - Explicit "None" if no suggestions/deferred items
 
 **This gate is required.** If any gate fails:
-1. Execute [Step 6: Complete](fix-pr-modules/steps/6-complete.md)
+1. Execute
+   [Step 6: Complete](../command-modules/fix-pr-modules/steps/6-complete.md)
 2. Reply to each thread with fix description
 3. Resolve each thread via GraphQL
 4. Re-run this gate until it passes

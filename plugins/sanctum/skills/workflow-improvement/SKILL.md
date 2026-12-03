@@ -220,7 +220,7 @@ not local memory. Always target the night-market repo
 regardless of which repo you are currently working in.
 
 Use the GraphQL pattern in
-`plugins/sanctum/commands/fix-pr-modules/steps/6-complete.md`
+`plugins/sanctum/command-modules/fix-pr-modules/steps/6-complete.md`
 Sub-Step 6.7. It resolves the night-market repository and the
 Learnings category by ID and hardcodes `athola/claude-night-market`
 as the target, so it works from any repo.
