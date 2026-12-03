@@ -44,8 +44,16 @@ def main() -> None:
     except (json.JSONDecodeError, ValueError):
         sys.exit(0)
 
+    if not isinstance(input_data, dict):
+        sys.exit(0)
+
     tool_name = input_data.get("tool_name", "unknown")
     reason = input_data.get("reason", "")
+    session_id = (
+        str(input_data.get("session_id") or "")
+        or os.environ.get("CLAUDE_SESSION_ID")
+        or "unknown"
+    )
     timestamp = datetime.now(timezone.utc).isoformat()
 
     # Log the denial
@@ -63,7 +71,7 @@ def main() -> None:
             "timestamp": timestamp,
             "tool": tool_name,
             "reason": reason,
-            "session": os.environ.get("CLAUDE_SESSION_ID", "unknown"),
+            "session": session_id,
         }
         with open(log_file, "a") as f:
             f.write(json.dumps(entry) + "\n")
