@@ -14,7 +14,8 @@ if TYPE_CHECKING:
     from typing import Any
 
 # Simple URL pattern for fast detection (full validation happens later)
-_URL_QUICK_PATTERN = re.compile(r'https?://[^\s<>"\')\]]+', re.IGNORECASE)
+# A backtick ends the URL: markdown wraps links in inline code.
+_URL_QUICK_PATTERN = re.compile(r'https?://[^\s<>"\'`)\]]+', re.IGNORECASE)
 
 # Sentence punctuation that follows a pasted URL without belonging to it.
 _TRAILING_PUNCTUATION = ".,;:!?"
@@ -82,9 +83,13 @@ def extract_urls(text: str) -> list[str]:
     if "://" not in text:
         return []
 
-    urls = [
-        url.rstrip(_TRAILING_PUNCTUATION) for url in _URL_QUICK_PATTERN.findall(text)
-    ]
+    # dict.fromkeys drops repeats and keeps first-seen order.
+    urls = list(
+        dict.fromkeys(
+            url.rstrip(_TRAILING_PUNCTUATION)
+            for url in _URL_QUICK_PATTERN.findall(text)
+        )
+    )
 
     # Filter out non-knowledge URLs
     filtered = []
