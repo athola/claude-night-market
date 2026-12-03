@@ -120,7 +120,8 @@ class TestGenerateProblemVariation:
         assert result.hints == problem.hints
         assert result.solution_outline == problem.solution_outline
 
-    def test_calls_correct_model(self):
+    def test_calls_correct_model(self, monkeypatch):
+        monkeypatch.delenv("GAUNTLET_VARIATION_MODEL", raising=False)
         problem = _make_problem()
         varied_text = "Given a list, return the maximum element."
 
@@ -135,6 +136,53 @@ class TestGenerateProblemVariation:
 
         call_kwargs = mock_client.messages.create.call_args
         assert call_kwargs.kwargs["model"] == "claude-haiku-5-5"
+
+    def test_env_overrides_the_variation_model(self, monkeypatch):
+        """GAUNTLET_VARIATION_MODEL picks the model, read at call time.
+
+        The default is a Claude model id. A key or gateway serving other
+        models needs another id without a code change.
+        """
+        monkeypatch.setenv("GAUNTLET_VARIATION_MODEL", "glm-5.1")
+        mock_response = _make_anthropic_response("Return the largest element.")
+
+        with patch("anthropic.Anthropic") as mock_cls:
+            mock_client = MagicMock()
+            mock_cls.return_value = mock_client
+            mock_client.messages.create.return_value = mock_response
+
+            _generate_problem_variation(_make_problem())
+
+        assert mock_client.messages.create.call_args.kwargs["model"] == "glm-5.1"
+
+    def test_empty_env_keeps_the_default_model(self, monkeypatch):
+        monkeypatch.setenv("GAUNTLET_VARIATION_MODEL", "")
+        mock_response = _make_anthropic_response("Return the largest element.")
+
+        with patch("anthropic.Anthropic") as mock_cls:
+            mock_client = MagicMock()
+            mock_cls.return_value = mock_client
+            mock_client.messages.create.return_value = mock_response
+
+            _generate_problem_variation(_make_problem())
+
+        sent = mock_client.messages.create.call_args.kwargs["model"]
+        assert sent == "claude-haiku-5-5"
+
+    def test_fallback_to_the_original_is_logged(self, caplog):
+        """A failed variation says so instead of serving the seed silently."""
+        problem = _make_problem()
+
+        with patch("anthropic.Anthropic") as mock_cls:
+            mock_client = MagicMock()
+            mock_cls.return_value = mock_client
+            mock_client.messages.create.side_effect = RuntimeError("no such model")
+
+            with caplog.at_level("WARNING", logger="gauntlet.challenges"):
+                result = _generate_problem_variation(problem)
+
+        assert result is problem
+        assert "using original" in caplog.text
 
     def test_request_never_sends_sampling_parameters(self):
         """Given a variation request, it carries no temperature, top_p or top_k.

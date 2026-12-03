@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 import logging
+import os
 import random
 import uuid
 from collections.abc import Callable
@@ -19,6 +20,8 @@ from gauntlet.problem_bank import bank_problem_to_challenge
 
 _log = logging.getLogger(__name__)
 
+# A Claude id by default. GAUNTLET_VARIATION_MODEL overrides it at call time
+# for a key or gateway that serves other models.
 _VARIATION_MODEL = "claude-haiku-5-5"
 _VARIATION_MIN_LENGTH = 20
 
@@ -284,7 +287,7 @@ def anthropic_variation_provider(
 
     client = anthropic.Anthropic()
     message = client.messages.create(
-        model=_VARIATION_MODEL,
+        model=os.environ.get("GAUNTLET_VARIATION_MODEL") or _VARIATION_MODEL,
         max_tokens=1024,
         messages=[
             {
