@@ -592,7 +592,9 @@ class TestMain:
         monkeypatch.delenv("CLAUDE_CONTEXT_USAGE", raising=False)
         monkeypatch.delenv("CONSERVE_CONTEXT_ESTIMATION", raising=False)
         monkeypatch.setenv("CONSERVE_STATE_DIR", str(tmp_path))
-        monkeypatch.setattr("context_warning._resolve_session_file", _record)
+        # Patch main's own module: another test file re-imports context_warning
+        # under the same name, so a string target can hit a different copy.
+        monkeypatch.setitem(main.__globals__, "_resolve_session_file", _record)
         given = str(tmp_path / "t.jsonl")
         monkeypatch.setattr(
             "sys.stdin",
