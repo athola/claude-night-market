@@ -513,6 +513,12 @@ def main() -> int:
         logger.warning("Failed to parse hook input as JSON: %s", e)
         hook_input = {}
 
+    # Cursor runs Claude plugin hooks too, and its transcripts carry no
+    # usage data, so there is nothing to measure. tool_output_summarizer
+    # makes the same exit on the same key.
+    if isinstance(hook_input, dict) and "cursor_version" in hook_input:
+        return 0
+
     # Get context usage - try environment first, then hook input
     usage, is_estimated = get_context_usage_from_env(hook_input.get("transcript_path"))
 
