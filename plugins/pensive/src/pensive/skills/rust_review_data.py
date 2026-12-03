@@ -760,3 +760,39 @@ CONVERSION_IMPL_INTO_RE = re.compile(CONVERSION_IMPL_INTO_PATTERN)
 CONVERSION_TRY_INTO_UNWRAP_RE = re.compile(CONVERSION_TRY_INTO_UNWRAP_PATTERN)
 CONVERSION_TRY_FROM_UNWRAP_RE = re.compile(CONVERSION_TRY_FROM_UNWRAP_PATTERN)
 CONVERSION_COMMENT_RE = re.compile(CONVERSION_COMMENT_PATTERN)
+
+# ── Poll state machines: take-and-put-back (#1303) ───────────
+#
+# A `match` whose scrutinee moves the state out from behind `&mut` and
+# leaves a placeholder in the slot. modules/poll-state-machines.md flags
+# it when the placeholder's own arm only panics and every arm writes
+# back, unchanged, a binding it took out: then nothing needed to move.
+# The module's stored-waker pattern stays manual, because a dead waker is
+# a property of the driver's source, which a file scan cannot read.
+POLL_PLACEHOLDER_NAMES = r"Poisoned|Invalid|Taken|Empty"
+# `match [std::]mem::replace(<slot>, <Enum>::<Placeholder>)` or
+# `match [std::]mem::take(<slot>)`. The slot is kept for the write-back
+# check, and `take` names no enum, so its placeholder comes from the arm.
+POLL_TAKE_SCRUTINEE_PATTERN = (
+    r"\bmatch\s+(?:std::)?mem::(?:replace\(\s*(?P<slot>[^,()]+?)\s*,"
+    r"\s*(?P<enum>\w+)::(?P<placeholder>" + POLL_PLACEHOLDER_NAMES + r")\s*\)"
+    r"|take\(\s*(?P<take_slot>[^()]+?)\s*\))"
+)
+# The placeholder's arm when all it does is panic, braces optional.
+POLL_PLACEHOLDER_ARM_PATTERN = (
+    r"\b(?P<enum>\w+)::(?P<placeholder>" + POLL_PLACEHOLDER_NAMES + r")"
+    r"\s*=>\s*\{?\s*(?:unreachable|panic)!"
+)
+# String, char and comment text. Blanked before brace counting, so a `}`
+# inside one cannot end the match early and hide a consuming arm.
+POLL_LITERAL_PATTERN = r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])\'|//.*|/\*.*?\*/'
+POLL_TAKE_AND_PUT_BACK_REC = (
+    "`{placeholder}` fills the slot while the value is out, and every arm "
+    "writes back the binding it took: nothing needed to move. Keep the "
+    "shared resource in a struct field and the phase in a `bool` or a "
+    "payload-free enum, and poll through `&mut` "
+    "(modules/poll-state-machines.md)"
+)
+POLL_TAKE_SCRUTINEE_RE = re.compile(POLL_TAKE_SCRUTINEE_PATTERN)
+POLL_PLACEHOLDER_ARM_RE = re.compile(POLL_PLACEHOLDER_ARM_PATTERN)
+POLL_LITERAL_RE = re.compile(POLL_LITERAL_PATTERN)
