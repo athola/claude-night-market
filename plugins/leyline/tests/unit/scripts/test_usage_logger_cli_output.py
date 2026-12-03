@@ -49,6 +49,8 @@ def test_summary_flag_prints_totals(
     out = capsys.readouterr().out
     assert "Operations: 2" in out
     assert "1,500" in out
+    assert "Estimated cost: unknown" in out
+    assert "$" not in out
 
 
 def test_errors_flag_prints_each_error(

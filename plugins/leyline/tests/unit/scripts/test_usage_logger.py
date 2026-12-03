@@ -403,7 +403,7 @@ class TestQueryMethods:
         """GIVEN three recent entries of which one failed
         WHEN get_usage_summary is called
         THEN the counts, token total and duration total sum all three,
-        the success rate is 2/3, and the cost follows the token total.
+        the success rate is 2/3, and the cost is unknown.
         """
         now = self._utcnow()
         stamp = (now - timedelta(minutes=1)).isoformat() + "Z"
@@ -422,7 +422,9 @@ class TestQueryMethods:
         assert summary["total_tokens"] == 6000
         assert summary["success_rate"] == pytest.approx(2 / 3)
         assert summary["total_duration"] == pytest.approx(6.0)
-        assert summary["estimated_cost"] == pytest.approx(6000 / 1_000_000 * 0.5)
+        # No per-service rate is known, so the cost is unknown rather than
+        # a flat guess applied to every service.
+        assert summary["estimated_cost"] is None
 
     @pytest.mark.unit
     def test_recent_errors_returns_only_failures_newest_first(

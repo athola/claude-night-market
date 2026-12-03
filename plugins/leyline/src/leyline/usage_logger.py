@@ -221,7 +221,9 @@ class UsageLogger:
             "total_tokens": total_tokens,
             "success_rate": successful / len(operations) if operations else 0.0,
             "total_duration": total_duration,
-            "estimated_cost": total_tokens / 1_000_000 * 0.5,  # Rough estimate
+            # No per-service rate is recorded, and one flat rate across
+            # every service invents a dollar figure. Unknown says so.
+            "estimated_cost": None,
         }
 
     def get_recent_errors(self, count: int = 10) -> list[dict[str, Any]]:
@@ -299,7 +301,9 @@ def main() -> None:
         print(f"  Total tokens: {summary['total_tokens']:,}")
         print(f"  Success rate: {summary['success_rate']:.1%}")
         print(f"  Total duration: {summary['total_duration']:.1f}s")
-        print(f"  Estimated cost: ${summary['estimated_cost']:.4f}")
+        cost = summary["estimated_cost"]
+        cost_text = "unknown" if cost is None else f"${cost:.4f}"
+        print(f"  Estimated cost: {cost_text}")
     elif args.errors:
         errors = logger.get_recent_errors(args.errors)
         print(f"Recent Errors ({len(errors)}):")
