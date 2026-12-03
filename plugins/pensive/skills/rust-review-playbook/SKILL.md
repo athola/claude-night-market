@@ -52,6 +52,7 @@ modules:
 - iterator-and-allocation-slop.md
 - test-slop.md
 - async-slop.md
+- poll-state-machines.md
 ---
 
 # Rust Review Workflow
@@ -109,6 +110,9 @@ Load modules as needed based on review scope:
 
 **Concurrency Focus**:
 - See `modules/concurrency-patterns.md` for async and sync primitives
+- See `modules/poll-state-machines.md` for `Poisoned` placeholders that
+  move a shared resource out and back, and stored wakers the driver
+  never needs
 
 **Safety Audit**:
 - See `modules/unsafe-audit.md` for unsafe block documentation
@@ -216,6 +220,9 @@ Rust audit findings
 
 ## Concurrency
 [async and sync patterns]
+
+## Poll State Machines
+[take-and-put-back placeholder variants; stored wakers the driver re-polls past]
 
 ## Unsafe Audit
 ### [U1] file:line
