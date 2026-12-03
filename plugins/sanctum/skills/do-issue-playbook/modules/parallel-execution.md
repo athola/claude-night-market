@@ -84,6 +84,7 @@ steps if a subagent hangs.
 **When you have multiple nonconflicting tasks, invoke all Task tools in a single response.**
 
 Parallel execution is the default for nonconflicting tasks.
+Without a subagent tool, run as `--scope minor` (inline).
 
 ## Identify Nonconflicting Tasks
 
