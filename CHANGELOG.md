@@ -48,6 +48,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to the newest transcript in the project. With two sessions open in one
   project, that can be the other session's. They now read
   `CLAUDE_CODE_SESSION_ID` first.
+- **leyline:** `deferred_capture.py` defaults `--session-id` to the running
+  session. It read `CLAUDE_SESSION_ID`, which Claude Code does not set, and
+  fell back to a timestamp. It now reads `CLAUDE_CODE_SESSION_ID` first.
 - **sanctum:** `claude plugin validate --strict` passes. The validator read
   the 28 module files under `commands/` as slash commands and failed each
   one for having no frontmatter. They moved to `command-modules/` with the
