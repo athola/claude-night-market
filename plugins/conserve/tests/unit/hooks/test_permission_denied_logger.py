@@ -274,6 +274,92 @@ class TestMainLogging:
         assert json.loads(lines[0])["tool"] == "Bash"
         assert json.loads(lines[1])["tool"] == "Write"
 
+    @pytest.mark.bdd
+    @pytest.mark.unit
+    def test_reads_session_id_from_stdin_payload(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """
+        Given a PermissionDenied payload with session_id and no CLAUDE_SESSION_ID env,
+        When main() processes it,
+        Then the JSONL entry records the payload session_id.
+        """
+        monkeypatch.delenv("CLAUDE_SESSION_ID", raising=False)
+        log_dir = tmp_path / "logs"
+        input_data = json.dumps(
+            {
+                "session_id": "sess-stdin-42",
+                "tool_name": "Bash",
+                "reason": "classifier denied",
+            }
+        )
+        with (
+            patch("sys.stdin", StringIO(input_data)),
+            patch("sys.stdout", StringIO()),
+            patch("sys.stderr", StringIO()),
+            patch("permission_denied_logger.log_dir", return_value=log_dir),
+        ):
+            with pytest.raises(SystemExit) as exit_info:
+                main()
+            assert exit_info.value.code == 0
+
+        entry = json.loads((log_dir / "permission_denials.jsonl").read_text().strip())
+        assert entry["session"] == "sess-stdin-42"
+
+    @pytest.mark.bdd
+    @pytest.mark.unit
+    def test_prefers_stdin_session_id_over_env_and_falls_back(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """
+        Given both stdin session_id and CLAUDE_SESSION_ID env,
+        When main() processes events with and without payload session_id,
+        Then stdin wins, env serves as fallback, and missing values yield 'unknown'.
+        """
+        log_dir = tmp_path / "logs"
+
+        monkeypatch.setenv("CLAUDE_SESSION_ID", "sess-env-99")
+        for payload in (
+            {"session_id": "sess-stdin-1", "tool_name": "Edit", "reason": "denied"},
+            {"tool_name": "Write", "reason": "denied"},
+        ):
+            with (
+                patch("sys.stdin", StringIO(json.dumps(payload))),
+                patch("sys.stdout", StringIO()),
+                patch("sys.stderr", StringIO()),
+                patch("permission_denied_logger.log_dir", return_value=log_dir),
+            ):
+                with pytest.raises(SystemExit) as exit_info:
+                    main()
+                assert exit_info.value.code == 0
+
+        monkeypatch.delenv("CLAUDE_SESSION_ID", raising=False)
+        with (
+            patch(
+                "sys.stdin",
+                StringIO(json.dumps({"tool_name": "Bash", "reason": "denied"})),
+            ),
+            patch("sys.stdout", StringIO()),
+            patch("sys.stderr", StringIO()),
+            patch("permission_denied_logger.log_dir", return_value=log_dir),
+        ):
+            with pytest.raises(SystemExit) as exit_info:
+                main()
+            assert exit_info.value.code == 0
+
+        entries = [
+            json.loads(line)
+            for line in (log_dir / "permission_denials.jsonl")
+            .read_text()
+            .strip()
+            .split("\n")
+        ]
+        assert [e["session"] for e in entries] == [
+            "sess-stdin-1",
+            "sess-env-99",
+            "unknown",
+        ]
+
 
 # ============================================================================
 # main(): error handling
@@ -299,6 +385,19 @@ class TestMainErrorHandling:
                 code = e.code if e.code is not None else 0
 
         assert code == 0
+
+    @pytest.mark.bdd
+    @pytest.mark.unit
+    def test_non_object_json_exits_0(self) -> None:
+        """Given valid non-object JSON on stdin, main() exits with code 0."""
+        with (
+            patch("sys.stdin", StringIO("null")),
+            patch("sys.stdout", StringIO()),
+            patch("sys.stderr", StringIO()),
+        ):
+            with pytest.raises(SystemExit) as exit_info:
+                main()
+            assert exit_info.value.code == 0
 
     @pytest.mark.bdd
     @pytest.mark.unit
