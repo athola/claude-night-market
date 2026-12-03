@@ -25,6 +25,7 @@ NEW_MODULES = [
     "iterator-and-allocation-slop",
     "test-slop",
     "async-slop",
+    "poll-state-machines",
 ]
 
 

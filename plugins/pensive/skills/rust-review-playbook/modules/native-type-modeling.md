@@ -164,7 +164,9 @@ practitioners (corrode.dev, Cliffle, greyblake/nutype) independently
 warn it raises cognitive load, yields obscure compiler errors, grows
 binary size through monomorphization, and is awkward with collections
 of mixed-state items. When transitions are runtime-determined, use a
-plain enum state machine instead.
+plain enum state machine instead. If every variant of that enum owns
+the same resource and a `Poisoned` variant fills the slot during
+`mem::replace`, see `poll-state-machines.md`.
 
 ## 6. Derived Ordering And Comparison
 
