@@ -21,6 +21,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **imbue:** the bounded-discovery vow counts searches made through Bash.
+  On macOS, Linux and WSL, Claude Code ships without the Glob and Grep
+  tools, and `cat`, `sed -n`, `rg` and `grep` went uncounted. A Bash call
+  counts only when every step in it is discovery, and a Bash edit that
+  Claude Code records in `bashEditDiff` resets the count.
+- **abstract:** the hook validators accept `PreSkillShellCommand`
+  (Claude Code 2.1.332) and `Interrupt` (2.1.335).
+- **memory-palace:** the URL intake hint drops a closing backtick and
+  lists a repeated URL once.
+- **upstream drift:** the dated-ID check no longer reads the macOS
+  scratch path `/private/tmp/claude-501` as a model ID. The ledger
+  records harness 2.1.335.
 - **abstract:** the generated `LEARNINGS.md` opens with frontmatter
   carrying a `description`. It sits in `~/.claude/skills`, so skill sync
   tools copy it to Cursor and Codex, which refused to load it without one.

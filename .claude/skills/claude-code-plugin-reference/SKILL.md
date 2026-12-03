@@ -206,6 +206,9 @@ skills: imbue:review-core, imbue:proof-of-work, ...
   to the agent by matching it, so it must carry "Use when" and "Do not use
   when" clauses just like a skill description.
 - `tools` is the allowlist the subagent gets. `model` pins the model tier.
+  On macOS, Linux and WSL, `Glob` and `Grep` are granted only when `Bash`
+  is left off the list. Beside `Bash`, the agent searches with shell
+  `find` and `grep` instead (code.claude.com/docs/en/tools-reference).
 - `skills` lists skills the agent should load. The body below the
   frontmatter is the agent's system prompt.
 
