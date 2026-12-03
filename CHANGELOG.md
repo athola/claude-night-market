@@ -33,6 +33,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **conserve:** the PermissionDenied logger's retry signal now reaches
+  Claude. The hook printed a top-level `retry`, and Claude Code reads only
+  `hookSpecificOutput.retry`. A denied Read, Glob, Grep, WebFetch or
+  WebSearch call now tells Claude it may retry. The classifier checks the
+  repeated call again, and auto mode pauses after 3 blocks in a row.
 - **sanctum:** `claude plugin validate --strict` passes. The validator read
   the 28 module files under `commands/` as slash commands and failed each
   one for having no frontmatter. They moved to `command-modules/` with the

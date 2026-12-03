@@ -5,7 +5,11 @@ Fires on PermissionDenied events (new in v2.1.89). When auto mode's
 classifier denies a tool call, this hook logs the denial and optionally
 signals retry for known-safe patterns.
 
-Return {retry: true} to tell the model it can retry the denied tool.
+The retry signal must sit under ``hookSpecificOutput``: Claude Code
+reads only ``hookSpecificOutput.retry`` and ignores a top-level
+``retry``, which is what this hook printed until 2026-12. A retry does
+not reverse the denial. The classifier checks the repeated call again,
+and auto mode pauses after 3 blocks in a row or 20 in a session.
 """
 
 from __future__ import annotations
@@ -80,7 +84,9 @@ def main() -> None:
 
     # Auto-retry read-only tools (safe to re-attempt)
     if tool_name in RETRY_SAFE_TOOLS:
-        output = {"retry": True}
+        output = {
+            "hookSpecificOutput": {"hookEventName": "PermissionDenied", "retry": True}
+        }
         print(json.dumps(output))
         print(
             f"[PermissionDenied] Auto-retry for read-only tool: {tool_name}",
