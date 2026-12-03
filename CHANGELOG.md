@@ -40,8 +40,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **conserve:** the PermissionDenied logger's retry signal now reaches
   Claude. The hook printed a top-level `retry`, and Claude Code reads only
   `hookSpecificOutput.retry`. A denied Read, Glob, Grep, WebFetch or
-  WebSearch call now tells Claude it may retry. The classifier checks the
-  repeated call again, and auto mode pauses after 3 blocks in a row.
+  WebSearch call now tells Claude to make the call again only if the user
+  asked for it. The classifier checks the repeated call, and auto mode
+  pauses after 3 blocks in a row.
 - **conserve:** the context warning, the pre-compact archive and the
   tool-output summarizer now find their own session's transcript. They
   read `CLAUDE_SESSION_ID`, which Claude Code does not set, and fell back

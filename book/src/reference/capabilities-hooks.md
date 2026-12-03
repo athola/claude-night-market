@@ -512,6 +512,9 @@ payloads like `ls; rm -rf /`.
 Logs auto-mode permission denials for observability.
 Tracks which tools and patterns trigger denials to
 inform permission tuning.
+A denied Read, Glob, Grep, WebFetch or WebSearch
+call tells Claude to make the call again only if
+the user asked for it.
 
 ### `pre_compact_preserve.py`
 **Type**: PreCompact
