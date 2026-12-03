@@ -188,6 +188,25 @@ class TestFindCurrentSession:
             result = _find_current_session([other, target])
         assert result == target
 
+    def test_finds_by_the_session_id_claude_code_sets(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Hook subprocesses get CLAUDE_CODE_SESSION_ID, never CLAUDE_SESSION_ID.
+
+        The session's own file is the older one, so falling back to the
+        newest file picks another session's transcript.
+        """
+        target = tmp_path / "abc123.jsonl"
+        target.write_text("{}\n")
+        other = tmp_path / "other.jsonl"
+        other.write_text("{}\n")
+        now = time.time()
+        os.utime(target, (now - 60, now - 60))
+        monkeypatch.delenv("CLAUDE_SESSION_ID", raising=False)
+        monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "abc123")
+
+        assert _find_current_session([other, target]) == target
+
     def test_falls_back_to_newest_when_no_session_id(self, tmp_path: Path) -> None:
         """Verify Falls back to newest when no session id."""
         older = tmp_path / "older.jsonl"

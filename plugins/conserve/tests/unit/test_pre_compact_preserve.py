@@ -731,3 +731,58 @@ class TestPreCompactMain:
         assert len(archives) == 1
         content = archives[0].read_text()
         assert "auto-compact" in content
+
+
+class TestSessionIdClaudeCodeSets:
+    """Feature: the hook finds its session by the variable Claude Code sets.
+
+    Hook subprocesses receive CLAUDE_CODE_SESSION_ID (env-vars docs). Nothing
+    sets CLAUDE_SESSION_ID, so a reader of that name alone always fell back to
+    the newest transcript and named every archive "unknown".
+    """
+
+    @pytest.mark.unit
+    def test_resolve_session_file_matches_claude_code_session_id(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Scenario: the transcript is found by the id Claude Code sets.
+
+        Given two transcripts where the session's own is the older one
+        When only CLAUDE_CODE_SESSION_ID names the session
+        Then resolve_session_file returns that transcript, not the newest
+        """
+        projects_dir = tmp_path / "projects"
+        project_dir = projects_dir / "-myproject"
+        project_dir.mkdir(parents=True)
+        target = project_dir / "session-123.jsonl"
+        target.write_text('{"role": "user", "content": "mine"}')
+        newer = project_dir / "session-456.jsonl"
+        newer.write_text('{"role": "user", "content": "another session"}')
+        now = time.time()
+        os.utime(target, (now - 60, now - 60))
+
+        monkeypatch.setenv("CLAUDE_HOME", str(tmp_path))
+        monkeypatch.delenv("CLAUDE_SESSION_ID", raising=False)
+        monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "session-123")
+
+        result = preserve_module.resolve_session_file()
+
+        assert result == target
+
+    @pytest.mark.unit
+    def test_archive_name_carries_claude_code_session_id(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Scenario: the archive is named for the id Claude Code sets.
+
+        Given only CLAUDE_CODE_SESSION_ID names the session
+        When save_preserved_context writes the archive
+        Then the file name ends with the session id's first 8 characters
+        """
+        monkeypatch.setattr(preserve_module, "get_archive_dir", lambda: tmp_path)
+        monkeypatch.delenv("CLAUDE_SESSION_ID", raising=False)
+        monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "c6ab03ee-edaa-4658")
+
+        archive = save_preserved_context([], [], [], "auto")
+
+        assert archive.name.endswith("-c6ab03ee.md")
