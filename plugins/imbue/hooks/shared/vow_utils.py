@@ -170,8 +170,11 @@ def session_id_from(data: dict) -> str:
     write to the same counter, so a stale count over budget bled into
     every later session. The parent pid (the Claude Code process) is
     stable within a session and distinct across concurrent ones.
+
+    Cursor's hook input has no ``session_id``. Its ``conversation_id``
+    names the same scope, so it is read next.
     """
-    sid = data.get("session_id", "")
+    sid = data.get("session_id") or data.get("conversation_id") or ""
     if sid:
         # A subagent carries its parent's session_id; without its agent_id
         # it spent the parent's read budget.
