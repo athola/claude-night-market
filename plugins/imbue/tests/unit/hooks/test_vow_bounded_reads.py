@@ -455,6 +455,28 @@ class TestGetSessionId:
             assert hook_module._get_session_id({}) == "env-session-xyz"
 
     @pytest.mark.unit
+    def test_cursor_conversation_id_is_the_session(self, hook_module):
+        """
+        Scenario: Cursor hook input carries conversation_id, no session_id
+        Given a Cursor payload and CLAUDE_SESSION_ID set elsewhere
+        When _get_session_id is called
+        Then it returns the conversation_id, not the env or pid fallback
+        """
+        with patch.dict("os.environ", {"CLAUDE_SESSION_ID": "env-session-xyz"}):
+            sid = hook_module._get_session_id({"conversation_id": "conv-42"})
+        assert sid == "conv-42"
+
+    @pytest.mark.unit
+    def test_session_id_wins_over_conversation_id(self, hook_module):
+        """
+        Scenario: A payload carries both ids
+        When _get_session_id is called
+        Then session_id is used, so Claude Code counters keep their names
+        """
+        data = {"session_id": "sid-001", "conversation_id": "conv-42"}
+        assert hook_module._get_session_id(data) == "sid-001"
+
+    @pytest.mark.unit
     def test_session_id_falls_back_to_process_scope(self, hook_module):
         """
         Scenario: Session ID falls back to a per-process token, not a shared
