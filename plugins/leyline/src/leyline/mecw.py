@@ -9,6 +9,7 @@ The core principle: Never use more than 50% of total context window for input.
 from __future__ import annotations
 
 import logging
+import os
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -18,6 +19,32 @@ logger = logging.getLogger(__name__)
 MAX_HISTORY_LENGTH = 10
 GROWTH_CHECK_MINIMUM = 3
 GROWTH_WARNING_PERCENTAGE = 0.1
+
+# Claude Opus 1M. Other models set LEYLINE_CONTEXT_WINDOW to their own window.
+DEFAULT_CONTEXT_WINDOW = 1_000_000
+CONTEXT_WINDOW_ENV = "LEYLINE_CONTEXT_WINDOW"
+
+
+def default_context_window() -> int:
+    """Return LEYLINE_CONTEXT_WINDOW as an int, else DEFAULT_CONTEXT_WINDOW.
+
+    Read at call time so a session can set it after import. A value that
+    is not a positive integer raises: a silently ignored window would
+    report the wrong pressure for the whole session.
+    """
+    raw = os.environ.get(CONTEXT_WINDOW_ENV)
+    if not raw:
+        return DEFAULT_CONTEXT_WINDOW
+    try:
+        window = int(raw)
+    except ValueError:
+        window = 0
+    if window <= 0:
+        raise ValueError(
+            f"{CONTEXT_WINDOW_ENV} must be a positive integer, got {raw!r}"
+        )
+    return window
+
 
 # MECW threshold levels
 MECW_THRESHOLDS = {
@@ -68,7 +95,7 @@ def calculate_context_pressure(current_tokens: int, max_tokens: int) -> str:
 
 def check_mecw_compliance(
     current_tokens: int,
-    max_tokens: int = 1000000,
+    max_tokens: int | None = None,
 ) -> dict[str, Any]:
     """Check if current token usage complies with MECW principles.
 
@@ -77,7 +104,10 @@ def check_mecw_compliance(
 
     Args:
         current_tokens: Current token count in context
-        max_tokens: Maximum available tokens (default: 1000000 for Opus 1M)
+        max_tokens: Maximum available tokens. None reads
+            ``LEYLINE_CONTEXT_WINDOW``, else 1,000,000 (Claude Opus 1M).
+            Set the variable when the session runs a model with a
+            different window.
 
     Returns:
         Dictionary containing:
@@ -103,6 +133,8 @@ def check_mecw_compliance(
         'immediate_optimization_required'
 
     """
+    if max_tokens is None:
+        max_tokens = default_context_window()
     mecw_threshold = int(max_tokens * MECW_THRESHOLDS["MODERATE"])
     pressure_level = calculate_context_pressure(current_tokens, max_tokens)
     compliant = current_tokens <= mecw_threshold
@@ -148,15 +180,18 @@ class MECWStatus:
 class MECWMonitor:
     """Monitor context window usage according to MECW principles."""
 
-    def __init__(self, max_context: int = 1000000) -> None:
+    def __init__(self, max_context: int | None = None) -> None:
         """Initialize MECW monitor.
 
         Args:
-            max_context: Maximum context window size (default: 1000000)
+            max_context: Maximum context window size. None reads
+                ``LEYLINE_CONTEXT_WINDOW``, else 1,000,000 (Claude Opus 1M).
 
         """
-        self.max_context = max_context
-        self.mecw_threshold = int(max_context * MECW_THRESHOLDS["MODERATE"])
+        self.max_context = (
+            default_context_window() if max_context is None else max_context
+        )
+        self.mecw_threshold = int(self.max_context * MECW_THRESHOLDS["MODERATE"])
         self.current_tokens = 0
         self._usage_history: list[int] = []
 
