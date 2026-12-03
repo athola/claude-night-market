@@ -640,7 +640,9 @@ class TestPreCompactMain:
     @pytest.mark.unit
     def test_main_no_session_file(self, monkeypatch: pytest.MonkeyPatch):
         """Outputs minimal JSON when no session found."""
-        monkeypatch.setattr(preserve_module, "resolve_session_file", lambda: None)
+        monkeypatch.setattr(
+            preserve_module, "resolve_session_file", lambda _transcript=None: None
+        )
         monkeypatch.setattr("sys.stdin", io.StringIO("{}"))
         captured: list[str] = []
         monkeypatch.setattr("builtins.print", captured.append)
@@ -657,7 +659,9 @@ class TestPreCompactMain:
         """Outputs minimal JSON when session has no extractable content."""
         session = tmp_path / "session.jsonl"
         session.write_text("")  # Empty session
-        monkeypatch.setattr(preserve_module, "resolve_session_file", lambda: session)
+        monkeypatch.setattr(
+            preserve_module, "resolve_session_file", lambda _transcript=None: session
+        )
         monkeypatch.setattr("sys.stdin", io.StringIO("{}"))
         captured: list[str] = []
         monkeypatch.setattr("builtins.print", captured.append)
@@ -666,6 +670,26 @@ class TestPreCompactMain:
         assert rc == 0
         output = json.loads(captured[0])
         assert output["hookSpecificOutput"]["hookEventName"] == "PreCompact"
+
+    @pytest.mark.unit
+    def test_main_passes_the_payload_transcript_path(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ):
+        """The payload names the transcript, so main hands it to the resolver."""
+        seen: list[object] = []
+
+        def _record(transcript_path=None):
+            seen.append(transcript_path)
+
+        monkeypatch.setattr(preserve_module, "resolve_session_file", _record)
+        given = str(tmp_path / "t.jsonl")
+        monkeypatch.setattr(
+            "sys.stdin", io.StringIO(json.dumps({"transcript_path": given}))
+        )
+        monkeypatch.setattr("builtins.print", lambda *_a: None)
+
+        assert main() == 0
+        assert seen == [given]
 
     @pytest.mark.unit
     def test_main_with_content_creates_archive(
@@ -684,7 +708,9 @@ class TestPreCompactMain:
         ]
         session.write_text("\n".join(lines))
 
-        monkeypatch.setattr(preserve_module, "resolve_session_file", lambda: session)
+        monkeypatch.setattr(
+            preserve_module, "resolve_session_file", lambda _transcript=None: session
+        )
         archive_dir = tmp_path / "archive"
         archive_dir.mkdir()
         monkeypatch.setattr(preserve_module, "get_archive_dir", lambda: archive_dir)
@@ -700,7 +726,9 @@ class TestPreCompactMain:
     @pytest.mark.unit
     def test_main_invalid_json_stdin(self, monkeypatch: pytest.MonkeyPatch):
         """Handles invalid JSON stdin gracefully."""
-        monkeypatch.setattr(preserve_module, "resolve_session_file", lambda: None)
+        monkeypatch.setattr(
+            preserve_module, "resolve_session_file", lambda _transcript=None: None
+        )
         monkeypatch.setattr("sys.stdin", io.StringIO("not json"))
         captured: list[str] = []
         monkeypatch.setattr("builtins.print", captured.append)
@@ -715,7 +743,9 @@ class TestPreCompactMain:
         """Trigger from hook input is passed to save_preserved_context."""
         session = tmp_path / "session.jsonl"
         session.write_text(json.dumps({"role": "user", "content": "test"}) + "\n")
-        monkeypatch.setattr(preserve_module, "resolve_session_file", lambda: session)
+        monkeypatch.setattr(
+            preserve_module, "resolve_session_file", lambda _transcript=None: session
+        )
         archive_dir = tmp_path / "archive"
         archive_dir.mkdir()
         monkeypatch.setattr(preserve_module, "get_archive_dir", lambda: archive_dir)

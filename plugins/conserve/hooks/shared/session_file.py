@@ -35,8 +35,26 @@ def current_session_id() -> str:
     )
 
 
-def resolve_session_file() -> Path | None:
-    """Find the current session's JSONL file."""
+def payload_transcript(transcript_path: object) -> Path | None:
+    """Return the transcript the hook payload names, when that file exists.
+
+    Claude Code and Cursor both put ``transcript_path`` in every hook
+    payload. It names this session's transcript exactly, where the
+    cwd-and-session-id search below can only guess, and it works for a
+    transcript kept outside ``~/.claude/projects``. Cursor documents the
+    field as ``string | null``, so anything else is ignored.
+    """
+    if not isinstance(transcript_path, str) or not transcript_path:
+        return None
+    given = Path(transcript_path)
+    return given if given.is_file() else None
+
+
+def resolve_session_file(transcript_path: object = None) -> Path | None:
+    """Find the current session's JSONL file, preferring the payload's."""
+    given = payload_transcript(transcript_path)
+    if given is not None:
+        return given
     claude_dir = Path(os.environ.get("CLAUDE_HOME", str(Path.home() / ".claude")))
     claude_projects = claude_dir / "projects"
 
