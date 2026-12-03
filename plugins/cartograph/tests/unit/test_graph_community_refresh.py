@@ -151,6 +151,32 @@ class TestCommunityRefreshHook:
         assert "clusters" in hook_output["additionalContext"]
 
     @pytest.mark.unit
+    def test_returns_context_after_a_cursor_shell_build(
+        self,
+        gauntlet_dir: Path,
+        graph_with_data: GraphStore,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """Cursor sends Bash calls as "Shell" with a JSON-string tool_output.
+
+        https://docs.grok.com/build/agents-window/hooks.md
+        """
+        monkeypatch.chdir(gauntlet_dir.parent)
+        result = main(
+            {
+                "tool_name": "Shell",
+                "tool_input": {"command": "python3 scripts/graph_build.py ."},
+                "tool_output": '{"exitCode":0,"stdout":"{}"}',
+                "cursor_version": "1.7.0",
+            }
+        )
+        assert result is not None
+        assert (
+            "Communities refreshed"
+            in (result["hookSpecificOutput"]["additionalContext"])
+        )
+
+    @pytest.mark.unit
     def test_ignores_non_bash_tools(self) -> None:
         """Read, Write etc. are ignored."""
         result = main(
