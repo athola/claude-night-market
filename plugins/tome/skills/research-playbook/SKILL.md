@@ -82,7 +82,8 @@ session = mgr.create(topic, result.domain, result.triz_depth, research_plan.chan
 
 ### Step 4: Dispatch Agents
 
-Launch research agents in parallel using the Agent tool.
+Launch research agents in parallel using the Agent tool, or the
+harness's own subagent tool. With none, run each channel inline in turn.
 Use this mapping:
 
 | Channel | Agent Type | Prompt Includes |
