@@ -99,7 +99,7 @@ Use for orchestrator agents that should only delegate to specific workers. Combi
 - **Task Specialization**: Different phases require different expertise
 - **NOT for simple tasks**: Parent should execute directly if reasoning < 2k tokens
 
-## Required TodoWrite Items
+## Required Progress Items
 1. `mcp-subagents:analyze-complexity`
 2. `mcp-subagents:create-subagents`
 3. `mcp-subagents:coordinate-execution`

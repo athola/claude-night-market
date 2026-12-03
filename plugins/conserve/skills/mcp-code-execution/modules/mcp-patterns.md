@@ -30,7 +30,7 @@ python tools/extracted_tool.py --input data.json --output results.json
 python tools/extracted_tool.py --input data.json --verbose --output results.json
 ```
 
-## Required TodoWrite Items
+## Required Progress Items
 1. `mcp-patterns:identify-tool-chains`
 2. `mcp-patterns:apply-transformations`
 3. `mcp-patterns:optimize-execution`

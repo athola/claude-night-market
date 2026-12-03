@@ -196,6 +196,9 @@ high-stakes handoffs.
 
 ### Step 3: Spawn Continuation Agent
 
+With no subagent tool, write `.claude/session-state.md` as in Step 2,
+then tell the user to start a fresh session that reads it.
+
 Use the Task tool to delegate. **Important**: Include execution mode in the task prompt:
 
 ```
