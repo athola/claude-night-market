@@ -87,9 +87,14 @@ class TestTheFindingComment:
     def test_suggestion_comments_define_the_shape(self, clause: str) -> None:
         assert clause in _text(MODULES / "suggestion-comments.md")
 
-    def test_educational_paragraphs_move_to_the_summary(self) -> None:
+    def test_educational_paragraphs_stay_off_the_pull_request(self) -> None:
+        # They left the inline comment first. Since the pull request bar
+        # (modules/pr-bar.md) they leave the posted summary too.
         text = _text(PR_REVIEW / "SKILL.md")
-        assert "The educational paragraphs go in the summary review" in text
+        assert (
+            "They stay in the local report and are not posted on the pull request."
+            in text
+        )
 
     def test_the_posting_example_follows_the_shape(self) -> None:
         """The example a session copies must not teach the old shape."""

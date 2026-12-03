@@ -1,5 +1,16 @@
 # Scope Classification Framework
 
+## Admission
+
+A case becomes a finding only when normal operation reaches it, or one
+step outside it: a missing file, an empty list, a value an operator can
+set. A crashed process, a broken database, or a setup nobody runs is
+IGNORE. Admission sets whether a case enters. The table below sets its
+category.
+Full rule: `pr-bar.md`, Realistic Cases.
+
+## Categories
+
 Every finding must be classified:
 
 | Category | Definition | Action |
