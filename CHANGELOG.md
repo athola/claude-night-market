@@ -33,6 +33,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **conserve:** each line of `.claude/logs/permission_denials.jsonl` names
+  the session it came from (#1339). The logger read `CLAUDE_SESSION_ID`,
+  which Claude Code does not set, and wrote `unknown` on every line. It
+  now reads `session_id` from the hook payload.
 - **conserve:** the PermissionDenied logger's retry signal now reaches
   Claude. The hook printed a top-level `retry`, and Claude Code reads only
   `hookSpecificOutput.retry`. A denied Read, Glob, Grep, WebFetch or
