@@ -315,6 +315,22 @@ def test_tier_aliases_are_not_dated_ids(tmp_path: Path) -> None:
     assert cud.detect_dated_ids([tmp_path]) == []
 
 
+def test_a_macos_temp_path_is_not_a_dated_id(tmp_path: Path) -> None:
+    """Claude Code's scratch folder on macOS is /private/tmp/claude-<uid>.
+
+    A plan that quoted it, ``/private/tmp/claude-501/...``, counted as a
+    model ID and pushed the ratchet over. No model ID has a multi-digit
+    generation after ``claude-``.
+    """
+    target = tmp_path / "docs" / "plan.md"
+    target.parent.mkdir(parents=True)
+    target.write_text(
+        "Scratch: /private/tmp/claude-501/-Users-me-repo/scratchpad\n",
+        encoding="utf-8",
+    )
+    assert cud.detect_dated_ids([tmp_path]) == []
+
+
 def test_current_model_ids_are_not_dated_drift(tmp_path: Path, ledger: dict) -> None:
     """IDs the ledger records as current must never be flagged."""
     target = tmp_path / "notes.md"

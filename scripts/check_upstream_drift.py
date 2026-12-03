@@ -148,8 +148,10 @@ SKIPPED_DIRS = frozenset(
 # The family list stays explicit for the post-4 branch so a hyphenated
 # product name cannot be read as a model. The pre-4 branch cannot use one:
 # the version comes first, so there is nothing to anchor on but the digit.
+# That digit is a single one: a run such as ``claude-501`` is the macOS
+# scratch folder /private/tmp/claude-<uid>, not a model.
 DATED_ID_RE = re.compile(
-    r"claude-(?:(?:opus|sonnet|haiku|fable)-)?\d[\w.-]*|claude-instant[\w.-]*"
+    r"claude-(?:(?:opus|sonnet|haiku|fable)-)?\d(?!\d)[\w.-]*|claude-instant[\w.-]*"
 )
 
 # A ``model:`` frontmatter assignment naming a tier alias.
