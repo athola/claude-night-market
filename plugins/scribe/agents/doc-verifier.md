@@ -29,7 +29,7 @@ Follow `Skill(imbue:proof-of-work)` principles:
 3. **Capture output**: Include command output as proof
 4. **Status reporting**: PASS / FAIL / BLOCKED for each check
 
-## Required TodoWrite Items
+## Required Progress Items
 
 ```
 doc-verifier:scope-defined
