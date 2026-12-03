@@ -210,8 +210,8 @@ matches the diff. Then check these:
    ```
 
    `HEAD_DIR` is the head worktree from step 1, or `.` for the working
-   tree. Outside a night-market checkout, use the same script in the
-   installed imbue plugin directory. If it is absent, check each anchor
+   tree. On an install that is not a checkout, use the same script in
+   the installed imbue plugin directory. If it is absent, check each anchor
    with `rg -n` and say the verifier did not run.
 
 5. Drop each finding the verifier rejects, or label it `UNVERIFIED`.
