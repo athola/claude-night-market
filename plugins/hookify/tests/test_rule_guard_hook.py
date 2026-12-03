@@ -152,6 +152,31 @@ class TestBashRules:
         assert "test-block-frobnicate" in decision["permissionDecisionReason"]
         assert "forbidden" in decision["permissionDecisionReason"]
 
+    def test_block_rule_denies_matching_cursor_shell_command(
+        self, tmp_path: Path
+    ) -> None:
+        """Cursor sends Bash calls as tool_name "Shell".
+
+        https://docs.grok.com/build/agents-window/hooks.md
+        """
+        _install(tmp_path, "test-block-frobnicate", BLOCK_RULE)
+        result = _run(
+            {
+                "hook_event_name": "preToolUse",
+                "tool_name": "Shell",
+                "tool_input": {
+                    "command": "frobnicate --hard ./x",
+                    "working_directory": str(tmp_path),
+                },
+                "cursor_version": "1.7.0",
+            },
+            tmp_path,
+        )
+        assert result.returncode == 0, result.stderr
+        decision = json.loads(result.stdout)["hookSpecificOutput"]
+        assert decision["permissionDecision"] == "deny"
+        assert "test-block-frobnicate" in decision["permissionDecisionReason"]
+
     def test_non_matching_bash_command_passes_through(self, tmp_path: Path) -> None:
         _install(tmp_path, "test-block-frobnicate", BLOCK_RULE)
         result = _run(
