@@ -11,7 +11,9 @@ and provide proactive optimization guidance. At EMERGENCY level, it
 recommends invoking the clear-context skill for automatic continuation.
 
 Environment variables:
-- CLAUDE_CONTEXT_USAGE: Context usage as float 0-1 (set by Claude Code)
+- CLAUDE_CONTEXT_USAGE: Optional override, context usage as float 0-1.
+  Claude Code does not set it (https://code.claude.com/docs/en/env-vars),
+  so without it the hook estimates from the session transcript.
 - CONSERVE_EMERGENCY_THRESHOLD: Override default 80% emergency threshold
 - CONSERVE_SESSION_STATE_PATH: Override default .claude/session-state.md
 - CONSERVE_CONTEXT_ESTIMATION: Enable fallback estimation (default: 1)
@@ -457,7 +459,7 @@ def get_context_usage_from_env(
         is_estimated is True.
 
     """
-    # Try to get from environment variable (set by Claude Code)
+    # An optional override: Claude Code does not set this variable.
     usage_str = os.environ.get("CLAUDE_CONTEXT_USAGE")
     if usage_str:
         try:
