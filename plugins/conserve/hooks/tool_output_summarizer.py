@@ -6,7 +6,7 @@ context pressure thresholds. It helps users proactively manage context
 before hitting Anthropic's limits.
 
 Environment variables:
-- CLAUDE_HOME: Claude configuration directory
+- CLAUDE_CONFIG_DIR, then CLAUDE_HOME: Claude configuration directory
 - CLAUDE_CODE_SESSION_ID: Current session identifier
 """
 

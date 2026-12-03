@@ -50,12 +50,26 @@ def payload_transcript(transcript_path: object) -> Path | None:
     return given if given.is_file() else None
 
 
+def claude_config_dir() -> Path:
+    """Return where Claude Code keeps its transcripts.
+
+    Claude Code relocates ``~/.claude`` with ``CLAUDE_CONFIG_DIR``
+    (https://code.claude.com/docs/en/env-vars). ``CLAUDE_HOME`` is this
+    repository's own override and comes second.
+    """
+    for name in ("CLAUDE_CONFIG_DIR", "CLAUDE_HOME"):
+        value = os.environ.get(name)
+        if value:
+            return Path(value)
+    return Path.home() / ".claude"
+
+
 def resolve_session_file(transcript_path: object = None) -> Path | None:
     """Find the current session's JSONL file, preferring the payload's."""
     given = payload_transcript(transcript_path)
     if given is not None:
         return given
-    claude_dir = Path(os.environ.get("CLAUDE_HOME", str(Path.home() / ".claude")))
+    claude_dir = claude_config_dir()
     claude_projects = claude_dir / "projects"
 
     if not claude_projects.exists():

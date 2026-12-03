@@ -816,3 +816,31 @@ class TestSessionIdClaudeCodeSets:
         archive = save_preserved_context([], [], [], "auto")
 
         assert archive.name.endswith("-c6ab03ee.md")
+
+
+class TestClaudeConfigDir:
+    """Feature: transcripts are found where a relocated Claude Code writes them."""
+
+    @pytest.mark.unit
+    def test_resolve_session_file_reads_under_claude_config_dir(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Scenario: CLAUDE_CONFIG_DIR moves ~/.claude.
+
+        Given Claude Code relocated by CLAUDE_CONFIG_DIR (env-vars docs)
+        And CLAUDE_HOME pointing somewhere with no transcripts
+        When resolve_session_file runs
+        Then it finds the transcript under CLAUDE_CONFIG_DIR
+        """
+        config_dir = tmp_path / "relocated"
+        project_dir = config_dir / "projects" / "-myproject"
+        project_dir.mkdir(parents=True)
+        target = project_dir / "session-123.jsonl"
+        target.write_text('{"role": "user", "content": "mine"}')
+        (tmp_path / "home" / "projects").mkdir(parents=True)
+
+        monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(config_dir))
+        monkeypatch.setenv("CLAUDE_HOME", str(tmp_path / "home"))
+        monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "session-123")
+
+        assert preserve_module.resolve_session_file() == target
