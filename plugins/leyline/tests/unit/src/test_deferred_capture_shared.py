@@ -8,7 +8,6 @@ and the run_capture entry point per the deferred-capture contract.
 from __future__ import annotations
 
 import json
-import os
 import subprocess
 import sys
 from pathlib import Path
@@ -240,14 +239,24 @@ class TestGetSessionId:
     def test_explicit_id_takes_precedence(self) -> None:
         assert get_session_id("my-session-42") == "my-session-42"
 
-    def test_env_var_fallback(self) -> None:
-        with patch.dict(os.environ, {"CLAUDE_SESSION_ID": "env-99"}):
-            assert get_session_id(None) == "env-99"
+    def test_reads_the_session_id_claude_code_sets(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Claude Code exports CLAUDE_CODE_SESSION_ID to Bash, never the old name."""
+        monkeypatch.delenv("CLAUDE_SESSION_ID", raising=False)
+        monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "cc-7")
+        assert get_session_id(None) == "cc-7"
 
-    def test_timestamp_fallback(self) -> None:
-        with patch.dict(os.environ, {}, clear=False):
-            os.environ.pop("CLAUDE_SESSION_ID", None)
-            sid = get_session_id(None)
+    def test_env_var_fallback(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        # Cleared: a run inside Claude Code inherits the real session id.
+        monkeypatch.delenv("CLAUDE_CODE_SESSION_ID", raising=False)
+        monkeypatch.setenv("CLAUDE_SESSION_ID", "env-99")
+        assert get_session_id(None) == "env-99"
+
+    def test_timestamp_fallback(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.delenv("CLAUDE_CODE_SESSION_ID", raising=False)
+        monkeypatch.delenv("CLAUDE_SESSION_ID", raising=False)
+        sid = get_session_id(None)
         assert len(sid) == 15
         assert "-" in sid
 
