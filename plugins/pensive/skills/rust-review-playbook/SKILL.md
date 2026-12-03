@@ -97,8 +97,9 @@ Expert-level Rust code audits with focus on safety, correctness, and idiomatic p
 14. `rust-review:float-equality`
 15. `rust-review:mem-forget-audit`
 16. `rust-review:repr-packed-audit`
-17. `rust-review:evidence-log`
-18. `rust-review:findings-verified`
+17. `rust-review:poll-state-machines`
+18. `rust-review:evidence-log`
+19. `rust-review:findings-verified`
 
 ## Progressive Loading
 
@@ -180,6 +181,8 @@ Load modules as needed based on review scope:
   replaced with `TryFrom`/`From`
 - [ ] Enum matches exhaustive; no `_ => unreachable!()`/`panic!`/`{}`
   catch-alls
+- [ ] No placeholder variant (`Poisoned`, `Taken`) that only moves a
+  shared resource out of `&mut` and back
 - [ ] Floats compared with a tolerance, not exact `==`/`!=` against a
   float literal
 - [ ] Tests cover critical paths

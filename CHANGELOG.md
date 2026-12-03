@@ -14,7 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   exists only to move a shared resource out of `&mut` and put it back,
   and a stored `Waker` that only a callback the driver polls past ever
   wakes. Each pattern says when the shape is legitimate, and the waker
-  check asks for the driver's source before removal.
+  check asks for the driver's source before removal. The analyzer flags
+  the placeholder case through `analyze_poll_state_machines` when every
+  write-back restores a binding an arm took out. The waker case stays a
+  manual check.
 
 ### Changed
 
