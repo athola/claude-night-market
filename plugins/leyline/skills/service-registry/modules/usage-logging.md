@@ -77,7 +77,8 @@ recent = logger.get_recent_operations(hours=24)
 # Usage summary
 summary = logger.get_usage_summary(days=7)
 print(f"Total tokens: {summary['total_tokens']}")
-print(f"Total cost: ${summary['estimated_cost']:.2f}")
+# None when no per-service rate is known
+print(f"Estimated cost: {summary['estimated_cost']}")
 
 # Recent errors
 errors = logger.get_recent_errors(count=10)
