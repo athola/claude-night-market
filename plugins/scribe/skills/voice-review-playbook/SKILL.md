@@ -59,7 +59,8 @@ Read:
 
 ## Step 2: Dispatch Review Agents
 
-Launch both agents in parallel:
+Launch both agents in parallel with the Agent tool, or the harness's own
+subagent tool. With none, run each reviewer inline in turn:
 
 ```
 Agent(prose-reviewer):
