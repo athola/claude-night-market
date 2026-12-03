@@ -286,3 +286,21 @@ class TestMain:
         assert "  - https://example.com/post-4" in context
         assert "post-5" not in context
         assert "... and 2 more" in context
+
+
+class TestSubagentReportsAreNotUserLinks:
+    """UserPromptSubmit also fires when a background subagent reports back
+    (code.claude.com/docs/en/hooks#userpromptsubmit), and the payload has
+    no origin field. On 2026-12-02 the hook offered 14 URLs from tome
+    agents' reports for intake, including a malformed ``https://``.
+    """
+
+    def test_a_task_notification_gets_no_intake_hint(self) -> None:
+        """A subagent's report is not offered for knowledge intake."""
+        from _url_detector import prompt_context
+
+        prompt = (
+            "<task-notification>\n<task-id>a1</task-id>\n<status>completed</status>\n"
+            "<result>Fetched https://example.com/report</result>\n</task-notification>"
+        )
+        assert prompt_context({"prompt": prompt}) is None

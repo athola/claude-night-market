@@ -28,8 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Claude Code records in `bashEditDiff` resets the count.
 - **abstract:** the hook validators accept `PreSkillShellCommand`
   (Claude Code 2.1.332) and `Interrupt` (2.1.335).
-- **memory-palace:** the URL intake hint drops a closing backtick and
-  lists a repeated URL once.
+- **memory-palace:** the URL intake hint drops a closing backtick, lists
+  a repeated URL once, and skips a background subagent's report, which
+  also reaches UserPromptSubmit.
 - **upstream drift:** the dated-ID check no longer reads the macOS
   scratch path `/private/tmp/claude-501` as a model ID. The ledger
   records harness 2.1.335.

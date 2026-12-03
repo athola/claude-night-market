@@ -114,6 +114,12 @@ def prompt_context(payload: dict[str, Any]) -> str | None:
     """Return the intake hint for the prompt's URLs, or None when it has none."""
     prompt = payload.get("prompt", "")
 
+    # UserPromptSubmit also fires when a background subagent reports back,
+    # with no origin field. Its report arrives in a <task-notification>
+    # block, and the URLs in it are the agent's, not links the user shared.
+    if "<task-notification>" in prompt:
+        return None
+
     # Fast path: no URL indicators
     if "://" not in prompt and "www." not in prompt:
         return None
