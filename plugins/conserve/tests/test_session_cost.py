@@ -255,10 +255,39 @@ class TestToolResultRereads:
         report = ledger.summarize(lines)
 
         assert report["top_tool_results"][0]["reread_units"] is None
-        assert report["tool_results"]["reread_units"] == 0
+        assert report["tool_results"]["reread_units"] is None
+        assert report["tool_results"]["reread_unknown"] == 1
         table = ledger.render(report)
         assert "units unknown" in table
+        assert "re-reading tool results: unknown" in table
         assert "glm-5.1" in table
+
+    def test_an_all_unpriced_transcript_prints_no_zero_units(self, ledger) -> None:
+        """With nothing priced, the units column says unknown, not 0."""
+        lines = [_assistant("m1", model="glm-5.1", inp=1_000, out=200)]
+        table = ledger.render(ledger.summarize(lines))
+
+        assert "unknown" in table
+        assert " 0.0%" not in table
+
+    def test_rate_follows_the_final_usage_of_a_repeated_message(self, ledger) -> None:
+        """A message logged first with zero usage, then with tokens, is unpriced.
+
+        Claude Code writes one message per content block, and an early
+        line can carry zero usage. The re-read rate and the units must
+        both come from the counts the ledger keeps.
+        """
+        lines = [
+            _assistant("m0", tool_uses=(("t1", "Read"),)),
+            _tool_result("t1", "x" * 4_000),
+            _assistant("m1"),
+            _assistant("m2", model="glm-5.1"),
+            _assistant("m2", model="glm-5.1", read=1_000),
+        ]
+        report = ledger.summarize(lines)
+
+        assert report["unpriced_models"] == ["glm-5.1"]
+        assert report["top_tool_results"][0]["reread_units"] is None
 
     def test_a_compaction_ends_the_rereads(self, ledger) -> None:
         """After compact_boundary the old results are no longer in the prompt."""

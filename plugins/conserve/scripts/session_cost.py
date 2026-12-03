@@ -116,9 +116,11 @@ class _Ledger:
         self.tool_names: dict[str, str] = {}
         self.results: list[dict[str, Any]] = []
         self.resident: list[dict[str, Any]] = []
-        # The cache-read rate of each request, in order. A result is sent by
-        # every request from the one after it arrives until a compaction.
-        self.request_rates: list[float | None] = []
+        # Each request's id, in order. A result is sent by every request
+        # from the one after it arrives until a compaction. Rates are read
+        # from usage_by_id at the end, because a repeated message keeps
+        # its last counts and the rate depends on them.
+        self.request_ids: list[str] = []
         # Cursor rows carry "role" and no "type", and no usage at all.
         self.cursor_rows = 0
 
@@ -131,11 +133,9 @@ class _Ledger:
         usage = message.get("usage")
         if not msg_id or not isinstance(usage, dict):
             return
-        model = message.get("model") or ""
-        counts = _usage_tokens(usage)
         if msg_id not in self.usage_by_id:
-            self.request_rates.append(_request_rate(model, counts))
-        self.usage_by_id[msg_id] = (model, counts)
+            self.request_ids.append(msg_id)
+        self.usage_by_id[msg_id] = (message.get("model") or "", _usage_tokens(usage))
 
     def user(self, message: dict[str, Any]) -> None:
         content = message.get("content")
@@ -144,7 +144,7 @@ class _Ledger:
                 row = {
                     "tool": self.tool_names.get(block.get("tool_use_id", ""), "?"),
                     "tokens": _result_chars(block.get("content")) // CHARS_PER_TOKEN,
-                    "first_request": len(self.request_rates),
+                    "first_request": len(self.request_ids),
                     "end_request": None,
                     "rereads": 0,
                     "reread_units": 0.0,
@@ -154,7 +154,7 @@ class _Ledger:
 
     def compacted(self) -> None:
         for row in self.resident:
-            row["end_request"] = len(self.request_rates)
+            row["end_request"] = len(self.request_ids)
         self.resident = []
 
     def _count_rereads(self) -> None:
@@ -163,13 +163,14 @@ class _Ledger:
         # A re-read by an unpriced request leaves the row's cost unknown.
         cumulative = [0.0]
         unpriced = [0]
-        for rate in self.request_rates:
+        for msg_id in self.request_ids:
+            rate = _request_rate(*self.usage_by_id[msg_id])
             cumulative.append(cumulative[-1] + (rate or 0.0))
             unpriced.append(unpriced[-1] + (rate is None))
         for row in self.results:
             end = row["end_request"]
             if end is None:
-                end = len(self.request_rates)
+                end = len(self.request_ids)
             first_reread = min(row["first_request"] + 1, end)
             row["rereads"] = end - first_reread
             if unpriced[end] > unpriced[first_reread]:
@@ -204,6 +205,7 @@ class _Ledger:
             key=lambda row: (row["reread_units"] is not None, row["reread_units"] or 0),
             reverse=True,
         )
+        unknown_rereads = sum(row["reread_units"] is None for row in self.results)
         cursor = self.cursor_rows > 0 and not self.usage_by_id
         return {
             "format": "cursor" if cursor else "claude",
@@ -217,7 +219,10 @@ class _Ledger:
             "tool_results": {
                 "count": len(self.results),
                 "tokens": sum(row["tokens"] for row in self.results),
-                "reread_units": sum(row["reread_units"] or 0 for row in self.results),
+                "reread_units": None
+                if unknown_rereads
+                else sum(row["reread_units"] for row in self.results),
+                "reread_unknown": unknown_rereads,
             },
             "top_tool_results": [
                 {key: row[key] for key in ("tool", "tokens", "rereads", "reread_units")}
@@ -387,21 +392,29 @@ def render(report: dict[str, Any]) -> str:
             + "."
         )
     total = sum(report["units"].values())
+    # Nothing priced: a units column of zeros would read as a real cost.
+    priced = bool(report["shares"]) or not report["unpriced_models"]
     out = [f"Requests: {report['requests']}", ""]
     out.append(f"{'category':<16}{'tokens':>14}{'input units':>14}{'share':>8}")
     for key in CATEGORIES:
-        share = report["shares"].get(key, 0.0)
-        out.append(
-            f"{_LABELS[key]:<16}{report['tokens'][key]:>14,}"
-            f"{report['units'][key]:>14,.0f}{share:>8.1%}"
-        )
+        if priced:
+            share = report["shares"].get(key, 0.0)
+            units_cols = f"{report['units'][key]:>14,.0f}{share:>8.1%}"
+        else:
+            units_cols = f"{'unknown':>14}{'unknown':>8}"
+        out.append(f"{_LABELS[key]:<16}{report['tokens'][key]:>14,}{units_cols}")
     tools = report["tool_results"]
-    reread_share = tools["reread_units"] / total if total else 0.0
+    if tools["reread_units"] is None or not priced:
+        reread_text = "unknown"
+    else:
+        reread_share = tools["reread_units"] / total if total else 0.0
+        reread_text = (
+            f"{tools['reread_units']:,.0f} units, {reread_share:.1%} of the session"
+        )
     out += [
         "",
         f"Tool results: {tools['count']}, about {tools['tokens']:,} tokens. "
-        f"Cache reads spent re-reading tool results: {tools['reread_units']:,.0f} "
-        f"units, {reread_share:.1%} of the session.",
+        f"Cache reads spent re-reading tool results: {reread_text}.",
     ]
     if report["unpriced_models"]:
         out.append(
