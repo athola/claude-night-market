@@ -225,6 +225,10 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/deferred_capture.py" \
   --context "RICE score: <score>. <description>"
 ```
 
+If `CLAUDE_PLUGIN_ROOT` is unset (Cursor sets `CURSOR_PLUGIN_ROOT`), the
+plugin root is the directory above this skill's `skills/` folder. If the
+script is absent, file the item with `gh issue create`.
+
 This runs automatically without prompting the user.
 Suggestions with scores of 2.5 or below do not need
 to be captured.
