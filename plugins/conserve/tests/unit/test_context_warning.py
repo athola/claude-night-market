@@ -563,6 +563,23 @@ class TestFormatHookOutput:
 class TestMain:
     """Entry point integration tests."""
 
+    def test_main_is_silent_under_cursor(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """Cursor transcripts carry no usage, so any estimate would be noise.
+
+        Same rule as tool_output_summarizer: every Cursor payload has
+        cursor_version (https://docs.grok.com/build/agents-window/hooks.md).
+        """
+        monkeypatch.setenv("CLAUDE_CONTEXT_USAGE", "0.85")
+        monkeypatch.setattr(
+            "sys.stdin",
+            __import__("io").StringIO(json.dumps({"cursor_version": "1.7.0"})),
+        )
+        captured: list[str] = []
+        monkeypatch.setattr("builtins.print", captured.append)
+
+        assert main() == 0
+        assert captured == []
+
     def test_main_passes_the_payload_transcript_path(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
