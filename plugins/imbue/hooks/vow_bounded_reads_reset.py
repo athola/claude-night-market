@@ -28,6 +28,7 @@ from pathlib import Path
 # counter path and share one audited CWE-59 defense.
 sys.path.insert(0, str(Path(__file__).parent))
 from shared.vow_utils import (  # noqa: E402 - hook script must inject sys.path before importing sibling shared/ module
+    SHELL_TOOLS,
     fd_owned_by_us,
     lock_fd,
     read_counter_path,
@@ -100,7 +101,10 @@ def _bash_changed_files(data: dict) -> bool:
     Claude Code lists them in ``tool_response.bashEditDiff.changedFiles``
     (2.1.269+). It records the list in auto and bypassPermissions modes, or
     when ``bashEditDiffEnabled`` is set. Elsewhere a Bash edit leaves the
-    counter as it is, and an Edit or Write still resets it.
+    counter as it is, and an Edit or Write still resets it. Cursor's
+    Shell result carries no changed-file list
+    (https://docs.grok.com/build/agents-window/hooks.md), so a Shell call
+    is the Bash case with no recorded diff.
     """
     response = data.get("tool_response")
     diff = response.get("bashEditDiff") if isinstance(response, dict) else None
@@ -117,7 +121,7 @@ def main() -> None:
         sys.exit(0)
 
     try:
-        if data.get("tool_name") == "Bash" and not _bash_changed_files(data):
+        if data.get("tool_name") in SHELL_TOOLS and not _bash_changed_files(data):
             sys.exit(0)
         session_id = _get_session_id(data)
         counter_file = _counter_path(session_id)

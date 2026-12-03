@@ -38,6 +38,7 @@ from typing import Callable, NamedTuple
 # home of the symlink-safe state primitives (CWE-59 defense).
 sys.path.insert(0, str(Path(__file__).parent))
 from shared.vow_utils import (  # noqa: E402 - hook script must inject sys.path before importing sibling shared/ module
+    SHELL_TOOLS,
     fd_owned_by_us,
     lock_fd,
     read_counter_path,
@@ -53,7 +54,7 @@ _counter_path = read_counter_path
 _get_session_id = session_id_from
 
 
-_READ_TOOLS = frozenset({"Read", "Grep", "Glob", "Bash"})
+_READ_TOOLS = frozenset({"Read", "Grep", "Glob"}) | SHELL_TOOLS
 _BUDGET = 15
 
 # On macOS, Linux and WSL, Claude Code leaves Glob and Grep out of the
@@ -220,7 +221,7 @@ def _read_weight(tool_name: str, tool_input: object) -> float | None:
     is not discovery and is not judged at all.
     """
     params = tool_input if isinstance(tool_input, dict) else {}
-    if tool_name == "Bash":
+    if tool_name in SHELL_TOOLS:
         command = params.get("command")
         return _bash_read_weight(command) if isinstance(command, str) else None
     if tool_name == "Glob":

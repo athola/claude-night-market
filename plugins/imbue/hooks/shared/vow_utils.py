@@ -62,6 +62,11 @@ __all__ = [
 
 OFF_VALUES = ("0", "false", "no")
 
+# Cursor runs these hooks with the Bash tool renamed to Shell and passes
+# that name through to the hook body:
+# https://docs.grok.com/build/agents-window/hooks.md
+SHELL_TOOLS = frozenset({"Bash", "Shell"})
+
 # O_NOFOLLOW makes open() fail (ELOOP) when the final path component is a
 # symlink, so an attacker who plants a symlink at a predictable state
 # path cannot redirect a hook's truncating write onto their target
