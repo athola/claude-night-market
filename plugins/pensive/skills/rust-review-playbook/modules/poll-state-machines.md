@@ -77,7 +77,7 @@ if !held.closing {
 
 The issue that added this check (#1303) reports that in the reviewed
 handler this removed 56 lines, added 40, and removed one panic path,
-with no change in behaviour.
+with no change in behavior.
 
 ### When legitimate
 
@@ -90,10 +90,13 @@ with no change in behaviour.
   move is needed for the whole `match`.
 - A transition hands a value to a new owner, such as a queued message
   moved into `start_send`. Flag only the part that shares a resource.
-  `Negotiating | Idle(stream) | Sending(stream, msg) | Flushing(stream)
-  | Poisoned` becomes `Negotiating | Open { stream, pending:
-  Option<Message> }`, and `pending.take()` keeps the move where the
-  message changes owner.
+  The first state below becomes the second, and `pending.take()` keeps
+  the move where the message changes owner:
+
+  ```text
+  Negotiating | Idle(stream) | Sending(stream, msg) | Flushing(stream) | Poisoned
+  Negotiating | Open { stream, pending: Option<Message> }
+  ```
 
 ## Pattern 2: A Stored `Waker` the Driver Never Needs
 
