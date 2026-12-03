@@ -28,6 +28,16 @@ single turn.
 - `Glob` = free (returns paths only)
 - `Read` with `offset`/`limit` targeting <50 lines = 0.5 reads
 
+On macOS, Linux and WSL the Grep and Glob tools are absent by default,
+and searches run through Bash. The same prices apply there: `cat`,
+`head`, `tail`, `nl` and content `rg`/`grep` = 1 read. `rg -l`,
+`grep -c`, `find` and `ls` = free. `sed -n 'X,Yp'` under 50 lines =
+0.5. imbue's `vow_bounded_reads.py` counts a Bash call only when every
+step in it is discovery. `cat x && make test` is not counted.
+A Bash edit resets the count where Claude Code records Bash diffs
+(auto and bypass modes, or `bashEditDiffEnabled`). Elsewhere only Edit
+and Write reset it.
+
 **Read order (most valuable first):**
 
 1. The spec, requirements, or issue being implemented
