@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Any
 
 from leyline.atomic_file import read_json_object, write_atomic
+from leyline.plugin_data import claude_home
 
 _log = logging.getLogger(__name__)
 
@@ -78,7 +79,7 @@ class UsageLogger:
         if storage_dir:
             self.storage_dir = storage_dir
         else:
-            self.storage_dir = Path.home() / ".claude" / "leyline" / "usage"
+            self.storage_dir = claude_home() / "leyline" / "usage"
 
         self.storage_dir.mkdir(parents=True, exist_ok=True)
         self.log_file = self.storage_dir / f"{service}.jsonl"
