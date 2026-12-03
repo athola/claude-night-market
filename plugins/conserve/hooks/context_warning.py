@@ -214,7 +214,13 @@ def _resolve_session_file(transcript_path: object = None) -> Path | None:
     given = payload_transcript(transcript_path)
     if given is not None:
         return given
-    claude_dir = Path(os.environ.get("CLAUDE_HOME", str(Path.home() / ".claude")))
+    # CLAUDE_CONFIG_DIR is how Claude Code relocates ~/.claude (env-vars
+    # docs). CLAUDE_HOME is this repository's own override.
+    claude_dir = Path(
+        os.environ.get("CLAUDE_CONFIG_DIR")
+        or os.environ.get("CLAUDE_HOME")
+        or str(Path.home() / ".claude")
+    )
     claude_projects = claude_dir / "projects"
     if not claude_projects.exists():
         return None

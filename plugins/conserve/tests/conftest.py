@@ -67,6 +67,8 @@ def _no_ambient_session_id(monkeypatch: pytest.MonkeyPatch) -> None:
     place, it decides which transcript a test resolves.
     """
     monkeypatch.delenv("CLAUDE_CODE_SESSION_ID", raising=False)
+    # A relocated config dir outranks the CLAUDE_HOME the tests set.
+    monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
 
 
 @pytest.fixture

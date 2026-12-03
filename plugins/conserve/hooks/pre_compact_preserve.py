@@ -12,7 +12,7 @@ What gets preserved:
 - Pending work items
 
 Environment variables:
-- CLAUDE_HOME: Claude configuration directory
+- CLAUDE_CONFIG_DIR, then CLAUDE_HOME: Claude configuration directory
 - CLAUDE_CODE_SESSION_ID: Current session identifier
 """
 
@@ -20,7 +20,6 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 import re
 import sys
 from datetime import datetime, timezone
@@ -30,6 +29,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from shared.content_blocks import block_text
 from shared.session_file import (
+    claude_config_dir,
     current_session_id,
     resolve_session_file,  # noqa: E402 - hook script must inject sys.path before importing sibling shared/ module
 )
@@ -62,7 +62,7 @@ _ERROR_PATTERN = re.compile(
 
 def get_archive_dir() -> Path:
     """Get or create the context archive directory."""
-    claude_dir = Path(os.environ.get("CLAUDE_HOME", str(Path.home() / ".claude")))
+    claude_dir = claude_config_dir()
     archive_dir = claude_dir / "context-archive"
     archive_dir.mkdir(parents=True, exist_ok=True)
     return archive_dir

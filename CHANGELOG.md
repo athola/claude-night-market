@@ -38,13 +38,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Bash` and read `tool_response`, which Cursor does not send. The leyline
   sanitizer, the imbue vows, hookify bash rules, and the gauntlet and
   cartograph graph refreshes now accept `Shell` and read `tool_output`.
-  Under Cursor the sanitizer can flag injected text but cannot replace
-  it. conserve reads the transcript the payload names and skips the
+  Under Cursor the sanitizer cannot replace the output, and whether its
+  added context reaches the model is untested in real Cursor. conserve reads the transcript the payload names and skips the
   context warning under Cursor, whose transcripts carry no usage.
 - **env names Claude Code does not set:** `framework_detect.py` detects
   Claude Code by `CLAUDECODE`, not the never-set `CLAUDE_CODE_VERSION`.
-  The abstract, leyline and sanctum stores honor `CLAUDE_CONFIG_DIR`
-  before `CLAUDE_HOME`.
+  The abstract, leyline and sanctum stores and conserve's transcript
+  lookup honor `CLAUDE_CONFIG_DIR` before `CLAUDE_HOME`.
 - **models other than Claude:** usage and session cost report `unknown`
   for an unpriced model instead of a guess or Claude's ratios. The MECW
   window (`LEYLINE_CONTEXT_WINDOW`) and the gauntlet variation model
