@@ -211,3 +211,18 @@ def test_an_entity_with_regex_characters_is_matched_literally(tmp_path: Path) ->
         {"topic": "mesh radios", "channels": ["discourse"], "entities": ["C++"]},
     )
     assert [c for c in run["calls"] if c["label"] == "gap-fill"]
+
+
+def test_description_lists_every_channel_the_script_runs() -> None:
+    """GIVEN the channel table in the script.
+
+    WHEN a session reads the workflow description to build its args
+    THEN every channel key the script accepts is named there
+    Because the description omitted web, a session that read it ran
+    the web channel inline instead, with no control.
+    """
+    content = WORKFLOW.read_text()
+    keys = set(re.findall(r"\{\s*key:\s*'(\w+)'", content))
+    listed = re.search(r"channels \(([\w|]+)\)", content)
+    assert listed is not None
+    assert keys == set(listed.group(1).split("|"))

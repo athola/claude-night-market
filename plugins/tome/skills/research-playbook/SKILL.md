@@ -100,6 +100,14 @@ Use this mapping:
   at every depth, academic and web from medium, triz from deep
 - Dispatch all eligible agents in a SINGLE message
   (parallel, not sequential)
+- The host may cap how many agents a session dispatches
+  directly. Night-market's `plan-before-large-dispatch` rule
+  asks for plan mode at four or more. When the plan exceeds
+  the cap, ask the user to choose: run the `tome:research`
+  workflow, approve the roster in plan mode, or drop named
+  channels. Record a dropped channel as a coverage gap. Do
+  not run a channel inline in place of its agent, because an
+  inline search records no control
 
 Each agent prompt must include:
 1. The topic string
@@ -199,6 +207,12 @@ output = format_report(session)
 output_path = f"docs/research/{session.id}-{slug}.md"
 ```
 
+Check the path with `git check-ignore`. A repository may
+ignore `docs/research/`, and this one does. The report is then
+a local working file. Put conclusions that must outlast the
+session in a tracked document, or hand them to memory-palace
+with `/tome:export`.
+
 Save the session state:
 ```python
 mgr.save(session)
@@ -276,7 +290,8 @@ Then offer interactive refinement:
 - [ ] Domain classified before agents are dispatched. If confidence
       < 0.6, user confirmation is requested before proceeding
 - [ ] Every channel in `research_plan.channels` was dispatched, none
-      outside it, all in a single parallel message
+      outside it, all in a single parallel message, or the user chose
+      the workflow, a plan-mode roster, or named channels to drop
 - [ ] Every dispatch prompt embeds `render_card` output for its
       channel and dictates no return shape of its own
 - [ ] `verify_context` ran after every pass; the report was written
