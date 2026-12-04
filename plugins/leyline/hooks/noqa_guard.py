@@ -182,12 +182,14 @@ def main() -> None:
         print(json.dumps({}))
         return
 
-    if tool_name == "Write":
-        text_to_check = tool_input.get("content", "")
-        previous = _existing_text(tool_input.get("file_path"))
-    else:
+    # Read the fields present, not the tool name: Cursor maps an Edit
+    # matcher to Write, and its string-replace input uses `path`.
+    if "new_string" in tool_input:
         text_to_check = tool_input.get("new_string", "")
         previous = tool_input.get("old_string", "")
+    else:
+        text_to_check = tool_input.get("content", "")
+        previous = _existing_text(tool_input.get("file_path") or tool_input.get("path"))
 
     if not isinstance(text_to_check, str) or not text_to_check:
         print(json.dumps({}))
