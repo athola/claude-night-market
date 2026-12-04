@@ -46,6 +46,37 @@ fn process() -> Result<(), ProcessError> {
 - Silent error swallowing
 - Over-generic error types
 
+## Validate Before Side Effects
+
+A function that changes state and then rejects its input returns an
+error while the change stands. A caller that retries or gives up
+leaves the half-applied state behind. Look for a guard that returns
+`Err` after a flag is set, a row is written, or a message is sent.
+Move the check before the first side effect, and a rejected call
+changes nothing.
+
+```rust
+// Flag: the reservation is recorded even when the frame is rejected
+fn reserve(&self, id: Id, frame_len: u64) -> Result<(), Error> {
+    self.mark_reserved(id)?;
+    if frame_len > MAX_FRAME_LEN {
+        return Err(Error::FrameTooLarge { frame_len, max: MAX_FRAME_LEN });
+    }
+    // ...
+}
+```
+
+A test for the fix asserts both halves: the call returns the error,
+and the state it would have changed is unchanged.
+
+## One Failure, One Variant
+
+When two entry points reject the same input, they should return the
+same error variant. A second variant for the same failure, or one that
+exists only because the first has narrower field types, makes every
+caller match both. Instead, widen the existing variant's fields (`u32`
+to `u64`, say) and reuse it.
+
 ## Error Context
 
 Verify context is added:
