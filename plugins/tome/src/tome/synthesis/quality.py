@@ -26,6 +26,7 @@ from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any
 
 from tome.models import Finding, QueryLog, clean_entities
+from tome.synthesis.merger import finding_channels
 
 if TYPE_CHECKING:
     from tome.models import ResearchSession
@@ -336,7 +337,7 @@ def identify_gaps(
         uncovered_entities and entity_coverage (covered share, 0.0-1.0).
     """
     # Which planned channels got no results?
-    channels_with_results: set[str] = {f.channel for f in findings}
+    channels_with_results: set[str] = {c for f in findings for c in finding_channels(f)}
     empty_channels = [ch for ch in planned_channels if ch not in channels_with_results]
 
     # Source diversity: does one channel dominate?
@@ -393,7 +394,7 @@ def compute_quality_score(
         return 0.0
 
     # Channel coverage: fraction of planned channels with results
-    channels_hit = {f.channel for f in findings}
+    channels_hit = {c for f in findings for c in finding_channels(f)}
     if planned_channels:
         coverage = len(channels_hit & set(planned_channels)) / len(planned_channels)
     else:

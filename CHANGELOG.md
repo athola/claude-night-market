@@ -57,6 +57,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   playbook now says what to do when a plan has more channels than the
   host lets a session dispatch, and the research workflow's
   description lists the `web` channel it already ran.
+- **tome:** a channel whose only finding duplicated another channel's
+  URL no longer reads as empty. Deduplication kept one finding per URL
+  and dropped the other channel. The kept finding now lists every
+  channel that returned it under `metadata["channels"]`, and the gap
+  check and coverage score read that list.
 - **leyline noqa_guard refused edits near an existing suppression.**
   It scanned an edit's whole new text, so carrying an existing
   `#![allow(...)]` along was refused. It now compares an Edit with its
