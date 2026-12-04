@@ -1,6 +1,6 @@
 """The research playbook states what to do when a plan outgrows the host.
 
-On 2026-12-04 a five-channel plan met night-market's rule asking for plan
+On 2026-12-04 a five-channel plan met a host rule asking for plan
 mode at four agents. The playbook said only "dispatch every channel", so
 the session improvised: it dropped TRIZ and ran the web channel inline
 with no control. Each assertion anchors on a clause unique to the
