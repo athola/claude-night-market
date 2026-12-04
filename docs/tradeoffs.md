@@ -18,6 +18,7 @@ we deliberately gave up. Records the *why*, not just the *what*.
 | TR-003 | accepted | Pinning mypy below 2 for as long as a plugin targets Python 3.9 | 2026-09-09 |
 | TR-004 | accepted | Measure skill activation with the native eval runner and an offline confusability guard | 2026-10-30 |
 | TR-005 | accepted | Measure activation from kept traces in a copied run host | 2026-11-03 |
+| TR-006 | accepted | Keep exact search and FTS5 instead of pg_vectorsearch or an ANN index | 2026-12-04 |
 
 ## Decisions
 
@@ -318,6 +319,62 @@ kept host and a dependency on --keep-temp.
 - Negative / debt accepted: If --keep-temp stops keeping traces, the analyzer
   has no input. A plugin that grows a large tracked directory grows every host;
   revisit if a host passes 100 MB.
+
+## TR-006: Keep exact search and FTS5 instead of pg_vectorsearch or an ANN index
+
+- Status: accepted
+- Date: 2026-12-04
+- Phase: review
+- Deciders: maintainer, claude
+- Links: docs/knowledge-corpus/pg-vectorsearch.md,
+  plugins/gauntlet/src/gauntlet/search.py, tome session 6cee37a1
+<!-- key: d2af1cfbbc10 -->
+
+### Context & problem
+
+HN 50086165 announced pg_vectorsearch, a Timescale PostgreSQL extension whose
+PRISM index (IVF routing plus RaBitQ quantization) beats pgvector HNSW at 1M to
+100M vectors in the vendor's benchmarks. The question was whether gauntlet or
+another plugin should adopt it or a vector index like it.
+
+### Decision drivers
+
+- Largest local corpus: 30,980 gauntlet graph nodes
+- Hooks are stdlib-only on Python 3.9 and no plugin runs a database server
+- Exact numpy search over 31k x 384 measured 0.62 ms per query with recall 1.0
+- pg_vectorsearch is alpha, PostgreSQL 18+, with vendor-only benchmarks
+
+### Options considered
+
+| Option | Pros | Cons / what it sacrifices |
+|--------|------|---------------------------|
+| Keep FTS5 and exact search, add no ANN index (chosen) | No server, no new dependency, recall 1.0, sub-millisecond at current scale | Memory grows linearly: about 1.5 GB at a million 384-dimension vectors |
+| Adopt pg_vectorsearch | Fast at 1M to 100M vectors, small index | Needs a PostgreSQL 18 server and a C extension. Alpha with on-disk format churn, incomplete filtered search, and a scale we lack |
+| Add sqlite-vec now | Embedded, sits beside the SQLite graph | Pre-v1. No embeddings exist to index yet, and whether dense beats BM25 here is unproven |
+
+### Decision
+
+Add no vector index to any plugin. If semantic code search is wanted later,
+first measure dense against tuned BM25 on this repository's queries, then use
+exact numpy search or sqlite-vec. Revisit an ANN index only past about a million
+vectors.
+
+### Y-statement
+
+In the context of choosing retrieval for gauntlet, memory-palace and tome,
+facing an announced faster Postgres vector index, we decided for FTS5 and exact
+search and against pg_vectorsearch or sqlite-vec, to keep plugins serverless and
+recall exact, accepting linear memory growth that becomes a problem near a
+million vectors.
+
+### Consequences
+
+- Positive: No server or C extension enters the install path. Retrieval stays
+  exact.
+- Negative / debt accepted: If gauntlet indexes much larger monorepos, or
+  memory-palace gains a large embedded corpus, this decision needs revisiting.
+  The trigger is a vector count near one million or a measured dense-retrieval
+  win.
 
 ## Archive
 
