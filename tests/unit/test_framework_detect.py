@@ -18,7 +18,7 @@ import pytest
 SCRIPTS_DIR = Path(__file__).resolve().parent.parent.parent / "scripts"
 sys.path.insert(0, str(SCRIPTS_DIR))
 
-from framework_detect import detect_framework
+from framework_detect import detect_framework, probe_version
 
 
 class TestFrameworkDetection:
@@ -171,3 +171,98 @@ class TestFrameworkDetection:
         assert info.capabilities["agents"] is True
         assert info.capabilities["hooks"] is True
         assert info.capabilities["commands"] is True
+
+
+class TestCommonHarnesses:
+    """
+    Feature: name the harness and its version instead of "unknown"
+
+    Each marker below is set by the harness in the shell subprocesses it
+    spawns. Sources, read 2026-12-04:
+    - Claude Code: code.claude.com/docs/en/env-vars (CLAUDE_CODE_CHILD_SESSION),
+      changelog 2.1.120 (AI_AGENT)
+    - Codex: openai/codex codex-rs/core/src/exec_env.rs (CODEX_VERSION)
+    - OpenCode: packages/core/src/tool/plugin/shell.ts (OPENCODE=1)
+    - Qwen Code: shellExecutionService.ts (QWEN_CODE=1)
+    - Gemini CLI: shellExecutionService.ts (GEMINI_CLI=1)
+    - Cursor: docs.grok.com/build/agents-window/agent/tools/terminal.md
+      (CURSOR_AGENT), hooks.md (CURSOR_VERSION)
+    """
+
+    @staticmethod
+    def _detect(env: dict[str, str]):
+        with patch.dict("os.environ", {"HOME": "/home/user", **env}, clear=True):
+            return detect_framework()
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize(
+        ("env", "name", "version"),
+        [
+            (
+                {"CLAUDECODE": "1", "AI_AGENT": "claude-code_2-1-336_agent"},
+                "claude-code",
+                "2.1.336",
+            ),
+            (
+                {
+                    "CLAUDE_CODE_CHILD_SESSION": "1",
+                    "CLAUDE_CODE_EXECPATH": "/u/.local/share/claude/versions/2.1.336",
+                },
+                "claude-code",
+                "2.1.336",
+            ),
+            ({"CODEX_VERSION": "0.140.0", "CODEX_THREAD_ID": "t"}, "codex", "0.140.0"),
+            ({"CODEX_THREAD_ID": "t"}, "codex", "unknown"),
+            ({"OPENCODE": "1", "AGENT": "1"}, "opencode", "unknown"),
+            ({"QWEN_CODE": "1"}, "qwen-code", "unknown"),
+            ({"GEMINI_CLI": "1"}, "gemini-cli", "unknown"),
+            ({"CURSOR_AGENT": "1"}, "cursor", "unknown"),
+            ({"CURSOR_AGENT": "1", "CURSOR_VERSION": "3.2.1"}, "cursor", "3.2.1"),
+            ({"CURSOR_INVOKED_AS": "agent"}, "cursor", "unknown"),
+        ],
+    )
+    def test_names_the_harness_and_its_version(self, env, name, version) -> None:
+        info = self._detect(env)
+        assert (info.name, info.version) == (name, version)
+
+    @pytest.mark.unit
+    def test_claude_code_inside_a_cursor_terminal_is_claude_code(self) -> None:
+        """The CURSOR_* variables come from the outer terminal.
+
+        Claude Code's per-spawn CLAUDE_CODE_CHILD_SESSION marks the
+        harness actually running the subprocess.
+        """
+        info = self._detect(
+            {
+                "CLAUDE_CODE_CHILD_SESSION": "1",
+                "CLAUDECODE": "1",
+                "CURSOR_INVOKED_AS": "agent",
+                "CURSOR_AGENT_CHAT_ID": "x",
+            }
+        )
+        assert info.name == "claude-code"
+
+    @pytest.mark.unit
+    def test_an_ai_agent_value_alone_names_the_harness(self) -> None:
+        """AI_AGENT is the cross-vendor marker gh reads (cli/cli detect.go)."""
+        info = self._detect({"AI_AGENT": "devin"})
+        assert info.name == "devin"
+
+    @pytest.mark.unit
+    def test_probe_reads_the_version_from_the_binary(self) -> None:
+        """With no version in the environment, ask the harness binary."""
+        with (
+            patch("framework_detect.shutil.which", return_value="/bin/gemini"),
+            patch(
+                "framework_detect.subprocess.run",
+                return_value=type(
+                    "R", (), {"stdout": "gemini 0.31.2\n", "returncode": 0}
+                )(),
+            ),
+        ):
+            assert probe_version("gemini-cli") == "0.31.2"
+
+    @pytest.mark.unit
+    def test_probe_without_the_binary_stays_unknown(self) -> None:
+        with patch("framework_detect.shutil.which", return_value=None):
+            assert probe_version("gemini-cli") == "unknown"
