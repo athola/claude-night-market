@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **imbue: differential check against the old code.**
+  `verifier-integrity.md` Guard 7 compares old and new versions on
+  Hypothesis-generated inputs. A refactor must produce no differing
+  input, and a fix whose differing inputs all carry the failing test's
+  literal special-cases that test. `justify-playbook` applies it to
+  fixes, and `pensive:code-refinement`, `conserve:unbloat` and
+  `conserve:elegant-code` to rewrites. Measured case and the reason
+  CrossHair is not used: `docs/knowledge-corpus/formal-verification.md`.
+- **pensive rust review: bounded proof with Kani.** `unsafe-audit.md`
+  suggests a Kani harness for unsafe blocks with small bounded inputs,
+  and treats each `kani::assume` and unwinding bound as part of the spec.
 - **pensive rust review: absolute paths.** A new `absolute-paths`
   module and detector flag items reached through a crate-rooted path of
   three or more segments in a body (`std::fs::metadata(..)`,
@@ -43,6 +54,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **tome: canary records survive the research workflow.** The workflow
+  schema had room only for free text, so `parse_envelope` saw no canary
+  and reported every controlled channel as uncontrolled. Agents now
+  return a `queries` list, and the result carries one parse-ready
+  envelope per agent.
 - **gauntlet graph search:** a word inside a camelCase or PascalCase
   name now finds it. On this repository's graph, `store` returned 221
   nodes without `GraphStore`, because FTS5 keeps `GraphStore` as one
