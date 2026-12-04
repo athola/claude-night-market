@@ -43,6 +43,10 @@ for free functions. It keeps the call site readable without a bare
 name that could be confused with a local one. Either form clears the
 finding.
 
+Imports that only tests use go at the top of `mod tests`, not at the
+head of the file. At the file head they warn as unused in a non-test
+build.
+
 ## What It Leaves Alone
 
 These match what clippy skips, checked against clippy 0.1.97:
