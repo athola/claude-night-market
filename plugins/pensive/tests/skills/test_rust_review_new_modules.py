@@ -26,6 +26,7 @@ NEW_MODULES = [
     "test-slop",
     "async-slop",
     "poll-state-machines",
+    "absolute-paths",
 ]
 
 

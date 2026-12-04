@@ -53,6 +53,7 @@ modules:
 - test-slop.md
 - async-slop.md
 - poll-state-machines.md
+- absolute-paths.md
 ---
 
 # Rust Review Workflow
@@ -98,6 +99,7 @@ Expert-level Rust code audits with focus on safety, correctness, and idiomatic p
 15. `rust-review:mem-forget-audit`
 16. `rust-review:repr-packed-audit`
 17. `rust-review:poll-state-machines`
+18. `rust-review:absolute-paths`
 18. `rust-review:evidence-log`
 19. `rust-review:findings-verified`
 
@@ -147,6 +149,8 @@ Load modules as needed based on review scope:
   parameters that defeat deref coercion (prefer `&str`/`&[T]`/`&Path`)
 - See `modules/conversion-traits.md` for `impl Into` that should be
   `impl From`, and discarded `try_into().unwrap()` conversion errors
+- See `modules/absolute-paths.md` for crate-rooted paths in a body
+  that belong in a `use` declaration at the head of the file
 
 ## Core Workflow
 
@@ -202,6 +206,8 @@ Load modules as needed based on review scope:
 - [ ] Lifetimes elided where elision rules apply; `'_` in paths
 - [ ] Trailing `return` dropped in favor of the tail expression
 - [ ] Explicit `-> ()` unit returns dropped (default is elided)
+- [ ] Items used through `crate::a::b` or `std::a::b` paths are
+  imported at the head of the file (nit)
 - [ ] Parameters take `&str`/`&[T]`/`&Path`, not `&String`/`&Vec<T>`/
   `&PathBuf` (deref coercion accepts both, so the slice is more general)
 - [ ] Conversions implement `From`/`TryFrom`, not `Into`/`TryInto`; a

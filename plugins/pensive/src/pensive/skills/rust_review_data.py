@@ -796,3 +796,25 @@ POLL_TAKE_AND_PUT_BACK_REC = (
 POLL_TAKE_SCRUTINEE_RE = re.compile(POLL_TAKE_SCRUTINEE_PATTERN)
 POLL_PLACEHOLDER_ARM_RE = re.compile(POLL_PLACEHOLDER_ARM_PATTERN)
 POLL_LITERAL_RE = re.compile(POLL_LITERAL_PATTERN)
+
+# ── Absolute paths (#absolute-paths) ────────────────────────
+#
+# An item reached through a crate-rooted path of three or more segments
+# in a body (`crate::protocol::validate(..)`, `std::fs::metadata(..)`)
+# belongs in a `use` declaration at the head of the file. Grounded in
+# clippy::absolute_paths (restriction group; absolute-paths-max-segments
+# defaults to 2), checked against clippy 0.1.97 on 2026-12-04: it lints
+# `crate`, `std`, `core` and `::`-rooted paths in expression and type
+# position, and skips relative, `self::` and `super::` paths and macro
+# calls. A regex cannot tell an external crate from a local module, so
+# only the roots it can name are matched.
+ABSOLUTE_PATH_PATTERN = (
+    r"(?<![\w$:])(?:::)?\b(?:crate|std|core|alloc)(?:::[A-Za-z_]\w*){2,}"
+    r"(?!\w|\s*!)"
+)
+ABSOLUTE_PATH_REC = (
+    "import the item, or its parent module, with a `use` declaration at "
+    "the head of the file and refer to it by the short name "
+    "(clippy::absolute_paths)"
+)
+ABSOLUTE_PATH_RE = re.compile(ABSOLUTE_PATH_PATTERN)

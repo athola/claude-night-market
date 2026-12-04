@@ -1,0 +1,156 @@
+"""BDD tests for the rust-review absolute-paths dimension.
+
+Feature: Rust Review Suggests Importing Absolutely Qualified Paths
+  As a Rust code reviewer
+  I want the skill to flag items reached through a crate-rooted path of
+    three or more segments in a function body
+  So that authors move the path into a `use` declaration at the head of
+    the file, where readers look for a module's dependencies.
+
+Research basis: clippy::absolute_paths (restriction group), checked
+against clippy 0.1.97 on 2026-12-04. It flags `crate::a::b`,
+`std::a::b`, `core::a::b` and `::std::a::b` in expression and type
+position, and leaves relative paths, `self::`/`super::` paths, macro
+calls, attributes, derives, strings, comments and `use` lines alone.
+See modules/absolute-paths.md.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from pensive.skills.rust_review import RustReviewSkill
+
+SKILL_DIR = (
+    Path(__file__).resolve().parent.parent.parent / "skills" / "rust-review-playbook"
+)
+
+
+def _lines(skill, ctx, code: str) -> list[int]:
+    ctx.get_file_content.return_value = code
+    issues = skill.analyze_absolute_paths(ctx, "a.rs")["absolute_paths_issues"]
+    return [i["line"] for i in issues]
+
+
+@pytest.mark.unit
+class TestAbsolutePathsDetector:
+    """Detector: analyze_absolute_paths mirrors clippy::absolute_paths."""
+
+    def setup_method(self) -> None:
+        self.skill = RustReviewSkill()
+
+    @pytest.mark.parametrize(
+        "body",
+        [
+            "let ok = crate::protocol::validate(1);",
+            "let m = std::fs::metadata(p)?;",
+            "let v = core::mem::take(&mut x);",
+            "let v = ::std::mem::take(&mut x);",
+            "let v = alloc::vec::Vec::<u8>::new();",
+            "let m: std::collections::HashMap<u8, u8> = Default::default();",
+        ],
+        ids=["crate", "std", "core", "leading-colons", "alloc", "type-position"],
+    )
+    def test_flags_crate_rooted_paths_of_three_segments(
+        self, mock_skill_context, body
+    ) -> None:
+        code = f"fn f() {{\n    {body}\n}}\n"
+        assert _lines(self.skill, mock_skill_context, code) == [2]
+
+    def test_finding_names_the_path_and_the_lint(self, mock_skill_context) -> None:
+        mock_skill_context.get_file_content.return_value = (
+            "fn f() { crate::protocol::validate(1); }\n"
+        )
+        (issue,) = self.skill.analyze_absolute_paths(mock_skill_context, "a.rs")[
+            "absolute_paths_issues"
+        ]
+        assert issue["recommendation"].startswith("`crate::protocol::validate`")
+        assert "use" in issue["recommendation"]
+        assert issue["clippy_lint"] == "clippy::absolute_paths"
+
+    @pytest.mark.parametrize(
+        "body",
+        [
+            "protocol::inner::deep();",
+            "super::protocol::inner::deep();",
+            "self::inner::deep();",
+            "let v = crate::helper();",
+            "let v = Vec::<u8>::with_capacity(1);",
+            'tracing::error!(%err, "bad");',
+            'std::println!("x");',
+            'let s = "std::fs::metadata";',
+            "// std::fs::metadata in a comment",
+            "/// crate::a::b in a doc comment",
+            "let d = $crate::a::b::c();",
+        ],
+        ids=[
+            "relative",
+            "super",
+            "self",
+            "two-segments",
+            "type-rooted",
+            "macro",
+            "std-macro",
+            "string",
+            "comment",
+            "doc-comment",
+            "dollar-crate",
+        ],
+    )
+    def test_leaves_what_clippy_leaves(self, mock_skill_context, body) -> None:
+        code = f"fn f() {{\n    {body}\n}}\n"
+        assert _lines(self.skill, mock_skill_context, code) == []
+
+    def test_use_declarations_and_attributes_are_not_flagged(
+        self, mock_skill_context
+    ) -> None:
+        code = (
+            "use std::collections::HashMap;\n"
+            "pub use crate::a::b::C;\n"
+            "pub(crate) use std::{\n"
+            "    std::sync::Arc,\n"
+            "};\n"
+            "#[derive(Debug, std::clone::Clone)]\n"
+            '#[serde(with = "crate::a::b")]\n'
+            "struct S;\n"
+        )
+        assert _lines(self.skill, mock_skill_context, code) == []
+
+    def test_macro_rules_bodies_are_exempt(self, mock_skill_context) -> None:
+        """A macro must spell paths absolutely to work at any call site."""
+        code = (
+            "macro_rules! take {\n"
+            "    ($x:expr) => {{\n"
+            "        ::std::mem::take(&mut $x)\n"
+            "    }};\n"
+            "}\n"
+            "fn f() { let m = std::fs::metadata(p); }\n"
+        )
+        assert _lines(self.skill, mock_skill_context, code) == [6]
+
+    def test_each_occurrence_is_reported(self, mock_skill_context) -> None:
+        code = (
+            "fn f() {\n"
+            "    let a = std::fs::metadata(p)?.len() + std::fs::metadata(q)?.len();\n"
+            "    crate::a::b();\n"
+            "}\n"
+        )
+        assert _lines(self.skill, mock_skill_context, code) == [2, 2, 3]
+
+
+@pytest.mark.unit
+class TestAbsolutePathsModule:
+    """The module is listed by the skill and cites its source."""
+
+    def test_skill_lists_the_module(self) -> None:
+        text = (SKILL_DIR / "SKILL.md").read_text()
+        assert "absolute-paths.md" in text
+        assert "rust-review:absolute-paths" in text
+
+    def test_module_cites_clippy_and_its_threshold(self) -> None:
+        text = (SKILL_DIR / "modules" / "absolute-paths.md").read_text()
+        assert "clippy::absolute_paths" in text
+        assert "absolute-paths-max-segments" in text
+        assert "absolute-paths-allowed-crates" in text
