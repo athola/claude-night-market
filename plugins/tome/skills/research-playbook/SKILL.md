@@ -101,8 +101,8 @@ Use this mapping:
 - Dispatch all eligible agents in a SINGLE message
   (parallel, not sequential)
 - The host may cap how many agents a session dispatches
-  directly. Night-market's `plan-before-large-dispatch` rule
-  asks for plan mode at four or more. When the plan exceeds
+  directly, for example a project rule asking for plan mode
+  at four or more. When the plan exceeds
   the cap, ask the user to choose: run the `tome:research`
   workflow, approve the roster in plan mode, or drop named
   channels. Record a dropped channel as a coverage gap. Do
@@ -208,7 +208,7 @@ output_path = f"docs/research/{session.id}-{slug}.md"
 ```
 
 Check the path with `git check-ignore`. A repository may
-ignore `docs/research/`, and this one does. The report is then
+ignore `docs/research/`. The report is then
 a local working file. Put conclusions that must outlast the
 session in a tracked document, or hand them to memory-palace
 with `/tome:export`.
