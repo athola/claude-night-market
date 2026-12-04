@@ -179,9 +179,8 @@ def test_write_over_a_file_that_already_has_the_suppression_is_allowed(tmp_path)
     WHEN a Write replaces it with the same suppression plus new code
     THEN the hook allows it.
 
-    A harness that sends whole-file content for an edit (Cursor reports
-    its edits as Write) would otherwise be refused for every edit to
-    such a file.
+    A harness that sends whole-file content for an edit would otherwise
+    be refused for every edit to such a file.
     """
     target = tmp_path / "lib.rs"
     target.write_text(_EXISTING)
@@ -214,3 +213,40 @@ def test_write_creating_a_file_with_a_suppression_is_denied(tmp_path):
         },
     }
     assert _decision(payload) == "deny"
+
+
+def test_a_string_replacement_sent_under_write_compares_old_and_new(tmp_path):
+    """GIVEN a Write payload carrying old_string/new_string and `path`
+
+    Cursor's agent edits with StrReplace (`path`, `old_string`,
+    `new_string`, seen in a 2026-12-04 transcript) and maps an Edit
+    matcher to Write. The hook payload it sends was not captured, so the
+    guard reads whichever fields are present rather than trusting the
+    tool name.
+    """
+    target = tmp_path / "lib.rs"
+    target.write_text(_EXISTING)
+    payload = {
+        "tool_name": "Write",
+        "tool_input": {
+            "path": str(target),
+            "old_string": _EXISTING,
+            "new_string": _EXISTING + "pub use protocol::MAX;\n",
+        },
+    }
+    assert _decision(payload) is None
+    payload["tool_input"]["new_string"] = _EXISTING + "#[allow(unused)]\n"
+    assert _decision(payload) == "deny"
+
+
+def test_write_content_with_a_path_key_reads_the_existing_file(tmp_path):
+    target = tmp_path / "lib.rs"
+    target.write_text(_EXISTING)
+    payload = {
+        "tool_name": "Write",
+        "tool_input": {
+            "path": str(target),
+            "content": _EXISTING + "pub use protocol::MAX;\n",
+        },
+    }
+    assert _decision(payload) is None

@@ -675,7 +675,9 @@ or the repository lacks Discussions. Token budget: <600 tokens.
 
 Blocks inline lint suppression directives (`# noqa`,
 `// eslint-disable`, `# type: ignore`) to prevent
-quality gate bypasses.
+quality gate bypasses. Only suppressions an edit adds are
+blocked: an Edit is compared with its `old_string`, a Write
+with the file it replaces.
 
 ### `sanitize_external_content.py`
 **Type**: PostToolUse
