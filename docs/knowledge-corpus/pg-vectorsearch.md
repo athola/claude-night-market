@@ -91,14 +91,18 @@ repository's gauntlet graph holds 30,980 nodes. Exact top-10 search over
 | 100,000 | 1.49 ms | not run | 154 MB |
 | 1,000,000 | 12.3 ms | not run | 1.5 GB |
 
-Exact search returns recall 1.0 by construction. PRISM's own best case
-at 1M vectors is 3 ms at 95% recall. Below roughly a million vectors,
-an index buys this repository nothing but lost recall. Memory is the
-limit that would bind first: 1.5 GB at a million vectors. The academic
+Exact search returns recall 1.0 by construction. Up to 100,000
+vectors it answers in under 2 ms, and an index there buys this
+repository nothing but lost recall. At a million vectors the trade
+becomes real: PRISM's best case is 3 ms at 95% recall against 12 ms
+exact here, though on other hardware and dimensions. Memory binds
+before latency does: 1.5 GB at a million vectors. The academic
 channel found no paper giving an ANN-versus-exact break-even size at
 10^4 to 10^6 vectors. The benchmark above is the evidence for that
 range. It times `matrix @ query` plus `argpartition` over random unit
-vectors, averaged over 20 queries.
+vectors, averaged over 20 queries. It measures the scan alone. Loading
+the matrix and embedding the query in a short-lived hook process cost
+extra and were not timed.
 
 **A server is out of bounds.** No plugin runs PostgreSQL, and hooks are
 stdlib-only on Python 3.9. Requiring a PostgreSQL 18 server with a
