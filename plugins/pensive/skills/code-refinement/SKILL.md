@@ -199,6 +199,14 @@ Match the user's invocation phrasing against this table to determine execution s
 
 The triggers compose: `--tier 3 --execute all findings --ignore-scope-guard` means run every Wave 2 and Wave 3 candidate to closure regardless of branch size.
 
+#### Behavior check per closure
+
+A refinement claims to change no behavior. When a rewritten function's
+old version still runs, check that claim with the differential test in
+imbue's `proof-of-work/modules/verifier-integrity.md` (Guard 7): the
+differing set must be empty. The closure line records the check, or why
+none ran (a deletion, or no callable old version).
+
 #### Completion gate (when execution mode is active)
 
 The task is **not complete** until ALL of the following hold:

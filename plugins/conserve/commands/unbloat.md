@@ -62,7 +62,11 @@ Use this command when you need to:
 2. **Prioritize**: Group by type (DELETE, REFACTOR, CONSOLIDATE, ARCHIVE) and risk
 3. **Backup**: Create timestamped backup branch
 4. **Remediate**: Interactive approval for each finding with preview
-5. **Verify**: Run tests after each change, rollback on failure
+5. **Verify**: Run tests after each change, rollback on failure. A
+   CONSOLIDATE or REFACTOR also checks the removed copy against the kept
+   one with the differential test in imbue's
+   `proof-of-work/modules/verifier-integrity.md` (Guard 7). Any differing
+   input is a regression, even when the tests pass.
 6. **Summary**: Report actions, token savings, rollback instructions
 
 For remediation type definitions and risk assessment, see: `@module:remediation-types`
