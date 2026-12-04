@@ -117,11 +117,11 @@ general.
 |-----------|---------|--------|
 | Rocq, Lean or OSS Verify | Decline | No target code. The service excludes Python |
 | CrossHair contracts or `diffbehavior` | Decline | Green on a false contract, missed mutant B, z3 download of 44 MB |
-| Differential property test for refactors | Act, small | Caught both mutants in under a second. Hypothesis is already a conserve test dependency. `pensive:code-refinement`, `conserve:unbloat` and `conserve:elegant-code` carry no behavior-equivalence step today |
-| Patch scoping for fixes | Act, small | Same harness, opposite expectation. A fix whose differing inputs all carry the failing test's literal is a special case, measured above. `imbue:justify-playbook` catches edited tests but not this |
+| Differential property test for refactors | Built (6f6ff3e5a, 9fd22faff) | Caught both mutants in under a second. Hypothesis is already a conserve test dependency. `pensive:code-refinement`, `conserve:unbloat` and `conserve:elegant-code` carry no behavior-equivalence step today |
+| Patch scoping for fixes | Built (6f6ff3e5a) | Same harness, opposite expectation. A fix whose differing inputs all carry the failing test's literal is a special case, measured above. `imbue:justify-playbook` catches edited tests but not this |
 | Spec review before trusting a check | Already covered | `verifier-integrity.md` Guards 1 and 2. VerusEval adds a number: only 42.3% of verifier-accepted Verus specs passed its semantic checks |
 | Shared proof workspace | Decline | The saving came from C runtime prefixes. `conjure:agent-teams` already shares files when work overlaps |
-| Kani or Verus in Rust review guidance | Defer | `rust-review-playbook` and `harden-playbook` mention loom, proptest, quickcheck and Verus, and never Kani. Nothing here was run against Rust |
+| Kani or Verus in Rust review guidance | Built as a suggestion (ff4cec072) | `rust-review-playbook` and `harden-playbook` mention loom, proptest, quickcheck and Verus, and never Kani. Nothing here was run against Rust |
 
 ## Where the transferable idea would land
 
@@ -157,5 +157,6 @@ hand-written input generator, and a narrow one makes it hollow.
   API and match what is cited. SpecBench and the agentic PBT paper were
   read from search snippets only and are not cited.
 - tome recorded the four retrieval channels as uncontrolled. Each agent
-  reported a passing canary in free text, and the workflow result does
-  not carry it in the shape `parse_envelope` reads.
+  reported a passing canary in free text, which `parse_envelope` could
+  not read. Fixed in bbec82b76: the workflow now returns parse-ready
+  envelopes.
