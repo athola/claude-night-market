@@ -240,18 +240,25 @@ class GraphStore(SqliteGraphBase):
             self.rebuild_fts()
 
     def _fts_needs_rebuild(self) -> bool:
-        """Whether the FTS table predates ``name_tokens`` or misses every node.
+        """Whether the FTS table cannot answer a search for an identifier part.
 
-        An index built before ``name_tokens`` existed cannot answer a search
-        for a camelCase part, and an empty index over a populated graph
-        answers nothing at all. Either one is rebuilt rather than searched.
+        That is an index built before ``name_tokens`` existed, rows an older
+        gauntlet wrote without it, or an empty index over a populated graph,
+        which answers nothing at all. Each is rebuilt rather than searched.
         """
         columns = {row[1] for row in self._conn.execute("PRAGMA table_info(nodes_fts)")}
         if "name_tokens" not in columns:
             return True
         has_nodes = self._conn.execute("SELECT 1 FROM nodes LIMIT 1").fetchone()
         has_entries = self._conn.execute("SELECT 1 FROM nodes_fts LIMIT 1").fetchone()
-        return bool(has_nodes) and not has_entries
+        if has_nodes and not has_entries:
+            return True
+        # A gauntlet older than name_tokens names four columns in its
+        # incremental insert, so its rows land here with a NULL fifth.
+        untokenized = self._conn.execute(
+            "SELECT 1 FROM nodes_fts WHERE name_tokens IS NULL LIMIT 1"
+        ).fetchone()
+        return untokenized is not None
 
     # ------------------------------------------------------------------
     # Node CRUD

@@ -12,7 +12,6 @@ from pathlib import Path
 
 import pytest
 
-import gauntlet.graph as graph_module
 from gauntlet.graph import GraphStore, identifier_tokens
 from gauntlet.models import GraphNode, NodeKind
 from gauntlet.search import search
@@ -162,22 +161,44 @@ class TestOldIndexIsUpgraded:
         with GraphStore(db) as reopened:
             assert "a.js::loadAchievements" in _names(search(reopened, "load"))
 
+    @pytest.mark.unit
+    def test_rows_an_older_writer_left_without_tokens_are_rebuilt_on_open(
+        self, tmp_path: Path
+    ) -> None:
+        """An older gauntlet inserts four columns into the upgraded table."""
+        db = tmp_path / "mixed.db"
+        with GraphStore(db) as s:
+            if not s._has_fts:
+                pytest.skip("FTS5 not available")
+            s.upsert_node(_node("a.js::loadAchievements"))
+            s._conn.execute("DELETE FROM nodes_fts")
+            s._conn.execute(
+                "INSERT INTO nodes_fts (qualified_name, kind, file_path, language)"
+                " VALUES ('a.js::loadAchievements', 'Function', 'a.js', 'javascript')"
+            )
+            s._conn.commit()
+        with GraphStore(db) as reopened:
+            assert "a.js::loadAchievements" in _names(search(reopened, "load"))
+
 
 class TestRebuildIsAtomic:
     """A rebuild either replaces the index whole or leaves it as it was."""
 
     @pytest.mark.unit
-    def test_failed_rebuild_keeps_the_previous_index(
-        self, store: GraphStore, monkeypatch: pytest.MonkeyPatch
+    def test_insert_failure_after_the_drop_keeps_the_previous_index(
+        self, store: GraphStore
     ) -> None:
+        """The fault lands after DROP TABLE, where only the transaction helps."""
         store.store_file("a.js", [_node("a.js::loadAchievements")], [])
         store.store_file("b.js", [_node("b.js::saveAchievements")], [])
 
-        def _fail(qualified_name: str, file_path: str) -> str:
-            raise sqlite3.OperationalError("disk I/O error")
+        def _deny_index_inserts(action: int, table: object, *_: object) -> int:
+            if action == sqlite3.SQLITE_INSERT and table == "nodes_fts":
+                return sqlite3.SQLITE_DENY
+            return sqlite3.SQLITE_OK
 
-        monkeypatch.setattr(graph_module, "identifier_tokens", _fail)
-        with pytest.raises(sqlite3.OperationalError):
+        store._conn.set_authorizer(_deny_index_inserts)
+        with pytest.raises(sqlite3.DatabaseError):
             store.rebuild_fts()
-        monkeypatch.undo()
+        store._conn.set_authorizer(None)
         assert "a.js::loadAchievements" in _names(search(store, "load"))
