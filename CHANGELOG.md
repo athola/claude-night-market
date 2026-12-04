@@ -60,8 +60,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **tome:** a channel whose only finding duplicated another channel's
   URL no longer reads as empty. Deduplication kept one finding per URL
   and dropped the other channel. The kept finding now lists every
-  channel that returned it under `metadata["channels"]`, and the gap
-  check and coverage score read that list.
+  channel that returned it under `metadata["channels"]`. The gap
+  check, the coverage score and the report's cross-reference advice
+  read that list.
 - **leyline noqa_guard refused edits near an existing suppression.**
   It scanned an edit's whole new text, so carrying an existing
   `#![allow(...)]` along was refused. It now compares an Edit with its
