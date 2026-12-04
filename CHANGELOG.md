@@ -43,6 +43,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **gauntlet graph search:** a word inside a camelCase or PascalCase
+  name now finds it. On this repository's graph, `store` returned 221
+  nodes without `GraphStore`, because FTS5 keeps `GraphStore` as one
+  token. A `name_tokens` column holds the split words at a low BM25
+  weight, and exact names still rank first. `--kind` now filters inside
+  the query: `search("graph", kind="Class")` returned nothing while
+  other kinds filled the row limit. Graphs built earlier, and rows an
+  older gauntlet writes, are rebuilt on open in one transaction.
+- **tome:** a channel that delivered findings no longer reads as empty
+  when its agent did not log the fetch that found them. The false
+  "little published work" story it caused is gone. The research
+  playbook now says what to do when a plan has more channels than the
+  host lets a session dispatch, and the research workflow's
+  description lists the `web` channel it already ran.
 - **leyline noqa_guard refused edits near an existing suppression.**
   It scanned an edit's whole new text, so carrying an existing
   `#![allow(...)]` along was refused. It now compares an Edit with its
