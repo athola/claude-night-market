@@ -33,12 +33,10 @@ import json
 import sys
 from collections.abc import Iterable
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 # Relative to base input, from platform.claude.com/docs/en/about-claude/pricing
 # (2026-11-20). Writes and output are the same multiple on every Claude model.
-# They are Claude's ratios only: another model (GLM through the claude binary
-# writes glm-* ids) gets no rate, and its tokens are left out of the units.
 WRITE_5M_RATE = 1.25
 WRITE_1H_RATE = 2.0
 OUTPUT_RATE = 5.0
@@ -52,6 +50,40 @@ _CACHE_READ_RATES = (
     ("claude-sonnet-5-5", 0.05),
 )
 DEFAULT_CACHE_READ_RATE = 0.1
+
+
+class Rates(NamedTuple):
+    """Price multiples of one model, relative to its own base input."""
+
+    cache_read: float
+    cache_write_5m: float
+    cache_write_1h: float
+    output: float
+
+
+# Providers people reach by pointing Claude Code at an Anthropic-compatible
+# endpoint, so their ids land in Claude Code transcripts. Each row is the
+# vendor's list price divided by its base input price, read 2026-12-04. A
+# provider that lists no cache-write price bills cache creation as input
+# (1.0). Matching is by lowercase prefix; a longer prefix comes first.
+_PROVIDER_RATES = (
+    # docs.z.ai/guides/overview/pricing.md: 1.40 in, 0.26 cached, 4.40 out,
+    # cache storage free. GLM-5.2, 5.3 and 5.4 share one price.
+    ("glm-5.2", Rates(0.26 / 1.40, 1.0, 1.0, 4.40 / 1.40)),
+    ("glm-5.3", Rates(0.26 / 1.40, 1.0, 1.0, 4.40 / 1.40)),
+    ("glm-5.4", Rates(0.26 / 1.40, 1.0, 1.0, 4.40 / 1.40)),
+    # platform.moonshot.ai/docs/pricing/chat: 2.00 in, 0.20 cached,
+    # 2.00 5-minute write, 4.00 1-hour write, 10.00 out.
+    ("kimi-k3.1-pro", Rates(0.1, 1.0, 2.0, 5.0)),
+    # api-docs.deepseek.com/quick_start/pricing: off-peak halves every
+    # price, so the multiples hold at both times.
+    ("deepseek-v4-pro", Rates(0.044 / 1.32, 1.0, 1.0, 3.0)),
+    ("deepseek-flash", Rates(0.006 / 0.30, 1.0, 1.0, 4.0)),
+    # platform.minimax.io/docs/guides/pricing.md
+    ("minimax-m3.1-flash", Rates(0.1, 1.0, 1.0, 4.0)),
+    ("minimax-m4", Rates(0.05 / 0.80, 1.0, 1.0, 3.10 / 0.80)),
+    ("minimax-m3", Rates(0.2, 1.0, 1.0, 4.0)),
+)
 CHARS_PER_TOKEN = 4
 CATEGORIES = ("input", "cache_write_5m", "cache_write_1h", "cache_read", "output")
 _LABELS = {
@@ -63,12 +95,24 @@ _LABELS = {
 }
 
 
-def cache_read_rate(model: str) -> float | None:
-    """Return the cache-read multiple for *model*, or None when not Claude."""
+def model_rates(model: str) -> Rates | None:
+    """Return *model*'s price multiples, or None when no list price is known."""
     for prefix, rate in _CACHE_READ_RATES:
         if model.startswith(prefix):
-            return rate
-    return DEFAULT_CACHE_READ_RATE if model.startswith("claude-") else None
+            return Rates(rate, WRITE_5M_RATE, WRITE_1H_RATE, OUTPUT_RATE)
+    if model.startswith("claude-"):
+        return Rates(DEFAULT_CACHE_READ_RATE, WRITE_5M_RATE, WRITE_1H_RATE, OUTPUT_RATE)
+    lowered = model.lower()
+    for prefix, rates in _PROVIDER_RATES:
+        if lowered.startswith(prefix):
+            return rates
+    return None
+
+
+def cache_read_rate(model: str) -> float | None:
+    """Return the cache-read multiple for *model*, or None when unpriced."""
+    rates = model_rates(model)
+    return None if rates is None else rates.cache_read
 
 
 def _request_rate(model: str, counts: dict[str, int]) -> float | None:
@@ -188,16 +232,18 @@ class _Ledger:
         for model, counts in self.usage_by_id.values():
             for key in CATEGORIES:
                 tokens[key] += counts[key]
-            read_rate = _request_rate(model, counts)
-            if read_rate is None:
+            if _request_rate(model, counts) is None:
                 unpriced_models.add(model or "?")
                 unpriced_tokens += sum(counts.values())
                 continue
+            rates = model_rates(model)
+            if rates is None:  # a zero-usage request: nothing to price
+                continue
             units["input"] += counts["input"]
-            units["cache_write_5m"] += counts["cache_write_5m"] * WRITE_5M_RATE
-            units["cache_write_1h"] += counts["cache_write_1h"] * WRITE_1H_RATE
-            units["cache_read"] += counts["cache_read"] * read_rate
-            units["output"] += counts["output"] * OUTPUT_RATE
+            units["cache_write_5m"] += counts["cache_write_5m"] * rates.cache_write_5m
+            units["cache_write_1h"] += counts["cache_write_1h"] * rates.cache_write_1h
+            units["cache_read"] += counts["cache_read"] * rates.cache_read
+            units["output"] += counts["output"] * rates.output
         total = sum(units.values())
         self._count_rereads()
         ranked = sorted(
