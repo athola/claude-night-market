@@ -14,6 +14,11 @@ comments across multiple languages:
 Policy: inline suppressions hide issues from reviewers. Use
 project-level config files instead (pyproject.toml per-file-ignores,
 .eslintrc, Cargo.toml, etc.).
+
+Only suppressions the edit adds are refused. One already in the file is
+not the editor's to answer for, and refusing every edit near it blocks
+unrelated work: an Edit is compared with its ``old_string``, a Write
+with the file it replaces.
 """
 
 from __future__ import annotations
@@ -22,6 +27,7 @@ import json
 import os
 import re
 import sys
+from collections import Counter
 from typing import Any
 
 # Each tuple: (compiled pattern, label for the message)
@@ -54,6 +60,42 @@ def check_for_suppressions(text: str) -> list[str]:
                 hits.append(f"  line {i} ({label}): {stripped[:80]}")
                 break  # one hit per line is enough
     return hits
+
+
+def _suppression_lines(text: str) -> Counter[str]:
+    """Count each suppression line by its stripped text."""
+    found: Counter[str] = Counter()
+    for line in text.splitlines():
+        if any(pattern.search(line) for pattern, _label in _PATTERNS):
+            found[line.strip()] += 1
+    return found
+
+
+def added_suppressions(new_text: str, old_text: str) -> list[str]:
+    """Return hits in *new_text* beyond those *old_text* already had."""
+    surplus = _suppression_lines(new_text) - _suppression_lines(old_text)
+    hits: list[str] = []
+    for i, line in enumerate(new_text.splitlines(), 1):
+        key = line.strip()
+        if surplus[key] <= 0:
+            continue
+        for pattern, label in _PATTERNS:
+            if pattern.search(line):
+                surplus[key] -= 1
+                hits.append(f"  line {i} ({label}): {key[:80]}")
+                break
+    return hits
+
+
+def _existing_text(file_path: object) -> str:
+    """Read the file a Write replaces, or "" when there is none."""
+    if not isinstance(file_path, str) or not file_path:
+        return ""
+    try:
+        with open(file_path, encoding="utf-8", errors="replace") as handle:
+            return handle.read()
+    except OSError:  # a new file, or one we cannot read: nothing to keep
+        return ""
 
 
 def _coerce_tool_input(value: Any) -> dict[str, Any]:
@@ -140,17 +182,20 @@ def main() -> None:
         print(json.dumps({}))
         return
 
-    text_to_check = ""
     if tool_name == "Write":
         text_to_check = tool_input.get("content", "")
-    elif tool_name == "Edit":
+        previous = _existing_text(tool_input.get("file_path"))
+    else:
         text_to_check = tool_input.get("new_string", "")
+        previous = tool_input.get("old_string", "")
 
-    if not text_to_check:
+    if not isinstance(text_to_check, str) or not text_to_check:
         print(json.dumps({}))
         return
+    if not isinstance(previous, str):
+        previous = ""
 
-    hits = check_for_suppressions(text_to_check)
+    hits = added_suppressions(text_to_check, previous)
     if not hits:
         print(json.dumps({}))
         return
