@@ -57,8 +57,10 @@ These match what clippy skips, checked against clippy 0.1.97:
 - Macro calls (`tracing::error!`, `std::println!`), attributes, and
   derives
 - `use` declarations, comments, and string literals
-- `macro_rules!` bodies. A macro must spell paths absolutely
-  (`::std::...`, `$crate::...`) to resolve at any call site.
+- `macro_rules!` bodies. The lint's docs exempt macro expansions,
+  because a macro must spell paths absolutely (`::std::...`,
+  `$crate::...`) to resolve at any call site. The `alloc` root
+  follows the same docs and was not probed.
 
 A deliberate qualification is fine too. `std::fmt::Result` written in
 full beside `io::Result`, or a one-off path inside a `#[cfg]` block,
