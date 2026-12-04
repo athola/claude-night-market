@@ -146,6 +146,42 @@ class TestUsageTotals:
             1_000 * rate
         )
 
+    @pytest.mark.parametrize(
+        ("model", "rates"),
+        [
+            # docs.z.ai/guides/overview/pricing.md: 1.40 in, 0.26 cached,
+            # 4.40 out, cache storage free
+            ("glm-5.3", (0.26 / 1.40, 1.0, 1.0, 4.40 / 1.40)),
+            ("GLM-5.2", (0.26 / 1.40, 1.0, 1.0, 4.40 / 1.40)),
+            # platform.moonshot.ai pricing table: 2.00 / 0.20 / 2.00 5m,
+            # 4.00 1h / 10.00 out
+            ("kimi-k3.1-pro", (0.1, 1.0, 2.0, 5.0)),
+            # api-docs.deepseek.com pricing: 1.32 / 0.044 / 3.96
+            ("deepseek-v4-pro", (0.044 / 1.32, 1.0, 1.0, 3.0)),
+            ("deepseek-flash", (0.006 / 0.30, 1.0, 1.0, 4.0)),
+            # platform.minimax.io pricing: M3.1-Flash 0.15 / 0.015 / 0.60
+            ("MiniMax-M3.1-Flash", (0.1, 1.0, 1.0, 4.0)),
+            ("MiniMax-M3", (0.2, 1.0, 1.0, 4.0)),
+        ],
+    )
+    def test_anthropic_compatible_providers_use_their_own_ratios(
+        self, ledger, model, rates
+    ) -> None:
+        """Models served through Claude Code's endpoint swap are priced.
+
+        GIVEN a model id from a provider with an Anthropic-compatible
+        endpoint and a published price list
+        THEN its read, write and output multiples come from that list,
+        and a provider that lists no write price bills writes as input
+        """
+        read, write_5m, write_1h, output = rates
+        line = _assistant("m1", model=model, inp=100, read=1_000, write_5m=10, out=50)
+        units = ledger.summarize([line])["units"]
+        assert units["cache_read"] == pytest.approx(1_000 * read)
+        assert units["cache_write_5m"] == pytest.approx(10 * write_5m)
+        assert units["output"] == pytest.approx(50 * output)
+        assert ledger.model_rates(model).cache_write_1h == pytest.approx(write_1h)
+
     def test_a_non_claude_model_has_no_rate(self, ledger) -> None:
         """The ratios are Claude's price list, not anyone else's.
 
