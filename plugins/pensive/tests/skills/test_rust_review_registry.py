@@ -53,6 +53,7 @@ EXPECTED_AUDITS: tuple[tuple[str, str, str], ...] = (
     ("repr_packed", "analyze_repr_packed", "file"),
     ("duplicate_validators", "analyze_duplicate_validators", "file"),
     ("poll_state_machines", "analyze_poll_state_machines", "file"),
+    ("absolute_paths", "analyze_absolute_paths", "file"),
     ("dependencies", "analyze_dependencies", "context"),
     ("build_configuration", "analyze_build_configuration", "context"),
 )

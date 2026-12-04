@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from typing import Any, ClassVar
 
 from ..base import AnalysisResult, BaseReviewSkill
+from .absolute_paths import AbsolutePathsMixin
 from .builtins import BuiltinsMixin
 from .cargo import CargoBuildMixin
 from .coercion_params import CoercionParamsMixin
@@ -94,6 +95,7 @@ RUST_AUDIT_REGISTRY: tuple[RustAuditSpec, ...] = (
     RustAuditSpec("repr_packed", "analyze_repr_packed", "file"),
     RustAuditSpec("duplicate_validators", "analyze_duplicate_validators", "file"),
     RustAuditSpec("poll_state_machines", "analyze_poll_state_machines", "file"),
+    RustAuditSpec("absolute_paths", "analyze_absolute_paths", "file"),
     RustAuditSpec("dependencies", "analyze_dependencies", "context"),
     RustAuditSpec("build_configuration", "analyze_build_configuration", "context"),
 )
@@ -118,6 +120,7 @@ class RustReviewSkill(
     MemForgetMixin,
     ReprPackedMixin,
     PollStateMachinesMixin,
+    AbsolutePathsMixin,
     ReportingMixin,
     BaseReviewSkill,
 ):

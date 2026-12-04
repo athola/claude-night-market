@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **pensive rust review: absolute paths.** A new `absolute-paths`
+  module and detector flag items reached through a crate-rooted path of
+  three or more segments in a body (`std::fs::metadata(..)`,
+  `crate::a::b(..)`), which belong in a `use` declaration at the head of
+  the file. It reports a nit, mirrors `clippy::absolute_paths` as
+  checked on clippy 0.1.97, and defers to a project's `clippy.toml`.
 - **pensive:** rust-review module `poll-state-machines.md` (#1303,
   contributed in #1336). It flags a `Poisoned` placeholder variant that
   exists only to move a shared resource out of `&mut` and put it back,
