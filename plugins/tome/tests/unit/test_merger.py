@@ -11,7 +11,8 @@ from __future__ import annotations
 import pytest
 
 from tests.factories import make_finding
-from tome.synthesis.merger import deduplicate, merge_findings
+from tome.synthesis.merger import deduplicate, finding_channels, merge_findings
+from tome.synthesis.quality import compute_quality_score, identify_gaps
 
 
 class TestDeduplicate:
@@ -261,3 +262,50 @@ class TestDeduplicateEmptyUrlContract:
         ]
 
         assert [f.title for f in deduplicate(findings)] == ["high"]
+
+
+class TestMergedDuplicateKeepsEveryChannel:
+    """
+    Feature: A merged duplicate still counts for each channel that found it
+
+    The 2026-12-04 pg_vectorsearch session's web and code channels both
+    returned the repository URL. Deduplication kept the code finding,
+    and the gap check then listed web as a channel with no findings.
+    """
+
+    @pytest.mark.unit
+    def test_kept_finding_names_both_channels(self) -> None:
+        code = make_finding(url="https://x.test/repo", channel="code", relevance=0.9)
+        web = make_finding(url="https://x.test/repo", channel="web", relevance=0.5)
+        [kept] = merge_findings([[code], [web]])
+        assert finding_channels(kept) == {"code", "web"}
+
+    @pytest.mark.unit
+    def test_inputs_are_not_mutated(self) -> None:
+        code = make_finding(url="https://x.test/repo", channel="code", relevance=0.9)
+        web = make_finding(url="https://x.test/repo", channel="web", relevance=0.5)
+        merge_findings([[code], [web]])
+        assert "channels" not in code.metadata
+
+    @pytest.mark.unit
+    def test_unduplicated_finding_reports_its_own_channel(self) -> None:
+        only = make_finding(url="https://x.test/a", channel="academic")
+        [kept] = merge_findings([[only]])
+        assert finding_channels(kept) == {"academic"}
+
+    @pytest.mark.unit
+    def test_gap_check_does_not_call_the_merged_channel_empty(self) -> None:
+        code = make_finding(url="https://x.test/repo", channel="code", relevance=0.9)
+        web = make_finding(url="https://x.test/repo", channel="web", relevance=0.5)
+        merged = merge_findings([[code], [web]])
+        assert identify_gaps(merged, ["code", "web"])["empty_channels"] == []
+
+    @pytest.mark.unit
+    def test_coverage_counts_the_merged_channel(self) -> None:
+        code = make_finding(url="https://x.test/repo", channel="code", relevance=0.9)
+        web = make_finding(url="https://x.test/repo", channel="web", relevance=0.5)
+        merged = merge_findings([[code], [web]])
+        # coverage 1.0 (weight 0.4), diversity 0.0, mean relevance 0.9 (0.3)
+        assert compute_quality_score(merged, ["code", "web"]) == pytest.approx(
+            0.4 + 0.3 * 0.9
+        )
