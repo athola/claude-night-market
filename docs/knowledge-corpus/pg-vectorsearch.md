@@ -75,9 +75,10 @@ with BM25 (`plugins/gauntlet/src/gauntlet/search.py`) and stores no
 embeddings. memory-palace's `data/indexes/embeddings.yaml` has been
 empty since 1.5.0, and its default provider is `none`. tome's
 `retrieval/semantic.py` ranks one session's findings, tens of items,
-and falls back to a SHA-256 hash embedder when `sentence_transformers`
-is absent, which it is on this machine. An index over the hash fallback
-would speed up a ranking that carries no meaning.
+and nothing outside its tests calls it. Without
+`sentence_transformers`, absent on this machine, it embeds by hashing
+each word into one of 16 buckets. That keeps a weak word-overlap
+signal and no meaning beyond it.
 
 **The largest corpus is small enough for exact search.** This
 repository's gauntlet graph holds 30,980 nodes. Exact top-10 search over
