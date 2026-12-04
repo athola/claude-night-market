@@ -102,12 +102,18 @@ CREATE TABLE IF NOT EXISTS metadata (
 );
 """
 
+# BM25 weights in column order. name_tokens holds words that are already
+# part of a longer identifier, so a match there lifts recall but ranks
+# below a match on the name itself.
+_FTS_RANK = "bm25(nodes_fts, 1.0, 1.0, 1.0, 1.0, 0.2)"
+
 _FTS_CREATE_SQL = """
 CREATE VIRTUAL TABLE IF NOT EXISTS nodes_fts USING fts5(
     qualified_name,
     kind,
     file_path,
     language,
+    name_tokens,
     tokenize='porter unicode61'
 );
 """
@@ -230,6 +236,22 @@ class GraphStore(SqliteGraphBase):
                 if "duplicate column" not in str(exc):
                     raise
             self._conn.commit()
+        if self._has_fts and self._fts_needs_rebuild():
+            self.rebuild_fts()
+
+    def _fts_needs_rebuild(self) -> bool:
+        """Whether the FTS table predates ``name_tokens`` or misses every node.
+
+        An index built before ``name_tokens`` existed cannot answer a search
+        for a camelCase part, and an empty index over a populated graph
+        answers nothing at all. Either one is rebuilt rather than searched.
+        """
+        columns = {row[1] for row in self._conn.execute("PRAGMA table_info(nodes_fts)")}
+        if "name_tokens" not in columns:
+            return True
+        has_nodes = self._conn.execute("SELECT 1 FROM nodes LIMIT 1").fetchone()
+        has_entries = self._conn.execute("SELECT 1 FROM nodes_fts LIMIT 1").fetchone()
+        return bool(has_nodes) and not has_entries
 
     # ------------------------------------------------------------------
     # Node CRUD
@@ -488,13 +510,14 @@ class GraphStore(SqliteGraphBase):
                 try:
                     self._conn.execute(
                         "INSERT INTO nodes_fts"
-                        "(qualified_name, kind, file_path, language)"
-                        " VALUES (?, ?, ?, ?)",
+                        "(qualified_name, kind, file_path, language, name_tokens)"
+                        " VALUES (?, ?, ?, ?, ?)",
                         (
                             node.qualified_name,
                             str(node.kind),
                             node.file_path,
                             node.language,
+                            identifier_tokens(node.qualified_name, node.file_path),
                         ),
                     )
                 except sqlite3.OperationalError:
@@ -607,24 +630,38 @@ class GraphStore(SqliteGraphBase):
     # ------------------------------------------------------------------
 
     def rebuild_fts(self) -> int:
-        """Drop and rebuild the FTS5 index. Returns indexed count."""
-        try:
-            self._conn.execute("DROP TABLE IF EXISTS nodes_fts")
-            self._conn.executescript(_FTS_CREATE_SQL)
-        except sqlite3.OperationalError:
-            return 0
+        """Drop and rebuild the FTS5 index in one transaction.
 
+        Returns the indexed count, or 0 when FTS5 is unavailable. A rebuild
+        that fails part way rolls back to the previous index: a half-built
+        table would pass ``_fts_needs_rebuild`` and silently miss nodes.
+        """
         rows = self._conn.execute(
             "SELECT qualified_name, kind, file_path, language FROM nodes"
         ).fetchall()
-
-        for i in range(0, len(rows), self._batch_size):
-            batch = rows[i : i + self._batch_size]
-            self._conn.executemany(
-                "INSERT INTO nodes_fts (qualified_name, kind, file_path, language) "
-                "VALUES (?, ?, ?, ?)",
-                [(r[0], r[1], r[2], r[3]) for r in batch],
-            )
+        entries = [
+            (r[0], r[1], r[2], r[3], identifier_tokens(r[0], r[2])) for r in rows
+        ]
+        if self._conn.in_transaction:
+            self._conn.commit()
+        self._conn.execute("BEGIN IMMEDIATE")
+        try:
+            self._conn.execute("DROP TABLE IF EXISTS nodes_fts")
+            try:
+                self._conn.execute(_FTS_CREATE_SQL)
+            except sqlite3.OperationalError:
+                self._conn.rollback()
+                return 0
+            for i in range(0, len(entries), self._batch_size):
+                self._conn.executemany(
+                    "INSERT INTO nodes_fts "
+                    "(qualified_name, kind, file_path, language, name_tokens) "
+                    "VALUES (?, ?, ?, ?, ?)",
+                    entries[i : i + self._batch_size],
+                )
+        except BaseException:
+            self._conn.rollback()
+            raise
         self._conn.commit()
         return len(rows)
 
@@ -639,14 +676,20 @@ class GraphStore(SqliteGraphBase):
         if not sanitized:
             return []
 
+        # The kind filter belongs in the query: applied after LIMIT, it
+        # returned nothing whenever other kinds filled the window first.
+        kind_clause = " AND kind = ?" if kind else ""
+        params: tuple[object, ...] = (
+            (sanitized, kind, limit * 3) if kind else (sanitized, limit * 3)
+        )
         try:
             rows = self._conn.execute(
-                """SELECT qualified_name, rank
+                f"""SELECT qualified_name, {_FTS_RANK} AS rank
                    FROM nodes_fts
-                   WHERE nodes_fts MATCH ?
+                   WHERE nodes_fts MATCH ?{kind_clause}
                    ORDER BY rank
                    LIMIT ?""",
-                (sanitized, limit * 3),
+                params,
             ).fetchall()
         except sqlite3.OperationalError:
             return self._fallback_like_search(query, kind, limit)
@@ -822,6 +865,32 @@ class GraphStore(SqliteGraphBase):
 
 
 _FTS_SPECIAL_RE = re.compile(r'[+\-*()"]+')
+
+
+_ALNUM_RUN_RE = re.compile(r"[A-Za-z0-9]+")
+_IDENTIFIER_WORD_RE = re.compile(r"[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+|\d+")
+
+
+def identifier_tokens(qualified_name: str, file_path: str) -> str:
+    """Words an identifier is built from, lowercased and space-joined.
+
+    unicode61 splits ``snake_case`` on its own but keeps ``GraphStore`` as
+    one token, so a search for ``store`` never reached it. The symbol part
+    of ``qualified_name`` and the file stem are split on case changes and
+    digits for the ``name_tokens`` column. Only words such a split
+    produces are kept.
+    """
+    symbol = qualified_name.split("::", 1)[1] if "::" in qualified_name else ""
+    stem = file_path.rsplit("/", 1)[-1].split(".", 1)[0]
+    words: list[str] = []
+    for run in _ALNUM_RUN_RE.findall(f"{symbol} {stem}"):
+        parts = _IDENTIFIER_WORD_RE.findall(run)
+        # A run that does not split is already a token of qualified_name.
+        # Indexing it again would double its weight against the class
+        # whose name it repeats.
+        if len(parts) > 1:
+            words.extend(part.lower() for part in parts)
+    return " ".join(words)
 
 
 def _sanitize_fts_query(query: str) -> str:

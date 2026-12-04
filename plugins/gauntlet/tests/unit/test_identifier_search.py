@@ -1,0 +1,183 @@
+"""Search finds identifiers by the words they are built from.
+
+FTS5's unicode61 tokenizer splits on punctuation, so ``search_fts``
+matched snake_case parts but never camelCase or PascalCase parts: a
+search for ``store`` could not reach ``GraphStore``.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+from pathlib import Path
+
+import pytest
+
+import gauntlet.graph as graph_module
+from gauntlet.graph import GraphStore, identifier_tokens
+from gauntlet.models import GraphNode, NodeKind
+from gauntlet.search import search
+
+# The FTS DDL gauntlet shipped before name_tokens existed.
+_OLD_FTS_SQL = """
+CREATE VIRTUAL TABLE nodes_fts USING fts5(
+    qualified_name, kind, file_path, language,
+    tokenize='porter unicode61'
+);
+"""
+
+
+def _node(
+    qualified_name: str, kind: NodeKind = NodeKind.FUNCTION, file_path: str = ""
+) -> GraphNode:
+    return GraphNode(
+        kind=kind,
+        qualified_name=qualified_name,
+        file_path=file_path or qualified_name.split("::", maxsplit=1)[0],
+        line_start=1,
+        line_end=2,
+        language="javascript",
+    )
+
+
+@pytest.fixture()
+def store(tmp_path: Path) -> GraphStore:
+    s = GraphStore(tmp_path / "g.db")
+    if not s._has_fts:
+        pytest.skip("FTS5 not available")
+    yield s
+    s.close()
+
+
+def _names(results: list[dict[str, object]]) -> list[object]:
+    return [r["qualified_name"] for r in results]
+
+
+class TestIdentifierTokens:
+    """name_tokens holds only the words a case or digit split adds."""
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize(
+        ("qualified_name", "file_path", "expected"),
+        [
+            ("a.js::loadAchievements", "a.js", "load achievements"),
+            ("g.py::GraphStore", "g.py", "graph store"),
+            ("s.py::HTTPServer.handleGET", "s.py", "http server handle get"),
+            ("v.py::parseV2Header", "v.py", "parse v 2 header"),
+            ("m.py::snake_case_name", "m.py", ""),
+            ("src/GraphStore.java", "src/GraphStore.java", "graph store"),
+        ],
+    )
+    def test_emits_only_words_a_case_or_digit_split_produces(
+        self, qualified_name: str, file_path: str, expected: str
+    ) -> None:
+        assert identifier_tokens(qualified_name, file_path) == expected
+
+
+class TestCamelCaseParts:
+    """A word inside a camelCase or PascalCase name finds that name."""
+
+    @pytest.mark.unit
+    def test_lowercase_word_finds_pascal_case_class(self, store: GraphStore) -> None:
+        store.store_file("g.py", [_node("g.py::GraphStore", NodeKind.CLASS)], [])
+        assert "g.py::GraphStore" in _names(search(store, "store"))
+
+    @pytest.mark.unit
+    def test_leading_word_finds_camel_case_function(self, store: GraphStore) -> None:
+        store.store_file("a.js", [_node("a.js::loadAchievements")], [])
+        assert "a.js::loadAchievements" in _names(search(store, "load"))
+
+    @pytest.mark.unit
+    def test_rebuild_indexes_parts_too(self, store: GraphStore) -> None:
+        store.upsert_node(_node("a.js::unlockAchievement"))
+        store.rebuild_fts()
+        assert "a.js::unlockAchievement" in _names(search(store, "unlock"))
+
+    @pytest.mark.unit
+    def test_exact_identifier_still_ranks_first(self, store: GraphStore) -> None:
+        store.store_file(
+            "g.py",
+            [
+                _node("g.py::GraphStore", NodeKind.CLASS),
+                _node("g.py::graph_store_factory"),
+            ],
+            [],
+        )
+        assert _names(search(store, "GraphStore"))[0] == "g.py::GraphStore"
+
+    @pytest.mark.unit
+    def test_exact_class_outranks_long_name_containing_it(
+        self, store: GraphStore
+    ) -> None:
+        """A snake_case word must not be indexed twice and outscore the class."""
+        store.store_file("g.py", [_node("g.py::GraphStore", NodeKind.CLASS)], [])
+        store.store_file(
+            "t.py",
+            [_node("t.py::TestReview.test_empty_when_graphstore_missing")],
+            [],
+        )
+        assert _names(search(store, "GraphStore"))[0] == "g.py::GraphStore"
+
+
+class TestKindFilterSeesEveryMatch:
+    """The kind filter applies before the row limit, not after it."""
+
+    @pytest.mark.unit
+    def test_class_found_behind_many_function_matches(self, store: GraphStore) -> None:
+        """The kind filter ran after the row cut, so 60 functions hid the class."""
+        functions = [_node(f"graph.py::graph_helper_{i}") for i in range(60)]
+        target = _node("other.py::GraphStore", NodeKind.CLASS)
+        store.store_file("graph.py", functions, [])
+        store.store_file("other.py", [target], [])
+        results = search(store, "graph", kind="Class", limit=10)
+        assert _names(results) == ["other.py::GraphStore"]
+
+
+class TestOldIndexIsUpgraded:
+    """Opening a graph repairs an FTS index that cannot answer part searches."""
+
+    @pytest.mark.unit
+    def test_four_column_index_is_rebuilt_on_open(self, tmp_path: Path) -> None:
+        db = tmp_path / "old.db"
+        with GraphStore(db) as s:
+            if not s._has_fts:
+                pytest.skip("FTS5 not available")
+            s.upsert_node(_node("a.js::loadAchievements"))
+            s._conn.execute("DROP TABLE nodes_fts")
+            s._conn.executescript(_OLD_FTS_SQL)
+            s._conn.commit()
+        with GraphStore(db) as reopened:
+            assert "a.js::loadAchievements" in _names(search(reopened, "load"))
+
+    @pytest.mark.unit
+    def test_empty_index_over_existing_nodes_is_rebuilt_on_open(
+        self, tmp_path: Path
+    ) -> None:
+        db = tmp_path / "empty.db"
+        with GraphStore(db) as s:
+            if not s._has_fts:
+                pytest.skip("FTS5 not available")
+            s.upsert_node(_node("a.js::loadAchievements"))
+            s._conn.execute("DELETE FROM nodes_fts")
+            s._conn.commit()
+        with GraphStore(db) as reopened:
+            assert "a.js::loadAchievements" in _names(search(reopened, "load"))
+
+
+class TestRebuildIsAtomic:
+    """A rebuild either replaces the index whole or leaves it as it was."""
+
+    @pytest.mark.unit
+    def test_failed_rebuild_keeps_the_previous_index(
+        self, store: GraphStore, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        store.store_file("a.js", [_node("a.js::loadAchievements")], [])
+        store.store_file("b.js", [_node("b.js::saveAchievements")], [])
+
+        def _fail(qualified_name: str, file_path: str) -> str:
+            raise sqlite3.OperationalError("disk I/O error")
+
+        monkeypatch.setattr(graph_module, "identifier_tokens", _fail)
+        with pytest.raises(sqlite3.OperationalError):
+            store.rebuild_fts()
+        monkeypatch.undo()
+        assert "a.js::loadAchievements" in _names(search(store, "load"))
