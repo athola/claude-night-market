@@ -42,11 +42,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   added context reaches the model is untested in real Cursor. conserve reads the transcript the payload names and skips the
   context warning under Cursor, whose transcripts carry no usage.
 - **env names Claude Code does not set:** `framework_detect.py` detects
-  Claude Code by `CLAUDECODE`, not the never-set `CLAUDE_CODE_VERSION`.
+  Claude Code by its own markers, not the never-set `CLAUDE_CODE_VERSION`,
+  and reads its version from `AI_AGENT`. It also names Cursor, Codex,
+  Gemini CLI, Qwen Code, OpenCode and any harness that sets `AI_AGENT`,
+  and asks the harness binary for a version the environment lacks.
   The abstract, leyline and sanctum stores and conserve's transcript
   lookup honor `CLAUDE_CONFIG_DIR` before `CLAUDE_HOME`.
-- **models other than Claude:** usage and session cost report `unknown`
-  for an unpriced model instead of a guess or Claude's ratios. The MECW
+- **models other than Claude:** session cost prices GLM, Kimi, DeepSeek
+  and MiniMax, the providers reached through Claude Code's endpoint swap.
+  The leyline usage summary gives a dollar range from the model's list
+  price, for the models conjure delegates to plus Kimi and DeepSeek.
+  Prices come from each vendor's page, read 2026-12-04. A model with no
+  published price is still reported as unpriced, not guessed. The MECW
   window (`LEYLINE_CONTEXT_WINDOW`) and the gauntlet variation model
   (`GAUNTLET_VARIATION_MODEL`) can be set. The war room no longer records
   `claude-opus` as the model of a native expert.
