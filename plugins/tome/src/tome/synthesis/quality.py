@@ -154,6 +154,10 @@ def parse_envelope(envelope: dict[str, Any]) -> list[QueryLog]:
        that, ``len(findings)``. One synthesized log, its query text set
        to ``UNRECORDED_QUERY``.
 
+    Under shape 1, findings that no recorded non-canary query accounts
+    for add one ``UNRECORDED_QUERY`` log carrying their count, so a
+    channel that delivered evidence never reads as ``empty``.
+
     Tolerance is deliberate and bounded. An agent that has not adopted
     the standard envelope degrades to a coarser record, never to no
     record and never to invented detail.
@@ -198,6 +202,19 @@ def parse_envelope(envelope: dict[str, Any]) -> list[QueryLog]:
                     # so with null; the query still ran and is logged.
                     result_count=int(entry.get("result_count") or 0),
                     error=kind,
+                )
+            )
+        recorded = sum(q.result_count for q in logs if q.source != CANARY_SOURCE)
+        if findings and not recorded:
+            # The findings came from work the agent did not log, such as a
+            # direct fetch of a known URL. Without this record a channel
+            # that delivered evidence reads as empty and fakes a thin field.
+            logs.append(
+                QueryLog(
+                    channel=str(channel),
+                    query=UNRECORDED_QUERY,
+                    source=str(channel),
+                    result_count=len(findings),
                 )
             )
         return logs
