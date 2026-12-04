@@ -167,6 +167,12 @@ After all agents return:
    the same thing: no findings. Skip this and every
    channel in the report reads `unknown`.
 
+   When the `tome:research` workflow ran the channels, its
+   result carries `envelopes` in this shape already. Parse
+   those and never rebuild one from `coverage.searched`,
+   whose free text holds no canary record. File the
+   `gap-fill` envelope under `web`, the agent that ran it.
+
 3. Merge using `tome.synthesis.merger.merge_findings()`
 4. Rank using `tome.synthesis.ranker.rank_findings()`
 

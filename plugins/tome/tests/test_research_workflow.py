@@ -10,6 +10,8 @@ from pathlib import Path
 
 import pytest
 
+from tome.synthesis.quality import CANARY_SOURCE, parse_envelope
+
 PLUGIN_ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = PLUGIN_ROOT / "workflows" / "research.js"
 README = PLUGIN_ROOT / "README.md"
@@ -96,7 +98,10 @@ const agent = async (prompt, opts) => {
     if (process.argv[4] === 'gap-null') return null
     return { searched: 'gap fill', findings: [{ title: 'Beartooth MK2 specs', url: 'https://beartooth.example/mk2', why: 'vendor page' }] }
   }
-  return { searched: 'meshtastic reticulum', findings: [{ title: 'Meshtastic range test', url: 'https://x/m', why: 'measured' }] }
+  const queries = process.argv[4] === 'queries'
+    ? [{ query: 'repo:torvalds/linux', source: 'canary', result_count: 1 }, { query: 'meshtastic', source: 'hn', result_count: 1 }]
+    : undefined
+  return { searched: 'meshtastic reticulum', queries, findings: [{ title: 'Meshtastic range test', url: 'https://x/m', why: 'measured' }] }
 }
 const parallel = async (fns) => Promise.all(fns.map((f) => f()))
 const run = new Function('args', 'agent', 'parallel', 'phase', 'log',
@@ -226,3 +231,70 @@ def test_description_lists_every_channel_the_script_runs() -> None:
     listed = re.search(r"channels \(([\w|]+)\)", content)
     assert listed is not None
     assert keys == set(listed.group(1).split("|"))
+
+
+# --- Canary round trip (gap found 2026-12-04, session 50259bc3) ------------
+#
+# Every retrieval agent ran its positive control, but the workflow schema
+# only had room for a free-text ``searched`` string. parse_envelope builds a
+# canary record only from a ``queries`` list, so the report called four
+# controlled channels uncontrolled.
+
+
+def test_the_schema_asks_each_agent_for_its_queries_with_the_canary() -> None:
+    """GIVEN the schema every channel agent answers in.
+
+    WHEN an agent records its positive control
+    THEN there is a queries list for it, and the prompt says to mark it canary
+    """
+    content = WORKFLOW.read_text()
+    schema = content[
+        content.index("const FINDINGS") : content.index("phase('Channels')")
+    ]
+    assert "queries" in schema
+    for key in ("query", "source", "result_count"):
+        assert key in schema
+    assert "source canary" in content
+
+
+def test_a_workflow_envelope_carries_the_canary_into_parse_envelope(
+    tmp_path: Path,
+) -> None:
+    """GIVEN a channel agent that ran its control and recorded it.
+
+    WHEN the caller feeds the workflow's envelope to parse_envelope
+    THEN a canary log comes out, so the channel counts as controlled
+    """
+    run = _run_workflow(
+        tmp_path, {"topic": "mesh radios", "channels": ["discourse"]}, "queries"
+    )
+    envelopes = run["out"]["envelopes"]
+    assert [e["channel"] for e in envelopes] == ["discourse"]
+    logs = parse_envelope(envelopes[0])
+    assert any(q.source == CANARY_SOURCE for q in logs)
+    assert sum(q.result_count for q in logs if q.source != CANARY_SOURCE) == 1
+
+
+def test_a_workflow_envelope_without_queries_still_counts_its_findings(
+    tmp_path: Path,
+) -> None:
+    """GIVEN an agent that returned findings but no queries list.
+
+    WHEN its envelope is parsed
+    THEN the channel reads as productive and uncontrolled, never as empty
+    """
+    run = _run_workflow(tmp_path, {"topic": "mesh radios", "channels": ["discourse"]})
+    logs = parse_envelope(run["out"]["envelopes"][0])
+    assert not any(q.source == CANARY_SOURCE for q in logs)
+    assert sum(q.result_count for q in logs) == 1
+
+
+def test_the_playbook_tells_the_caller_to_parse_the_workflow_envelopes() -> None:
+    """GIVEN a session whose channels ran through the workflow.
+
+    WHEN the playbook says how to record the query log
+    THEN it names the envelopes field and where gap-fill is filed
+    """
+    playbook = (PLUGIN_ROOT / "skills" / "research-playbook" / "SKILL.md").read_text()
+    assert "its\n   result carries `envelopes`" in playbook
+    assert "`gap-fill` envelope under `web`" in playbook
