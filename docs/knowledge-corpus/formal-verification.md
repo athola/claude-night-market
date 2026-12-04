@@ -54,17 +54,21 @@ Three details matter for this repository:
 - A footnote admits the reward-hacking path. Claude could make any
   theorem provable by rewriting the program until it trivially never
   crashes. The team penalized patches, gave credit for proving which
-  inputs a patch changes and how few, and audited every patch.
-- Agents sharing a proof workspace used 17% fewer tokens. The appendix
-  attributes the overlap to C runtime and AddressSanitizer
-  initialization that every binary contains.
+  inputs a patch changes and how few, and logged and audited the
+  patches.
+- In a separate 36-task experiment, agents sharing a proof workspace
+  used 17% fewer tokens. For the OSS-Fuzz effort the article attributes
+  proof overlap to C runtime and AddressSanitizer initialization that
+  every binary contains.
 - The appendix calls agent proofs verbose and cites MachCSL, where
   agents hit a complexity wall without human-style abstractions.
 
 ## Why the main result does not apply here
 
 The repository is 1,836 Python files and two Rust template files.
-Every target the article proves is a compiled C or C++ fuzz harness.
+Every OSS-Fuzz target the article proves is a compiled C or C++ fuzz
+harness. Its other case studies (x86 zlib, a Verus-checked Rust
+interpreter) are one-off research builds with no tool to reuse.
 Theorem's published Claude skill
 (`oss-verify/.claude/skills/add-project`) enrolls a project in their
 service. The README accepts C projects with fuzz targets on a
@@ -82,15 +86,26 @@ drops the acronym lookahead and splits `HTTPServer` as `https erver`.
 | Check | Correct refactor | Mutant A | Mutant B |
 |-------|------------------|----------|----------|
 | `crosshair diffbehavior` 0.0.116 | no difference, 82 s | caught, 41 s | **missed**, 179 s, 4,949 iterations |
-| Hypothesis 6.170 differential, 2,000 examples, 3 runs | no difference, about 1 s | caught, under 0.1 s | caught, 0.3 s, shrunk to `'AAa'` |
+| Hypothesis 6.170 differential, `st.text()`, 2,000 examples | no difference, 0.4 s | caught, under 0.1 s | caught, 0.1 s, shrunk to `'AAa'` |
+| Same, identifier alphabet via `from_regex`, 3 runs | no difference, about 1 s | caught, under 0.1 s | caught, 0.3 s |
 
 `crosshair check` with a false postcondition ("output has no digits",
 violated by `'m::ab1'`) printed nothing and exited 0. With
 `--report_all` it showed `Not confirmed` for both the false and the true
 condition. Two trivially false controls went red in 1 s and 141 s,
-which shows the conditions were parsed. CrossHair could not reason through the
-regexes, and its exit code read that as a pass. Its own limitations page
-says the absence of a counterexample proves nothing.
+which shows the conditions were parsed. CrossHair could not reason
+through the regexes, and its exit code read that as a pass. Its own
+limitations page says the absence of a counterexample proves nothing.
+
+Patch scoping was measured on the same function. Mutant B served as the
+buggy code and `('m::HTTPServer', 'x.py')` as the failing test input. A
+correct fix and a fix that returns the expected string for that one input
+both turn the test green. Over 2,000 generated inputs the correct fix
+changed 12 (`st.text()`) or 329 (identifier alphabet) varied inputs. The
+special-cased fix changed 0 with the identifier alphabet. With
+`st.text()` it changed 3, and every one carried the literal
+`m::HTTPServer`, which Hypothesis 6.170 pulled from the source under
+test. The signal is what the differing inputs share.
 
 This is one function. It is enough to rule CrossHair out as a gate for
 this regex-heavy codebase and not enough to rank the two tools in
@@ -103,10 +118,10 @@ general.
 | Rocq, Lean or OSS Verify | Decline | No target code. The service excludes Python |
 | CrossHair contracts or `diffbehavior` | Decline | Green on a false contract, missed mutant B, z3 download of 44 MB |
 | Differential property test for refactors | Act, small | Caught both mutants in under a second. Hypothesis is already a conserve test dependency. `pensive:code-refinement`, `conserve:unbloat` and `conserve:elegant-code` carry no behavior-equivalence step today |
-| Patch scoping for fixes | Act, small | Same harness, opposite expectation: a fix should change few inputs, and those should match the bug. `imbue:justify-playbook` catches edited tests but not a fix that special-cases the failing input |
+| Patch scoping for fixes | Act, small | Same harness, opposite expectation. A fix whose differing inputs all carry the failing test's literal is a special case, measured above. `imbue:justify-playbook` catches edited tests but not this |
 | Spec review before trusting a check | Already covered | `verifier-integrity.md` Guards 1 and 2. VerusEval adds a number: only 42.3% of verifier-accepted Verus specs passed its semantic checks |
 | Shared proof workspace | Decline | The saving came from C runtime prefixes. `conjure:agent-teams` already shares files when work overlaps |
-| Kani or Verus in Rust review guidance | Defer | Rust guidance names Miri, loom and proptest but not Kani. Nothing here was run against Rust |
+| Kani or Verus in Rust review guidance | Defer | `rust-review-playbook` and `harden-playbook` mention loom, proptest, quickcheck and Verus, and never Kani. Nothing here was run against Rust |
 
 ## Where the transferable idea would land
 
@@ -116,7 +131,11 @@ keep the old function, generate inputs, and compare. For a refactor the
 expected set of differing inputs is empty. For a bug fix it is small
 and every member should be an input the bug report describes. A fix
 whose differing inputs are exactly the failing test's literal is the
-special-case hack that EvilGenie and SpecBench report agents producing.
+special-case hack. EvilGenie records Claude Code and Codex hardcoding
+test cases. It also found an LLM judge highly effective on unambiguous
+reward hacking, with minimal gain from held-out tests. That tempers
+`verifier-integrity.md` Guard 3 for this one job: a judge reading the
+patch is a cheap second check beside the differential test.
 
 ## Critique worth keeping
 
@@ -126,17 +145,17 @@ several commenters report LLM specs that were tautologies. Hillel Wayne
 shows LLM-written TLA+ and Alloy specs whose invariants check almost
 nothing. The LessWrong piece records a model that rewrote code into
 something simpler and proved that instead. Both failure modes are the
-reason for the verdict above: the differential test needs no
-hand-written spec, because the old code is the spec.
+reason for the verdict above. The differential test needs no
+hand-written spec, because the old code is the spec. It still needs a
+hand-written input generator, and a narrow one makes it hollow.
 
 ## Coverage gaps
 
 - One function, one codebase. The CrossHair result may not hold for code
   without regexes.
-- Academic findings for SpecBench, EvilGenie and agentic PBT were read
-  from search snippets. No number from them is cited above except the
-  VerusEval figure, which comes from the academic channel's summary and
-  was not checked against the paper.
+- The VerusEval and EvilGenie abstracts were fetched from the arXiv
+  API and match what is cited. SpecBench and the agentic PBT paper were
+  read from search snippets only and are not cited.
 - tome recorded the four retrieval channels as uncontrolled. Each agent
   reported a passing canary in free text, and the workflow result does
   not carry it in the shape `parse_envelope` reads.
