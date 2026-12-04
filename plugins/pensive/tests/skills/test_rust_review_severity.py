@@ -93,6 +93,7 @@ class TestCategorizeRustSeverity:
             ("mem_forget", "medium"),
             ("needless_lifetime", "low"),
             ("unused_unit", "low"),
+            ("absolute_path", "low"),
             ("some_unknown_type", "low"),
         ],
     )
