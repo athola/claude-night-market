@@ -600,3 +600,32 @@ def test_a_module_set_is_not_undone_by_a_local_list_of_the_same_name() -> None:
 )
 def test_a_list_binding_that_reaches_the_scan_is_reported(code: str) -> None:
     assert len(_membership_findings(code)) == 1
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("code", "expected"),
+    [
+        # A nested function's list does not shadow its outer function.
+        (
+            "S = {1}\ndef a(xs):\n    for x in xs:\n        if x in S:\n            pass\n"
+            "    def b(ys):\n        S = list(ys)\n",
+            0,
+        ),
+        # A closure reads its outer function's list.
+        (
+            "def a(xs):\n    S = list(xs)\n    def b():\n"
+            "        for x in xs:\n            if x in S:\n                pass\n",
+            1,
+        ),
+        # A module rebinding inside an if is still a module rebinding.
+        (
+            "S = {1}\nif True:\n    S = [1]\n"
+            "def h(xs):\n    for x in xs:\n        if x in S:\n            pass\n",
+            1,
+        ),
+    ],
+    ids=["nested-does-not-shadow-outer", "closure-sees-outer-list", "module-if-rebind"],
+)
+def test_list_bindings_follow_python_scopes(code: str, expected: int) -> None:
+    assert len(_membership_findings(code)) == expected

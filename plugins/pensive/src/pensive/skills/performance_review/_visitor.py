@@ -117,7 +117,7 @@ class _PerfVisitor(ast.NodeVisitor):
         self._hashed_args_stack.append(frame)
         self._func_stack.append(node)
         self._local_accumulators_stack.append(_empty_list_locals(node))
-        self._list_locals_stack.append(_list_bound_names(node))
+        self._list_locals_stack.append(_list_bound_names(node, own_scope=True))
 
     def _exit_func(self) -> None:
         self._str_locals_stack.pop()
@@ -189,7 +189,7 @@ class _PerfVisitor(ast.NodeVisitor):
         if self._loop_stack and not is_string_lhs:
             for op, right in zip(node.ops, node.comparators):
                 if isinstance(op, ast.In) and isinstance(right, ast.Name):
-                    shadowed = right.id in (self._list_locals_stack or [set()])[-1]
+                    shadowed = any(right.id in f for f in self._list_locals_stack)
                     if not shadowed and _is_known_non_list(
                         right.id, self._non_list_names, self._hashed_args_stack
                     ):
