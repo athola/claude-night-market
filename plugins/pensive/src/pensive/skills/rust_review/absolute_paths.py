@@ -16,6 +16,7 @@ from .line_cache import LineCacheMixin
 __all__ = ["AbsolutePathsMixin"]
 
 _STRING_RE = re.compile(r'"(?:\\.|[^"\\])*"')
+_BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/")
 _USE_RE = re.compile(r"^(?:pub(?:\([^)]*\))?\s+)?use\b")
 
 
@@ -38,8 +39,12 @@ class AbsolutePathsMixin(LineCacheMixin):
         lines = self._get_lines(context.get_file_content(file_path))
         issues: list[Finding] = []
         in_use = False
+        in_block_comment = False
         macro_depth = 0
         for number, raw in enumerate(lines, start=1):
+            if in_block_comment:
+                in_block_comment = "*/" not in raw
+                continue
             stripped = raw.strip()
             if macro_depth:
                 macro_depth += raw.count("{") - raw.count("}")
@@ -50,9 +55,15 @@ class AbsolutePathsMixin(LineCacheMixin):
             if in_use or _USE_RE.match(stripped):
                 in_use = ";" not in stripped
                 continue
-            if stripped.startswith(("//", "/*", "*", "#[", "#![")):
+            if stripped.startswith("/*"):
+                in_block_comment = "*/" not in stripped[2:]
                 continue
-            code = _STRING_RE.sub('""', raw.split("//", 1)[0])
+            if stripped.startswith(("//", "*", "#[", "#![")):
+                continue
+            code = _BLOCK_COMMENT_RE.sub(" ", _STRING_RE.sub('""', raw))
+            code = code.split("//", 1)[0]
+            if "/*" in code:
+                code, in_block_comment = code.split("/*", 1)[0], True
             for match in ABSOLUTE_PATH_RE.finditer(code):
                 issues.append(
                     {

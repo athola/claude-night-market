@@ -810,7 +810,9 @@ POLL_LITERAL_RE = re.compile(POLL_LITERAL_PATTERN)
 # only the roots it can name are matched.
 ABSOLUTE_PATH_PATTERN = (
     r"(?<![\w$:])(?:::)?\b(?:crate|std|core|alloc)(?:::[A-Za-z_]\w*){2,}"
-    r"(?!\w|\s*!)"
+    # Not followed by another segment either: backtracking off
+    # `crate::a::b::mac!` would otherwise report `crate::a::b`.
+    r"(?!\w|::[A-Za-z_]|\s*!)"
 )
 ABSOLUTE_PATH_REC = (
     "import the item, or its parent module, with a `use` declaration at "
