@@ -29,6 +29,18 @@ STALENESS_DAYS = 30
 CLAIM_TTL = timedelta(hours=1)
 
 
+def _well_formed(loaded: object) -> bool:
+    """The file, its hash table, each entry and the snapshot are objects."""
+    if not isinstance(loaded, dict):
+        return False
+    hashes = loaded.get("posted_hashes", {})
+    return (
+        isinstance(hashes, dict)
+        and all(isinstance(entry, dict) for entry in hashes.values())
+        and isinstance(loaded.get("last_snapshot", {}), dict)
+    )
+
+
 class InsightRegistry:
     """Tracks posted insights and prevents duplicates.
 
@@ -55,12 +67,7 @@ class InsightRegistry:
             except (json.JSONDecodeError, OSError) as exc:
                 loaded, problem = {}, str(exc)
             else:
-                problem = (
-                    ""
-                    if isinstance(loaded, dict)
-                    and isinstance(loaded.get("posted_hashes", {}), dict)
-                    else "not a JSON object"
-                )
+                problem = "" if _well_formed(loaded) else "not the expected objects"
             if problem:
                 # Read as empty, every finding posts again: say so.
                 print(
