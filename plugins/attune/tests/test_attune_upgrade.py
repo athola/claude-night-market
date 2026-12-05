@@ -430,7 +430,7 @@ class TestMain:
 
             # Then
             assert excinfo.value.code == 0
-            mock_upgrader.show_status.assert_called_once_with(verbose=True)
+            mock_upgrader.show_status.assert_called_once_with()
 
     @patch("attune_upgrade.ProjectDetector")
     def test_main_exits_when_language_not_detected(
