@@ -9,6 +9,11 @@ list goes stale, and the re-read cost of each tool result: a result stays in
 the cached prefix and is read again by every later request until a
 compaction drops it.
 
+A unit is one token at its own model's base input price. A session that
+mixes models, such as Opus with Haiku or provider subagents, adds units of
+different worth, so its totals and shares compare spend within one model
+only.
+
 Usage:
     session_cost.py TRANSCRIPT.jsonl [--top N] [--json]
     cusage --json | session_cost.py -
