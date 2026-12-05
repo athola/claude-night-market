@@ -2159,6 +2159,12 @@ class TestShellSearchesCountAgainstTheBudget:
             "grep -E 'a;b' file.py",
             "rg -tcss -n pattern src",
             "rg -g'*.c' pattern .",
+            # A continued line is one command, not two.
+            "rg foo \\\n  --glob '*.py' src",
+            # rg -L follows symlinks; only grep -L lists files.
+            "rg -L foo src",
+            # find -exec runs the reader on every match.
+            "find . -name '*.py' -exec cat {} \\;",
         ],
     )
     def test_a_content_read_through_bash_costs_one_read(
@@ -2180,6 +2186,8 @@ class TestShellSearchesCountAgainstTheBudget:
             "find . -name '*.py'",
             "ls -la src",
             "rg --files | wc -l",
+            "grep -L TODO plugins",
+            "find . -name '*.py' -exec ls {} +",
         ],
     )
     def test_a_paths_only_search_through_bash_is_free(
@@ -2218,6 +2226,10 @@ class TestShellSearchesCountAgainstTheBudget:
             "git log | grep fix",
             "sed -i 's/a/b/' f.py",
             "uv run pytest -q",
+            # An operator ending a line still separates the next command.
+            "cat src/app.py ||\n make test",
+            "cd plugins &&\n make test",
+            "find . -name '*.pyc' -exec rm {} \\;",
         ],
     )
     def test_a_command_that_is_not_pure_discovery_leaves_the_counter_alone(

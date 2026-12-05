@@ -80,13 +80,18 @@ _PATHS_ONLY_LONG_FLAGS = frozenset(
         "--quiet",
     }
 )
-_PATHS_ONLY_SHORT_FLAGS = frozenset("lLcq")
+_PATHS_ONLY_SHORT_FLAGS = {
+    # rg -L follows symlinks; only grep -L lists files without a match.
+    "rg": frozenset("lcq"),
+    "grep": frozenset("lLcq"),
+}
 # Short flags that take a value, which may be glued on: in ``rg -tcss`` the
 # ``c`` belongs to the type name, not to ``-c``.
 _VALUE_SHORT_FLAGS = {
     "rg": frozenset("tTgefmABCjMrE"),
     "grep": frozenset("efmABCdD"),
 }
+_FIND_EXEC_FLAGS = frozenset({"-exec", "-execdir", "-ok", "-okdir"})
 _SEGMENT_OPERATORS = frozenset({"&&", "||", ";", "&", ";;"})
 _SED_RANGE = re.compile(r"^(\d+),(\d+)p$")
 
@@ -112,13 +117,14 @@ _MAX_REMEMBERED_CALLS = 64
 def _search_weight(program: str, args: list[str]) -> float:
     """Price rg or grep: free when a flag limits it to paths or counts."""
     takes_value = _VALUE_SHORT_FLAGS.get(program, _VALUE_SHORT_FLAGS["grep"])
+    paths_only = _PATHS_ONLY_SHORT_FLAGS.get(program, _PATHS_ONLY_SHORT_FLAGS["grep"])
     for arg in args:
         if arg in _PATHS_ONLY_LONG_FLAGS:
             return 0.0
         if not arg.startswith("-") or arg.startswith("--"):
             continue
         for letter in arg[1:]:
-            if letter in _PATHS_ONLY_SHORT_FLAGS:
+            if letter in paths_only:
                 return 0.0
             if letter in takes_value:
                 break
@@ -140,6 +146,8 @@ def _sed_weight(args: list[str]) -> float | None:
 def _stage_weight(words: list[str]) -> float | None:
     """Price the first step of a pipeline, or None when it is not discovery."""
     program = words[0].rsplit("/", 1)[-1]
+    if program == "find":
+        return _find_weight(words[1:])
     if program in _SHELL_FREE:
         return 0.0
     if program in _SHELL_SEARCHERS:
@@ -149,6 +157,15 @@ def _stage_weight(words: list[str]) -> float | None:
     return 1.0 if program in _SHELL_READERS else None
 
 
+def _find_weight(args: list[str]) -> float | None:
+    """Price find: free unless -exec runs a command on each match."""
+    for index, arg in enumerate(args):
+        if arg in _FIND_EXEC_FLAGS:
+            executed = [w for w in args[index + 1 :] if w not in {"{}", "+"}]
+            return _stage_weight(executed) if executed else None
+    return 0.0
+
+
 def _split_command(command: str) -> list[list[list[str]]] | None:
     """Split a command into segments of pipeline stages of words.
 
@@ -156,7 +173,10 @@ def _split_command(command: str) -> list[list[list[str]]] | None:
     ``rg 'a|b'``, part of its argument. None means the command cannot be
     judged: it does not parse, opens a subshell, or writes a file.
     """
-    lexer = shlex.shlex(command.replace("\n", ";"), posix=True, punctuation_chars=True)
+    # A backslash-newline continues the line. A bare newline ends a command,
+    # spaced so it never merges into an operator such as ``&&;``.
+    joined = command.replace("\\\n", " ").replace("\n", " ; ")
+    lexer = shlex.shlex(joined, posix=True, punctuation_chars=True)
     lexer.whitespace_split = True
     try:
         shell_words = list(lexer)
