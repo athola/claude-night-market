@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from tome.synthesis.merger import CHANNELS_KEY
 from tome.synthesis.quality import CANARY_SOURCE, parse_envelope
 
 PLUGIN_ROOT = Path(__file__).resolve().parents[1]
@@ -298,3 +299,16 @@ def test_the_playbook_tells_the_caller_to_parse_the_workflow_envelopes() -> None
     playbook = (PLUGIN_ROOT / "skills" / "research-playbook" / "SKILL.md").read_text()
     assert "its\n   result carries `envelopes`" in playbook
     assert "`gap-fill` envelope under `web`" in playbook
+
+
+def test_the_playbook_carries_each_url_s_channels_into_finding_metadata() -> None:
+    """GIVEN the workflow lists every channel that returned a URL
+    WHEN the playbook turns workflow findings into Finding objects
+    THEN it puts that list under metadata["channels"], the key
+    finding_channels reads, so a corroborating channel is not read as empty
+    """
+    playbook = " ".join(
+        (PLUGIN_ROOT / "skills" / "research-playbook" / "SKILL.md").read_text().split()
+    )
+    assert f'metadata["{CHANNELS_KEY}"]' in playbook
+    assert "`channels` list" in playbook

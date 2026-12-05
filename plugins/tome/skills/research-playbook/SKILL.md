@@ -172,6 +172,12 @@ After all agents return:
    those and never rebuild one from `coverage.searched`,
    whose free text holds no canary record. File the
    `gap-fill` envelope under `web`, the agent that ran it.
+   Each workflow finding names the channels that returned its
+   URL in a `channels` list. Build its `Finding` with the
+   first as `channel` and the whole list as
+   `metadata["channels"]`, which `finding_channels` reads.
+   Drop the list and a channel whose only results another
+   channel also returned reads as empty.
 
 3. Merge using `tome.synthesis.merger.merge_findings()`
 4. Rank using `tome.synthesis.ranker.rank_findings()`
