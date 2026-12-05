@@ -112,25 +112,12 @@ EVENT="COMMENT"  # or "REQUEST_CHANGES" or "APPROVE"
 
 gh pr review $PR_NUMBER \
   --event $EVENT \
-  --body "$(cat <<'EOF'
-## PR Review Summary
-
-Adds token checks: the auth middleware, then the user lookup it calls.
-
-Existing: A request with an expired token reaches the handler.
-Updated: A request with an expired token gets a 401 response.
-
-- [B1] BLOCKING. A token must be checked for expiry before use.
-  `auth.py:45` reads the claims and never checks `exp`.
-- [B2] BLOCKING. Request input must reach SQL as a parameter.
-  `models.py:123` joins the user id into the query text.
-
-Split: None
-Ask: #120, step 1 of 2 (token checks)
-Test: `test_expired_token_rejected` fails on the base, passes here
-EOF
-)"
+  --body-file summary.md
 ```
+
+The body's shape is set by `modules/pr-bar.md`. A worked body, with the
+event chosen from the finding counts, is Step 11 of
+`command-modules/pr-review/modules/review-workflow-phases-1-4.md`.
 
 ## Secondary Strategy
 
