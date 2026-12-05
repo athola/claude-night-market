@@ -1,5 +1,6 @@
 """Tests for InsightRegistry content-hash deduplication."""
 
+import io
 import json
 import sys
 import threading
@@ -146,12 +147,34 @@ def test_a_write_that_fails_midway_leaves_the_registry_readable(tmp_path, monkey
     kept = _make_finding()
     registry.record_posted(kept, "https://example.com/1")
 
-    def partial_write(self, text, *args, **kwargs):
-        with open(self, "w", encoding="utf-8") as handle:
-            handle.write(text[: len(text) // 2])
-        raise OSError("disk full")
+    real_open = io.open
 
-    monkeypatch.setattr(Path, "write_text", partial_write)
+    class _DiesMidway:
+        """A write handle that lands half its bytes, then fails."""
+
+        def __init__(self, handle):
+            self._handle = handle
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            self._handle.close()
+
+        def write(self, data):
+            self._handle.write(data[: len(data) // 2])
+            raise OSError("disk full")
+
+        def __getattr__(self, name):
+            return getattr(self._handle, name)
+
+    def open_dies_midway(file, mode="r", *args, **kwargs):
+        handle = real_open(file, mode, *args, **kwargs)
+        return _DiesMidway(handle) if "w" in mode else handle
+
+    # Every Python file write goes through io.open, whichever helper the
+    # registry uses to save, so the failure lands inside the write itself.
+    monkeypatch.setattr(io, "open", open_dies_midway)
     with pytest.raises(OSError):
         registry.record_posted(_make_finding(skill="b:other"), "https://example.com/2")
     monkeypatch.undo()
@@ -255,3 +278,50 @@ def test_a_snapshot_saved_by_another_session_is_read(tmp_path):
     first.save_snapshot({"a:b": {"total": 1}})
 
     assert second.load_snapshot() == {"a:b": {"total": 1}}
+
+
+def test_the_default_registry_follows_a_relocated_config_dir(tmp_path, monkeypatch):
+    """GIVEN CLAUDE_CONFIG_DIR set, as Claude Code relocates its home
+    WHEN a registry is built without a path and records a post
+    THEN the record lands under that dir, beside posted.json and config.json
+    """
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+
+    InsightRegistry().record_posted(_make_finding(), "https://example.com/1")
+
+    assert (tmp_path / "skills" / "discussions" / "insights_posted.json").exists()
+    assert not (tmp_path / "home" / ".claude").exists()
+
+
+def test_a_registry_that_is_not_an_object_reads_as_empty(tmp_path, capsys):
+    """GIVEN a registry file holding valid JSON that is not an object
+    WHEN it is read
+    THEN it reads as empty with a warning, instead of raising and turning
+    the insight engine off until someone deletes the file
+    """
+    path = tmp_path / "insights_posted.json"
+    path.write_text("[]")
+
+    assert InsightRegistry(state_path=path).check_local(_make_finding()) == "create"
+    assert str(path) in capsys.readouterr().err
+
+
+def test_a_stalled_session_cannot_release_a_claim_it_lost(tmp_path):
+    """GIVEN a claim that expired and was taken over by another session
+    WHEN the first session's post fails and it releases
+    THEN the second session's claim stands, so a third cannot post again
+    """
+    path = tmp_path / "insights_posted.json"
+    finding = _make_finding()
+    stalled = InsightRegistry(state_path=path)
+    assert stalled.claim(finding)
+    state = json.loads(path.read_text())
+    for entry in state["posted_hashes"].values():
+        entry["claimed_at"] = "2000-01-01T00:00:00+00:00"
+    path.write_text(json.dumps(state))
+    assert InsightRegistry(state_path=path).claim(finding)
+
+    stalled.release(finding)
+
+    assert not InsightRegistry(state_path=path).claim(finding)

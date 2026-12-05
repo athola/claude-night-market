@@ -93,6 +93,24 @@ def test_membership_against_set_algebra_or_an_empty_hashed_fallback_is_not_repor
 
 
 @pytest.mark.unit
+@pytest.mark.parametrize("other_binding", ["remaining = x - y", "remaining = {1}"])
+def test_a_name_bound_to_a_list_elsewhere_is_still_reported(other_binding: str) -> None:
+    """Names are classified module-wide, so a set or int bound in one
+    function must not hide a real list scan under the same name in another.
+    """
+    code = (
+        "def a(x, y):\n"
+        f"    {other_binding}\n"
+        "def b(items, wanted):\n"
+        "    remaining = []\n"
+        "    for w in wanted:\n"
+        "        if w in remaining:\n"
+        "            pass\n"
+    )
+    assert len(_membership_findings(code)) == 1
+
+
+@pytest.mark.unit
 def test_membership_against_a_list_fallback_is_still_reported() -> None:
     code = (
         "def pick(names, loaded):\n"

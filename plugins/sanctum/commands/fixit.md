@@ -191,7 +191,8 @@ When triage cannot classify, fall back to `failure_type=behavior`,
 
 **Purpose**: Establish a reproducible failing state and capture evidence.
 
-`Skill(imbue:proof-of-work)` requires a TodoWrite item
+`Skill(imbue:proof-of-work)` requires a progress item
+(TaskCreate or TodoWrite when the session offers them)
 `proof:problem-reproduced` before any fix attempt. The reproduction must be a
 single command or a short script that exits non-zero (or produces the wrong
 output) every time.
@@ -243,7 +244,7 @@ evidence from step 2.
 
 **Purpose**: Write the failing test that captures the bug.
 
-`Skill(imbue:proof-of-work)` requires a TodoWrite item `proof:iron-law-red`.
+`Skill(imbue:proof-of-work)` requires a progress item `proof:iron-law-red`.
 The test must:
 
 - Fail before any fix is applied
@@ -280,7 +281,7 @@ shape, switch to a read-only diagnostic step.
 - The surrounding test file or module
 - Project linters and type checks if cheap (`make lint && make test --quiet`)
 
-Capture the passing run as `[E2]`. Add TodoWrite items
+Capture the passing run as `[E2]`. Add progress items
 `proof:iron-law-green` and `proof:evidence-captured`.
 
 If any unrelated test breaks: stop, do not paper over. Add a TodoWrite

@@ -26,6 +26,7 @@ from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any
 
 from tome.models import Finding, QueryLog, clean_entities
+from tome.synthesis.merger import finding_channels
 
 if TYPE_CHECKING:
     from tome.models import ResearchSession
@@ -154,6 +155,10 @@ def parse_envelope(envelope: dict[str, Any]) -> list[QueryLog]:
        that, ``len(findings)``. One synthesized log, its query text set
        to ``UNRECORDED_QUERY``.
 
+    Under shape 1, findings that no recorded non-canary query accounts
+    for add one ``UNRECORDED_QUERY`` log carrying their count, so a
+    channel that delivered evidence never reads as ``empty``.
+
     Tolerance is deliberate and bounded. An agent that has not adopted
     the standard envelope degrades to a coarser record, never to no
     record and never to invented detail.
@@ -198,6 +203,19 @@ def parse_envelope(envelope: dict[str, Any]) -> list[QueryLog]:
                     # so with null; the query still ran and is logged.
                     result_count=int(entry.get("result_count") or 0),
                     error=kind,
+                )
+            )
+        recorded = sum(q.result_count for q in logs if q.source != CANARY_SOURCE)
+        if findings and not recorded:
+            # The findings came from work the agent did not log, such as a
+            # direct fetch of a known URL. Without this record a channel
+            # that delivered evidence reads as empty and fakes a thin field.
+            logs.append(
+                QueryLog(
+                    channel=str(channel),
+                    query=UNRECORDED_QUERY,
+                    source=str(channel),
+                    result_count=len(findings),
                 )
             )
         return logs
@@ -319,7 +337,7 @@ def identify_gaps(
         uncovered_entities and entity_coverage (covered share, 0.0-1.0).
     """
     # Which planned channels got no results?
-    channels_with_results: set[str] = {f.channel for f in findings}
+    channels_with_results: set[str] = {c for f in findings for c in finding_channels(f)}
     empty_channels = [ch for ch in planned_channels if ch not in channels_with_results]
 
     # Source diversity: does one channel dominate?
@@ -376,7 +394,7 @@ def compute_quality_score(
         return 0.0
 
     # Channel coverage: fraction of planned channels with results
-    channels_hit = {f.channel for f in findings}
+    channels_hit = {c for f in findings for c in finding_channels(f)}
     if planned_channels:
         coverage = len(channels_hit & set(planned_channels)) / len(planned_channels)
     else:

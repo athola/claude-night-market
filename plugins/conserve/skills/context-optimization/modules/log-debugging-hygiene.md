@@ -26,7 +26,7 @@ Reach for this module when any of the following apply:
 Skip this module if the paste is already under 2000 tokens or
 if the entire log is needed verbatim for a regression report.
 
-## Required TodoWrite Items
+## Required Progress Items
 
 1. `log-debug:tier-1-filtered`
 2. `log-debug:tier-2-minimized`

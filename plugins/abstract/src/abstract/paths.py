@@ -19,6 +19,7 @@ import os
 from pathlib import Path
 
 __all__ = [
+    "get_claude_home",
     "get_config_dir",
     "get_experience_library_dir",
     "get_improvement_queue_path",
@@ -28,9 +29,19 @@ __all__ = [
 ]
 
 
-def _claude_home() -> Path:
-    """Return the Claude Code home, honoring CLAUDE_HOME (D-04)."""
-    return Path(os.environ.get("CLAUDE_HOME", Path.home() / ".claude"))
+def get_claude_home() -> Path:
+    """Return the Claude Code home.
+
+    CLAUDE_CONFIG_DIR is the variable Claude Code itself documents for
+    relocating its config dir, so it wins. CLAUDE_HOME is this repo's own
+    override (D-04). An empty value counts as unset: ``Path("")`` is the
+    working directory.
+    """
+    for name in ("CLAUDE_CONFIG_DIR", "CLAUDE_HOME"):
+        value = os.environ.get(name)
+        if value:
+            return Path(value)
+    return Path.home() / ".claude"
 
 
 def get_log_directory(*, create: bool = False) -> Path:
@@ -45,7 +56,7 @@ def get_log_directory(*, create: bool = False) -> Path:
         Path to ~/.claude/skills/logs/ (or $CLAUDE_HOME/skills/logs/).
 
     """
-    log_base = _claude_home() / "skills" / "logs"
+    log_base = get_claude_home() / "skills" / "logs"
     if create:
         log_base.mkdir(parents=True, exist_ok=True)
     return log_base
@@ -62,7 +73,7 @@ def get_config_dir(*, create: bool = False) -> Path:
         ``$CLAUDE_HOME/skills/discussions/``).
 
     """
-    config_dir = _claude_home() / "skills" / "discussions"
+    config_dir = get_claude_home() / "skills" / "discussions"
     if create:
         config_dir.mkdir(parents=True, exist_ok=True)
     return config_dir
@@ -81,7 +92,7 @@ def get_observability_dir(*, create: bool = False) -> Path:
         ``$CLAUDE_HOME/skills/observability/``).
 
     """
-    state_dir = _claude_home() / "skills" / "observability"
+    state_dir = get_claude_home() / "skills" / "observability"
     if create:
         state_dir.mkdir(parents=True, exist_ok=True)
     return state_dir
@@ -98,7 +109,7 @@ def get_learnings_path() -> Path:
         Path to ~/.claude/skills/LEARNINGS.md (or under $CLAUDE_HOME).
 
     """
-    return _claude_home() / "skills" / "LEARNINGS.md"
+    return get_claude_home() / "skills" / "LEARNINGS.md"
 
 
 def get_experience_library_dir() -> Path:
@@ -112,7 +123,7 @@ def get_experience_library_dir() -> Path:
         Path to ~/.claude/skills/experience-library/ (or under $CLAUDE_HOME).
 
     """
-    return _claude_home() / "skills" / "experience-library"
+    return get_claude_home() / "skills" / "experience-library"
 
 
 def get_improvement_queue_path(claude_home: Path | None = None) -> Path:
@@ -126,4 +137,4 @@ def get_improvement_queue_path(claude_home: Path | None = None) -> Path:
         Path to ``skills/improvement-queue.json`` under that root.
 
     """
-    return (claude_home or _claude_home()) / "skills" / "improvement-queue.json"
+    return (claude_home or get_claude_home()) / "skills" / "improvement-queue.json"

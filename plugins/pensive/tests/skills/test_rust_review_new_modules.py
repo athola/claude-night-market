@@ -26,6 +26,7 @@ NEW_MODULES = [
     "test-slop",
     "async-slop",
     "poll-state-machines",
+    "absolute-paths",
 ]
 
 
@@ -38,7 +39,7 @@ def _parse_frontmatter(content: str) -> dict:
 
 
 class TestNewRustReviewModulesExist:
-    """Feature: All four new modules exist on disk."""
+    """Feature: Each new module exists on disk."""
 
     @pytest.mark.unit
     @pytest.mark.parametrize("module", NEW_MODULES)
@@ -216,3 +217,76 @@ class TestAsyncSlopModule:
         """The MutexGuard-across-await pattern must be flagged high-risk."""
         text_lower = text.lower()
         assert "deadlock" in text_lower or "high" in text_lower
+
+
+def _flat(text: str) -> str:
+    """Join wrapped lines so a clause matches wherever the prose breaks."""
+    return " ".join(text.split())
+
+
+class TestPollStateMachinesModule:
+    """Feature: poll-state-machines flags both #1303 shapes, and says when each is legitimate."""
+
+    @pytest.fixture
+    def text(self) -> str:
+        return _flat((MODULES_DIR / "poll-state-machines.md").read_text())
+
+    @pytest.mark.unit
+    def test_flags_placeholder_only_when_the_same_binding_goes_back(
+        self, text: str
+    ) -> None:
+        """A placeholder match is flagged only when every arm restores what it took."""
+        assert "mem::replace" in text
+        assert (
+            "Flag it when every arm that rebuilds the state writes the same "
+            "binding back unchanged" in text
+        )
+
+    @pytest.mark.unit
+    def test_keeps_a_move_that_consumes_what_it_took(self, text: str) -> None:
+        """Variants owning different data need the move: `Hello` becomes `Sent`."""
+        assert "`Hello(config)` becomes `Sent(encode(config))`" in text
+
+    @pytest.mark.unit
+    def test_flags_a_waker_woken_only_from_a_repolled_callback(self, text: str) -> None:
+        """The stored waker is dead state when the driver polls again itself."""
+        assert "waker: Option<Waker>" in text
+        assert "on_connection_handler_event" in text
+
+    @pytest.mark.unit
+    def test_keeps_a_waker_fed_from_outside_the_driver(self, text: str) -> None:
+        """Input from another task, channel or timer still needs the waker."""
+        assert "Input arrives from another task, a channel, a timer" in text
+
+    @pytest.mark.unit
+    def test_does_not_treat_on_swarm_event_as_repolled(self, text: str) -> None:
+        """`Swarm::dial` calls `on_swarm_event` outside the poll loop."""
+        assert "so it is not a re-polled callback" in text
+
+    @pytest.mark.unit
+    def test_requires_the_driver_source_before_removing_a_waker(
+        self, text: str
+    ) -> None:
+        """The re-poll is a property of one driver version, not of the trait."""
+        assert "Confirm the driver source before you remove the waker" in text
+
+
+class TestPollStateMachinesWiring:
+    """Feature: #1303 asks that the loading list and the output format link the checks."""
+
+    @pytest.mark.unit
+    def test_concurrency_focus_links_the_module(self) -> None:
+        """The progressive-loading list in the SKILL.md body names the module."""
+        body = SKILL_FILE.read_text().split("\n---\n", 1)[1]
+        assert "See `modules/poll-state-machines.md`" in body
+
+    @pytest.mark.unit
+    def test_output_format_has_a_poll_state_machines_section(self) -> None:
+        """A review writes its findings under their own heading."""
+        assert "\n## Poll State Machines\n" in SKILL_FILE.read_text()
+
+    @pytest.mark.unit
+    def test_type_state_guidance_points_at_the_module(self) -> None:
+        """native-type-modeling sends the shared-resource enum case here."""
+        text = (MODULES_DIR / "native-type-modeling.md").read_text()
+        assert "see `poll-state-machines.md`" in _flat(text)

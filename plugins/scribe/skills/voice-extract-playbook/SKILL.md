@@ -65,9 +65,10 @@ Read it before changing what the passes ask for.
    and force specificity. Good output reads like followable
    instructions.
 
-5. **Use Opus or larger for extraction**: Finer-grained feature
-   descriptions, especially for registers where subtle tonal
-   shifts matter. When this session runs Sonnet or Haiku, run
+5. **Use the strongest reasoning model available for extraction**
+   (Opus or larger on Claude), and report which model ran. It gives
+   finer-grained feature descriptions, especially for registers
+   where subtle tonal shifts matter. When this session runs Sonnet or Haiku, run
    Steps 2-4 as one dispatch:
 
    ```

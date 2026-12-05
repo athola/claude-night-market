@@ -28,13 +28,17 @@ REPO_ROOT = PLUGIN_ROOT.parents[1]
 COMMAND = PLUGIN_ROOT / "commands" / "pr-review.md"
 ENFORCEMENT = (
     PLUGIN_ROOT
-    / "commands"
+    / "command-modules"
     / "pr-review"
     / "modules"
     / "review-workflow-enforcement.md"
 )
 PHASES_1_4 = (
-    PLUGIN_ROOT / "commands" / "pr-review" / "modules" / "review-workflow-phases-1-4.md"
+    PLUGIN_ROOT
+    / "command-modules"
+    / "pr-review"
+    / "modules"
+    / "review-workflow-phases-1-4.md"
 )
 SKILL = PLUGIN_ROOT / "skills" / "pr-review-playbook" / "SKILL.md"
 MODULE = (

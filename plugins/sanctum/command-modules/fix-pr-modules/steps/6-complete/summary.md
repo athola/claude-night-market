@@ -31,7 +31,7 @@ Include this table in the summary:
 
 The summary comment, thread replies, and any issue body posted in
 Step 6 are emitted text and MUST pass
-`../../shared/output-hygiene.md` (Contract A). Scrub each body before
+`../../../shared/output-hygiene.md` (Contract A). Scrub each body before
 sending. Inline fallback if that module is absent: replace `"+"` used
 as a conjunction with `and` (keep `+` in versions and code), em-dash
 `—` with a colon or a rewrite, prose `--` with a colon or a rewrite,

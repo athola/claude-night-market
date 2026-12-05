@@ -170,7 +170,8 @@ concrete remediation per `modules/proposal-shape.md`:
 
 ### Phase 5: Approval gate
 
-Present proposals one at a time via `AskUserQuestion`. Default
+Present proposals one at a time via `AskUserQuestion`, or ask in plain
+text and wait for the reply when the harness lacks it. Default
 options: **apply**, **file as issue**, **defer to backlog**,
 **reject**. Auto-apply is opt-in via the `--auto-apply` flag and
 respects a per-finding severity threshold.

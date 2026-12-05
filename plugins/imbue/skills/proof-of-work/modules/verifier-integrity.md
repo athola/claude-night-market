@@ -99,6 +99,37 @@ full treatment: spec review, mutation-proven checks, and independent
 verification. Applying maximal verification everywhere trains reviewers
 to rubber-stamp, the exact degradation it exists to prevent.
 
+## Guard 7: compare against the old code
+
+When a change replaces code that already runs, the old version is a spec
+nobody has to write. Keep it callable (a copy, or `git show
+<base>:<path>` into a scratch module), generate inputs with Hypothesis,
+and assert both versions return the same thing.
+
+```python
+from hypothesis import given, strategies as st
+
+@given(st.text(), st.text())
+def test_new_matches_old(a, b):
+    assert new.split_name(a, b) == old.split_name(a, b)
+```
+
+- For a refactor the differing set must be empty. Hypothesis shrinks any
+  difference to a minimal input, which is the bug report.
+- For a fix the set should be small and match the bug. When every
+  differing input carries the failing test's literal, the fix
+  special-cases the test instead of fixing the cause. Reading the patch
+  is the cheap second check here: an LLM judge caught unambiguous
+  reward hacking well in EvilGenie (arXiv 2511.21654).
+- The generator is now the spec. A hand-picked alphabet can make the
+  check hollow, so prefer `st.text()` or `st.from_type()` and prove it
+  goes red on one mutant (Guard 2).
+
+Never gate on CrossHair's exit code. On a regex-heavy function it
+exited 0 on a false contract it reported only as `Not confirmed`, and
+its `diffbehavior` missed a mutant that the test above caught in 0.1 s.
+Measurements: `docs/knowledge-corpus/formal-verification.md`.
+
 ## Progress Tracking
 
 - `proof:verifier-integrity-checked`: the completion check has been

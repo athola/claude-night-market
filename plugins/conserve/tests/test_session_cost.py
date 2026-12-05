@@ -136,7 +136,7 @@ class TestUsageTotals:
             ("claude-sonnet-5-5", 0.05),
             ("claude-opus-5", 0.1),
             ("claude-haiku-4-5", 0.1),
-            ("some-future-model", 0.1),
+            ("claude-some-future-model", 0.1),
         ],
     )
     def test_cache_reads_use_the_model_rate(self, ledger, model, rate) -> None:
@@ -145,6 +145,87 @@ class TestUsageTotals:
         assert ledger.summarize([line])["units"]["cache_read"] == pytest.approx(
             1_000 * rate
         )
+
+    @pytest.mark.parametrize(
+        ("model", "rates"),
+        [
+            # docs.z.ai/guides/overview/pricing.md: 1.40 in, 0.26 cached,
+            # 4.40 out, cache storage free
+            ("glm-5.3", (0.26 / 1.40, 1.0, 1.0, 4.40 / 1.40)),
+            ("GLM-5.2", (0.26 / 1.40, 1.0, 1.0, 4.40 / 1.40)),
+            # platform.moonshot.ai pricing table: 2.00 / 0.20 / 2.00 5m,
+            # 4.00 1h / 10.00 out
+            ("kimi-k3.1-pro", (0.1, 1.0, 2.0, 5.0)),
+            # api-docs.deepseek.com pricing: 1.32 / 0.044 / 3.96
+            ("deepseek-v4-pro", (0.044 / 1.32, 1.0, 1.0, 3.0)),
+            ("deepseek-flash", (0.006 / 0.30, 1.0, 1.0, 4.0)),
+            # platform.minimax.io pricing: M3.1-Flash 0.15 / 0.015 / 0.60
+            ("MiniMax-M3.1-Flash", (0.1, 1.0, 1.0, 4.0)),
+            ("MiniMax-M3", (0.2, 1.0, 1.0, 4.0)),
+        ],
+    )
+    def test_anthropic_compatible_providers_use_their_own_ratios(
+        self, ledger, model, rates
+    ) -> None:
+        """Models served through Claude Code's endpoint swap are priced.
+
+        GIVEN a model id from a provider with an Anthropic-compatible
+        endpoint and a published price list
+        THEN its read, write and output multiples come from that list,
+        and a provider that lists no write price bills writes as input
+        """
+        read, write_5m, write_1h, output = rates
+        line = _assistant("m1", model=model, inp=100, read=1_000, write_5m=10, out=50)
+        units = ledger.summarize([line])["units"]
+        assert units["cache_read"] == pytest.approx(1_000 * read)
+        assert units["cache_write_5m"] == pytest.approx(10 * write_5m)
+        assert units["output"] == pytest.approx(50 * output)
+        assert ledger.model_rates(model).cache_write_1h == pytest.approx(write_1h)
+
+    def test_a_non_claude_model_has_no_rate(self, ledger) -> None:
+        """The ratios are Claude's price list, not anyone else's.
+
+        GLM run through the claude binary writes glm-* model ids.
+        """
+        assert ledger.model_rates("glm-5.1") is None
+
+    def test_a_flash_model_is_not_priced_as_its_parent(self, ledger) -> None:
+        """glm-5.3-flash has its own price and no published cache-read one.
+
+        Matching by prefix gave it glm-5.3's ratios.
+        """
+        assert ledger.model_rates("glm-5.3-flash") is None
+        assert ledger.model_rates("glm-5.3") is not None
+        assert ledger.model_rates("") is None
+
+    def test_unpriced_requests_are_left_out_of_units_and_named(self, ledger) -> None:
+        """An unknown model's tokens are counted but not priced.
+
+        GIVEN one Claude request and one GLM request
+        WHEN the ledger weighs them
+        THEN units and shares cover the Claude request only
+        AND the report names the GLM model and its tokens.
+        """
+        lines = [
+            _assistant("m1", inp=100, out=10),
+            _assistant("m2", model="glm-5.1", inp=1_000, read=5_000, out=200),
+        ]
+        report = ledger.summarize(lines)
+
+        assert report["tokens"]["input"] == 1_100
+        assert report["units"]["input"] == 100
+        assert report["units"]["cache_read"] == 0
+        assert report["units"]["output"] == pytest.approx(50.0)
+        assert sum(report["shares"].values()) == pytest.approx(1.0)
+        assert report["unpriced_models"] == ["glm-5.1"]
+        assert report["unpriced_tokens"] == 6_200
+
+    def test_a_zero_usage_unknown_model_is_not_flagged(self, ledger) -> None:
+        """A request that bills nothing needs no price."""
+        lines = [_assistant("m1", inp=10), _assistant("m2", model="<synthetic>")]
+        report = ledger.summarize(lines)
+
+        assert report["unpriced_models"] == []
 
     def test_writes_without_a_split_count_as_5m(self, ledger) -> None:
         """Older usage records carry no 5m/1h split. The cheaper rate is assumed."""
@@ -201,6 +282,56 @@ class TestToolResultRereads:
                 "reread_units": pytest.approx(200.0),
             }
         ]
+
+    def test_rereads_by_an_unpriced_request_are_unknown(self, ledger) -> None:
+        """A re-read on a request with no known rate has no unit cost.
+
+        GIVEN a result re-read by a GLM request
+        WHEN costed
+        THEN its reread_units are None, and the table says unknown.
+        """
+        lines = [
+            _assistant("m0", tool_uses=(("t1", "Read"),)),
+            _tool_result("t1", "x" * 4_000),
+            _assistant("m1"),
+            _assistant("m2", model="glm-5.1", read=1_000),
+        ]
+        report = ledger.summarize(lines)
+
+        assert report["top_tool_results"][0]["reread_units"] is None
+        assert report["tool_results"]["reread_units"] is None
+        assert report["tool_results"]["reread_unknown"] == 1
+        table = ledger.render(report)
+        assert "units unknown" in table
+        assert "re-reading tool results: unknown" in table
+        assert "glm-5.1" in table
+
+    def test_an_all_unpriced_transcript_prints_no_zero_units(self, ledger) -> None:
+        """With nothing priced, the units column says unknown, not 0."""
+        lines = [_assistant("m1", model="glm-5.1", inp=1_000, out=200)]
+        table = ledger.render(ledger.summarize(lines))
+
+        assert "unknown" in table
+        assert " 0.0%" not in table
+
+    def test_rate_follows_the_final_usage_of_a_repeated_message(self, ledger) -> None:
+        """A message logged first with zero usage, then with tokens, is unpriced.
+
+        Claude Code writes one message per content block, and an early
+        line can carry zero usage. The re-read rate and the units must
+        both come from the counts the ledger keeps.
+        """
+        lines = [
+            _assistant("m0", tool_uses=(("t1", "Read"),)),
+            _tool_result("t1", "x" * 4_000),
+            _assistant("m1"),
+            _assistant("m2", model="glm-5.1"),
+            _assistant("m2", model="glm-5.1", read=1_000),
+        ]
+        report = ledger.summarize(lines)
+
+        assert report["unpriced_models"] == ["glm-5.1"]
+        assert report["top_tool_results"][0]["reread_units"] is None
 
     def test_a_compaction_ends_the_rereads(self, ledger) -> None:
         """After compact_boundary the old results are no longer in the prompt."""

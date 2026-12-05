@@ -24,6 +24,12 @@ sys.path.insert(0, str(HOOKS_DIR))
 import permission_denied_logger
 from permission_denied_logger import RETRY_SAFE_TOOLS, main
 
+# The shape hooks.md documents under "PermissionDenied decision control",
+# and the only one Claude Code reads: a top-level {"retry": true} is ignored.
+DOCUMENTED_RETRY = {
+    "hookSpecificOutput": {"hookEventName": "PermissionDenied", "retry": True}
+}
+
 
 # ============================================================================
 # RETRY_SAFE_TOOLS constant
@@ -68,7 +74,7 @@ class TestMainRetrySignaling:
         """
         Given a PermissionDenied event for a read-only tool,
         When main() processes it,
-        Then it should output {"retry": true} on stdout.
+        Then it should output hookSpecificOutput.retry: true on stdout.
         """
         input_data = json.dumps(
             {
@@ -95,7 +101,7 @@ class TestMainRetrySignaling:
 
         assert code == 0
         output = captured_stdout.getvalue().strip()
-        assert json.loads(output) == {"retry": True}
+        assert json.loads(output) == DOCUMENTED_RETRY
 
     @pytest.mark.bdd
     @pytest.mark.unit
@@ -138,7 +144,7 @@ class TestMainRetrySignaling:
         """
         Given each tool in RETRY_SAFE_TOOLS,
         When denied by auto-mode,
-        Then main() should emit retry: true.
+        Then main() should emit hookSpecificOutput.retry: true.
         """
         input_data = json.dumps(
             {
@@ -162,7 +168,7 @@ class TestMainRetrySignaling:
             assert exit_info.value.code == 0
 
         output = captured_stdout.getvalue().strip()
-        assert json.loads(output) == {"retry": True}
+        assert json.loads(output) == DOCUMENTED_RETRY
 
 
 # ============================================================================

@@ -358,6 +358,43 @@ class TestOneCommitPerCommand:
         assert "one git commit" in output["permissionDecisionReason"]
         assert not (tmp_gauntlet_dir / "state" / "gated_index.json").exists()
 
+    @pytest.mark.parametrize(
+        "command",
+        [
+            'bash -c "git commit -m a && git commit -m b"',
+            "sh -c 'git commit -m a; git commit -m b'",
+            "for i in 1 2; do git commit -m x; done",
+            "while true; do\n  git commit -m x\ndone",
+        ],
+    )
+    def test_a_commit_that_can_run_twice_is_denied(
+        self, tmp_gauntlet_dir: Path, command: str
+    ) -> None:
+        """GIVEN gate mode
+        WHEN a shell script or a loop holds the commit
+        THEN it is denied: one split segment can still run git commit twice
+        """
+        decision = self._decide(tmp_gauntlet_dir, command)
+
+        assert decision is not None
+        assert decision["hookSpecificOutput"]["permissionDecision"] == "deny"
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            'bash -c "git commit -m a"',
+            'git commit -m "for each file; do not skip the git commit hook"',
+        ],
+    )
+    def test_one_commit_in_a_script_or_a_message_naming_a_loop_passes(
+        self, tmp_gauntlet_dir: Path, command: str
+    ) -> None:
+        decision = self._decide(tmp_gauntlet_dir, command)
+
+        assert decision is None or (
+            decision["hookSpecificOutput"].get("permissionDecision") != "deny"
+        )
+
     def test_nudge_mode_lets_two_commits_through(self, tmp_gauntlet_dir: Path) -> None:
         """GIVEN nudge mode, where nothing is recorded or refused
         WHEN one Bash command runs two git commits

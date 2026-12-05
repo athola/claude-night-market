@@ -64,7 +64,10 @@ def test_canonical_section_carries_the_rewrite_ladder_in_order() -> None:
     ("relative", "anchor"),
     [
         (".claude/rules/slop/sentence-fixes.md", "tier5.so_connective"),
-        ("plugins/sanctum/commands/shared/output-hygiene.md", "Consequence tails"),
+        (
+            "plugins/sanctum/command-modules/shared/output-hygiene.md",
+            "Consequence tails",
+        ),
         ("plugins/sanctum/skills/commit-messages/SKILL.md", "`, so` tail"),
         ("plugins/scribe/agents/slop-hunter.md", '", so" consequence tails'),
         (

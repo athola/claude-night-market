@@ -204,6 +204,11 @@ only via reflection, dynamic dispatch, or framework magic can be
 flagged as dead while being live. Cross-check against the
 negligence floor before deleting anything.
 
+A ladder step that rewrites code instead of deleting it has a
+spec already: the old version. Run the differential test in
+imbue's `proof-of-work/modules/verifier-integrity.md` (Guard 7)
+and expect no differing input.
+
 ## How this composes
 
 | Skill | Relationship |

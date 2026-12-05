@@ -97,6 +97,24 @@ class TestExtractUrls:
         assert len(urls) == 1
         assert "docs.example.com" in urls[0]
 
+    def test_url_in_inline_code_drops_the_closing_backtick(self) -> None:
+        """Markdown wraps URLs in backticks; the backtick is not the URL's.
+
+        Seen 2026-12-02: a subagent report quoting `https://...rfc2119.txt`
+        was offered for intake as ``...rfc2119.txt``` with the backtick.
+        """
+        urls = extract_urls("Canary was `https://www.rfc-editor.org/rfc/rfc2119.txt`.")
+        assert urls == ["https://www.rfc-editor.org/rfc/rfc2119.txt"]
+
+    def test_a_repeated_url_is_listed_once(self) -> None:
+        """The intake hint counts URLs; a repeat inflated "N new URL(s)"."""
+        text = "See https://example.com/a and again https://example.com/a."
+        assert extract_urls(text) == ["https://example.com/a"]
+
+    def test_a_scheme_with_no_host_is_not_a_url(self) -> None:
+        """A bare ``https://`` in prose names a scheme, not a page."""
+        assert extract_urls("Paths must start with https:// or ./") == []
+
     def test_claude_code_repo_url_skipped(self) -> None:
         """The Claude Code repo has local docs, so its URLs are not captured."""
         urls = extract_urls("See https://github.com/anthropics/claude-code/issues/1")
@@ -268,3 +286,21 @@ class TestMain:
         assert "  - https://example.com/post-4" in context
         assert "post-5" not in context
         assert "... and 2 more" in context
+
+
+class TestSubagentReportsAreNotUserLinks:
+    """UserPromptSubmit also fires when a background subagent reports back
+    (code.claude.com/docs/en/hooks#userpromptsubmit), and the payload has
+    no origin field. On 2026-12-02 the hook offered 14 URLs from tome
+    agents' reports for intake, including a malformed ``https://``.
+    """
+
+    def test_a_task_notification_gets_no_intake_hint(self) -> None:
+        """A subagent's report is not offered for knowledge intake."""
+        from _url_detector import prompt_context
+
+        prompt = (
+            "<task-notification>\n<task-id>a1</task-id>\n<status>completed</status>\n"
+            "<result>Fetched https://example.com/report</result>\n</task-notification>"
+        )
+        assert prompt_context({"prompt": prompt}) is None

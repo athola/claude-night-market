@@ -2,7 +2,7 @@
 
 Detailed step-by-step guide for fix-pr command execution.
 
-> **See Also**: [Main Command](../fix-pr.md) | [Configuration](configuration-options.md) | [Troubleshooting](troubleshooting-fixes.md)
+> **See Also**: [Main Command](../../commands/fix-pr.md) | [Configuration](configuration-options.md) | [Troubleshooting](troubleshooting-fixes.md)
 
 ## Overview
 
@@ -19,7 +19,7 @@ The fix-pr workflow consists of 6 sequential steps. Each step builds on the prev
 | **[5](steps/5-validate.md)** | [Validate](steps/5-validate.md) | Test and verify fixes | Already validated |
 | **[6](steps/6-complete.md)** | [Complete](steps/6-complete.md) | **Reply to & resolve threads** | **⛔ NEVER SKIP** |
 
-> **⚠️ Step 6 is MANDATORY.** The workflow is incomplete until all review threads are replied to and resolved. See [Mandatory Exit Gate](../fix-pr.md#mandatory-exit-gate).
+> **⚠️ Step 6 is MANDATORY.** The workflow is incomplete until all review threads are replied to and resolved. See [Mandatory Exit Gate](../../commands/fix-pr.md#mandatory-exit-gate).
 
 ## Workflow Diagram
 

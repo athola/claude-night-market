@@ -573,6 +573,12 @@ class TestKnownEvents:
             "PostModelSwitch",
             "Elicitation",
             "ElicitationResult",
+            # 2.1.332: blocks a skill's injected `!` shell commands, which
+            # PreToolUse never sees (code.claude.com/docs/en/hooks).
+            "PreSkillShellCommand",
+            # 2.1.335 CHANGELOG: fires when a turn is interrupted. Not yet
+            # in the hooks reference at the time of this sync.
+            "Interrupt",
         }
         assert KNOWN_EVENTS == expected
 

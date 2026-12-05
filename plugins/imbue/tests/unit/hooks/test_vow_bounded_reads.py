@@ -255,7 +255,11 @@ class TestIsReadTool:
 
     As the hook
     I want to know which tools increment the read counter
-    So that only Read/Grep/Glob contribute to the discovery budget.
+    So that only Read/Grep/Glob and discovery Bash commands contribute.
+
+    Bash is a candidate because Glob and Grep are absent by default on
+    macOS, Linux and WSL. Whether one command counts is decided by
+    _bash_read_weight, tested in TestShellSearchesCountAgainstTheBudget.
     """
 
     @pytest.mark.unit
@@ -268,9 +272,10 @@ class TestIsReadTool:
             ("Write", False),
             ("Edit", False),
             ("MultiEdit", False),
-            ("Bash", False),
+            ("Bash", True),
+            ("Monitor", False),
         ],
-        ids=["Read", "Grep", "Glob", "Write", "Edit", "MultiEdit", "Bash"],
+        ids=["Read", "Grep", "Glob", "Write", "Edit", "MultiEdit", "Bash", "Monitor"],
     )
     def test_read_tool_classification(self, hook_module, tool_name, expected):
         """
@@ -448,6 +453,28 @@ class TestGetSessionId:
         """
         with patch.dict("os.environ", {"CLAUDE_SESSION_ID": "env-session-xyz"}):
             assert hook_module._get_session_id({}) == "env-session-xyz"
+
+    @pytest.mark.unit
+    def test_cursor_conversation_id_is_the_session(self, hook_module):
+        """
+        Scenario: Cursor hook input carries conversation_id, no session_id
+        Given a Cursor payload and CLAUDE_SESSION_ID set elsewhere
+        When _get_session_id is called
+        Then it returns the conversation_id, not the env or pid fallback
+        """
+        with patch.dict("os.environ", {"CLAUDE_SESSION_ID": "env-session-xyz"}):
+            sid = hook_module._get_session_id({"conversation_id": "conv-42"})
+        assert sid == "conv-42"
+
+    @pytest.mark.unit
+    def test_session_id_wins_over_conversation_id(self, hook_module):
+        """
+        Scenario: A payload carries both ids
+        When _get_session_id is called
+        Then session_id is used, so Claude Code counters keep their names
+        """
+        data = {"session_id": "sid-001", "conversation_id": "conv-42"}
+        assert hook_module._get_session_id(data) == "sid-001"
 
     @pytest.mark.unit
     def test_session_id_falls_back_to_process_scope(self, hook_module):
@@ -2087,3 +2114,169 @@ def test_seen_calls_expire_and_a_repeat_refreshes_them(
 
     os.utime(counter, (old - 10, old - 10))
     assert repeated() is False
+
+
+def _run_bash(hook_module, counter: Path, command: str, tool_name: str = "Bash"):
+    """Run the hook on one shell command and return what it printed."""
+    stdin_data = json.dumps(
+        {
+            "tool_name": tool_name,
+            "session_id": "bash-reads",
+            "tool_input": {"command": command},
+        }
+    )
+    with patch.object(hook_module, "_counter_path", return_value=counter):
+        with patch("sys.stdin", StringIO(stdin_data)):
+            with pytest.raises(SystemExit) as exc:
+                hook_module.main()
+    assert exc.value.code == 0
+
+
+class TestShellSearchesCountAgainstTheBudget:
+    """
+    Feature: Discovery through Bash is priced like the tools it replaces
+
+    On macOS, Linux and WSL, Claude Code leaves Glob and Grep out of the
+    default tool set and Claude searches with find and grep through Bash
+    (code.claude.com/docs/en/tools-reference#glob-tool-behavior). A vow
+    that only watched Read, Grep and Glob let every content search there
+    go uncounted.
+    """
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "cat src/app.py",
+            "head -100 src/app.py",
+            "tail -n 200 log.txt",
+            "sed -n '1,200p' src/app.py",
+            'rg -n "def main" src',
+            "grep -rn TODO plugins",
+            "cd plugins/imbue && rg pattern hooks",
+            "nl -ba file.py",
+            "rg -n 'foo|bar' src",
+            "grep -E 'a;b' file.py",
+            "rg -tcss -n pattern src",
+            "rg -g'*.c' pattern .",
+            # A continued line is one command, not two.
+            "rg foo \\\n  --glob '*.py' src",
+            # rg -L follows symlinks; only grep -L lists files.
+            "rg -L foo src",
+            # find -exec runs the reader on every match.
+            "find . -name '*.py' -exec cat {} \\;",
+        ],
+    )
+    def test_a_content_read_through_bash_costs_one_read(
+        self, hook_module, tmp_path, command
+    ) -> None:
+        counter = tmp_path / "c.json"
+        _seed_counter(counter, 3)
+        _run_bash(hook_module, counter, command)
+        assert _counter_value(counter) == 4
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "rg -l pattern src",
+            "grep -rl TODO plugins",
+            "rg --files-with-matches x .",
+            "grep -c x file.py",
+            "find . -name '*.py'",
+            "ls -la src",
+            "rg --files | wc -l",
+            "grep -L TODO plugins",
+            "find . -name '*.py' -exec ls {} +",
+        ],
+    )
+    def test_a_paths_only_search_through_bash_is_free(
+        self, hook_module, tmp_path, command
+    ) -> None:
+        counter = tmp_path / "c.json"
+        _seed_counter(counter, 3)
+        _run_bash(hook_module, counter, command)
+        assert json.loads(counter.read_text())["count"] == 3
+
+    @pytest.mark.unit
+    def test_a_quoted_sed_script_with_a_semicolon_is_one_read(
+        self, hook_module, tmp_path
+    ) -> None:
+        """Operators inside quotes belong to the argument, not the shell."""
+        counter = tmp_path / "c.json"
+        _seed_counter(counter, 3)
+        _run_bash(hook_module, counter, "sed -n '1,400p;500,900p' f.py")
+        assert _counter_value(counter) == 4
+
+    @pytest.mark.unit
+    def test_a_short_sed_range_costs_half_a_read(self, hook_module, tmp_path) -> None:
+        """The Bash form of a targeted Read, priced the same way."""
+        counter = tmp_path / "c.json"
+        _seed_counter(counter, 3)
+        _run_bash(hook_module, counter, "sed -n '10,40p' src/app.py")
+        assert json.loads(counter.read_text())["count"] == 3.5
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "git status",
+            "make test",
+            "cat src/app.py && make test",
+            "git log | grep fix",
+            "sed -i 's/a/b/' f.py",
+            "uv run pytest -q",
+            # An operator ending a line still separates the next command.
+            "cat src/app.py ||\n make test",
+            "cd plugins &&\n make test",
+            "find . -name '*.pyc' -exec rm {} \\;",
+        ],
+    )
+    def test_a_command_that_is_not_pure_discovery_leaves_the_counter_alone(
+        self, hook_module, tmp_path, capsys, command
+    ) -> None:
+        """Only a command made of discovery steps is judged.
+
+        Blocking `cat x && make test` would stop a build to enforce a read
+        budget, and a pipeline filter such as `git log | grep fix` reads
+        no file.
+        """
+        counter = tmp_path / "c.json"
+        _seed_counter(counter, 30)
+        _run_bash(hook_module, counter, command)
+        assert capsys.readouterr().out.strip() == ""
+        assert json.loads(counter.read_text()) == {"count": 30}
+
+    @pytest.mark.unit
+    def test_a_monitor_command_is_not_counted(self, hook_module, tmp_path) -> None:
+        """A `Bash` matcher also delivers Monitor calls (2.1.314)."""
+        counter = tmp_path / "c.json"
+        _seed_counter(counter, 3)
+        _run_bash(hook_module, counter, "tail -f app.log", tool_name="Monitor")
+        assert _counter_value(counter) == 3
+
+    @pytest.mark.unit
+    def test_a_shell_read_past_the_budget_warns_in_shadow_mode(
+        self, hook_module, tmp_path, capsys
+    ) -> None:
+        counter = tmp_path / "c.json"
+        _seed_counter(counter, 15)
+        with patch.object(hook_module, "shadow_mode_active", return_value=True):
+            _run_bash(hook_module, counter, 'rg -n "x" src')
+        ctx = json.loads(capsys.readouterr().out)["hookSpecificOutput"]
+        assert "Bounded discovery" in ctx["additionalContext"]
+
+
+class TestTheHookIsRegisteredForBash:
+    """The vow only sees what hooks.json routes to it."""
+
+    @pytest.mark.unit
+    def test_the_bounded_reads_matcher_includes_bash(self) -> None:
+        hooks_json = Path(__file__).resolve().parents[3] / "hooks" / "hooks.json"
+        groups = json.loads(hooks_json.read_text())["hooks"]["PreToolUse"]
+        matchers = [
+            g["matcher"]
+            for g in groups
+            if any("vow_bounded_reads.py" in h["command"] for h in g["hooks"])
+        ]
+        assert matchers == ["Read|Grep|Glob|Bash"]

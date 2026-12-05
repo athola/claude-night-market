@@ -18,6 +18,7 @@ from pathlib import Path
 # D-06: shadow_mode and git_commit_spans are in shared/vow_utils.
 sys.path.insert(0, str(Path(__file__).parent))
 from shared.vow_utils import (  # noqa: E402 - hook script must inject sys.path before importing sibling shared/ module
+    SHELL_TOOLS,
     git_commit_spans,
     shadow_mode_active,
     vow_output,
@@ -61,7 +62,7 @@ def main() -> None:
 
     try:
         tool_name = data.get("tool_name", "")
-        if tool_name != "Bash":
+        if tool_name not in SHELL_TOOLS:
             sys.exit(0)
 
         command = data.get("tool_input", {}).get("command", "")

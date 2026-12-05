@@ -14,6 +14,7 @@ from tome.synthesis.frontier import (
     frontier_stories,
     frontier_verdict,
 )
+from tome.synthesis.merger import finding_channels
 from tome.synthesis.quality import (
     OUTCOME_DEGRADED,
     OUTCOME_EMPTY,
@@ -405,7 +406,7 @@ def _generate_recommendations(findings: list[Finding], topic: str) -> str:
             "3. Consult domain experts directly."
         )
     top = max(findings, key=compute_relevance_score)
-    unique_channels = len({f.channel for f in findings})
+    unique_channels = len({c for f in findings for c in finding_channels(f)})
     lines = [
         f"1. Start with the highest-ranked source: [{top.title}]({top.url}).",
         f"2. Cross-reference findings across all {unique_channels} "

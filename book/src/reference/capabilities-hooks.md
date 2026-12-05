@@ -512,6 +512,9 @@ payloads like `ls; rm -rf /`.
 Logs auto-mode permission denials for observability.
 Tracks which tools and patterns trigger denials to
 inform permission tuning.
+A denied Read, Glob, Grep, WebFetch or WebSearch
+call tells Claude to make the call again only if
+the user asked for it.
 
 ### `pre_compact_preserve.py`
 **Type**: PreCompact
@@ -672,7 +675,9 @@ or the repository lacks Discussions. Token budget: <600 tokens.
 
 Blocks inline lint suppression directives (`# noqa`,
 `// eslint-disable`, `# type: ignore`) to prevent
-quality gate bypasses.
+quality gate bypasses. Only suppressions an edit adds are
+blocked: an Edit is compared with its `old_string`, a Write
+with the file it replaces.
 
 ### `sanitize_external_content.py`
 **Type**: PostToolUse

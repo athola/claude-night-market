@@ -139,7 +139,7 @@ make fmt && make lint && make test
 
 ## Shared Modules
 
-Sanctum uses shared modules under `commands/shared/`
+Sanctum uses shared modules under `command-modules/shared/`
 to deduplicate logic across commands.
 
 | Module | Used By | Purpose |

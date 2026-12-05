@@ -6,8 +6,8 @@ context pressure thresholds. It helps users proactively manage context
 before hitting Anthropic's limits.
 
 Environment variables:
-- CLAUDE_HOME: Claude configuration directory
-- CLAUDE_SESSION_ID: Current session identifier
+- CLAUDE_CONFIG_DIR, then CLAUDE_HOME: Claude configuration directory
+- CLAUDE_CODE_SESSION_ID: Current session identifier
 """
 
 from __future__ import annotations
@@ -397,7 +397,7 @@ def main() -> int:
             logger.warning("CCR archive failed: %s", exc)
 
     # Cumulative bloat warning across the whole session (unchanged behavior).
-    session_file = resolve_session_file()
+    session_file = resolve_session_file(hook_input.get("transcript_path"))
     if session_file:
         assessment = assess_output_bloat(session_file)
         if assessment["severity"] != "ok":

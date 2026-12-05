@@ -82,8 +82,9 @@ SNAP_DIR="$PROFILE_DIR/learning/snapshots"
 
 Read all three stages for the target piece.
 
-Steps 2-4 need Opus or larger: telling a tone adjustment from a
-precision edit takes the nuance Sonnet flattens. When this
+Steps 2-4 need the strongest reasoning model available (Opus or larger
+on Claude), and the result reports which model ran. Telling a tone
+adjustment from a precision edit takes the nuance Sonnet flattens. When this
 session runs Sonnet or Haiku, run them as one dispatch:
 
 ```

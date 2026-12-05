@@ -36,6 +36,7 @@ from shared.package_guard import (  # noqa: E402 - hook injects sys.path before 
     assess_packages,
 )
 from shared.vow_utils import (  # noqa: E402 - same path-injection pattern as sibling vow hooks
+    SHELL_TOOLS,
     shadow_mode_active,
     vow_output,
 )
@@ -119,7 +120,7 @@ def main() -> None:
         sys.exit(0)
 
     try:
-        if data.get("tool_name", "") != "Bash":
+        if data.get("tool_name", "") not in SHELL_TOOLS:
             sys.exit(0)
         command = data.get("tool_input", {}).get("command", "")
         if not command:

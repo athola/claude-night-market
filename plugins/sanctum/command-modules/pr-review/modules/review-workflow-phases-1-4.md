@@ -4,7 +4,7 @@ Phases 1 through 4 of the review workflow: scope establishment,
 version validation, slop detection, code analysis, and review output.
 
 > **See Also**:
-> [Main Command](../../pr-review.md) |
+> [Main Command](../../../commands/pr-review.md) |
 > [Workflow Index](review-workflow.md) |
 > [Phases 5-6](review-workflow-phases-5-6.md) |
 > [Enforcement](review-workflow-enforcement.md) |
@@ -59,6 +59,13 @@ equivalents.
    2. [Requirement from spec]
    3. [Requirement from tasks]
    ```
+
+5. **Record the Ask and Check the Description**
+   Record the work item as `#N` and which step of it this PR is. Check
+   the description now, before any review posts: it names the work
+   item, the step, the existing behavior, and the updated behavior.
+   Each one missing is an IN-SCOPE finding. Rule:
+   `Skill(sanctum:pr-review-playbook)` module `modules/pr-bar.md`.
 
 ### Phase 1.5: Version Validation (MANDATORY)
 
@@ -296,7 +303,7 @@ This phase uses `Skill(scribe:slop-detector)` to identify AI-generated content m
 
 > **Output contract**: this command also emits text (test plan,
 > review summary, PR description update, line comments). All of it
-> MUST pass `shared/output-hygiene.md` (Contract A) before posting.
+> MUST pass `command-modules/shared/output-hygiene.md` (Contract A) before posting.
 > See "Sanitize the review's own output" at the end of this phase.
 
 1. **Scan Changed Documentation**
@@ -325,13 +332,13 @@ This phase uses `Skill(scribe:slop-detector)` to identify AI-generated content m
      echo "$SLOP_FOUND"
    fi
 
-   # Check for character-level markers (shared/output-hygiene.md, Contract A)
+   # Check for character-level markers (command-modules/shared/output-hygiene.md, Contract A)
    grep -nE '\w \+ \w' /tmp/commits.txt && echo "⚠️ '+' used as conjunction"
    grep -n '—' /tmp/commits.txt          && echo "⚠️ em-dash in commit message"
    grep -n ' -- ' /tmp/commits.txt        && echo "⚠️ double-dash in commit message"
    grep -nE ' -> | → ' /tmp/commits.txt   && echo "⚠️ arrow connector in commit message"
 
-   # Check for AI-removal subject matter (shared/output-hygiene.md, Contract B)
+   # Check for AI-removal subject matter (command-modules/shared/output-hygiene.md, Contract B)
    # Flags both the AI origin and the specific marker named as removed.
    grep -niE 'ai[ -]?slop|ai[ -]?generated|ai[ -]?phrasing|slop marker|de-?slop|remove[d]? ai|strip ai|em[ -]?dash|emdash|smart quote|curly quote' /tmp/commits.txt \
      && echo "⚠️ commit message names AI-slop removal or the stripped marker (identity leak)"
@@ -380,7 +387,7 @@ This phase uses `Skill(scribe:slop-detector)` to identify AI-generated content m
 
    The text this command posts (test plan, review summary, PR
    description, line comments) is held to the same bar as the code
-   under review. Load `shared/output-hygiene.md` (Contract A) and
+   under review. Load `command-modules/shared/output-hygiene.md` (Contract A) and
    scrub each body before it is sent. Inline fallback if that module
    is absent: replace `"+"` used as a conjunction with `and`
    (keep `+` in versions and code), em-dash `—` with a colon or a
@@ -566,6 +573,12 @@ Mode: local (not posted to PR)
 
 ---
 
+## Change
+<the things it touches, then its steps>
+
+Existing: ...
+Updated: ...
+
 ## Scope Compliance
 ...
 
@@ -586,6 +599,11 @@ Mode: local (not posted to PR)
 
 ## Revisit (N)
 ...
+
+## Split, Ask, Test
+Split: ...
+Ask: ...
+Test: ...
 
 ---
 
@@ -616,8 +634,9 @@ workflow below.
 Post each finding that targets a diff line as a suggestion block, on
 GitHub through the reviews API below and on GitLab through a
 positioned discussion. Add a sentence beside the block only where the
-change would otherwise puzzle the author. Findings that fit no
-suggestion go in the summary review, one line each. Skip Phase 5 and
+change would otherwise puzzle the author. The summary review keeps the
+bar's opening and closing lines (`modules/pr-bar.md`) and lists only
+the findings that fit no suggestion. Skip Phase 5 and
 Phase 6. The fence syntax, the GitLab `position` fields, and the cases
 where a plain comment is the honest shape are in
 `Skill(sanctum:pr-review-playbook)` module `modules/suggestion-comments.md`.
@@ -654,7 +673,10 @@ where a plain comment is the honest shape are in
    Post every finding as one review the platform records as a review,
    with a verdict, not as separate PR comments. Write the findings to a
    JSON list of `{id, severity, path, line, body}` (`line` may be null)
-   and the summary to a markdown file, then run:
+   and the summary to a markdown file. The script posts that file as
+   the review body unchanged, so it takes the bar's shape: the example
+   in step 11, from `Skill(sanctum:pr-review-playbook)` module
+   `modules/pr-bar.md`, The Review. Then run:
 
    ```bash
    python3 plugins/sanctum/scripts/post_formal_review.py \
@@ -754,35 +776,35 @@ where a plain comment is the honest shape are in
     # Determine review event based on findings AND authorship
     if [[ "$IS_OWN_PR" == "true" ]]; then
       # Can only comment on own PRs
-      EVENT="COMMENT"
+      EVENT="--comment"
     elif [[ $BLOCKING_COUNT -gt 0 ]]; then
-      EVENT="REQUEST_CHANGES"
+      EVENT="--request-changes"
     elif [[ $IN_SCOPE_COUNT -gt 0 ]]; then
-      EVENT="COMMENT"
+      EVENT="--comment"
     else
-      EVENT="APPROVE"
+      EVENT="--approve"
     fi
 
-    gh pr review $PR_NUMBER \
-      --event $EVENT \
+    gh pr review $PR_NUMBER $EVENT \
       --body "$(cat <<'EOF'
     ## PR Review Summary
 
-    ### Blocking Issues (2)
-    - [B1] Missing token validation (middleware/auth.py:45)
-    - [B2] SQL injection vulnerability (models/user.py:123)
+    Adds token checks to the API: the auth middleware first, then the
+    user lookup it calls.
 
-    ### In-Scope Issues (3)
-    - [S1] Password reset flow missing
-    - [S2] Error handling incomplete
+    Existing: A request with an expired token reaches the handler.
+    Updated: A request with an expired token gets a 401 response.
 
-    ### Suggestions (4)
-    - See inline comments for details
+    - [B1] BLOCKING. A token must be checked for expiry before use.
+      `middleware/auth.py:45` reads the claims and never checks `exp`.
+    - [B2] BLOCKING. Request input must reach SQL as a parameter.
+      `models/user.py:123` joins the user id into the query text.
+    - [S1] IN-SCOPE. The plan requires a password reset route.
+      No route in this diff serves it.
 
-    **Action Required:** Address blocking issues B1-B2 before merge.
-
-    ---
-    *Review generated by Claude Code PR Review*
+    Split: None
+    Ask: #120, step 1 of 2 (token checks)
+    Test: `test_expired_token_rejected` fails on the base, passes here
     EOF
     )"
     ```
@@ -803,10 +825,11 @@ where a plain comment is the honest shape are in
 <A suggestion block, or one question that names the options.>
 ```
 
-A SUGGESTION starts with `nit:` or `optional:`. The id,
-severity and educational paragraphs go in the summary review. Full
-rule: `Skill(sanctum:pr-review-playbook)` module
-`modules/suggestion-comments.md`, The Finding Comment.
+A SUGGESTION starts with `nit:` or `optional:`. The id and
+classification go in the summary review, which takes the shape in
+`Skill(sanctum:pr-review-playbook)` module `modules/pr-bar.md`, The
+Review. The educational paragraphs stay in the local report. Full
+rule: `modules/suggestion-comments.md`, The Finding Comment.
 
 **Key API Differences:**
 | Endpoint | Use Case | Notes |

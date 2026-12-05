@@ -123,13 +123,8 @@ class ProjectUpgrader:
 
         return outdated
 
-    def show_status(self, verbose: bool = False) -> None:  # noqa: PLR0912 - status display checks many config components
-        """Show upgrade status for the project.
-
-        Args:
-            verbose: Show detailed information
-
-        """
+    def show_status(self) -> None:  # noqa: PLR0912 - status display checks many config components
+        """Show upgrade status for the project."""
         print(f"\n{'=' * 60}")
         print("Attune Upgrade Status")
         print(f"{'=' * 60}")
@@ -426,7 +421,7 @@ def main() -> None:
 
     # Show status only
     if args.status:
-        upgrader.show_status(verbose=True)
+        upgrader.show_status()
         sys.exit(0)
 
     # Show status first

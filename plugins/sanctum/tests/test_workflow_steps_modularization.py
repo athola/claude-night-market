@@ -14,8 +14,8 @@ import pytest
 
 # Base paths
 SANCTUM_ROOT = Path(__file__).parent.parent
-COMMANDS_DIR = SANCTUM_ROOT / "commands"
-FIX_PR_MODULES = COMMANDS_DIR / "fix-pr-modules"
+MODULES_DIR = SANCTUM_ROOT / "command-modules"
+FIX_PR_MODULES = MODULES_DIR / "fix-pr-modules"
 STEPS_DIR = FIX_PR_MODULES / "steps"
 STEP6_SUBMODULES_DIR = STEPS_DIR / "6-complete"
 

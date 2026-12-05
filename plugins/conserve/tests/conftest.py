@@ -58,6 +58,19 @@ OPTIMAL_UTILIZATION_THRESHOLD = 0.5
 HIGH_UTILIZATION_THRESHOLD = 0.7
 
 
+@pytest.fixture(autouse=True)
+def _no_ambient_session_id(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Clear the session id of the Claude Code session running pytest.
+
+    Claude Code exports CLAUDE_CODE_SESSION_ID to every Bash and hook
+    subprocess, and the hooks read it before CLAUDE_SESSION_ID. Left in
+    place, it decides which transcript a test resolves.
+    """
+    monkeypatch.delenv("CLAUDE_CODE_SESSION_ID", raising=False)
+    # A relocated config dir outranks the CLAUDE_HOME the tests set.
+    monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
+
+
 @pytest.fixture
 def conservation_plugin_root():
     """Return the conservation plugin root directory."""

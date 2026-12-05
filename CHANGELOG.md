@@ -7,6 +7,156 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **imbue: differential check against the old code.**
+  `verifier-integrity.md` Guard 7 compares old and new versions on
+  Hypothesis-generated inputs. A refactor must produce no differing
+  input, and a fix whose differing inputs all carry the failing test's
+  literal special-cases that test. `justify-playbook` applies it to
+  fixes, and `pensive:code-refinement`, `conserve:unbloat` and
+  `conserve:elegant-code` to rewrites. Measured case and the reason
+  CrossHair is not used: `docs/knowledge-corpus/formal-verification.md`.
+- **pensive rust review: bounded proof with Kani.** `unsafe-audit.md`
+  suggests a Kani harness for unsafe blocks with small bounded inputs,
+  and treats each `kani::assume` and unwinding bound as part of the spec.
+- **pensive rust review: absolute paths.** A new `absolute-paths`
+  module and detector flag items reached through a crate-rooted path of
+  three or more segments in a body (`std::fs::metadata(..)`,
+  `crate::a::b(..)`), which belong in a `use` declaration at the head of
+  the file. It reports a nit, mirrors `clippy::absolute_paths` as
+  checked on clippy 0.1.97, and defers to a project's `clippy.toml`.
+- **pensive rust review: lessons without a detector.** error-handling
+  now asks for validation before the first side effect and for one
+  error variant per failure. duplicate-validators flags an associated
+  constant that only aliases a module constant.
+- **pensive:** rust-review module `poll-state-machines.md` (#1303,
+  contributed in #1336). It flags a `Poisoned` placeholder variant that
+  exists only to move a shared resource out of `&mut` and put it back,
+  and a stored `Waker` that only a callback the driver polls past ever
+  wakes. Each pattern says when the shape is legitimate, and the waker
+  check asks for the driver's source before removal. The analyzer flags
+  the placeholder case through `analyze_poll_state_machines` when every
+  write-back restores a binding an arm took out. The waker case stays a
+  manual check.
+
+### Changed
+
+- **sanctum:** `/pr-review` holds each change to one bar in the new
+  `pr-review-playbook` module `pr-bar.md`: one job, a test that fails on
+  the old code, realistic cases only, existing and updated behavior,
+  scope, and the ask with its step. The posted summary review now ends
+  with `Split:`, `Ask:` and `Test:` lines and carries one two-sentence
+  note per finding. The Why, Proof and Teachable Moment paragraphs stay
+  in the local report and are no longer posted. A description written
+  from scratch uses the repository's own template first, and the bar's
+  template only when there is none.
+
+### Fixed
+
+- **tome: canary records survive the research workflow.** The workflow
+  schema had room only for free text, so `parse_envelope` saw no canary
+  and reported every controlled channel as uncontrolled. Agents now
+  return a `queries` list, and the result carries one parse-ready
+  envelope per agent.
+- **gauntlet graph search:** a word inside a camelCase or PascalCase
+  name now finds it. On this repository's graph, `store` returned 221
+  nodes without `GraphStore`, because FTS5 keeps `GraphStore` as one
+  token. A `name_tokens` column holds the split words at a low BM25
+  weight, and exact names still rank first. `--kind` now filters inside
+  the query: `search("graph", kind="Class")` returned nothing while
+  other kinds filled the row limit. Graphs built earlier, and rows an
+  older gauntlet writes, are rebuilt on open in one transaction.
+- **tome:** a channel that delivered findings no longer reads as empty
+  when its agent did not log the fetch that found them. The false
+  "little published work" story it caused is gone. The research
+  playbook now says what to do when a plan has more channels than the
+  host lets a session dispatch, and the research workflow's
+  description lists the `web` channel it already ran.
+- **tome:** a channel whose only finding duplicated another channel's
+  URL no longer reads as empty. Deduplication kept one finding per URL
+  and dropped the other channel. The kept finding now lists every
+  channel that returned it under `metadata["channels"]`. The gap
+  check, the coverage score and the report's cross-reference advice
+  read that list.
+- **leyline noqa_guard refused edits near an existing suppression.**
+  It scanned an edit's whole new text, so carrying an existing
+  `#![allow(...)]` along was refused. It now compares an Edit with its
+  `old_string` and a Write with the file it replaces, and reports only
+  the suppressions the edit adds.
+- **hooks under Cursor:** Cursor runs these plugin hooks and maps the
+  `Bash` matcher to its `Shell` tool, but the hook bodies checked for
+  `Bash` and read `tool_response`, which Cursor does not send. The leyline
+  sanitizer, the imbue vows, hookify bash rules, and the gauntlet and
+  cartograph graph refreshes now accept `Shell` and read `tool_output`.
+  Under Cursor the sanitizer cannot replace the output, and whether its
+  added context reaches the model is untested in real Cursor. conserve reads the transcript the payload names and skips the
+  context warning under Cursor, whose transcripts carry no usage.
+- **env names Claude Code does not set:** `framework_detect.py` detects
+  Claude Code by its own markers, not the never-set `CLAUDE_CODE_VERSION`,
+  and reads its version from `AI_AGENT`. It also names Cursor, Codex,
+  Gemini CLI, Qwen Code, OpenCode and any harness that sets `AI_AGENT`,
+  and asks the harness binary for a version the environment lacks.
+  The abstract, leyline and sanctum stores and conserve's transcript
+  lookup honor `CLAUDE_CONFIG_DIR` before `CLAUDE_HOME`.
+- **models other than Claude:** session cost prices GLM, Kimi, DeepSeek
+  and MiniMax, the providers reached through Claude Code's endpoint swap.
+  The leyline usage summary gives a dollar range from the model's list
+  price, for the models conjure delegates to plus Kimi and DeepSeek.
+  Prices come from each vendor's page, read 2026-12-04. A model with no
+  published price is still reported as unpriced, not guessed. The MECW
+  window (`LEYLINE_CONTEXT_WINDOW`) and the gauntlet variation model
+  (`GAUNTLET_VARIATION_MODEL`) can be set. The war room no longer records
+  `claude-opus` as the model of a native expert.
+- **skills outside Claude Code:** the hot-path skills that required the
+  Agent tool, task tools, `AskUserQuestion` or `CLAUDE_PLUGIN_ROOT` now
+  state what to do without them. `tests/test_harness_fallback_lines.py`
+  holds the clauses in place.
+- **conserve:** each line of `.claude/logs/permission_denials.jsonl` names
+  the session it came from (#1339). The logger read `CLAUDE_SESSION_ID`,
+  which Claude Code does not set, and wrote `unknown` on every line. It
+  now reads `session_id` from the hook payload.
+- **conserve:** the PermissionDenied logger's retry signal now reaches
+  Claude. The hook printed a top-level `retry`, and Claude Code reads only
+  `hookSpecificOutput.retry`. A denied Read, Glob, Grep, WebFetch or
+  WebSearch call now tells Claude to make the call again only if the user
+  asked for it. The classifier checks the repeated call, and auto mode
+  pauses after 3 blocks in a row.
+- **conserve:** the context warning, the pre-compact archive and the
+  tool-output summarizer now find their own session's transcript. They
+  read `CLAUDE_SESSION_ID`, which Claude Code does not set, and fell back
+  to the newest transcript in the project. With two sessions open in one
+  project, that can be the other session's. They now read
+  `CLAUDE_CODE_SESSION_ID` first.
+- **leyline:** `deferred_capture.py` defaults `--session-id` to the running
+  session. It read `CLAUDE_SESSION_ID`, which Claude Code does not set, and
+  fell back to a timestamp. It now reads `CLAUDE_CODE_SESSION_ID` first.
+- **sanctum:** `claude plugin validate --strict` passes. The validator read
+  the 28 module files under `commands/` as slash commands and failed each
+  one for having no frontmatter. They moved to `command-modules/` with the
+  same layout, and every reference to them moved too.
+- **hookify:** bash rules now block the shell lines a skill injects while
+  it loads. Claude Code runs those without PreToolUse, so a block rule
+  never saw them. The guard registers on `PreSkillShellCommand`
+  (2.1.332+). Older harnesses never call it and keep the PreToolUse
+  coverage.
+- **imbue:** the bounded-discovery vow counts searches made through Bash.
+  On macOS, Linux and WSL, Claude Code ships without the Glob and Grep
+  tools, and `cat`, `sed -n`, `rg` and `grep` went uncounted. A Bash call
+  counts only when every step in it is discovery, and a Bash edit that
+  Claude Code records in `bashEditDiff` resets the count.
+- **abstract:** the hook validators accept `PreSkillShellCommand`
+  (Claude Code 2.1.332) and `Interrupt` (2.1.335).
+- **memory-palace:** the URL intake hint drops a closing backtick, lists
+  a repeated URL once, and skips a background subagent's report, which
+  also reaches UserPromptSubmit.
+- **upstream drift:** the dated-ID check no longer reads the macOS
+  scratch path `/private/tmp/claude-501` as a model ID. The ledger
+  records harness 2.1.335.
+- **abstract:** the generated `LEARNINGS.md` opens with frontmatter
+  carrying a `description`. It sits in `~/.claude/skills`, so skill sync
+  tools copy it to Cursor and Codex, which refused to load it without one.
+
 ## [1.10.5] - 2026-11-30
 
 ### Added

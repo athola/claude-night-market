@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Any
 
 from leyline.atomic_file import read_json_object, write_atomic
+from leyline.plugin_data import claude_home
 
 _log = logging.getLogger(__name__)
 
@@ -61,6 +62,74 @@ class UsageEvent:
     metadata: dict[str, Any] | None = None
 
 
+# USD per 1M tokens, (cheapest, dearest) on each vendor's price list, read
+# 2026-12-04. An operation logs one token total with no input/output split,
+# so the cheapest rate (usually cached input) and the dearest (output at the
+# top context tier) bound its cost. Matched by lowercase prefix, longest
+# first. Sources:
+#   glm: docs.z.ai/guides/overview/pricing.md
+#   gemini: ai.google.dev/gemini-api/docs/pricing (flash spans the promo
+#     price to 2026-12-31 and the list price after it)
+#   qwen: alibabacloud.com/help/en/model-studio/model-pricing (no cache
+#     price on these rows, so input is the floor)
+#   minimax: platform.minimax.io/docs/guides/pricing.md
+#   gpt (Codex CLI default): developers.openai.com/api/docs/pricing
+#   muse: dev.meta.ai/docs/pricing-rate-limits.md
+#   kimi: platform.moonshot.ai/docs/pricing/chat
+#   deepseek: api-docs.deepseek.com/quick_start/pricing (off-peak floor)
+_PRICE_BOUNDS: tuple[tuple[str, float, float], ...] = (
+    ("glm-5.2", 0.26, 4.40),
+    ("glm-5.3", 0.26, 4.40),
+    ("glm-5.4", 0.26, 4.40),
+    ("gemini-3.1-pro-preview", 0.20, 18.00),
+    ("gemini-3.8-flash", 0.075, 7.50),
+    ("qwen-max", 1.60, 6.40),
+    ("qwen3.5-plus", 0.40, 3.00),
+    ("minimax-m3.1-flash", 0.015, 0.60),
+    ("minimax-m3", 0.06, 2.40),
+    ("minimax-m4", 0.05, 3.10),
+    ("gpt-6.2-sol", 0.10, 15.00),
+    ("muse-spark-1.3", 0.15, 4.25),
+    ("kimi-k3.1-pro", 0.20, 10.00),
+    ("deepseek-v4-pro", 0.022, 3.96),
+    ("deepseek-flash", 0.003, 1.20),
+)
+
+
+def price_bounds(model: str) -> tuple[float, float] | None:
+    """Return (cheapest, dearest) USD per 1M tokens for *model*, or None."""
+    lowered = model.lower()
+    for prefix, low, high in sorted(_PRICE_BOUNDS, key=lambda row: -len(row[0])):
+        if lowered.startswith(prefix):
+            return low, high
+    return None
+
+
+def estimate_cost(operations: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """Bound the cost of *operations* from the model each one names.
+
+    The model comes from the entry's ``metadata["model"]``, else its
+    ``service``. Returns None when no operation names a priced model, so a
+    summary never prints a figure it cannot source.
+    """
+    low = high = 0.0
+    priced = unpriced = 0
+    for op in operations:
+        tokens = op.get("tokens", 0) or 0
+        metadata = op.get("metadata") or {}
+        model = str(metadata.get("model") or op.get("service") or "")
+        bounds = price_bounds(model)
+        if bounds is None:
+            unpriced += tokens
+            continue
+        priced += tokens
+        low += tokens / 1_000_000 * bounds[0]
+        high += tokens / 1_000_000 * bounds[1]
+    if not priced:
+        return None
+    return {"low": low, "high": high, "unpriced_tokens": unpriced}
+
+
 class UsageLogger:
     """Session-aware usage logger with JSONL storage."""
 
@@ -78,7 +147,7 @@ class UsageLogger:
         if storage_dir:
             self.storage_dir = storage_dir
         else:
-            self.storage_dir = Path.home() / ".claude" / "leyline" / "usage"
+            self.storage_dir = claude_home() / "leyline" / "usage"
 
         self.storage_dir.mkdir(parents=True, exist_ok=True)
         self.log_file = self.storage_dir / f"{service}.jsonl"
@@ -208,7 +277,7 @@ class UsageLogger:
                 "total_tokens": 0,
                 "success_rate": 0.0,
                 "total_duration": 0.0,
-                "estimated_cost": 0.0,
+                "estimated_cost": {"low": 0.0, "high": 0.0, "unpriced_tokens": 0},
             }
 
         total_tokens = sum(op.get("tokens", 0) for op in operations)
@@ -220,7 +289,7 @@ class UsageLogger:
             "total_tokens": total_tokens,
             "success_rate": successful / len(operations) if operations else 0.0,
             "total_duration": total_duration,
-            "estimated_cost": total_tokens / 1_000_000 * 0.5,  # Rough estimate
+            "estimated_cost": estimate_cost(operations),
         }
 
     def get_recent_errors(self, count: int = 10) -> list[dict[str, Any]]:
@@ -298,7 +367,14 @@ def main() -> None:
         print(f"  Total tokens: {summary['total_tokens']:,}")
         print(f"  Success rate: {summary['success_rate']:.1%}")
         print(f"  Total duration: {summary['total_duration']:.1f}s")
-        print(f"  Estimated cost: ${summary['estimated_cost']:.4f}")
+        cost = summary["estimated_cost"]
+        if cost is None:
+            cost_text = "unknown (no operation names a priced model)"
+        else:
+            cost_text = f"${cost['low']:.4f} to ${cost['high']:.4f}"
+            if cost["unpriced_tokens"]:
+                cost_text += f", plus {cost['unpriced_tokens']:,} unpriced tokens"
+        print(f"  Estimated cost: {cost_text}")
     elif args.errors:
         errors = logger.get_recent_errors(args.errors)
         print(f"Recent Errors ({len(errors)}):")

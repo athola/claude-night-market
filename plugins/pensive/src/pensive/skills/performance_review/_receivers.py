@@ -235,7 +235,7 @@ def _imported_non_list_names(tree: ast.AST, file_path: str) -> set[str]:
     return names
 
 
-def _collect_non_list_names(tree: ast.AST, file_path: str | None = None) -> set[str]:
+def _collect_non_list_names(tree: ast.AST, file_path: str) -> set[str]:
     """Pre-pass: gather Names provably bound to non-list values.
 
     Sources, processed iteratively to a fixed point:
@@ -248,14 +248,38 @@ def _collect_non_list_names(tree: ast.AST, file_path: str | None = None) -> set[
       lines:` adds `line`).
     - Names annotated as a set, dict or string, whatever the RHS.
     - Names imported from a sibling module that binds them at top level
-      to a set, dict or string, when ``file_path`` is given.
+      to a set, dict or string.
 
     Scope is intentionally coarse (module-wide). False-positive cost
     dominates the rare cross-scope reassignment case.
     """
-    names: set[str] = _imported_non_list_names(tree, file_path) if file_path else set()
+    names = _imported_non_list_names(tree, file_path)
     _close_over(tree, names, _hashed_return_functions(tree))
-    return names
+    return names - _list_bound_names(tree)
+
+
+def _list_bound_names(tree: ast.AST) -> set[str]:
+    """Names some statement binds to a list literal, comprehension or list().
+
+    Classification is module-wide, so a name that is a set in one function
+    and a list in another must stay reportable.
+    """
+    bound: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign):
+            targets, value = node.targets, node.value
+        elif isinstance(node, ast.AnnAssign) and node.value is not None:
+            targets, value = [node.target], node.value
+        else:
+            continue
+        is_list = isinstance(value, (ast.List, ast.ListComp)) or (
+            isinstance(value, ast.Call)
+            and isinstance(value.func, ast.Name)
+            and value.func.id in {"list", "sorted"}
+        )
+        if is_list:
+            bound.update(t.id for t in targets if isinstance(t, ast.Name))
+    return bound
 
 
 def _function_non_list_names(

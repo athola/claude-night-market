@@ -44,7 +44,9 @@ def main(hook_input: dict[str, Any]) -> dict[str, Any] | None:
     tool_name = hook_input.get("tool_name", "")
     tool_input = hook_input.get("tool_input", {})
 
-    if tool_name != "Bash":
+    # Cursor passes Bash calls through as "Shell":
+    # https://docs.grok.com/build/agents-window/hooks.md
+    if tool_name not in ("Bash", "Shell"):
         return None
 
     command = tool_input.get("command", "")

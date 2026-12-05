@@ -1,14 +1,14 @@
 # Step 3: Plan (Fix Strategy)
 
-> **Navigation**: [← Step 2: Triage](2-triage.md) | [Main Workflow](../workflow-steps.md) | [Step 4: Fix →](4-fix.md)
+> **Navigation**: [← Step 2: Triage](2-triage.md) | [Main Workflow](../workflow-steps.md) | [Step 4: Fix](4-fix.md)
 
-**Purpose**: Generate fix strategies for each actionable comment.
+**Purpose**: Generate fix strategies for each comment that needs a code change.
 
 **Skip when**: Fixes are obvious and don't require planning.
 
 ## 3.1 Generate Fix Strategies
 
-For each actionable comment, superpowers analyzes:
+For each comment that needs a code change, superpowers analyzes:
 - Code context around comment location
 - Best practices for the suggested change
 - Impact on related code
@@ -26,4 +26,4 @@ For each actionable comment, superpowers analyzes:
 
 ---
 
-> **Next**: [Step 4: Fix (Apply Changes) →](4-fix.md)
+> **Next**: [Step 4: Fix (Apply Changes)](4-fix.md)

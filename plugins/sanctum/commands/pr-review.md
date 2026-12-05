@@ -15,6 +15,11 @@ Integrates Sanctum's disciplined scope validation with superpowers:receiving-cod
 - Prevent overengineering through scope discipline
 - validate code quality without blocking valid implementations
 - Route out-of-scope improvements to backlog
+- Hold the change to the pull request bar: one job, a test that fails
+  on the old code, realistic cases only, existing and updated behavior,
+  and the ask. The posted summary takes the bar's shape and the
+  teaching stays in the local report. Rules and both templates:
+  `Skill(sanctum:pr-review-playbook)` module `modules/pr-bar.md`
 
 ## Key Enhancements
 
@@ -47,9 +52,9 @@ Integrates Sanctum's disciplined scope validation with superpowers:receiving-cod
 
 | Document | Purpose |
 |----------|---------|
-| **[Workflow Details](pr-review/modules/review-workflow.md)** | Detailed review phases, examples, advanced features |
-| **[Classification Framework](pr-review/modules/review-framework.md)** | Review classification system and scope modes |
-| **[Configuration & Options](pr-review/modules/review-configuration.md)** | Command options, configuration, best practices |
+| **[Workflow Details](../command-modules/pr-review/modules/review-workflow.md)** | Detailed review phases, examples, advanced features |
+| **[Classification Framework](../command-modules/pr-review/modules/review-framework.md)** | Review classification system and scope modes |
+| **[Configuration & Options](../command-modules/pr-review/modules/review-configuration.md)** | Command options, configuration, best practices |
 
 ## Quick Start
 
@@ -115,8 +120,8 @@ Integrates Sanctum's disciplined scope validation with superpowers:receiving-cod
 nothing more. Each finding on a diff line is posted as a suggestion
 block the author can apply with one click, and a sentence beside it
 only where the change would otherwise puzzle them. One short summary
-review closes it. The test-plan comment, the description update, and
-the Why / Proof / Teachable Moment paragraphs are not posted. Findings
+review closes it. The test-plan comment and the description update are
+not posted. Findings
 that do not fit a suggestion (a missing test, a design question) go in
 the summary as one line each.
 
@@ -215,8 +220,12 @@ posted by design.
 ### Discussion Insights (Step 10)
 
 After the review comment, test plan, and PR description are posted,
-write the full review markdown to `reviews/pr-<NNN>-review.md` (the
-same path used by `--local`) and run:
+write the full review markdown to `reviews/pr-<NNN>-review.md`. Write
+it whether or not the insights script is present, and with
+`--no-insights` too: the Why / Proof / Teachable Moment paragraphs
+live in this file and nowhere else. `--local` writes its own path
+instead, and `--dry-run` shows the full report in the conversation.
+Then run:
 
 ```bash
 python3 plugins/abstract/scripts/post_review_insights.py \
@@ -224,7 +233,7 @@ python3 plugins/abstract/scripts/post_review_insights.py \
 ```
 
 If `plugins/abstract/scripts/post_review_insights.py` is absent (a marketplace
-install, not a checkout), skip this step and say so.
+install, not a checkout), skip the script and say so. The file stays.
 
 Each blocker becomes a high-severity `[PR Finding]` discussion, each
 non-blocking row a medium-severity one. The InsightRegistry deduplicates
@@ -235,7 +244,8 @@ leaving recent iterative review work invisible to the collective
 intelligence layer. This step closes that loop.
 
 Skip with `--no-insights` for trivial reviews where the findings
-aren't worth posting (e.g., typo fixes, version bumps).
+aren't worth posting (e.g., typo fixes, version bumps). The file is
+still written.
 
 ### PR Description Update (CRITICAL)
 
@@ -292,7 +302,8 @@ gh pr view $PR_NUM --json body --jq '.body | length > 0'
 `--concise`, only check 1 applies. Checks 2 and 3 return `false` by
 design.
 
-**Full workflow details**: See [Workflow Details](pr-review/modules/review-workflow.md)
+**Full workflow details**: See
+[Workflow Details](../command-modules/pr-review/modules/review-workflow.md)
 
 ## War Room Checkpoint (Automatic)
 
@@ -349,7 +360,8 @@ Reviews classify findings into:
 - **Non-Blocking Improvements** - Nice-to-have enhancements
 - **Out-of-Scope** - Valid ideas for future work
 
-**Classification details**: See [Classification Framework](pr-review/modules/review-framework.md)
+**Classification details**: See
+[Classification Framework](../command-modules/pr-review/modules/review-framework.md)
 
 ## Documentation Review
 
@@ -393,7 +405,8 @@ Documentation findings are **non-blocking** by default. Use `--strict` to treat 
 | **standard** | Balanced validation (default) | Most PRs |
 | **flexible** | Minimal scope blocking | Exploratory work, prototypes |
 
-**Mode details**: See [Classification Framework](pr-review/modules/review-framework.md#scope-mode-details)
+**Mode details**: See
+[Classification Framework](../command-modules/pr-review/modules/review-framework.md#scope-mode-details)
 
 ## Agent Teams (Default for Large PRs)
 
@@ -443,9 +456,12 @@ Code quality findings are classified as:
 
 ## Getting Help
 
-- **Workflow Phases**: See [Workflow Details](pr-review/modules/review-workflow.md)
-- **Options Reference**: See [Configuration & Options](pr-review/modules/review-configuration.md)
-- **Framework Guide**: See [Classification Framework](pr-review/modules/review-framework.md)
+- **Workflow Phases**: See
+  [Workflow Details](../command-modules/pr-review/modules/review-workflow.md)
+- **Options Reference**: See
+  [Configuration & Options](../command-modules/pr-review/modules/review-configuration.md)
+- **Framework Guide**: See
+  [Classification Framework](../command-modules/pr-review/modules/review-framework.md)
 
 ## See Also
 

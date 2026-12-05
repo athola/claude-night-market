@@ -59,6 +59,21 @@ HOST_ENV_VAR = "CLAUDE_PLUGIN_DATA"
 _INSTALL_DEPTH = 4
 
 
+def claude_home() -> Path:
+    """Return the Claude home that holds leyline's default stores.
+
+    CLAUDE_CONFIG_DIR is the variable Claude Code documents for relocating
+    its config dir, so it wins over CLAUDE_HOME, this repository's own
+    override. An empty value counts as unset: ``Path("")`` is the working
+    directory.
+    """
+    for name in ("CLAUDE_CONFIG_DIR", "CLAUDE_HOME"):
+        value = os.environ.get(name)
+        if value:
+            return Path(value)
+    return Path.home() / ".claude"
+
+
 def plugin_data_dir(plugin_root: Path, *, env_override: str | None = None) -> Path:
     """Return the directory holding this plugin's data across versions.
 
