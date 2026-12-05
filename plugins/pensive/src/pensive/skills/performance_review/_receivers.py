@@ -255,7 +255,16 @@ def _collect_non_list_names(tree: ast.AST, file_path: str) -> set[str]:
     """
     names = _imported_non_list_names(tree, file_path)
     _close_over(tree, names, _hashed_return_functions(tree))
-    return names - _list_bound_names(tree)
+    module_bound = {
+        target.id
+        for stmt in getattr(tree, "body", [])
+        if isinstance(stmt, ast.Assign)
+        for target in stmt.targets
+        if isinstance(target, ast.Name)
+    }
+    # A module-level binding is visible everywhere, so only a list bound
+    # in another scope can undo a non-list classification.
+    return names - (_list_bound_names(tree) - (module_bound & names))
 
 
 def _list_bound_names(tree: ast.AST) -> set[str]:
