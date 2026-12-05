@@ -55,7 +55,12 @@ class InsightRegistry:
             except (json.JSONDecodeError, OSError) as exc:
                 loaded, problem = {}, str(exc)
             else:
-                problem = "" if isinstance(loaded, dict) else "not a JSON object"
+                problem = (
+                    ""
+                    if isinstance(loaded, dict)
+                    and isinstance(loaded.get("posted_hashes", {}), dict)
+                    else "not a JSON object"
+                )
             if problem:
                 # Read as empty, every finding posts again: say so.
                 print(
@@ -123,8 +128,12 @@ class InsightRegistry:
             h = finding_hash(finding)
             entry = self._state["posted_hashes"].get(h, {})
             # An expired claim may have been taken over; that one is not ours.
-            if entry.get("pending") and entry.get("claim_id") == self._claim_ids.pop(
-                h, None
+            # A claim this session never made has no id here to match.
+            mine = self._claim_ids.pop(h, None)
+            if (
+                mine is not None
+                and entry.get("pending")
+                and entry.get("claim_id") == mine
             ):
                 del self._state["posted_hashes"][h]
                 self._save()
