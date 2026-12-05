@@ -261,6 +261,20 @@ class TestInstall:
             f"#!/bin/sh\nmake lint\n{git_index_recheck._HOOK_LINE}\n"
         )
 
+    def test_reinstall_keeps_user_lines_that_only_name_the_script(
+        self, repo: Path
+    ) -> None:
+        """A comment or a user command that mentions the file is not ours."""
+        hook = repo / ".git" / "hooks" / "pre-commit"
+        user = (
+            "#!/bin/sh\n# needs git_index_recheck.py\n"
+            "make lint # see git_index_recheck.py\nmake test\n"
+        )
+        hook.write_text(user)
+
+        assert git_index_recheck.install(repo) == 1
+        assert hook.read_text() == user
+
     def test_second_install_is_a_no_op(self, repo: Path) -> None:
         git_index_recheck.install(repo)
         first = (repo / ".git" / "hooks" / "pre-commit").read_text()
@@ -389,6 +403,11 @@ class TestOneCommitPerCommand:
             "sh -c 'git commit -m a; git commit -m b'",
             "for i in 1 2; do git commit -m x; done",
             "while true; do\n  git commit -m x\ndone",
+            "while true\ndo\n  git commit -m x\ndone",
+            'bash -lc "git commit -m a; git commit -m b"',
+            'bash -xc "git commit -m a; git commit -m b"',
+            'env bash -c "git commit -m a; git commit -m b"',
+            'eval "git commit -m a; git commit -m b"',
         ],
     )
     def test_a_commit_that_can_run_twice_is_denied(
@@ -408,6 +427,9 @@ class TestOneCommitPerCommand:
         [
             'bash -c "git commit -m a"',
             'git commit -m "for each file; do not skip the git commit hook"',
+            "echo things to do\ngit commit -m x",
+            "git add do\ngit commit -m x",
+            'bash -lc "git commit -m a"',
         ],
     )
     def test_one_commit_in_a_script_or_a_message_naming_a_loop_passes(
