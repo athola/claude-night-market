@@ -34,9 +34,9 @@ Collect project metadata from user or infer from environment.
 ### Language-Specific
 
 **Python**:
-- `python_version`: Default "3.10"
+- `python_version`: Default "3.9"
   - Check installed Python: `python3 --version`
-  - Options: 3.10, 3.11, 3.12, 3.13
+  - Options: 3.9, 3.10, 3.11, 3.12, 3.13
 
 **Rust**:
 - `rust_edition`: Default "2021"
@@ -69,7 +69,7 @@ Project name [my-project]:
 Author name [Your Name]: Alex Thola
 Author email [you@example.com]: alex@example.com
 Description: A CLI tool for managing tasks
-Python version [3.10]: 3.12
+Python version [3.9]: 3.12
 License [MIT]:
 
 Continue with these settings? [Y/n]:
@@ -84,7 +84,7 @@ Continue with these settings? [Y/n]:
 
 - **Email**: Basic format check (contains @)
 
-- **Python version**: Must be supported (>= 3.10)
+- **Python version**: Must be supported (>= 3.9)
 
 ## Output Variables
 
@@ -127,6 +127,6 @@ Project name [awesome-cli]:
 Author name: Alex Thola
 Author email: alex@example.com
 Description: A CLI tool for managing tasks
-Python version [3.10]: 3.12
+Python version [3.9]: 3.12
 License [MIT]:
 ```

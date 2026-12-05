@@ -44,3 +44,25 @@ def test_upgrade_without_requires_python_falls_back_to_the_template_default(
     variables = ProjectUpgrader(tmp_path, "python")._infer_variables()
 
     assert variables["PYTHON_VERSION"] == _template_default()
+
+
+SKILLS = Path(__file__).parent.parent / "skills"
+
+
+def test_project_init_skill_docs_state_the_default_the_cli_uses() -> None:
+    """The playbook and its metadata module once still said 3.10 after the
+    CLI moved to the template default, so a session following them told
+    the user one baseline and scaffolded another.
+    """
+    default = _template_default()
+    playbook = (SKILLS / "project-init-playbook" / "SKILL.md").read_text()
+    metadata = (
+        SKILLS / "project-init-playbook" / "modules" / "metadata-collection.md"
+    ).read_text()
+    makefile = (SKILLS / "makefile-generation" / "SKILL.md").read_text()
+
+    assert f"Python: version (default {default})" in playbook
+    assert f'`python_version`: Default "{default}"' in metadata
+    assert f"Python version [{default}]:" in metadata
+    assert f"Must be supported (>= {default})" in metadata
+    assert f'"PYTHON_VERSION": "{default}"' in makefile
