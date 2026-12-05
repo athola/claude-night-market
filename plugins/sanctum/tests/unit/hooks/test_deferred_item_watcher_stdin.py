@@ -211,3 +211,34 @@ def test_response_text_non_serializable_falls_back_to_str(monkeypatch) -> None:
     text = mod._response_text({"tool_response": _Unserializable()})
     assert isinstance(text, str)
     assert text == "unserializable-repr"
+
+
+def test_a_cursor_payload_gets_its_tool_output_as_tool_response() -> None:
+    """GIVEN a Cursor payload, which sends tool_output as a JSON string and
+    no tool_response
+    WHEN read_payload is called
+    THEN tool_response holds the parsed object, as Claude Code would send it
+    """
+    stdin = io.StringIO(
+        json.dumps(
+            {
+                "tool_name": "Skill",
+                "tool_input": {"skill": "war-room"},
+                "tool_output": json.dumps({"output": "done"}),
+            }
+        )
+    )
+    with patch.object(mod.sys, "stdin", stdin):
+        payload = mod.read_payload()
+
+    assert payload["tool_response"] == {"output": "done"}
+
+
+def test_a_claude_code_tool_response_is_not_replaced() -> None:
+    stdin = io.StringIO(
+        json.dumps({"tool_name": "Skill", "tool_response": "kept", "tool_output": "{}"})
+    )
+    with patch.object(mod.sys, "stdin", stdin):
+        payload = mod.read_payload()
+
+    assert payload["tool_response"] == "kept"
