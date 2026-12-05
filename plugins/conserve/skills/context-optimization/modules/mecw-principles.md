@@ -29,6 +29,12 @@ if not result["compliant"]:
     print(f"Action: {result['action']}")
 ```
 
+Called without `max_tokens`, `check_mecw_compliance` and `MECWMonitor`
+take the window from `LEYLINE_CONTEXT_WINDOW`, else 1,000,000. Set it
+when the session runs on a model with a smaller window, such as a 200K
+model reached through conjure delegation. Otherwise usage past half of
+that window still reads as compliant.
+
 ### Continuous Monitoring
 
 ```python
