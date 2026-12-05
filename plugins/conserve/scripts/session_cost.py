@@ -66,9 +66,11 @@ class Rates(NamedTuple):
 # vendor's list price divided by its base input price, read 2026-12-04. A
 # provider that lists no cache-write price bills cache creation as input
 # (1.0). Matching is by lowercase prefix; a longer prefix comes first.
-_PROVIDER_RATES = (
+_PROVIDER_RATES: tuple[tuple[str, Rates | None], ...] = (
     # docs.z.ai/guides/overview/pricing.md: 1.40 in, 0.26 cached, 4.40 out,
-    # cache storage free. GLM-5.2, 5.3 and 5.4 share one price.
+    # cache storage free. GLM-5.2, 5.3 and 5.4 share one price. glm-5.3-flash
+    # lists 0.15 in and 0.50 out but no cached price, so it stays unpriced.
+    ("glm-5.3-flash", None),
     ("glm-5.2", Rates(0.26 / 1.40, 1.0, 1.0, 4.40 / 1.40)),
     ("glm-5.3", Rates(0.26 / 1.40, 1.0, 1.0, 4.40 / 1.40)),
     ("glm-5.4", Rates(0.26 / 1.40, 1.0, 1.0, 4.40 / 1.40)),
