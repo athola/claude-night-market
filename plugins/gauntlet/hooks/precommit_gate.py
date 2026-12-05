@@ -541,7 +541,11 @@ def _unreadable_index(mode: str) -> dict[str, Any] | None:
 
 
 _SCRIPT_SHELLS = frozenset({"bash", "sh", "zsh", "dash"})
-_LOOP_BODY_RE = re.compile(r"(?:^|\s)do\s*$")
+# `do` as a shell word: after a separator or at a line start, never as
+# the last word of `echo things to do`.
+_LOOP_BODY_RE = re.compile(r"(?:^|[;&|\n])\s*do\s*$")
+# One-dash flags that take the script next: -c, -lc, -xc, -ec.
+_SCRIPT_FLAG_RE = re.compile(r"-[A-Za-z]*c[A-Za-z]*")
 
 
 def _commit_runs(command: str) -> int:
@@ -559,12 +563,17 @@ def _commit_runs(command: str) -> int:
             words = shlex.split(segment)
         except ValueError:
             words = []
-        if (
-            words
-            and words[0].rsplit("/", 1)[-1] in _SCRIPT_SHELLS
-            and "-c" in words[1:-1]
-        ):
-            runs += _commit_runs(words[words.index("-c") + 1])
+        if words and words[0] == "env":
+            words = words[1:]
+        flags = [
+            i
+            for i, word in enumerate(words[1:-1], 1)
+            if _SCRIPT_FLAG_RE.fullmatch(word)
+        ]
+        if words and words[0] == "eval":
+            runs += _commit_runs(" ".join(words[1:]))
+        elif words and words[0].rsplit("/", 1)[-1] in _SCRIPT_SHELLS and flags:
+            runs += _commit_runs(words[flags[0] + 1])
         else:
             runs += 1
     return runs

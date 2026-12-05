@@ -24,6 +24,7 @@ records one index, and the first commit consumes the record.
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
 from collections.abc import Mapping
@@ -95,7 +96,12 @@ def _hook_line(script: Path) -> str:
 
 
 _HOOK_LINE = _hook_line(Path(__file__).resolve())
-_SCRIPT_NAME = Path(__file__).name
+# A line that runs this script, not a comment or a user command naming it.
+_OLD_HOOK_LINE_RE = re.compile(
+    r'^\s*(?:if \[ -f "[^"]*" \]; then )?python3 "[^"]*/'
+    + re.escape(Path(__file__).name)
+    + '"'
+)
 
 
 def install(repo_root: Path) -> int:
@@ -114,7 +120,7 @@ def install(repo_root: Path) -> int:
             return 0
         # A line an older gauntlet wrote names an older script path, or the
         # unguarded form that aborts every commit once that path is gone.
-        ours = [i for i, line in enumerate(lines) if _SCRIPT_NAME in line]
+        ours = [i for i, line in enumerate(lines) if _OLD_HOOK_LINE_RE.search(line)]
         if ours:
             lines[ours[0]] = _HOOK_LINE
             kept = [line for i, line in enumerate(lines) if i not in ours[1:]]
