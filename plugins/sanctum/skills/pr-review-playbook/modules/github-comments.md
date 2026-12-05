@@ -107,12 +107,10 @@ gh pr comment $PR_NUMBER --body '## Detailed Findings
 ## Pattern: Submit Review with Summary
 
 ```bash
-# Determine event based on findings
-EVENT="COMMENT"  # or "REQUEST_CHANGES" or "APPROVE"
+# gh takes the verdict as a flag: --comment, --request-changes or --approve
+EVENT="--comment"
 
-gh pr review $PR_NUMBER \
-  --event $EVENT \
-  --body-file summary.md
+gh pr review $PR_NUMBER $EVENT --body-file summary.md
 ```
 
 The body's shape is set by `modules/pr-bar.md`. A worked body, with the
@@ -127,15 +125,17 @@ When inline comments fail (line not in diff, API issues):
 2. **On failure, fall back to PR comment** with file:line reference in body
 3. **Always post a summary comment** with all findings aggregated
 
+The fallback comment opens with the label `post_formal_review.py` gives a
+finding outside the diff, location then id and severity, and keeps the
+finding comment shape from `suggestion-comments.md` below it:
+
 ```bash
-# Secondary: Post as regular comment with location reference
-gh pr comment $PR_NUMBER --body "**[B1] Issue at src/auth.rs:45**
+gh pr comment $PR_NUMBER --body '`src/auth.rs:45` B1 (blocking)
 
-This line was not in the PR diff, but the issue was identified during review.
+`parse_token` reads the claims and never checks `exp`, so an expired
+token reaches the handler.
 
-Issue: Missing validation
-Severity: BLOCKING
-Fix: Add input sanitization"
+Should `parse_token` reject an expired token, or should the middleware?'
 ```
 
 ## Extracting Owner/Repo

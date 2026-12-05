@@ -776,17 +776,16 @@ where a plain comment is the honest shape are in
     # Determine review event based on findings AND authorship
     if [[ "$IS_OWN_PR" == "true" ]]; then
       # Can only comment on own PRs
-      EVENT="COMMENT"
+      EVENT="--comment"
     elif [[ $BLOCKING_COUNT -gt 0 ]]; then
-      EVENT="REQUEST_CHANGES"
+      EVENT="--request-changes"
     elif [[ $IN_SCOPE_COUNT -gt 0 ]]; then
-      EVENT="COMMENT"
+      EVENT="--comment"
     else
-      EVENT="APPROVE"
+      EVENT="--approve"
     fi
 
-    gh pr review $PR_NUMBER \
-      --event $EVENT \
+    gh pr review $PR_NUMBER $EVENT \
       --body "$(cat <<'EOF'
     ## PR Review Summary
 

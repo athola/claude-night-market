@@ -118,9 +118,10 @@ Test: <the test that shows the change, or that there is none>
 ```
 
 With no findings, write `None` where the finding lines go. Each finding
-keeps its id from the local report. `/fix-pr` and the inline threads
-map to findings by that id. Inline comments keep The Finding Comment shape in
-`suggestion-comments.md`.
+keeps its id from the local report. `/fix-pr` maps the summary to
+findings by that id, and inline threads by file and line, because an
+inline comment carries no id. Inline comments keep The Finding Comment
+shape in `suggestion-comments.md`.
 
 The Why, Proof, and Teachable Moment paragraphs from
 `educational-insights.md` are not posted. They stay in the local report,
