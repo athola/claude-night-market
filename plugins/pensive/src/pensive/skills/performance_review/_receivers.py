@@ -8,8 +8,12 @@ from __future__ import annotations
 
 import ast
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from ._classify import _annotation_is_hashed, _classify_rhs
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 _STRING_ITER_METHODS: frozenset[str] = frozenset({"split", "splitlines", "rsplit"})
 _STRING_ANNOTATIONS: frozenset[str] = frozenset({"str", "bytes"})
@@ -255,26 +259,31 @@ def _collect_non_list_names(tree: ast.AST, file_path: str) -> set[str]:
     """
     names = _imported_non_list_names(tree, file_path)
     _close_over(tree, names, _hashed_return_functions(tree))
+    top_level = [
+        stmt for stmt in getattr(tree, "body", []) if isinstance(stmt, ast.Assign)
+    ]
     module_bound = {
         target.id
-        for stmt in getattr(tree, "body", [])
-        if isinstance(stmt, ast.Assign)
+        for stmt in top_level
         for target in stmt.targets
         if isinstance(target, ast.Name)
     }
-    # A module-level binding is visible everywhere, so only a list bound
-    # in another scope can undo a non-list classification.
-    return names - (_list_bound_names(tree) - (module_bound & names))
+    # A module constant that is never a list at module level stays a set in
+    # every function. A function that binds it to a list masks it there
+    # (the visitor's list-locals frame), and nowhere else.
+    constants = (module_bound - _list_bound_names(top_level)) & names
+    return names - (_list_bound_names(tree) - constants)
 
 
-def _list_bound_names(tree: ast.AST) -> set[str]:
+def _list_bound_names(tree: ast.AST | Sequence[ast.AST]) -> set[str]:
     """Names some statement binds to a list literal, comprehension or list().
 
     Classification is module-wide, so a name that is a set in one function
     and a list in another must stay reportable.
     """
+    roots = [tree] if isinstance(tree, ast.AST) else tree
     bound: set[str] = set()
-    for node in ast.walk(tree):
+    for node in (n for root in roots for n in ast.walk(root)):
         if isinstance(node, ast.Assign):
             targets, value = node.targets, node.value
         elif isinstance(node, ast.AnnAssign) and node.value is not None:

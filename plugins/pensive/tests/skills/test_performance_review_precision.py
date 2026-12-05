@@ -581,3 +581,22 @@ def test_a_module_set_is_not_undone_by_a_local_list_of_the_same_name() -> None:
         "    S = list(r)\n"
     )
     assert _membership_findings(code) == []
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "code",
+    [
+        # A module list stays a list though a function binds a set to it.
+        "S = []\ndef g():\n    S = set()\n"
+        "def h(xs):\n    for x in xs:\n        if x in S:\n            pass\n",
+        # A local list shadows the module set inside its own function.
+        "S = {1, 2}\ndef a(xs):\n    S = list(xs)\n"
+        "    for x in xs:\n        if x in S:\n            pass\n",
+        # A module name rebound to a list is no longer only a set.
+        "S = {1}\nS = [1]\ndef h(xs):\n    for x in xs:\n        if x in S:\n            pass\n",
+    ],
+    ids=["module-list", "local-list-shadow", "module-rebound-to-list"],
+)
+def test_a_list_binding_that_reaches_the_scan_is_reported(code: str) -> None:
+    assert len(_membership_findings(code)) == 1
