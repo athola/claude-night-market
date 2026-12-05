@@ -235,7 +235,7 @@ def _imported_non_list_names(tree: ast.AST, file_path: str) -> set[str]:
     return names
 
 
-def _collect_non_list_names(tree: ast.AST, file_path: str | None = None) -> set[str]:
+def _collect_non_list_names(tree: ast.AST, file_path: str) -> set[str]:
     """Pre-pass: gather Names provably bound to non-list values.
 
     Sources, processed iteratively to a fixed point:
@@ -248,12 +248,12 @@ def _collect_non_list_names(tree: ast.AST, file_path: str | None = None) -> set[
       lines:` adds `line`).
     - Names annotated as a set, dict or string, whatever the RHS.
     - Names imported from a sibling module that binds them at top level
-      to a set, dict or string, when ``file_path`` is given.
+      to a set, dict or string.
 
     Scope is intentionally coarse (module-wide). False-positive cost
     dominates the rare cross-scope reassignment case.
     """
-    names: set[str] = _imported_non_list_names(tree, file_path) if file_path else set()
+    names = _imported_non_list_names(tree, file_path)
     _close_over(tree, names, _hashed_return_functions(tree))
     return names
 
