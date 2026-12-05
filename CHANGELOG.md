@@ -227,7 +227,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the finding body alone, with `optional:` on a suggestion. An inline
   code suggestion is the strongest measured predictor of resolution
   (arXiv 2607.21997).
-- **rules:** `.claude/rules/slop-scan-for-docs.md` loads a core of 846
+- **rules:** `.claude/rules/slop-scan-for-docs.md` loads a core of 880
   words in every session, down from about 3,900. Its pattern lists sit
   in `.claude/rules/slop/` and load through `paths:` when markdown, the
   scorer or the detector is in play (ADR-0032).
@@ -240,11 +240,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **activation eval:** a command and the playbook skill it invokes
   score as one answer in the router metric and the live analysis. A
-  prompt routed to either reaches its target. 31 pairs, including
+  prompt routed to either reaches its target. 32 pairs, including
   `tome:research-session` with `tome:research-playbook`. The router MRR
   baseline moves from 0.4400 to 0.4629 with no description changed.
-- **scripts:** `fix_descriptions.py --apply` exits 1 when a file still
-  needs a manual fix.
+- **scripts:** `fix_descriptions.py` exits 1 when a file still needs a
+  manual fix, with or without `--apply`.
 - **gauntlet, breaking for direct callers:** `get_changed_files` raises
   `ChangedFilesUnavailableError` on every git failure. Its `strict`
   parameter and the fallback to staged files are gone, because the
