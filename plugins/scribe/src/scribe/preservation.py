@@ -64,10 +64,8 @@ def _fence(block: str) -> tuple[str, str]:
     body_lines = lines[1:]
     if body_lines and _FENCE_MARK.match(body_lines[-1]):
         body_lines = body_lines[:-1]
-    # A tab counts as four columns, the width a tab-to-space cleanup uses.
-    body_lines = [
-        _INVISIBLE.sub("", line).rstrip().expandtabs(4) for line in body_lines
-    ]
+    # A tab is kept as one column: a Makefile recipe breaks without it.
+    body_lines = [_INVISIBLE.sub("", line).rstrip() for line in body_lines]
     margin = min(
         (len(line) - len(line.lstrip()) for line in body_lines if line), default=0
     )
