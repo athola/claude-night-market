@@ -368,3 +368,38 @@ def test_a_registry_with_a_part_of_the_wrong_type_reads_as_empty(tmp_path, bad):
     assert registry.load_snapshot() == {}
 
     assert InsightRegistry(state_path=path).check_local(_make_finding()) == "create"
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [
+        {"pending": True, "claimed_at": 5},
+        {"pending": True, "claimed_at": None},
+        {"posted_at": 20260101, "url": "u"},
+    ],
+    ids=["claimed-int", "claimed-null", "posted-int"],
+)
+def test_an_entry_with_an_unreadable_time_counts_as_stale(tmp_path, entry):
+    """A hand-edited time reads as expired, never as a crash."""
+    path = tmp_path / "insights_posted.json"
+    finding = _make_finding()
+    path.write_text(json.dumps({"posted_hashes": {finding_hash(finding): entry}}))
+
+    assert InsightRegistry(state_path=path).check_local(finding) == "create"
+
+
+def test_a_claim_with_a_naive_time_is_read_as_utc(tmp_path):
+    path = tmp_path / "insights_posted.json"
+    finding = _make_finding()
+    naive_now = datetime.now(timezone.utc).replace(tzinfo=None).isoformat()
+    path.write_text(
+        json.dumps(
+            {
+                "posted_hashes": {
+                    finding_hash(finding): {"pending": True, "claimed_at": naive_now}
+                }
+            }
+        )
+    )
+
+    assert not InsightRegistry(state_path=path).claim(finding)
