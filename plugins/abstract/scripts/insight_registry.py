@@ -174,10 +174,14 @@ class InsightRegistry:
 
     @staticmethod
     def _claim_expired(entry: dict[str, Any]) -> bool:
+        # The file is hand-editable: a non-string or unparsable time is an
+        # expired claim, and a time with no zone was written as UTC.
         try:
             claimed = datetime.fromisoformat(entry.get("claimed_at", ""))
-        except ValueError:
+        except (TypeError, ValueError):
             return True
+        if claimed.tzinfo is None:
+            claimed = claimed.replace(tzinfo=timezone.utc)
         return datetime.now(timezone.utc) - claimed > CLAIM_TTL
 
     @staticmethod
@@ -190,5 +194,5 @@ class InsightRegistry:
             )
             age = (datetime.now(timezone.utc) - posted_date).days
             return age > max_age_days
-        except ValueError:
+        except (TypeError, ValueError):
             return True
