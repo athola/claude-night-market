@@ -188,6 +188,7 @@ class TestUsageTotals:
         GLM run through the claude binary writes glm-* model ids.
         """
         assert ledger.model_rates("glm-5.1") is None
+        assert ledger.model_rates("") is None
 
     def test_a_flash_model_is_not_priced_as_its_parent(self, ledger) -> None:
         """glm-5.3-flash has its own price and no published cache-read one.
@@ -196,7 +197,6 @@ class TestUsageTotals:
         """
         assert ledger.model_rates("glm-5.3-flash") is None
         assert ledger.model_rates("glm-5.3") is not None
-        assert ledger.model_rates("") is None
 
     def test_unpriced_requests_are_left_out_of_units_and_named(self, ledger) -> None:
         """An unknown model's tokens are counted but not priced.
