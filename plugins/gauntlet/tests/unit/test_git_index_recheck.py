@@ -237,6 +237,30 @@ class TestInstall:
         assert git_index_recheck.install(repo) == 1
         assert hook.read_text() == "#!/bin/sh\nmake lint\n"
 
+    @pytest.mark.parametrize(
+        "old_line",
+        [
+            'python3 "/cache/gauntlet/1.10.4/scripts/git_index_recheck.py" || exit 1',
+            git_index_recheck._hook_line(Path("/cache/1.10.4/git_index_recheck.py")),
+        ],
+        ids=["pre-guard-format", "older-plugin-version"],
+    )
+    def test_reinstall_replaces_an_older_gauntlet_line(
+        self, repo: Path, old_line: str
+    ) -> None:
+        """GIVEN a hook holding a line an older gauntlet wrote
+        WHEN install runs again
+        THEN that line becomes the current one and the user's lines stay,
+        so a deleted plugin-cache version cannot keep aborting every commit
+        """
+        hook = repo / ".git" / "hooks" / "pre-commit"
+        hook.write_text(f"#!/bin/sh\nmake lint\n{old_line}\n")
+
+        assert git_index_recheck.install(repo) == 0
+        assert hook.read_text() == (
+            f"#!/bin/sh\nmake lint\n{git_index_recheck._HOOK_LINE}\n"
+        )
+
     def test_second_install_is_a_no_op(self, repo: Path) -> None:
         git_index_recheck.install(repo)
         first = (repo / ".git" / "hooks" / "pre-commit").read_text()
