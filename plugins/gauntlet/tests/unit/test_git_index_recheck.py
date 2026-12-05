@@ -429,6 +429,8 @@ class TestOneCommitPerCommand:
             'sudo -p pw bash -c "git commit -m a; git commit -m b"',
             'timeout 5 bash -c "git commit -m a; git commit -m b"',
             'nice -n 5 bash -c "git commit -m a; git commit -m b"',
+            'sudo -n bash -c "git commit -m a; git commit -m b"',
+            'time -p bash -c "git commit -m a; git commit -m b"',
         ],
     )
     def test_a_commit_that_can_run_twice_is_denied(
