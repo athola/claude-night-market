@@ -249,6 +249,22 @@ class TestCommonHarnesses:
         assert info.name == "devin"
 
     @pytest.mark.unit
+    @pytest.mark.parametrize(
+        ("agent", "name", "version"),
+        [
+            ("devin@1", "devin", "1"),
+            ("claude-code_2-1-336_agent", "claude-code", "2.1.336"),
+            ("devin", "devin", "unknown"),
+        ],
+    )
+    def test_an_ai_agent_value_carries_its_version(
+        self, agent: str, name: str, version: str
+    ) -> None:
+        """gh's underscore form puts the version between underscores."""
+        info = self._detect({"AI_AGENT": agent})
+        assert (info.name, info.version) == (name, version)
+
+    @pytest.mark.unit
     def test_probe_reads_the_version_from_the_binary(self) -> None:
         """With no version in the environment, ask the harness binary."""
         with (

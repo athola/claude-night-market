@@ -247,7 +247,11 @@ def detect_framework() -> FrameworkInfo:
     agent = env.get("AI_AGENT", "").strip()
     if agent:
         name, _, version = agent.partition("@")
-        return _info(name.split("_")[0], version or "unknown")
+        name, _, rest = name.partition("_")
+        underscored = re.match(r"(\d+(?:-\d+)*)(?:_|$)", rest)
+        if not version and underscored:
+            version = underscored.group(1).replace("-", ".")
+        return _info(name, version or "unknown")
 
     # Unknown / generic MCP
     return FrameworkInfo(
