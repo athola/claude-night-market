@@ -195,3 +195,13 @@ def test_code_beside_a_comment_or_string_is_still_read(
     mock_skill_context, code: str, lines: list[int]
 ) -> None:
     assert _lines(RustReviewSkill(), mock_skill_context, code) == lines
+
+
+@pytest.mark.unit
+def test_a_complete_string_opens_nothing(mock_skill_context) -> None:
+    """Whole strings are replaced before the open-string check runs."""
+    code = (
+        'fn f() {\n    println!("hi");\n    let s = "x";\n'
+        '    std::a::b::c();\n    let t = "y"; std::d::e::f();\n}\n'
+    )
+    assert _lines(RustReviewSkill(), mock_skill_context, code) == [4, 5]

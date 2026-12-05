@@ -66,7 +66,9 @@ class AbsolutePathsMixin(LineCacheMixin):
                 continue
             if stripped.startswith(("//", "*", "#[", "#![")):
                 continue
-            code = _STRING_RE.sub('""', _CHAR_RE.sub("' '", raw))
+            # Placeholders hold no quote, so a quote left after this opens
+            # a string that runs onto the next line.
+            code = _STRING_RE.sub("0", _CHAR_RE.sub("0", raw))
             code = _BLOCK_COMMENT_RE.sub(" ", code)
             code = code.split("//", 1)[0]
             if "/*" in code:
