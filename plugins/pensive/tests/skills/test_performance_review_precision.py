@@ -564,3 +564,20 @@ def test_a_set_param_still_covers_a_closure_inside_its_function() -> None:
     )
 
     assert _membership_findings(code) == []
+
+
+@pytest.mark.unit
+def test_a_module_set_is_not_undone_by_a_local_list_of_the_same_name() -> None:
+    """A module constant is visible in every function; a local list in
+    another function shadows it only there.
+    """
+    code = (
+        "S = {1, 2}\n"
+        "def a(xs):\n"
+        "    for x in xs:\n"
+        "        if x in S:\n"
+        "            pass\n"
+        "def b(r):\n"
+        "    S = list(r)\n"
+    )
+    assert _membership_findings(code) == []
