@@ -187,8 +187,8 @@ class TestUsageTotals:
 
         GLM run through the claude binary writes glm-* model ids.
         """
-        assert ledger.cache_read_rate("glm-5.1") is None
-        assert ledger.cache_read_rate("") is None
+        assert ledger.model_rates("glm-5.1") is None
+        assert ledger.model_rates("") is None
 
     def test_unpriced_requests_are_left_out_of_units_and_named(self, ledger) -> None:
         """An unknown model's tokens are counted but not priced.
