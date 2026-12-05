@@ -16,6 +16,9 @@ from .line_cache import LineCacheMixin
 __all__ = ["AbsolutePathsMixin"]
 
 _STRING_RE = re.compile(r'"(?:\\.|[^"\\])*"')
+# A char literal such as '"', so its quote opens no string. A lifetime
+# ('a) has no closing quote and is left alone.
+_CHAR_RE = re.compile(r"'(?:\\.|[^'\\])'")
 _BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/")
 _USE_RE = re.compile(r"^(?:pub(?:\([^)]*\))?\s+)?use\b")
 
@@ -40,11 +43,17 @@ class AbsolutePathsMixin(LineCacheMixin):
         issues: list[Finding] = []
         in_use = False
         in_block_comment = False
+        in_string = False
         macro_depth = 0
-        for number, raw in enumerate(lines, start=1):
-            if in_block_comment:
-                in_block_comment = "*/" not in raw
-                continue
+        for number, source_line in enumerate(lines, start=1):
+            raw = source_line
+            # Resume after a comment or string opened on an earlier line.
+            if in_string or in_block_comment:
+                closer = '"' if in_string else "*/"
+                if closer not in raw:
+                    continue
+                raw = raw.split(closer, 1)[1]
+                in_string = in_block_comment = False
             stripped = raw.strip()
             if macro_depth:
                 macro_depth += raw.count("{") - raw.count("}")
@@ -55,15 +64,17 @@ class AbsolutePathsMixin(LineCacheMixin):
             if in_use or _USE_RE.match(stripped):
                 in_use = ";" not in stripped
                 continue
-            if stripped.startswith("/*"):
-                in_block_comment = "*/" not in stripped[2:]
-                continue
             if stripped.startswith(("//", "*", "#[", "#![")):
                 continue
-            code = _BLOCK_COMMENT_RE.sub(" ", _STRING_RE.sub('""', raw))
+            code = _STRING_RE.sub('""', _CHAR_RE.sub("' '", raw))
+            code = _BLOCK_COMMENT_RE.sub(" ", code)
             code = code.split("//", 1)[0]
             if "/*" in code:
                 code, in_block_comment = code.split("/*", 1)[0], True
+            if '"' in code:
+                # A quote left after whole strings are removed opens one
+                # that runs onto the next line.
+                code, in_string = code.split('"', 1)[0], True
             for match in ABSOLUTE_PATH_RE.finditer(code):
                 issues.append(
                     {

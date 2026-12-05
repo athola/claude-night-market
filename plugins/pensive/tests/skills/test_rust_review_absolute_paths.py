@@ -173,3 +173,25 @@ def test_the_playbook_progress_items_are_numbered_in_sequence() -> None:
         )
     ]
     assert numbers == list(range(1, len(numbers) + 1))
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("code", "lines"),
+    [
+        ("/* c */ let a = std::mem::swap::x();\n", [1]),
+        ("/*\n c\n*/ let a = std::mem::swap::x();\n", [3]),
+        ('let s = "a\n/* b";\nlet v = std::a::b::c();\n', [3]),
+        ("let q = '\"';\nlet v = std::a::b::c();\n", [2]),
+    ],
+    ids=[
+        "after-one-line-comment",
+        "after-comment-close",
+        "comment-opener-in-string",
+        "quote-char-literal",
+    ],
+)
+def test_code_beside_a_comment_or_string_is_still_read(
+    mock_skill_context, code: str, lines: list[int]
+) -> None:
+    assert _lines(RustReviewSkill(), mock_skill_context, code) == lines
