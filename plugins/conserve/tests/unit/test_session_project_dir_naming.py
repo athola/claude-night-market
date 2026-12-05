@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 import os
 import re
 import sys
@@ -14,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent / "hooks"))
 
 from context_warning import _resolve_project_dir, _resolve_session_file
 
+from shared import session_file
 from shared.session_file import project_dir_name, resolve_session_file
 
 
@@ -164,3 +166,17 @@ def test_an_unusable_payload_transcript_falls_back_to_the_search(
     monkeypatch.delenv("CLAUDE_SESSION_ID", raising=False)
 
     assert resolve_session_file(transcript_path) == mine / "s.jsonl"
+
+
+def test_session_file_exports_every_helper_the_hooks_import() -> None:
+    """__all__ lists every public function, the hook imports included.
+
+    Three hooks import current_session_id, payload_transcript and
+    claude_config_dir by name.
+    """
+    public = {
+        name
+        for name, member in inspect.getmembers(session_file, inspect.isfunction)
+        if member.__module__ == session_file.__name__ and not name.startswith("_")
+    }
+    assert set(session_file.__all__) == public

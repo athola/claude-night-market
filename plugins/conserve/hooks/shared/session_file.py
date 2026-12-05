@@ -10,7 +10,13 @@ import os
 import re
 from pathlib import Path
 
-__all__ = ["project_dir_name", "resolve_session_file"]
+__all__ = [
+    "claude_config_dir",
+    "current_session_id",
+    "payload_transcript",
+    "project_dir_name",
+    "resolve_session_file",
+]
 
 
 def project_dir_name(cwd: Path) -> str:
