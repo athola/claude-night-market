@@ -348,9 +348,23 @@ def test_a_session_that_never_claimed_cannot_release_an_older_claim(tmp_path):
     assert finding_hash(finding) in json.loads(path.read_text())["posted_hashes"]
 
 
-@pytest.mark.parametrize("bad", [[], "x", 3])
-def test_a_registry_whose_hash_table_is_not_an_object_reads_as_empty(tmp_path, bad):
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"posted_hashes": []},
+        {"posted_hashes": "x"},
+        {"posted_hashes": 3},
+        {"posted_hashes": {"h": "x"}},
+        {"last_snapshot": [1]},
+    ],
+    ids=["list", "str", "int", "entry-not-object", "snapshot-not-object"],
+)
+def test_a_registry_with_a_part_of_the_wrong_type_reads_as_empty(tmp_path, bad):
     path = tmp_path / "insights_posted.json"
-    path.write_text(json.dumps({"posted_hashes": bad}))
+    path.write_text(json.dumps(bad))
+    registry = InsightRegistry(state_path=path)
+
+    assert registry.check_local(_make_finding()) == "create"
+    assert registry.load_snapshot() == {}
 
     assert InsightRegistry(state_path=path).check_local(_make_finding()) == "create"
