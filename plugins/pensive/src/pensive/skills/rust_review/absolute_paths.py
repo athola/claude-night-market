@@ -19,6 +19,13 @@ _STRING_RE = re.compile(r'"(?:\\.|[^"\\])*"')
 # A char literal such as '"', so its quote opens no string. A lifetime
 # ('a) has no closing quote and is left alone.
 _CHAR_RE = re.compile(r"'(?:\\.|[^'\\])'")
+# Raw strings, with or without hashes and a b prefix: they hold no
+# escapes, and the closing quote must carry as many hashes as the opener.
+_RAW_STRING_RE = re.compile(r'\bb?r(#*)".*?"\1')
+# The quote that ends a string continued from an earlier line: one not
+# escaped by an odd run of backslashes.
+_STRING_END_RE = re.compile(r'(?<!\\)(?:\\\\)*"')
+_COMMENT_END_RE = re.compile(r"\*/")
 _BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/")
 _USE_RE = re.compile(r"^(?:pub(?:\([^)]*\))?\s+)?use\b")
 
@@ -49,10 +56,11 @@ class AbsolutePathsMixin(LineCacheMixin):
             raw = source_line
             # Resume after a comment or string opened on an earlier line.
             if in_string or in_block_comment:
-                closer = '"' if in_string else "*/"
-                if closer not in raw:
+                closer = _STRING_END_RE if in_string else _COMMENT_END_RE
+                end = closer.search(raw)
+                if end is None:
                     continue
-                raw = raw.split(closer, 1)[1]
+                raw = raw[end.end() :]
                 in_string = in_block_comment = False
             stripped = raw.strip()
             if macro_depth:
@@ -68,7 +76,8 @@ class AbsolutePathsMixin(LineCacheMixin):
                 continue
             # Placeholders hold no quote, so a quote left after this opens
             # a string that runs onto the next line.
-            code = _STRING_RE.sub("0", _CHAR_RE.sub("0", raw))
+            code = _RAW_STRING_RE.sub("0", raw)
+            code = _STRING_RE.sub("0", _CHAR_RE.sub("0", code))
             code = _BLOCK_COMMENT_RE.sub(" ", code)
             code = code.split("//", 1)[0]
             if "/*" in code:
