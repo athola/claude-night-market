@@ -1190,3 +1190,15 @@ def test_a_score_of_exactly_the_threshold_goes_to_discussion(
     promote_module.run_auto_promote()
     issue.assert_not_called()
     discussion.assert_called_once()
+
+
+def test_promoted_record_follows_a_relocated_config_dir(tmp_path, monkeypatch):
+    """GIVEN CLAUDE_CONFIG_DIR set
+    WHEN the promotion dedup record path is resolved
+    THEN it sits beside posted.json under that dir, not under ~/.claude
+    """
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
+
+    assert auto_promote_learnings.get_promoted_record_path() == (
+        tmp_path / "skills" / "discussions" / "promoted_issues.json"
+    )

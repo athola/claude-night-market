@@ -10,6 +10,7 @@ from __future__ import annotations
 import importlib
 import json
 import sys
+import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -20,6 +21,7 @@ _src = Path(__file__).resolve().parent.parent / "src"
 if str(_src) not in sys.path:
     sys.path.insert(0, str(_src))
 _atomic_file = importlib.import_module("abstract._vendored_leyline_atomic_file")
+_paths = importlib.import_module("abstract.paths")
 
 STALENESS_DAYS = 30
 #: A claim no session recorded or released within this long was left by a
@@ -40,23 +42,29 @@ class InsightRegistry:
     """
 
     def __init__(self, state_path: Path | None = None):
-        self._path = state_path or (
-            Path.home() / ".claude" / "skills" / "discussions" / "insights_posted.json"
-        )
+        self._path = state_path or (_paths.get_config_dir() / "insights_posted.json")
+        # Claims this session holds, so a release never drops another's.
+        self._claim_ids: dict[str, str] = {}
         self._state: dict = {"posted_hashes": {}, "last_snapshot": {}}
         self._load()
 
     def _load(self) -> None:
         if self._path.exists():
             try:
-                self._state = json.loads(self._path.read_text())
+                loaded = json.loads(self._path.read_text())
             except (json.JSONDecodeError, OSError) as exc:
+                loaded, problem = {}, str(exc)
+            else:
+                problem = "" if isinstance(loaded, dict) else "not a JSON object"
+            if problem:
                 # Read as empty, every finding posts again: say so.
                 print(
-                    f"insight registry {self._path} is unreadable ({exc}); "
+                    f"insight registry {self._path} is unreadable ({problem}); "
                     "treating it as empty",
                     file=sys.stderr,
                 )
+                loaded = {}
+            self._state = loaded
         # Ensure required keys
         self._state.setdefault("posted_hashes", {})
         self._state.setdefault("last_snapshot", {})
@@ -96,8 +104,11 @@ class InsightRegistry:
         with _atomic_file.file_lock(self._path):
             if self.check_local(finding) == "skip":
                 return False
+            claim_id = uuid.uuid4().hex
+            self._claim_ids[finding_hash(finding)] = claim_id
             self._state["posted_hashes"][finding_hash(finding)] = {
                 "pending": True,
+                "claim_id": claim_id,
                 "claimed_at": datetime.now(timezone.utc).isoformat(),
                 "type": finding.type,
                 "summary": finding.summary,
@@ -110,7 +121,11 @@ class InsightRegistry:
         with _atomic_file.file_lock(self._path):
             self._load()
             h = finding_hash(finding)
-            if self._state["posted_hashes"].get(h, {}).get("pending"):
+            entry = self._state["posted_hashes"].get(h, {})
+            # An expired claim may have been taken over; that one is not ours.
+            if entry.get("pending") and entry.get("claim_id") == self._claim_ids.pop(
+                h, None
+            ):
                 del self._state["posted_hashes"][h]
                 self._save()
 
