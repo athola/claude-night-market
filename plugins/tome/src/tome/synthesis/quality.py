@@ -155,9 +155,11 @@ def parse_envelope(envelope: dict[str, Any]) -> list[QueryLog]:
        that, ``len(findings)``. One synthesized log, its query text set
        to ``UNRECORDED_QUERY``.
 
-    Under shape 1, findings that no recorded non-canary query accounts
-    for add one ``UNRECORDED_QUERY`` log carrying their count, so a
-    channel that delivered evidence never reads as ``empty``.
+    Under shape 1, when the recorded non-canary queries report no
+    results at all but the channel returned findings, one
+    ``UNRECORDED_QUERY`` log carries their count, so a channel that
+    delivered evidence never reads as ``empty``. Results are not
+    findings, so a nonzero recorded count adds nothing.
 
     Tolerance is deliberate and bounded. An agent that has not adopted
     the standard envelope degrades to a coarser record, never to no
