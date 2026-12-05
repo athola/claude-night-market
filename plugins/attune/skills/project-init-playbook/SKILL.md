@@ -42,7 +42,7 @@ Gather:
 - Author name and email
 - Project description
 - Language-specific settings:
-  - Python: version (default 3.10)
+  - Python: version (default 3.9)
   - Rust: edition (default 2021)
   - TypeScript: framework (React, Vue, etc.)
 - License type (MIT, Apache, GPL, etc.)

@@ -101,7 +101,7 @@ template_path = Path("plugins/attune/templates") / language / "Makefile.template
 metadata = {
     "PROJECT_NAME": "my-project",
     "PROJECT_MODULE": "my_project",
-    "PYTHON_VERSION": "3.10",
+    "PYTHON_VERSION": "3.9",
 }
 ```
 **Verification:** Run the command with `--help` flag to verify availability.
