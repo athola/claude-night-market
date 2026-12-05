@@ -10,12 +10,13 @@ import ast
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from ._classify import _annotation_is_hashed, _classify_rhs
+from ._classify import _annotation_is_hashed, _classify_rhs, _classify_rhs_call
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
 
 _STRING_ITER_METHODS: frozenset[str] = frozenset({"split", "splitlines", "rsplit"})
+_HASHED = frozenset({"set", "dict"})
 _STRING_ANNOTATIONS: frozenset[str] = frozenset({"str", "bytes"})
 
 
@@ -263,8 +264,8 @@ def _collect_non_list_names(tree: ast.AST, file_path: str) -> set[str]:
     module_bound = {
         target.id
         for node in _scope_nodes(top_level)
-        if isinstance(node, ast.Assign)
-        for target in node.targets
+        if isinstance(node, (ast.Assign, ast.AnnAssign))
+        for target in (node.targets if isinstance(node, ast.Assign) else [node.target])
         if isinstance(target, ast.Name)
     }
     # A module constant that is never a list at module level stays a set in
@@ -318,6 +319,19 @@ def _list_bound_names(
         if is_list:
             bound.update(t.id for t in targets if isinstance(t, ast.Name))
     return bound
+
+
+def _function_list_locals(func: ast.FunctionDef | ast.AsyncFunctionDef) -> set[str]:
+    """``func``'s list bindings, less names it also binds to a set or dict."""
+    hashed = {
+        target.id
+        for node in _scope_nodes([func])
+        if isinstance(node, ast.Assign)
+        and (_classify_rhs(node.value) or _classify_rhs_call(node.value)) in _HASHED
+        for target in node.targets
+        if isinstance(target, ast.Name)
+    }
+    return _list_bound_names(func, own_scope=True) - hashed
 
 
 def _function_non_list_names(
