@@ -81,7 +81,7 @@ def _within_search_limit(topic: str) -> str:
         if len(" ".join([*words, word])) > _GITHUB_QUERY_LIMIT:
             break
         words.append(word)
-    return " ".join(words)
+    return " ".join(words) or topic.strip()[:_GITHUB_QUERY_LIMIT]
 
 
 # ---------------------------------------------------------------------------

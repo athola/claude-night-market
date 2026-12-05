@@ -531,3 +531,12 @@ def test_a_long_topic_is_cut_to_the_search_api_limit() -> None:
     assert 0 < len(q) <= 256
     assert topic.startswith(q)
     assert not q.endswith(" ")
+
+
+def test_a_first_word_past_the_limit_is_cut_not_dropped() -> None:
+    """A single token longer than the limit, such as a pasted URL, once
+    left ``q`` empty, which searches for nothing.
+    """
+    q = parse_qs(urlparse(build_github_api_search("x" * 300)).query)["q"][0]
+
+    assert q == "x" * 256
