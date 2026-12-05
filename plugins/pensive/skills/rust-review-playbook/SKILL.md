@@ -100,8 +100,8 @@ Expert-level Rust code audits with focus on safety, correctness, and idiomatic p
 16. `rust-review:repr-packed-audit`
 17. `rust-review:poll-state-machines`
 18. `rust-review:absolute-paths`
-18. `rust-review:evidence-log`
-19. `rust-review:findings-verified`
+19. `rust-review:evidence-log`
+20. `rust-review:findings-verified`
 
 ## Progressive Loading
 

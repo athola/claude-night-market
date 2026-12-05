@@ -20,8 +20,9 @@ the stored waker.
 `analyze_poll_state_machines` flags Pattern 1 for a `mem::replace` or
 `mem::take` scrutinee when the placeholder's arm only panics and every
 write to the slot puts back a binding an arm took out. Read each hit
-against "When legitimate" below. Pattern 2 stays manual, because whether
-a waker is dead depends on the driver's source.
+against "When legitimate" below. The `x.replace(E::Poisoned)` method form
+of Pattern 1 is not matched, so look for it by hand. Pattern 2 stays
+manual, because whether a waker is dead depends on the driver's source.
 
 1. **Take-and-put-back**: a `match` on `mem::replace(x, E::Poisoned)`,
    `x.replace(E::Poisoned)` (`Option::replace`), or `mem::take(x)`,
