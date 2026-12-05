@@ -91,6 +91,7 @@ _VALUE_SHORT_FLAGS = {
     "rg": frozenset("tTgefmABCjMrE"),
     "grep": frozenset("efmABCdD"),
 }
+_CONTINUATION_RE = re.compile(r"(?<!\\)((?:\\\\)*)\\\n")
 _FIND_EXEC_FLAGS = frozenset({"-exec", "-execdir", "-ok", "-okdir"})
 _SEGMENT_OPERATORS = frozenset({"&&", "||", ";", "&", ";;"})
 _SED_RANGE = re.compile(r"^(\d+),(\d+)p$")
@@ -175,7 +176,8 @@ def _split_command(command: str) -> list[list[list[str]]] | None:
     """
     # A backslash-newline continues the line. A bare newline ends a command,
     # spaced so it never merges into an operator such as ``&&;``.
-    joined = command.replace("\\\n", " ").replace("\n", " ; ")
+    # Only an odd backslash run continues a line: `\\` is a literal one.
+    joined = _CONTINUATION_RE.sub(r"\1 ", command).replace("\n", " ; ")
     lexer = shlex.shlex(joined, posix=True, punctuation_chars=True)
     lexer.whitespace_split = True
     try:
