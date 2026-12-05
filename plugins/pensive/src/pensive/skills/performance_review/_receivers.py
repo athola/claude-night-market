@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 from ._classify import _annotation_is_hashed, _classify_rhs
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Iterator, Sequence
 
 _STRING_ITER_METHODS: frozenset[str] = frozenset({"split", "splitlines", "rsplit"})
 _STRING_ANNOTATIONS: frozenset[str] = frozenset({"str", "bytes"})
@@ -259,31 +259,51 @@ def _collect_non_list_names(tree: ast.AST, file_path: str) -> set[str]:
     """
     names = _imported_non_list_names(tree, file_path)
     _close_over(tree, names, _hashed_return_functions(tree))
-    top_level = [
-        stmt for stmt in getattr(tree, "body", []) if isinstance(stmt, ast.Assign)
-    ]
+    top_level = [s for s in getattr(tree, "body", []) if not isinstance(s, _SCOPES)]
     module_bound = {
         target.id
-        for stmt in top_level
-        for target in stmt.targets
+        for node in _scope_nodes(top_level)
+        if isinstance(node, ast.Assign)
+        for target in node.targets
         if isinstance(target, ast.Name)
     }
     # A module constant that is never a list at module level stays a set in
     # every function. A function that binds it to a list masks it there
     # (the visitor's list-locals frame), and nowhere else.
-    constants = (module_bound - _list_bound_names(top_level)) & names
+    constants = (module_bound - _list_bound_names(top_level, own_scope=True)) & names
     return names - (_list_bound_names(tree) - constants)
 
 
-def _list_bound_names(tree: ast.AST | Sequence[ast.AST]) -> set[str]:
+_SCOPES = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)
+
+
+def _scope_nodes(roots: Sequence[ast.AST]) -> Iterator[ast.AST]:
+    """Walk ``roots`` without entering a nested function, lambda or class."""
+    stack = list(roots)
+    while stack:
+        node = stack.pop()
+        yield node
+        stack.extend(
+            child
+            for child in ast.iter_child_nodes(node)
+            if not isinstance(child, _SCOPES)
+        )
+
+
+def _list_bound_names(
+    tree: ast.AST | Sequence[ast.AST], *, own_scope: bool = False
+) -> set[str]:
     """Names some statement binds to a list literal, comprehension or list().
 
     Classification is module-wide, so a name that is a set in one function
     and a list in another must stay reportable.
     """
     roots = [tree] if isinstance(tree, ast.AST) else tree
+    nodes = (
+        _scope_nodes(roots) if own_scope else (n for r in roots for n in ast.walk(r))
+    )
     bound: set[str] = set()
-    for node in (n for root in roots for n in ast.walk(root)):
+    for node in nodes:
         if isinstance(node, ast.Assign):
             targets, value = node.targets, node.value
         elif isinstance(node, ast.AnnAssign) and node.value is not None:
