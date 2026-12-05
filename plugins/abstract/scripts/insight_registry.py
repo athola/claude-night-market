@@ -7,19 +7,19 @@ persists state to disk.
 
 from __future__ import annotations
 
-import contextlib
+import importlib
 import json
-import os
 import sys
-from collections.abc import Iterator
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-if sys.platform != "win32":
-    import fcntl
-
 from insight_types import Finding, finding_hash
+
+_src = Path(__file__).resolve().parent.parent / "src"
+if str(_src) not in sys.path:
+    sys.path.insert(0, str(_src))
+_atomic_file = importlib.import_module("abstract._vendored_leyline_atomic_file")
 
 STALENESS_DAYS = 30
 #: A claim no session recorded or released within this long was left by a
@@ -46,17 +46,6 @@ class InsightRegistry:
         self._state: dict = {"posted_hashes": {}, "last_snapshot": {}}
         self._load()
 
-    @contextlib.contextmanager
-    def _locked(self) -> Iterator[None]:
-        """Hold an exclusive lock on a sidecar file for a read-modify-write."""
-        if sys.platform == "win32":  # no flock; this registry is unlocked there
-            yield
-            return
-        self._path.parent.mkdir(parents=True, exist_ok=True)
-        with open(self._path.with_name(self._path.name + ".lock"), "w") as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX)
-            yield
-
     def _load(self) -> None:
         if self._path.exists():
             try:
@@ -76,9 +65,9 @@ class InsightRegistry:
         # A reader that meets a half-written file loads nothing and reposts
         # every finding, so the new state lands by rename.
         self._path.parent.mkdir(parents=True, exist_ok=True)
-        staging = self._path.with_name(f"{self._path.name}.{os.getpid()}.tmp")
-        staging.write_text(json.dumps(self._state, indent=2))
-        os.replace(staging, self._path)
+        _atomic_file.write_atomic(
+            self._path, json.dumps(self._state, indent=2), mode=None
+        )
 
     def check_local(self, finding: Finding) -> str:
         """Check if a finding is a local duplicate.
@@ -104,7 +93,7 @@ class InsightRegistry:
 
     def claim(self, finding: Finding) -> bool:
         """Reserve a finding before posting it. False if it is posted or claimed."""
-        with self._locked():
+        with _atomic_file.file_lock(self._path):
             if self.check_local(finding) == "skip":
                 return False
             self._state["posted_hashes"][finding_hash(finding)] = {
@@ -118,7 +107,7 @@ class InsightRegistry:
 
     def release(self, finding: Finding) -> None:
         """Drop this session's claim after a failed post, so a later run retries."""
-        with self._locked():
+        with _atomic_file.file_lock(self._path):
             self._load()
             h = finding_hash(finding)
             if self._state["posted_hashes"].get(h, {}).get("pending"):
@@ -127,7 +116,7 @@ class InsightRegistry:
 
     def record_posted(self, finding: Finding, url: str) -> None:
         """Record that a finding was posted."""
-        with self._locked():
+        with _atomic_file.file_lock(self._path):
             self._load()
             h = finding_hash(finding)
             today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
@@ -141,7 +130,7 @@ class InsightRegistry:
 
     def save_snapshot(self, snapshot: dict) -> None:
         """Save a metrics snapshot for delta comparison."""
-        with self._locked():
+        with _atomic_file.file_lock(self._path):
             self._load()
             self._state["last_snapshot"] = snapshot
             self._save()

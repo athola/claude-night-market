@@ -1,5 +1,6 @@
 """Tests for InsightRegistry content-hash deduplication."""
 
+import io
 import json
 import sys
 import threading
@@ -146,12 +147,34 @@ def test_a_write_that_fails_midway_leaves_the_registry_readable(tmp_path, monkey
     kept = _make_finding()
     registry.record_posted(kept, "https://example.com/1")
 
-    def partial_write(self, text, *args, **kwargs):
-        with open(self, "w", encoding="utf-8") as handle:
-            handle.write(text[: len(text) // 2])
-        raise OSError("disk full")
+    real_open = io.open
 
-    monkeypatch.setattr(Path, "write_text", partial_write)
+    class _DiesMidway:
+        """A write handle that lands half its bytes, then fails."""
+
+        def __init__(self, handle):
+            self._handle = handle
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            self._handle.close()
+
+        def write(self, data):
+            self._handle.write(data[: len(data) // 2])
+            raise OSError("disk full")
+
+        def __getattr__(self, name):
+            return getattr(self._handle, name)
+
+    def open_dies_midway(file, mode="r", *args, **kwargs):
+        handle = real_open(file, mode, *args, **kwargs)
+        return _DiesMidway(handle) if "w" in mode else handle
+
+    # Every Python file write goes through io.open, whichever helper the
+    # registry uses to save, so the failure lands inside the write itself.
+    monkeypatch.setattr(io, "open", open_dies_midway)
     with pytest.raises(OSError):
         registry.record_posted(_make_finding(skill="b:other"), "https://example.com/2")
     monkeypatch.undo()
