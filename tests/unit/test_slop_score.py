@@ -1067,6 +1067,12 @@ class TestCFamilyCommentsAreScanned:
         assert lines[2] == "D"
 
     @pytest.mark.unit
+    def test_a_backslash_crlf_continues_a_javascript_string(self) -> None:
+        source = 'let a = "x \\\r\ny"; // C\r\nlet b = 1; // D\r\n'
+        lines = slop_score._comment_prose(source, single_quote_strings=True).split("\n")
+        assert lines[1].strip() == "C"
+
+    @pytest.mark.unit
     @pytest.mark.parametrize(
         "source",
         [

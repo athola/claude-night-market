@@ -595,6 +595,8 @@ def _comment_prose(source: str, single_quote_strings: bool = False) -> str:
                         break
                     line += 1
                 elif source[index] == "\\":
+                    # A CRLF continuation escapes both characters.
+                    index += source.startswith("\r\n", index + 1)
                     line += source.startswith("\n", index + 1)
                     index += 1
                 index += 1
