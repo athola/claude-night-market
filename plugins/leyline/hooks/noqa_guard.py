@@ -50,18 +50,6 @@ _PATTERNS: list[tuple[re.Pattern[str], str]] = [
 ]
 
 
-def check_for_suppressions(text: str) -> list[str]:
-    """Return descriptions of lines containing lint suppressions."""
-    hits: list[str] = []
-    for i, line in enumerate(text.splitlines(), 1):
-        for pattern, label in _PATTERNS:
-            if pattern.search(line):
-                stripped = line.strip()
-                hits.append(f"  line {i} ({label}): {stripped[:80]}")
-                break  # one hit per line is enough
-    return hits
-
-
 def _suppression_lines(text: str) -> Counter[str]:
     """Count each suppression line by its stripped text."""
     found: Counter[str] = Counter()

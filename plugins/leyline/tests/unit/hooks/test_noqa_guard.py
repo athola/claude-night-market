@@ -28,7 +28,10 @@ _mod = importlib.util.module_from_spec(_spec)
 sys.modules["noqa_guard"] = _mod
 _spec.loader.exec_module(_mod)
 
-check_for_suppressions = _mod.check_for_suppressions
+
+def _hits(text: str) -> list[str]:
+    """Every suppression in *text*, since an empty old text excuses none."""
+    return _mod.added_suppressions(text, "")
 
 
 class TestPythonSuppressions:
@@ -37,33 +40,33 @@ class TestPythonSuppressions:
     @pytest.mark.unit
     def test_detects_bare_noqa(self) -> None:
         """Scenario: bare # noqa is detected."""
-        hits = check_for_suppressions("x = 1  # noqa\n")
+        hits = _hits("x = 1  # noqa\n")
         assert len(hits) == 1
         assert "noqa" in hits[0].lower()
 
     @pytest.mark.unit
     def test_detects_noqa_with_codes(self) -> None:
         """Scenario: # noqa: E501 is detected."""
-        hits = check_for_suppressions("long_line = 1  # noqa: E501, S101\n")
+        hits = _hits("long_line = 1  # noqa: E501, S101\n")
         assert len(hits) == 1
 
     @pytest.mark.unit
     def test_detects_type_ignore(self) -> None:
         """Scenario: # type: ignore is detected."""
-        hits = check_for_suppressions('x: int = "bad"  # type: ignore\n')
+        hits = _hits('x: int = "bad"  # type: ignore\n')
         assert len(hits) == 1
         assert "type: ignore" in hits[0].lower()
 
     @pytest.mark.unit
     def test_detects_type_ignore_with_codes(self) -> None:
         """Scenario: # type: ignore[assignment] is detected."""
-        hits = check_for_suppressions('x: int = "bad"  # type: ignore[assignment]\n')
+        hits = _hits('x: int = "bad"  # type: ignore[assignment]\n')
         assert len(hits) == 1
 
     @pytest.mark.unit
     def test_detects_pylint_disable(self) -> None:
         """Scenario: # pylint: disable is detected."""
-        hits = check_for_suppressions("x = 1  # pylint: disable=C0114\n")
+        hits = _hits("x = 1  # pylint: disable=C0114\n")
         assert len(hits) == 1
         assert "pylint" in hits[0].lower()
 
@@ -74,14 +77,14 @@ class TestRustSuppressions:
     @pytest.mark.unit
     def test_detects_allow_attribute(self) -> None:
         """Scenario: #[allow(unused)] is detected."""
-        hits = check_for_suppressions("#[allow(unused_variables)]\nlet x = 1;\n")
+        hits = _hits("#[allow(unused_variables)]\nlet x = 1;\n")
         assert len(hits) == 1
         assert "allow" in hits[0].lower()
 
     @pytest.mark.unit
     def test_detects_clippy_allow(self) -> None:
         """Scenario: #[allow(clippy::...)] is detected."""
-        hits = check_for_suppressions("#[allow(clippy::needless_return)]\n")
+        hits = _hits("#[allow(clippy::needless_return)]\n")
         assert len(hits) == 1
 
 
@@ -91,30 +94,26 @@ class TestJavaScriptSuppressions:
     @pytest.mark.unit
     def test_detects_eslint_disable_next_line(self) -> None:
         """Scenario: // eslint-disable-next-line is detected."""
-        hits = check_for_suppressions(
-            "// eslint-disable-next-line no-console\nconsole.log(x);\n"
-        )
+        hits = _hits("// eslint-disable-next-line no-console\nconsole.log(x);\n")
         assert len(hits) == 1
         assert "eslint" in hits[0].lower()
 
     @pytest.mark.unit
     def test_detects_eslint_disable_line(self) -> None:
         """Scenario: inline eslint-disable comment is detected."""
-        hits = check_for_suppressions(
-            "console.log(x); // eslint-disable-line no-console\n"
-        )
+        hits = _hits("console.log(x); // eslint-disable-line no-console\n")
         assert len(hits) == 1
 
     @pytest.mark.unit
     def test_detects_ts_ignore(self) -> None:
         """Scenario: @ts-ignore is detected."""
-        hits = check_for_suppressions("// @ts-ignore\nconst x: number = 'bad';\n")
+        hits = _hits("// @ts-ignore\nconst x: number = 'bad';\n")
         assert len(hits) == 1
 
     @pytest.mark.unit
     def test_detects_ts_expect_error(self) -> None:
         """Scenario: @ts-expect-error is detected."""
-        hits = check_for_suppressions("// @ts-expect-error\nconst x: number = 'bad';\n")
+        hits = _hits("// @ts-expect-error\nconst x: number = 'bad';\n")
         assert len(hits) == 1
 
 
@@ -124,7 +123,7 @@ class TestGoSuppressions:
     @pytest.mark.unit
     def test_detects_nolint(self) -> None:
         """Scenario: //nolint is detected."""
-        hits = check_for_suppressions("func main() {} //nolint:errcheck\n")
+        hits = _hits("func main() {} //nolint:errcheck\n")
         assert len(hits) == 1
         assert "nolint" in hits[0].lower()
 
@@ -136,28 +135,28 @@ class TestCleanCode:
     def test_clean_python_passes(self) -> None:
         """Scenario: normal Python code passes."""
         code = "x = 1\ny = 2\nz = x + y\n"
-        hits = check_for_suppressions(code)
+        hits = _hits(code)
         assert hits == []
 
     @pytest.mark.unit
     def test_clean_rust_passes(self) -> None:
         """Scenario: normal Rust code passes."""
         code = "fn main() {\n    let x = 1;\n}\n"
-        hits = check_for_suppressions(code)
+        hits = _hits(code)
         assert hits == []
 
     @pytest.mark.unit
     def test_clean_js_passes(self) -> None:
         """Scenario: normal JavaScript code passes."""
         code = "const x = 1;\nfunction foo() { return x; }\n"
-        hits = check_for_suppressions(code)
+        hits = _hits(code)
         assert hits == []
 
     @pytest.mark.unit
     def test_multiple_suppressions(self) -> None:
         """Scenario: multiple different suppressions are all found."""
         code = 'a = 1  # noqa: E501\nb = 2\nc: int = "x"  # type: ignore\n'
-        hits = check_for_suppressions(code)
+        hits = _hits(code)
         assert len(hits) == 2
 
 
@@ -343,8 +342,8 @@ class TestFileLevelAndOtherToolSuppressions:
     )
     def test_directive_is_detected(self, line: str) -> None:
         """Each of these silenced a linter and passed the guard."""
-        assert _mod.check_for_suppressions(line), line
+        assert _hits(line), line
 
     def test_prose_mentioning_ruff_is_not_a_directive(self) -> None:
         """Only the comment form counts."""
-        assert not _mod.check_for_suppressions("Run ruff before committing.")
+        assert not _hits("Run ruff before committing.")
