@@ -33,7 +33,10 @@ _INVISIBLE = re.compile("[\u00ad\u200b-\u200f\u2060\ufeff]")
 _ARXIV = re.compile(r"\barxiv\s*:?\s*(\d{4}\.\d{4,5})(?:v\d+)?", re.IGNORECASE)
 _PATH = re.compile(r"(?<![\w/.])(?:\.{1,2}/)?(?:[\w-]+/)+[\w.-]*\w\.\w+")
 _VERSION = re.compile(r"\b\d+(?:\.\d+){2,}\b")
-_NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
+# A comma joins digits only as a thousands separator: 1,000 is one number,
+# 1,2,3 is three.
+_NUMBER = re.compile(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?")
+_FENCE_MARK = re.compile(r"^ {0,3}(?:`{3,}|~{3,})[ \t]*$")
 _URL_TAIL = ".,;:)]>\"'"
 
 
@@ -50,11 +53,29 @@ def _squash(text: str) -> str:
 
 
 def _fence(block: str) -> tuple[str, str]:
+    """Key a fenced block by its lines and their indent relative to the block.
+
+    Space inside a line is squashed, so `make   test` matches `make test`.
+    Indentation is kept, because it is code in Python and YAML, but only
+    relative to the block, so a fence moved out of a list still matches.
+    """
     lines = block.strip("\n").split("\n")
     lang = lines[0].strip().strip("`~").strip()
-    body = _squash(" ".join(lines[1:-1] if len(lines) > 1 else []))
+    body_lines = lines[1:]
+    if body_lines and _FENCE_MARK.match(body_lines[-1]):
+        body_lines = body_lines[:-1]
+    body_lines = [_INVISIBLE.sub("", line).rstrip() for line in body_lines]
+    margin = min(
+        (len(line) - len(line.lstrip()) for line in body_lines if line), default=0
+    )
+    keyed = "\n".join(
+        " " * (len(line) - len(line.lstrip()) - margin) + _squash(line)
+        for line in body_lines
+        if line
+    )
+    body = _squash(" ".join(body_lines))
     shown = f"```{lang} {body}```" if lang else f"```{body}```"
-    return f"fence:{lang}:{body}", shown
+    return f"fence:{lang}:{keyed}", shown
 
 
 def _tokens(text: str) -> dict[str, list[str]]:
