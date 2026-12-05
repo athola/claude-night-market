@@ -205,3 +205,23 @@ def test_a_complete_string_opens_nothing(mock_skill_context) -> None:
         '    std::a::b::c();\n    let t = "y"; std::d::e::f();\n}\n'
     )
     assert _lines(RustReviewSkill(), mock_skill_context, code) == [4, 5]
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("code", "lines"),
+    [
+        ('let r = r#"a"b"#; let e: std::collections::hash_map::Entry;\n', [1]),
+        ('let r = r"C:\\"; let e: std::collections::hash_map::Entry;\n', [1]),
+        (
+            'let a = "first\nmid \\" std::a::b::c still\nend";\n'
+            "let f = std::d::e::f();\n",
+            [4],
+        ),
+    ],
+    ids=["raw-hash-odd-quotes", "raw-backslash", "escaped-quote-mid-string"],
+)
+def test_raw_strings_and_escapes_keep_string_state_true(
+    mock_skill_context, code: str, lines: list[int]
+) -> None:
+    assert _lines(RustReviewSkill(), mock_skill_context, code) == lines
