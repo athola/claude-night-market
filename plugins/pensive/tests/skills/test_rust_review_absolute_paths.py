@@ -17,6 +17,7 @@ See modules/absolute-paths.md.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -84,6 +85,9 @@ class TestAbsolutePathsDetector:
             "// std::fs::metadata in a comment",
             "/// crate::a::b in a doc comment",
             "let d = $crate::a::b::c();",
+            "crate::a::b::mac!(x);",
+            "/* start\n std::fs::File\n */",
+            "let v = 1; /* std::fs::File\n std::io::Read */",
         ],
         ids=[
             "relative",
@@ -97,6 +101,9 @@ class TestAbsolutePathsDetector:
             "comment",
             "doc-comment",
             "dollar-crate",
+            "long-macro-path",
+            "block-comment-body",
+            "block-comment-after-code",
         ],
     )
     def test_leaves_what_clippy_leaves(self, mock_skill_context, body) -> None:
@@ -154,3 +161,15 @@ class TestAbsolutePathsModule:
         assert "clippy::absolute_paths" in text
         assert "absolute-paths-max-segments" in text
         assert "absolute-paths-allowed-crates" in text
+
+
+@pytest.mark.unit
+def test_the_playbook_progress_items_are_numbered_in_sequence() -> None:
+    """Adding absolute-paths once left two items numbered 18."""
+    numbers = [
+        int(n)
+        for n in re.findall(
+            r"^(\d+)\. `rust-review:", (SKILL_DIR / "SKILL.md").read_text(), re.M
+        )
+    ]
+    assert numbers == list(range(1, len(numbers) + 1))
