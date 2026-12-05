@@ -242,8 +242,10 @@ class TestInstall:
         [
             'python3 "/cache/gauntlet/1.10.4/scripts/git_index_recheck.py" || exit 1',
             git_index_recheck._hook_line(Path("/cache/1.10.4/git_index_recheck.py")),
+            "python3 /cache/gauntlet/1.10.4/scripts/git_index_recheck.py || exit 1",
+            '/usr/bin/python3 "/cache/1.10.4/git_index_recheck.py" || exit 1',
         ],
-        ids=["pre-guard-format", "older-plugin-version"],
+        ids=["pre-guard-format", "older-plugin-version", "unquoted", "full-python"],
     )
     def test_reinstall_replaces_an_older_gauntlet_line(
         self, repo: Path, old_line: str
@@ -269,6 +271,7 @@ class TestInstall:
         user = (
             "#!/bin/sh\n# needs git_index_recheck.py\n"
             "make lint # see git_index_recheck.py\nmake test\n"
+            'python3 "/x/git_index_recheck.py" && make lint\n'
         )
         hook.write_text(user)
 
@@ -408,6 +411,11 @@ class TestOneCommitPerCommand:
             'bash -xc "git commit -m a; git commit -m b"',
             'env bash -c "git commit -m a; git commit -m b"',
             'eval "git commit -m a; git commit -m b"',
+            'env FOO=1 bash -c "git commit -m a; git commit -m b"',
+            'FOO=1 bash -c "git commit -m a; git commit -m b"',
+            'env -u X bash -c "git commit -m a; git commit -m b"',
+            'sudo bash -c "git commit -m a; git commit -m b"',
+            'nohup bash -c "git commit -m a; git commit -m b"',
         ],
     )
     def test_a_commit_that_can_run_twice_is_denied(
@@ -430,6 +438,7 @@ class TestOneCommitPerCommand:
             "echo things to do\ngit commit -m x",
             "git add do\ngit commit -m x",
             'bash -lc "git commit -m a"',
+            "env FOO=1 git commit -m x",
         ],
     )
     def test_one_commit_in_a_script_or_a_message_naming_a_loop_passes(

@@ -548,6 +548,30 @@ _LOOP_BODY_RE = re.compile(r"(?:^|[;&|\n])\s*do\s*$")
 _SCRIPT_FLAG_RE = re.compile(r"-[A-Za-z]*c[A-Za-z]*")
 
 
+# Commands that run the rest of the line as another command.
+_WRAPPERS = frozenset({"env", "sudo", "nohup", "command", "exec", "time"})
+_ASSIGNMENT_RE = re.compile(r"[A-Za-z_]\w*=")
+# Wrapper flags whose value is the next word: env -u NAME, sudo -u USER.
+_FLAGS_WITH_VALUE = frozenset({"-u", "-g", "-C"})
+
+
+def _strip_wrappers(words: list[str]) -> list[str]:
+    """Drop leading assignments, wrappers and their flags."""
+    index, wrapped = 0, False
+    while index < len(words):
+        word = words[index]
+        if word in _WRAPPERS:
+            wrapped = True
+        elif _ASSIGNMENT_RE.match(word):
+            pass
+        elif wrapped and word.startswith("-"):
+            index += word in _FLAGS_WITH_VALUE
+        else:
+            break
+        index += 1
+    return words[index:]
+
+
 def _commit_runs(command: str) -> int:
     """Count the git commits *command* can run, at least two for a loop.
 
@@ -563,8 +587,7 @@ def _commit_runs(command: str) -> int:
             words = shlex.split(segment)
         except ValueError:
             words = []
-        if words and words[0] == "env":
-            words = words[1:]
+        words = _strip_wrappers(words)
         flags = [
             i
             for i, word in enumerate(words[1:-1], 1)
