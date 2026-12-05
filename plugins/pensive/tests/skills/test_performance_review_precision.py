@@ -624,8 +624,26 @@ def test_a_list_binding_that_reaches_the_scan_is_reported(code: str) -> None:
             "def h(xs):\n    for x in xs:\n        if x in S:\n            pass\n",
             1,
         ),
+        # A local list turned into a set in the same function is a set.
+        (
+            "def f(xs):\n    seen = []\n    seen = set(seen)\n"
+            "    for x in xs:\n        if x in seen:\n            pass\n",
+            0,
+        ),
+        # An annotated module set is a module constant like an assigned one.
+        (
+            "S: set[int] = {1}\ndef a(xs):\n    for x in xs:\n        if x in S:\n"
+            "            pass\ndef b(r):\n    S = list(r)\n",
+            0,
+        ),
     ],
-    ids=["nested-does-not-shadow-outer", "closure-sees-outer-list", "module-if-rebind"],
+    ids=[
+        "nested-does-not-shadow-outer",
+        "closure-sees-outer-list",
+        "module-if-rebind",
+        "local-list-then-set",
+        "annotated-module-set",
+    ],
 )
 def test_list_bindings_follow_python_scopes(code: str, expected: int) -> None:
     assert len(_membership_findings(code)) == expected

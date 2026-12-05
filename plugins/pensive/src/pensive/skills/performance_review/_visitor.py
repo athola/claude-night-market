@@ -17,10 +17,10 @@ from ._helpers import (
     _string_literal_locals,
 )
 from ._receivers import (
+    _function_list_locals,
     _function_non_list_names,
     _hashed_return_functions,
     _is_known_non_list,
-    _list_bound_names,
 )
 
 _MIN_NESTED_LOOP_DEPTH = 2
@@ -117,7 +117,7 @@ class _PerfVisitor(ast.NodeVisitor):
         self._hashed_args_stack.append(frame)
         self._func_stack.append(node)
         self._local_accumulators_stack.append(_empty_list_locals(node))
-        self._list_locals_stack.append(_list_bound_names(node, own_scope=True))
+        self._list_locals_stack.append(_function_list_locals(node))
 
     def _exit_func(self) -> None:
         self._str_locals_stack.pop()
