@@ -556,22 +556,30 @@ _WRAPPERS = frozenset(
 _WRAPPERS_WITH_ARGUMENT = frozenset({"timeout"})
 _ASSIGNMENT_RE = re.compile(r"[A-Za-z_]\w*=")
 # Wrapper flags whose value is the next word: env -u NAME, sudo -u USER.
-_FLAGS_WITH_VALUE = frozenset({"-u", "-g", "-C", "-p", "-a", "-n", "-s", "-k"})
+# Flags that take the next word as their value, per wrapper: sudo -n and
+# time -p take none, so a shared list would eat the command after them.
+_FLAGS_WITH_VALUE = {
+    "sudo": frozenset({"-u", "-g", "-p", "-C"}),
+    "env": frozenset({"-u", "-C"}),
+    "nice": frozenset({"-n"}),
+    "timeout": frozenset({"-s", "-k"}),
+    "exec": frozenset({"-a"}),
+}
 
 
 def _strip_wrappers(words: list[str]) -> list[str]:
     """Drop leading assignments, wrappers and their flags."""
-    index, wrapped, owed = 0, False, 0
+    index, wrapper, owed = 0, "", 0
     while index < len(words):
         word = words[index]
         name = word.rsplit("/", 1)[-1]
         if name in _WRAPPERS:
-            wrapped = True
+            wrapper = name
             owed = name in _WRAPPERS_WITH_ARGUMENT
         elif _ASSIGNMENT_RE.match(word):
             pass
-        elif wrapped and word.startswith("-"):
-            index += word in _FLAGS_WITH_VALUE
+        elif wrapper and word.startswith("-"):
+            index += word in _FLAGS_WITH_VALUE.get(wrapper, ())
         elif owed:
             owed = 0
         else:
