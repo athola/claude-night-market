@@ -36,6 +36,8 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).parent))
 from shared.content_blocks import block_text
 from shared.session_file import (
+    claude_config_dir,
+    current_session_id,
     payload_transcript,
     project_dir_name,  # noqa: E402 - hook script must inject sys.path before importing sibling shared/ module
 )
@@ -184,11 +186,7 @@ def _find_current_session(jsonl_files: list[Path]) -> Path | None:
         The session file Path, or None if no active session found.
 
     """
-    # Claude Code exports CLAUDE_CODE_SESSION_ID to hooks. Nothing sets
-    # CLAUDE_SESSION_ID, which is kept for callers that export it by hand.
-    session_id = os.environ.get("CLAUDE_CODE_SESSION_ID") or os.environ.get(
-        "CLAUDE_SESSION_ID", ""
-    )
+    session_id = current_session_id()
     if session_id:
         for f in jsonl_files:
             if f.stem == session_id:
@@ -214,14 +212,7 @@ def _resolve_session_file(transcript_path: object = None) -> Path | None:
     given = payload_transcript(transcript_path)
     if given is not None:
         return given
-    # CLAUDE_CONFIG_DIR is how Claude Code relocates ~/.claude (env-vars
-    # docs). CLAUDE_HOME is this repository's own override.
-    claude_dir = Path(
-        os.environ.get("CLAUDE_CONFIG_DIR")
-        or os.environ.get("CLAUDE_HOME")
-        or str(Path.home() / ".claude")
-    )
-    claude_projects = claude_dir / "projects"
+    claude_projects = claude_config_dir() / "projects"
     if not claude_projects.exists():
         return None
 
