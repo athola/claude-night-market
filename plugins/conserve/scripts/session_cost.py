@@ -109,18 +109,13 @@ def model_rates(model: str) -> Rates | None:
     return None
 
 
-def cache_read_rate(model: str) -> float | None:
-    """Return the cache-read multiple for *model*, or None when unpriced."""
-    rates = model_rates(model)
-    return None if rates is None else rates.cache_read
-
-
 def _request_rate(model: str, counts: dict[str, int]) -> float | None:
+    rates = model_rates(model)
+    if rates is not None:
+        return rates.cache_read
     # A request that bills nothing needs no price, so an unknown model
     # there (Claude Code's <synthetic> messages) costs a known zero.
-    if not any(counts.values()):
-        return cache_read_rate(model) or 0.0
-    return cache_read_rate(model)
+    return None if any(counts.values()) else 0.0
 
 
 def _result_chars(content: object) -> int:
@@ -232,12 +227,11 @@ class _Ledger:
         for model, counts in self.usage_by_id.values():
             for key in CATEGORIES:
                 tokens[key] += counts[key]
-            if _request_rate(model, counts) is None:
-                unpriced_models.add(model or "?")
-                unpriced_tokens += sum(counts.values())
-                continue
             rates = model_rates(model)
-            if rates is None:  # a zero-usage request: nothing to price
+            if rates is None:
+                if any(counts.values()):
+                    unpriced_models.add(model or "?")
+                    unpriced_tokens += sum(counts.values())
                 continue
             units["input"] += counts["input"]
             units["cache_write_5m"] += counts["cache_write_5m"] * rates.cache_write_5m
