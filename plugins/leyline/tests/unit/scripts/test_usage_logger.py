@@ -384,7 +384,8 @@ class TestQueryMethods:
         """GIVEN an empty log
         WHEN get_usage_summary is called
         THEN every field is zero, and success_rate is 0.0 rather than a
-        division by the zero operation count.
+        division by the zero operation count. The cost has the same shape as
+        a priced one, so a caller reads one type, not three.
         """
         summary = logger.get_usage_summary()
 
@@ -393,7 +394,7 @@ class TestQueryMethods:
             "total_tokens": 0,
             "success_rate": 0.0,
             "total_duration": 0.0,
-            "estimated_cost": 0.0,
+            "estimated_cost": {"low": 0.0, "high": 0.0, "unpriced_tokens": 0},
         }
 
     @pytest.mark.unit

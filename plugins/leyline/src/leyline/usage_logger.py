@@ -277,7 +277,7 @@ class UsageLogger:
                 "total_tokens": 0,
                 "success_rate": 0.0,
                 "total_duration": 0.0,
-                "estimated_cost": 0.0,
+                "estimated_cost": {"low": 0.0, "high": 0.0, "unpriced_tokens": 0},
             }
 
         total_tokens = sum(op.get("tokens", 0) for op in operations)
@@ -370,8 +370,6 @@ def main() -> None:
         cost = summary["estimated_cost"]
         if cost is None:
             cost_text = "unknown (no operation names a priced model)"
-        elif not isinstance(cost, dict):  # no operations: nothing spent
-            cost_text = f"${cost:.4f}"
         else:
             cost_text = f"${cost['low']:.4f} to ${cost['high']:.4f}"
             if cost["unpriced_tokens"]:
