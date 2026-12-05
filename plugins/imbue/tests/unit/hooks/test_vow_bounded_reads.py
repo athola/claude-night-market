@@ -2161,6 +2161,8 @@ class TestShellSearchesCountAgainstTheBudget:
             "rg -g'*.c' pattern .",
             # A continued line is one command, not two.
             "rg foo \\\n  --glob '*.py' src",
+            # An escaped backslash at a line end continues nothing.
+            "ls \\\\\ncat x",
             # rg -L follows symlinks; only grep -L lists files.
             "rg -L foo src",
             # find -exec runs the reader on every match.
