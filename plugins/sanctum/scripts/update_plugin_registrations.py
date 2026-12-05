@@ -260,13 +260,9 @@ class _ScanningMixin:
         for cmd_file in commands_dir.rglob("*.md"):
             if self._should_exclude(cmd_file):
                 continue
-            # Skip files nested in module subdirs (e.g.
-            # commands/fix-pr-modules/steps/1-analyze.md).
+            # Only top-level files register. Nested ones are modules
+            # (e.g. commands/fix-pr-modules/steps/1-analyze.md).
             rel = cmd_file.relative_to(commands_dir)
-            if any(
-                "module" in part.lower() or part == "steps" for part in rel.parts[:-1]
-            ):
-                continue
             if len(rel.parts) == 1:
                 out.append(f"./commands/{cmd_file.name}")
         return out
