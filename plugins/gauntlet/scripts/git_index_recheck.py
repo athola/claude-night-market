@@ -100,9 +100,10 @@ _HOOK_LINE = _hook_line(Path(__file__).resolve())
 # The whole line must be ours: a user line that chains `&& make lint`
 # after the script keeps its own command.
 _OLD_HOOK_LINE_RE = re.compile(
-    r'^\s*(?:if \[ -f "[^"]*" \]; then )?(?:exec )?(?:\S*/)?python3 "?[^"\s]*/'
+    r'^\s*(?:if \[ -f "[^"]*" \]; then )?(?:exec )?(?:\S*/)?python3 '
+    r'(?:"[^"]*/|[^"\s]*/)'
     + re.escape(Path(__file__).name)
-    + r'"?(?:\s*\|\|\s*exit 1)?(?:; else .*; fi)?\s*$'
+    + r"\"?(?:\s*\|\|\s*exit 1)?(?:; else printf 'gauntlet: [^;]*; fi)?\s*$"
 )
 
 

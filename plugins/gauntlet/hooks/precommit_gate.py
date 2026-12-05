@@ -549,23 +549,31 @@ _SCRIPT_FLAG_RE = re.compile(r"-[A-Za-z]*c[A-Za-z]*")
 
 
 # Commands that run the rest of the line as another command.
-_WRAPPERS = frozenset({"env", "sudo", "nohup", "command", "exec", "time"})
+_WRAPPERS = frozenset(
+    {"env", "sudo", "nohup", "command", "exec", "time", "timeout", "nice"}
+)
+# Wrappers whose first plain argument is theirs, not the command: timeout 5.
+_WRAPPERS_WITH_ARGUMENT = frozenset({"timeout"})
 _ASSIGNMENT_RE = re.compile(r"[A-Za-z_]\w*=")
 # Wrapper flags whose value is the next word: env -u NAME, sudo -u USER.
-_FLAGS_WITH_VALUE = frozenset({"-u", "-g", "-C"})
+_FLAGS_WITH_VALUE = frozenset({"-u", "-g", "-C", "-p", "-a", "-n", "-s", "-k"})
 
 
 def _strip_wrappers(words: list[str]) -> list[str]:
     """Drop leading assignments, wrappers and their flags."""
-    index, wrapped = 0, False
+    index, wrapped, owed = 0, False, 0
     while index < len(words):
         word = words[index]
-        if word in _WRAPPERS:
+        name = word.rsplit("/", 1)[-1]
+        if name in _WRAPPERS:
             wrapped = True
+            owed = name in _WRAPPERS_WITH_ARGUMENT
         elif _ASSIGNMENT_RE.match(word):
             pass
         elif wrapped and word.startswith("-"):
             index += word in _FLAGS_WITH_VALUE
+        elif owed:
+            owed = 0
         else:
             break
         index += 1
