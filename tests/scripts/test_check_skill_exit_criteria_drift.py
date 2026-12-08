@@ -194,3 +194,75 @@ class TestRepositoryIsClean:
         ok, message = evaluate_drift(1, 0)
         assert not ok
         assert "skill-exit-criteria" in message
+
+
+def _skills(tmp_path, *, covered: int, uncovered: int) -> list[Path]:
+    paths = []
+    for index in range(covered + uncovered):
+        path = tmp_path / f"s{index}" / "SKILL.md"
+        path.parent.mkdir()
+        body = "## Exit Criteria\n- [ ] x\n" if index < covered else "# Skill\n"
+        path.write_text(body, encoding="utf-8")
+        paths.append(path)
+    return paths
+
+
+def test_count_missing_counts_only_skills_without_the_heading(tmp_path) -> None:
+    """GIVEN two covered and three uncovered SKILL.md files
+    WHEN they are counted
+    THEN three are missing
+    """
+    assert gate.count_missing(_skills(tmp_path, covered=2, uncovered=3)) == 3
+
+
+def test_count_missing_skips_an_unreadable_file(tmp_path) -> None:
+    """GIVEN a path that cannot be read
+    WHEN it is counted
+    THEN it is skipped rather than counted as a regression
+    """
+    assert gate.count_missing([tmp_path / "gone" / "SKILL.md"]) == 0
+
+
+def test_main_fails_when_missing_count_rises_above_baseline(
+    tmp_path, monkeypatch, capsys
+) -> None:
+    """GIVEN a baseline of 1 and two uncovered skills
+    WHEN the pre-commit gate runs
+    THEN it exits 1
+    """
+    baseline = tmp_path / "baseline.json"
+    baseline.write_text('{"max_missing_exit_criteria": 1}', encoding="utf-8")
+    skills = _skills(tmp_path, covered=0, uncovered=2)
+    monkeypatch.setattr(gate, "BASELINE_FILE", baseline)
+    monkeypatch.setattr(gate, "iter_skill_files", lambda: skills)
+
+    assert gate.main() == 1
+    assert "[skill-exit-criteria-drift]" in capsys.readouterr().out
+
+
+def test_main_passes_at_the_baseline(tmp_path, monkeypatch) -> None:
+    """GIVEN a baseline of 2 and two uncovered skills
+    WHEN the gate runs
+    THEN it exits 0
+    """
+    baseline = tmp_path / "baseline.json"
+    baseline.write_text('{"max_missing_exit_criteria": 2}', encoding="utf-8")
+    skills = _skills(tmp_path, covered=1, uncovered=2)
+    monkeypatch.setattr(gate, "BASELINE_FILE", baseline)
+    monkeypatch.setattr(gate, "iter_skill_files", lambda: skills)
+
+    assert gate.main() == 0
+
+
+def test_an_unreadable_baseline_is_zero_so_any_gap_fails(tmp_path, monkeypatch) -> None:
+    """GIVEN a corrupt baseline file and one uncovered skill
+    WHEN the gate runs
+    THEN the baseline reads as 0 and the gate fails closed
+    """
+    baseline = tmp_path / "baseline.json"
+    baseline.write_text("{not json", encoding="utf-8")
+    skills = _skills(tmp_path, covered=0, uncovered=1)
+    monkeypatch.setattr(gate, "BASELINE_FILE", baseline)
+    monkeypatch.setattr(gate, "iter_skill_files", lambda: skills)
+
+    assert gate.main() == 1
