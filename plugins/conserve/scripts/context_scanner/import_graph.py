@@ -157,7 +157,10 @@ def _resolve_import(
             for idx in ("index.js", "index.ts"):
                 idx_path = candidate / idx
                 if idx_path.exists():
-                    return str(idx_path.relative_to(root))
+                    try:
+                        return str(idx_path.relative_to(root))
+                    except ValueError:
+                        continue
         return None
 
     # Module name -> filename heuristic
