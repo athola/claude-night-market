@@ -291,8 +291,15 @@ class AuditTrailManager:
         duration = 0.0
         if start and end:
             try:
-                start_dt = datetime.fromisoformat(start)
-                end_dt = datetime.fromisoformat(end)
+                # The orchestrator writes naive local times; reading a
+                # zoneless one as UTC keeps a mixed pair comparable.
+                start_dt, end_dt = (
+                    dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+                    for dt in (
+                        datetime.fromisoformat(start),
+                        datetime.fromisoformat(end),
+                    )
+                )
                 duration = (end_dt - start_dt).total_seconds()
             except (ValueError, TypeError):
                 pass
