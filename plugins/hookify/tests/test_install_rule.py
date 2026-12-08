@@ -4,8 +4,11 @@ Tests the install_rule.py module which manages copying rules from the
 catalog to a project's .claude directory.
 """
 
+import sys
 import tempfile
 from pathlib import Path
+
+import pytest
 
 try:
     from scripts.install_rule import (
@@ -383,3 +386,270 @@ class TestInstallAll:
             install_rule_module.install_all(target)
 
             assert install_rule_module.install_all(target) == 0
+
+
+def _run_main(monkeypatch: pytest.MonkeyPatch, *argv: str) -> int:
+    """Run install_rule.main() with the given command line."""
+    monkeypatch.setattr(sys, "argv", ["install_rule.py", *argv])
+    return install_rule_module.main()
+
+
+def _installed(target: Path) -> list[str]:
+    return sorted(path.name for path in target.glob("hookify.*.local.md"))
+
+
+class TestMainCommandLine:
+    """Feature: the install_rule command line.
+
+    The skill documents these invocations, so the exit code is the
+    contract a script or a user checks.
+    """
+
+    def test_list_flag_prints_the_catalog_and_exits_zero(
+        self, monkeypatch, tmp_path, capsys
+    ):
+        """
+        GIVEN the real catalog
+        WHEN main runs with --list
+        THEN the catalog is printed, exit is 0, and nothing is installed
+        """
+        code = _run_main(monkeypatch, "--list", "--target", str(tmp_path / "t"))
+
+        assert code == 0
+        assert "Available Hookify Rules" in capsys.readouterr().out
+        assert not (tmp_path / "t").exists()
+
+    def test_single_rule_spec_installs_the_rule_and_exits_zero(
+        self, monkeypatch, tmp_path
+    ):
+        """
+        GIVEN a valid category:rule spec
+        WHEN main runs
+        THEN the rule file lands in --target and exit is 0
+        """
+        code = _run_main(monkeypatch, "git:warn-risky-git", "--target", str(tmp_path))
+
+        assert code == 0
+        assert _installed(tmp_path) == ["hookify.warn-risky-git.local.md"]
+
+    def test_single_rule_defaults_to_dot_claude_in_the_working_directory(
+        self, monkeypatch, tmp_path
+    ):
+        """
+        GIVEN no --target
+        WHEN main installs a rule from a project directory
+        THEN the rule goes to ./.claude
+        """
+        monkeypatch.chdir(tmp_path)
+
+        code = _run_main(monkeypatch, "git:warn-risky-git")
+
+        assert code == 0
+        assert _installed(tmp_path / ".claude") == ["hookify.warn-risky-git.local.md"]
+
+    def test_unknown_rule_exits_one_and_installs_nothing(
+        self, monkeypatch, tmp_path, capsys
+    ):
+        """
+        GIVEN a well-formed spec naming no catalog rule
+        WHEN main runs
+        THEN it reports "Rule not found" and exits 1
+        """
+        code = _run_main(monkeypatch, "git:no-such-rule", "--target", str(tmp_path))
+
+        assert code == 1
+        assert "Rule not found: git:no-such-rule" in capsys.readouterr().out
+        assert _installed(tmp_path) == []
+
+    def test_spec_without_a_colon_exits_one_with_usage_hint(
+        self, monkeypatch, tmp_path, capsys
+    ):
+        """
+        GIVEN a rule argument with no category separator
+        WHEN main runs
+        THEN it explains the expected format and exits 1
+        """
+        code = _run_main(monkeypatch, "warn-risky-git", "--target", str(tmp_path))
+
+        printed = capsys.readouterr().out
+        assert code == 1
+        assert "Invalid rule format: warn-risky-git" in printed
+        assert "Expected format: category:rule-name" in printed
+
+    def test_existing_rule_is_kept_without_force_and_replaced_with_it(
+        self, monkeypatch, tmp_path
+    ):
+        """
+        GIVEN a rule file the user already edited
+        WHEN main runs without --force, then with --force
+        THEN the first run exits 1 and keeps the edit, the second exits 0
+             and restores the catalog text
+        """
+        edited = tmp_path / "hookify.warn-risky-git.local.md"
+        edited.write_text("user edit")
+
+        first = _run_main(monkeypatch, "git:warn-risky-git", "--target", str(tmp_path))
+        kept = edited.read_text()
+        second = _run_main(
+            monkeypatch, "git:warn-risky-git", "--force", "--target", str(tmp_path)
+        )
+
+        assert (first, kept) == (1, "user edit")
+        assert second == 0
+        assert edited.read_text() != "user edit"
+
+    def test_all_flag_installs_the_whole_catalog(self, monkeypatch, tmp_path, capsys):
+        """
+        GIVEN an empty target
+        WHEN main runs with --all
+        THEN every catalog rule is installed and the summary gives the count
+        """
+        expected = sum(len(names) for names in get_available_rules().values())
+
+        code = _run_main(monkeypatch, "--all", "--target", str(tmp_path))
+
+        assert code == 0
+        assert len(_installed(tmp_path)) == expected
+        assert f"Installed {expected} rules to {tmp_path}" in capsys.readouterr().out
+
+    def test_all_flag_exits_one_when_everything_is_already_installed(
+        self, monkeypatch, tmp_path
+    ):
+        """
+        GIVEN a target that already holds the catalog
+        WHEN main runs --all again without --force
+        THEN it installed zero rules and exits 1
+        """
+        _run_main(monkeypatch, "--all", "--target", str(tmp_path))
+
+        assert _run_main(monkeypatch, "--all", "--target", str(tmp_path)) == 1
+
+    def test_bundle_flag_installs_only_the_bundle_members(
+        self, monkeypatch, tmp_path, capsys
+    ):
+        """
+        GIVEN the safe-defaults bundle
+        WHEN main runs with --bundle
+        THEN exactly the bundle's rules are installed and the summary names it
+        """
+        code = _run_main(
+            monkeypatch, "--bundle", "safe-defaults", "--target", str(tmp_path)
+        )
+
+        expected = sorted(
+            f"hookify.{spec.split(':', 1)[1]}.local.md"
+            for spec in BUNDLES["safe-defaults"]
+        )
+        assert code == 0
+        assert _installed(tmp_path) == expected
+        assert "from bundle 'safe-defaults'" in capsys.readouterr().out
+
+    def test_unknown_bundle_exits_one(self, monkeypatch, tmp_path, capsys):
+        """
+        GIVEN a bundle name that does not exist
+        WHEN main runs with --bundle
+        THEN it lists the available bundles and exits 1
+        """
+        code = _run_main(monkeypatch, "--bundle", "nope", "--target", str(tmp_path))
+
+        assert code == 1
+        assert "Available bundles: safe-defaults" in capsys.readouterr().out
+
+    def test_category_flag_installs_only_that_category(
+        self, monkeypatch, tmp_path, capsys
+    ):
+        """
+        GIVEN the git category
+        WHEN main runs with --category git
+        THEN only git rules are installed and the summary names the category
+        """
+        git_rules = sorted(
+            f"hookify.{name}.local.md" for name in get_available_rules()["git"]
+        )
+
+        code = _run_main(monkeypatch, "-c", "git", "-t", str(tmp_path))
+
+        assert code == 0
+        assert _installed(tmp_path) == git_rules
+        assert "from 'git'" in capsys.readouterr().out
+
+    def test_unknown_category_exits_one(self, monkeypatch, tmp_path, capsys):
+        """
+        GIVEN a category the catalog lacks
+        WHEN main runs with --category
+        THEN it lists the available categories and exits 1
+        """
+        code = _run_main(monkeypatch, "--category", "nope", "--target", str(tmp_path))
+
+        assert code == 1
+        assert "Category not found: nope" in capsys.readouterr().out
+
+    def test_all_wins_over_bundle_and_category(self, monkeypatch, tmp_path):
+        """
+        GIVEN --all together with --bundle and --category
+        WHEN main runs
+        THEN the whole catalog is installed, not just the narrower selection
+        """
+        expected = sum(len(names) for names in get_available_rules().values())
+
+        _run_main(
+            monkeypatch,
+            "--all",
+            "--bundle",
+            "safe-defaults",
+            "--category",
+            "git",
+            "--target",
+            str(tmp_path),
+        )
+
+        assert len(_installed(tmp_path)) == expected
+
+    def test_bundle_wins_over_category(self, monkeypatch, tmp_path):
+        """
+        GIVEN --bundle together with --category
+        WHEN main runs
+        THEN only the bundle is installed
+        """
+        _run_main(
+            monkeypatch,
+            "--bundle",
+            "safe-defaults",
+            "--category",
+            "security",
+            "--target",
+            str(tmp_path),
+        )
+
+        assert len(_installed(tmp_path)) == len(BUNDLES["safe-defaults"])
+
+    def test_flag_beats_a_positional_rule(self, monkeypatch, tmp_path):
+        """
+        GIVEN a positional rule together with --bundle
+        WHEN main runs
+        THEN the bundle is installed and the positional rule is ignored
+        """
+        _run_main(
+            monkeypatch,
+            "security:destructive-command-guard",
+            "--bundle",
+            "safe-defaults",
+            "--target",
+            str(tmp_path),
+        )
+
+        assert "hookify.destructive-command-guard.local.md" not in _installed(tmp_path)
+
+    def test_no_arguments_prints_help_and_exits_one(
+        self, monkeypatch, tmp_path, capsys
+    ):
+        """
+        GIVEN no action flag and no rule
+        WHEN main runs
+        THEN argparse help is printed and exit is 1
+        """
+        code = _run_main(monkeypatch, "--target", str(tmp_path))
+
+        assert code == 1
+        assert "usage:" in capsys.readouterr().out
+        assert _installed(tmp_path) == []
