@@ -36,7 +36,7 @@ class NumericalMixin:
                 "Exact equality comparison on floating-point values"
             )
 
-        if re.search(r"sqrt\([^)]+\)\s*-\s*sqrt\([^)]+\)", content):
+        if re.search(r"sqrt\([^)]+\)\s*-\s*(?:\w+\.)*sqrt\([^)]+\)", content):
             stability_problems.append("Unstable sqrt difference computation detected")
 
         if re.search(r"sum\(\(x\s*-\s*mean\)\s*\*\*\s*2", content):
