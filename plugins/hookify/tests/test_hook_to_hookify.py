@@ -39,6 +39,8 @@ except ImportError:
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from core.config_loader import ConfigLoader  # noqa: E402 - path injected above
 
+from scripts import hook_to_hookify as hook_to_hookify_module  # noqa: E402 - sys.path modified above
+
 
 def _parse_generated_rule(rule: str) -> tuple[dict, str]:
     """Load a generated rule the way hookify itself loads one.
@@ -1063,3 +1065,235 @@ class TestHookTypeDetection:
         analysis = analyze_hook(hook_file)
 
         assert analysis.hook_type == "PostToolUse"
+
+
+_COMMAND_GUARD = (
+    "import re\n"
+    "def hook(context):\n"
+    '    if re.search(r"rm -rf", context["command"]):\n'
+    '        return {"action": "block"}\n'
+)
+_NO_PATTERN_HOOK = "def hook(context):\n    return {}\n"
+
+
+def _run_main(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    *argv: str,
+) -> tuple[int, str, str]:
+    """Run hook_to_hookify.main() and return (exit code, stdout, stderr)."""
+    monkeypatch.setattr(sys, "argv", ["hook_to_hookify.py", *argv])
+    code = hook_to_hookify_module.main()
+    captured = capsys.readouterr()
+    return code, captured.out, captured.err
+
+
+class TestFilenameHookTypeDetection:
+    """Feature: reading the event from a hook's filename."""
+
+    @pytest.mark.parametrize(
+        ("filename", "expected"),
+        [
+            ("pre_tool_guard.py", "PreToolUse"),
+            ("PostToolAudit.py", "PostToolUse"),
+            ("session_start_banner.py", "SessionStart"),
+            ("stop_gate.py", "Stop"),
+            ("stop_pre_tool.py", "PreToolUse"),
+        ],
+    )
+    def test_filename_names_the_event(self, tmp_path, filename, expected):
+        """
+        GIVEN a hook file whose body mentions no event
+        WHEN analyze_hook runs
+        THEN the filename alone supplies the hook type, case-insensitively,
+             and the first matching rule wins when two events are named
+        """
+        hook_file = tmp_path / filename
+        hook_file.write_text(_COMMAND_GUARD)
+
+        assert analyze_hook(hook_file).hook_type == expected
+
+    def test_filename_beats_a_conflicting_content_marker(self, tmp_path):
+        """
+        GIVEN a Stop-named file whose body says PreToolUse
+        WHEN analyze_hook runs
+        THEN the filename decides, because it is checked first
+        """
+        hook_file = tmp_path / "stop_gate.py"
+        hook_file.write_text('"""PreToolUse."""\n' + _COMMAND_GUARD)
+
+        assert analyze_hook(hook_file).hook_type == "Stop"
+
+
+class TestMainCommandLine:
+    """Feature: the hook_to_hookify command line.
+
+    A hook that is silently dropped is a guard the user thinks they
+    still have, so the exit code and the stderr line are the contract.
+    """
+
+    def test_convertible_hook_prints_a_loadable_rule_and_exits_zero(
+        self, monkeypatch, capsys, tmp_path
+    ):
+        """
+        GIVEN a hook with one regex check
+        WHEN main converts it to stdout
+        THEN the rule hookify loads matches the hook and exit is 0
+        """
+        hook_file = tmp_path / "pre_tool_guard.py"
+        hook_file.write_text(_COMMAND_GUARD)
+
+        code, out, err = _run_main(monkeypatch, capsys, str(hook_file))
+
+        frontmatter, _body = _parse_generated_rule(out[out.index("---") :])
+        assert code == 0
+        assert err == ""
+        assert "## pre_tool_guard" in out
+        assert frontmatter["event"] == "bash"
+        assert frontmatter["pattern"] == "rm -rf"
+        assert "Summary: 1/1 hooks convertible" in out
+
+    def test_output_flag_writes_the_rules_file_instead_of_printing_them(
+        self, monkeypatch, capsys, tmp_path
+    ):
+        """
+        GIVEN --output
+        WHEN main converts a hook
+        THEN the file holds the rules and stdout only reports the write
+        """
+        hook_file = tmp_path / "pre_tool_guard.py"
+        hook_file.write_text(_COMMAND_GUARD)
+        rules_file = tmp_path / "rules.md"
+
+        code, out, _err = _run_main(
+            monkeypatch, capsys, str(hook_file), "-o", str(rules_file)
+        )
+
+        assert code == 0
+        assert f"Wrote 1 rules to {rules_file}" in out
+        assert "# Converted Hookify Rules" not in out
+        assert "name: pre-tool-guard" in rules_file.read_text()
+
+    def test_unconvertible_hook_is_named_on_stderr_and_exits_one(
+        self, monkeypatch, capsys, tmp_path
+    ):
+        """
+        GIVEN a hook with no extractable pattern
+        WHEN main runs without --verbose
+        THEN stderr names the file and the reason, and exit is 1
+        """
+        hook_file = tmp_path / "pre_tool_empty.py"
+        hook_file.write_text(_NO_PATTERN_HOOK)
+
+        code, out, err = _run_main(monkeypatch, capsys, str(hook_file))
+
+        assert code == 1
+        assert f"Not converted: {hook_file}: No extractable patterns found" in err
+        assert "Summary: 0/1 hooks convertible" in out
+
+    def test_unparseable_hook_is_reported_not_raised(
+        self, monkeypatch, capsys, tmp_path
+    ):
+        """
+        GIVEN a hook file with a syntax error
+        WHEN main runs
+        THEN the parse failure is a "Not converted" line and exit is 1
+        """
+        hook_file = tmp_path / "pre_tool_broken.py"
+        hook_file.write_text("def hook(:\n")
+
+        code, _out, err = _run_main(monkeypatch, capsys, str(hook_file))
+
+        assert code == 1
+        assert "Not converted:" in err
+        assert "Could not parse" in err
+
+    def test_directory_scan_skips_test_files_and_pycache_and_recurses(
+        self, monkeypatch, capsys, tmp_path
+    ):
+        """
+        GIVEN a tree with a nested hook, a test_ file and a __pycache__ file
+        WHEN main scans the directory
+        THEN only the real hook, including the nested one, is converted
+        """
+        (tmp_path / "pre_tool_top.py").write_text(_COMMAND_GUARD)
+        (tmp_path / "nested").mkdir()
+        (tmp_path / "nested" / "pre_tool_deep.py").write_text(_COMMAND_GUARD)
+        (tmp_path / "test_pre_tool_ignored.py").write_text(_COMMAND_GUARD)
+        (tmp_path / "__pycache__").mkdir()
+        (tmp_path / "__pycache__" / "pre_tool_cached.py").write_text(_COMMAND_GUARD)
+
+        code, out, _err = _run_main(monkeypatch, capsys, "--scan", str(tmp_path))
+
+        assert code == 0
+        assert "## pre_tool_top" in out
+        assert "## pre_tool_deep" in out
+        assert "ignored" not in out
+        assert "cached" not in out
+        assert "Summary: 2/2 hooks convertible" in out
+
+    def test_a_test_file_named_directly_is_skipped(self, monkeypatch, capsys, tmp_path):
+        """
+        GIVEN a single file whose name starts with test_
+        WHEN main is pointed at it
+        THEN nothing is analyzed and exit is 1
+        """
+        hook_file = tmp_path / "test_pre_tool_guard.py"
+        hook_file.write_text(_COMMAND_GUARD)
+
+        code, out, _err = _run_main(monkeypatch, capsys, str(hook_file))
+
+        assert code == 1
+        assert "Summary: 0/0 hooks convertible" in out
+
+    def test_mixed_directory_exits_zero_when_any_hook_converts(
+        self, monkeypatch, capsys, tmp_path
+    ):
+        """
+        GIVEN one convertible and one unconvertible hook
+        WHEN main scans the directory
+        THEN exit is 0, the summary is 1/2, and the dropped hook is named
+        """
+        (tmp_path / "pre_tool_guard.py").write_text(_COMMAND_GUARD)
+        dropped = tmp_path / "pre_tool_empty.py"
+        dropped.write_text(_NO_PATTERN_HOOK)
+
+        code, out, err = _run_main(monkeypatch, capsys, str(tmp_path))
+
+        assert code == 0
+        assert "Summary: 1/2 hooks convertible" in out
+        assert str(dropped) in err
+
+    def test_verbose_marks_each_hook_with_its_pattern_count(
+        self, monkeypatch, capsys, tmp_path
+    ):
+        """
+        GIVEN --verbose and one good and one empty hook
+        WHEN main runs
+        THEN each file gets a status line with its pattern count
+        """
+        (tmp_path / "pre_tool_guard.py").write_text(_COMMAND_GUARD)
+        (tmp_path / "pre_tool_empty.py").write_text(_NO_PATTERN_HOOK)
+
+        _code, out, _err = _run_main(monkeypatch, capsys, "-v", str(tmp_path))
+
+        assert "\u2713 pre_tool_guard.py: 1 patterns" in out
+        assert "\u2717 pre_tool_empty.py: 0 patterns" in out
+
+    def test_min_confidence_flag_filters_the_extracted_pattern(
+        self, monkeypatch, capsys, tmp_path
+    ):
+        """
+        GIVEN a regex pattern extracted at confidence 0.9
+        WHEN main runs with --min-confidence 0.95
+        THEN the pattern is dropped and the hook is not converted
+        """
+        hook_file = tmp_path / "pre_tool_guard.py"
+        hook_file.write_text(_COMMAND_GUARD)
+
+        code, _out, err = _run_main(
+            monkeypatch, capsys, str(hook_file), "--min-confidence", "0.95"
+        )
+
+        assert code == 1
+        assert "No extractable patterns found" in err
