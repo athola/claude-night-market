@@ -124,7 +124,8 @@ def _segment_commits(segment: str, depth: int = 0) -> bool:
         index += operands
     else:
         return False
-    head = _strip_opener(words[index])
+    # The shell runs 'git', "git" and \git as git, so match what it passes.
+    head = _unquote(_strip_opener(words[index]))
     if head in ("eval", *_SHELLS) or head.rsplit("/", 1)[-1] in _SHELLS:
         if depth >= _MAX_SCRIPT_DEPTH:
             return False
@@ -139,7 +140,7 @@ def _segment_commits(segment: str, depth: int = 0) -> bool:
     index += 1
     while index < len(words) and words[index].startswith("-"):
         index += 2 if words[index] in _GIT_VALUE_OPTIONS else 1
-    return index < len(words) and bool(_COMMIT_RE.match(words[index]))
+    return index < len(words) and bool(_COMMIT_RE.match(_unquote(words[index])))
 
 
 def _commits_anywhere(command: str, depth: int) -> bool:
