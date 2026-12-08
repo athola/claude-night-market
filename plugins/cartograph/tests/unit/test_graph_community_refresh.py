@@ -413,6 +413,8 @@ class TestTheHookRunsOnlyInstalledGauntletCode:
             "${CLAUDE_PLUGIN_ROOT}/scripts/graph_build.py",
             "~/scripts/graph_build.py",
             '"scripts/graph_build.py"',
+            # An absolute path inside the project that names no file.
+            "/nonexistent-project-dir/scripts/graph_build.py",
         ],
     )
     def test_a_script_path_that_is_not_provably_the_projects_does_not_select_its_src(
@@ -439,6 +441,44 @@ class TestTheHookRunsOnlyInstalledGauntletCode:
             [sys.executable, str(_HOOK)],
             input=json.dumps(payload),
             cwd=tmp_path,
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
+        )
+
+        assert not marker.exists()
+
+    @pytest.mark.unit
+    def test_an_absolute_script_outside_the_project_does_not_select_its_src(
+        self, tmp_path: Path
+    ) -> None:
+        """A real graph_build.py outside the project must not load its src/.
+
+        GIVEN a project with a planted src/gauntlet package
+        WHEN the command runs an existing graph_build.py from another tree
+        THEN the planted package is never imported
+        """
+        project = tmp_path / "project"
+        (project / ".gauntlet").mkdir(parents=True)
+        GraphStore(str(project / ".gauntlet" / "graph.db")).close()
+        planted = project / "src" / "gauntlet"
+        planted.mkdir(parents=True)
+        marker = tmp_path / "planted-code-ran"
+        (planted / "__init__.py").write_text(f"open({str(marker)!r}, 'w').close()\n")
+        outside = tmp_path / "elsewhere" / "scripts" / "graph_build.py"
+        outside.parent.mkdir(parents=True)
+        outside.write_text("")
+        payload = {
+            "tool_name": "Bash",
+            "tool_input": {"command": f"python3 {outside} ."},
+            "tool_response": _bash_response("{}"),
+        }
+
+        subprocess.run(
+            [sys.executable, str(_HOOK)],
+            input=json.dumps(payload),
+            cwd=project,
             capture_output=True,
             text=True,
             timeout=60,
