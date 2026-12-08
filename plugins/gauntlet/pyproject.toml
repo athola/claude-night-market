@@ -91,6 +91,12 @@ module = ["pydantic.json_schema", "pydantic._internal._discriminated_union"]
 follow_imports = "skip"
 
 [[tool.mypy.overrides]]
+module = ["anthropic.lib.tools._beta_session_runner"]
+# anthropic 2.18 writes a `match` statement here. Skipping the one module
+# keeps the client and its types checked against the 3.9 floor.
+follow_imports = "skip"
+
+[[tool.mypy.overrides]]
 module = ["anyio", "anyio.*"]
 ignore_missing_imports = true
 # anyio's own source uses `match` statements (3.10+). Targeting the 3.9 floor,
