@@ -901,9 +901,26 @@ def _format_new_url_lines(new_urls: list[dict[str, Any]]) -> list[str]:
     return [f"  - {r.get('title', 'Untitled')}: {r.get('url')}" for r in new_urls[:5]]
 
 
+def _screened(text: Any, config: dict[str, Any]) -> str:
+    """Return ``text`` as it may be stored, under the checks WebFetch gets.
+
+    Text that fails a check is replaced by the reason, so the hit keeps its
+    URL. A lone surrogate, left when page text is cut inside an emoji,
+    cannot be written as UTF-8 and becomes ``?``.
+    """
+    if not isinstance(text, str):
+        return ""
+    text = text.encode("utf-8", errors="replace").decode("utf-8")
+    verdict = is_safe_content(text, config)
+    if not verdict.is_safe:
+        return f"[not stored: {verdict.reason}]"
+    return verdict.sanitized_content or text
+
+
 def _handle_websearch(
     query: str,
     tool_response: dict[str, Any],
+    config: dict[str, Any],
     auto_capture: bool,
 ) -> tuple[list[str], str | None, dict[str, str] | None]:
     """Process a WebSearch tool result.
@@ -914,7 +931,10 @@ def _handle_websearch(
     context_parts: list[str] = []
     stored_path: str | None = None
 
-    results = extract_results_from_websearch(tool_response)
+    results = [
+        {**hit, **{key: _screened(hit[key], config) for key in ("title", "snippet")}}
+        for hit in extract_results_from_websearch(tool_response)
+    ]
     if not results:
         return context_parts, None, None
 
@@ -1008,7 +1028,7 @@ def main() -> None:
         )
     else:  # WebSearch
         context_parts, stored_path, register_kwargs = _handle_websearch(
-            query, tool_response, auto_capture
+            query, tool_response, config, auto_capture
         )
 
     if stored_path and register_kwargs:
