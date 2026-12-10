@@ -365,26 +365,45 @@ def detect_unconverted_binary(
     return "unconverted-binary"
 
 
+def _websearch_hits(search_results: list[Any]) -> list[dict[str, Any]]:
+    """Flatten WebSearch ``results`` into its hits.
+
+    Claude Code sends one ``{"tool_use_id", "content": [hit, ...]}`` per
+    search, mixed with strings of model commentary (``WebSearchOutput`` in
+    ``@anthropic-ai/claude-agent-sdk``). A bare hit is accepted as well.
+    """
+    hits: list[dict[str, Any]] = []
+    for item in search_results:
+        if not isinstance(item, dict):
+            continue
+        if "url" in item or "content" not in item:
+            hits.append(item)
+        elif isinstance(item["content"], list):
+            hits.extend(
+                hit
+                for hit in item["content"]
+                if isinstance(hit, dict) and isinstance(hit.get("url"), str)
+            )
+    return hits
+
+
 def extract_results_from_websearch(
     tool_response: dict[str, Any],
 ) -> list[dict[str, str]]:
-    """Extract search results from WebSearch response."""
+    """Extract the first 10 search hits from a WebSearch response."""
     results = []
 
     if isinstance(tool_response, dict):
         search_results = tool_response.get("results", [])
         if isinstance(search_results, list):
-            for result in search_results[:10]:
-                if isinstance(result, dict):
-                    results.append(
-                        {
-                            "url": result.get("url", ""),
-                            "title": result.get("title", ""),
-                            "snippet": result.get(
-                                "snippet", result.get("description", "")
-                            ),
-                        },
-                    )
+            for hit in _websearch_hits(search_results)[:10]:
+                results.append(
+                    {
+                        "url": hit.get("url", ""),
+                        "title": hit.get("title", ""),
+                        "snippet": hit.get("snippet", hit.get("description", "")),
+                    },
+                )
 
     return results
 

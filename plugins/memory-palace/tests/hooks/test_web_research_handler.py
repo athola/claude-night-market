@@ -48,6 +48,11 @@ def _json_stdin(data: dict) -> StringIO:
     return StringIO(json.dumps(data))
 
 
+def _search(*hits: dict) -> dict:
+    """Return one search in the shape of ``WebSearchOutput.results``."""
+    return {"tool_use_id": "srvtoolu_1", "content": list(hits)}
+
+
 def _default_config(auto_capture: bool = True, enabled: bool = True) -> dict:
     """Return a config dict with feature flags."""
     return {
@@ -388,6 +393,50 @@ class TestExtractResultsFromWebsearch:
         response = {"results": ["not a dict", {"url": "https://x.com", "title": "X"}]}
         results = extract_results_from_websearch(response)
         assert len(results) == 1
+
+    @pytest.mark.unit
+    def test_documented_shape_reads_hits_from_every_search(self):
+        """Given Claude Code's WebSearchOutput, read the hits in ``content``."""
+        response = {
+            "results": [
+                "I'll search for that.",
+                _search(
+                    {"title": "A", "url": "https://a.test", "snippet": "Page text"},
+                    {"title": "B", "url": "https://b.test"},
+                ),
+                _search({"title": "C", "url": "https://c.test"}),
+                {"title": "Bare", "url": "https://d.test", "content": "Body"},
+                {"title": "Bare, no URL"},
+            ],
+        }
+        assert extract_results_from_websearch(response) == [
+            {"title": "A", "url": "https://a.test", "snippet": "Page text"},
+            {"title": "B", "url": "https://b.test", "snippet": ""},
+            {"title": "C", "url": "https://c.test", "snippet": ""},
+            {"title": "Bare", "url": "https://d.test", "snippet": ""},
+            {"title": "Bare, no URL", "url": "", "snippet": ""},
+        ]
+
+    @pytest.mark.unit
+    def test_limit_counts_hits_not_searches_or_commentary(self):
+        """Given two searches of 8 hits after 10 strings, keep the first 10 hits."""
+        hits = [{"title": f"R{i}", "url": f"https://e.test/{i}"} for i in range(16)]
+        response = {"results": ["text"] * 10 + [_search(*hits[:8]), _search(*hits[8:])]}
+        results = extract_results_from_websearch(response)
+        assert [r["title"] for r in results] == [f"R{i}" for i in range(10)]
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize(
+        "content",
+        [[], None, {"error_code": "unavailable"}, ["text"], [{"title": "No URL"}]],
+    )
+    def test_search_without_usable_hits_adds_no_row(self, content):
+        """Given an empty or failed search beside a good one, keep the good hit."""
+        failed = {"tool_use_id": "srvtoolu_0", "content": content}
+        good = _search({"title": "A", "url": "https://a.test"})
+        assert extract_results_from_websearch({"results": [failed]}) == []
+        results = extract_results_from_websearch({"results": [failed, good]})
+        assert [r["url"] for r in results] == ["https://a.test"]
 
 
 class TestDetectFailedFetchStatus:
@@ -2151,3 +2200,11 @@ def test_different_searches_get_distinct_entity_ids(
     hit = {"title": "A", "url": "https://a.test", "snippet": None}
 
     assert capture_search(first, hit)[1] != capture_search(second, hit)[1]
+
+
+def test_a_search_in_the_documented_shape_is_stored(capture_search) -> None:
+    """URLs were read one level above the hits, so no real search was stored."""
+    hit = {"title": "A", "url": "https://a.test", "snippet": "Page text"}
+    stored, _ = capture_search("sqlite wal", _search(hit), "Commentary.")
+
+    assert "- **URL**: https://a.test\n- **Snippet**: Page text" in stored
