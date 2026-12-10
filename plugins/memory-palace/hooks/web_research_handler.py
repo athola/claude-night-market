@@ -984,7 +984,8 @@ def _handle_websearch(
     register_kwargs: dict[str, str] | None = None
     if stored_path:
         register_kwargs = {
-            "entity_id": "websearch_" + slugify(query or "")[:40],
+            # Hashed like _web_entity_id: a slug is empty for a Korean query.
+            "entity_id": "websearch_" + hashlib.sha256(query.encode()).hexdigest()[:16],
             "name": f"WebSearch: {query}",
         }
     return context_parts, stored_path, register_kwargs

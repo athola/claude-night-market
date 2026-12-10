@@ -2135,3 +2135,19 @@ def test_search_text_is_screened_before_it_is_stored(
     assert withheld not in stored
     assert stored.count(kept) == 2
     assert "https://a.test" in stored
+
+
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [
+        ("캐시 만료 정책", "인증 토큰 갱신"),
+        ("x" * 40 + " one", "x" * 40 + " two"),
+    ],
+)
+def test_different_searches_get_distinct_entity_ids(
+    capture_search, first, second
+) -> None:
+    """The id was a 40-char ASCII slug, so each search renamed the one before."""
+    hit = {"title": "A", "url": "https://a.test", "snippet": None}
+
+    assert capture_search(first, hit)[1] != capture_search(second, hit)[1]
