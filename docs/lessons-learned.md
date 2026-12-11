@@ -29,6 +29,7 @@ so the team replicates what worked and avoids what did not.
 | LL-014 | open | Split a large working tree into commits from a clean worktree | 2026-10-15 |
 | LL-015 | open | A review fix shipped a regression its own test could not see | 2026-10-29 |
 | LL-016 | open | A script's default output path is a write to a committed file | 2026-11-16 |
+| LL-017 | open | Review suggestions on stacked MRs went out unverified or stale | 2026-12-11 |
 
 ## Lessons
 
@@ -849,6 +850,56 @@ not forbid default-path runs. The S2 brief named `cat /dev/zero` but not `cat
 
 Tests of asset scripts always pass explicit temp input and output paths. Fix
 briefs for an anchored regex list the redirect form alongside the operand form.
+
+## LL-017: Review suggestions on stacked MRs went out unverified or stale
+
+- Status: open
+- Date: 2026-12-11
+- Phase: review
+- Category: review-process
+- Owner: sanctum
+- Links:
+  plugins/sanctum/skills/pr-review-playbook/modules/pre-post-checks.md,
+  plugins/sanctum/command-modules/fix-pr-modules/addressing-suggestions.md
+<!-- key: 64b294e6edc8 -->
+
+### What happened
+
+Reviews of two sets of stacked, agent-written merge requests posted suggestions
+that called a helper the code did not have, a fix that did not clear its
+symptom, claims checked against a target branch that had moved, and suggestions
+on merge requests that had merged minutes earlier. A second session on the same
+account posted overlapping suggestions on the same lines. Authors addressing the
+threads met UI-applied suggestions with no tests and read a CI timeout as a
+regression.
+
+### What went well / where we got lucky
+
+Failing-first tests on each applied suggestion caught the wrong fixes before
+merge. Declining guards on unreachable internal states kept diffs small. Trial
+merges of sibling merge requests found compile breaks that per-MR pipelines
+passed.
+
+### What did not work
+
+The review workflow checked claims at the merge base only, never read the merge
+request state or existing threads before posting, and treated a 200 response as
+proof a suggestion anchored. The address workflow had no rule for overlapping
+suggestions, merged targets, or flake triage.
+
+### Root cause
+
+Posting was treated as the end of the review. Nothing re-read the target, the
+threads, or the posted note, and a suggestion block was trusted as a verified
+fix without being applied.
+
+### Recommendation / action item
+
+post_formal_review.py refuses merged or closed targets (exit 4) and findings on
+lines with an unresolved thread (exit 5). New modules: pr-review-playbook
+pre-post-checks.md and fix-pr addressing-suggestions.md. Bug-review lenses for
+silent defaults and sibling paths, runtime-specific dependency checks,
+revert-result labelling in test-review, and two Rust checks.
 
 ## Archive
 

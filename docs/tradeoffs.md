@@ -19,6 +19,7 @@ we deliberately gave up. Records the *why*, not just the *what*.
 | TR-004 | accepted | Measure skill activation with the native eval runner and an offline confusability guard | 2026-10-30 |
 | TR-005 | accepted | Measure activation from kept traces in a copied run host | 2026-11-03 |
 | TR-006 | accepted | Keep exact search and FTS5 instead of pg_vectorsearch or an ANN index | 2026-12-04 |
+| TR-007 | proposed | Guard suggestions: remove a guess before adding a branch | 2026-12-11 |
 
 ## Decisions
 
@@ -375,6 +376,49 @@ million vectors.
   memory-palace gains a large embedded corpus, this decision needs revisiting.
   The trigger is a vector count near one million or a measured dense-retrieval
   win.
+
+## TR-007: Guard suggestions: remove a guess before adding a branch
+
+- Status: proposed
+- Date: 2026-12-11
+- Phase: review
+- Deciders: -
+- Links:
+  plugins/sanctum/command-modules/fix-pr-modules/addressing-suggestions.md
+<!-- key: a8a5ce06753b -->
+
+### Context & problem
+
+Review suggestions on the same code asked both to decline guards for unreachable
+internal states and to replace silent defaults with explicit outcomes. Applied
+naively the two rules conflict.
+
+### Decision drivers
+
+- Keep diffs minimal
+- No hidden implicit choices
+- Boundaries take untrusted input even when today's producer is well behaved
+
+### Options considered
+
+| Option | Pros | Cons / what it sacrifices |
+|--------|------|---------------------------|
+| Decline every guard on a state no current caller produces | Smallest diffs | Keeps silent defaults that guess |
+| Apply every suggested guard | No judgment needed | Defensive branches for impossible states |
+| Removing a guess wins over adding a branch; values from another process, runtime or library are boundaries (chosen) | Explicit outcomes without dead branches | Needs a call on what counts as a boundary |
+
+### Decision
+
+Replace a defaulting guess with an explicit unknown outcome even for a rare
+state; decline a new branch no caller reaches; treat values read from another
+process, runtime or library as a boundary.
+
+### Consequences
+
+- Positive: Fixes stay small and explicit; the rule is written where authors
+  decide (fix-pr addressing-suggestions.md).
+- Negative / debt accepted: A boundary call is still judgment; the reply must
+  name the callers or the producer.
 
 ## Archive
 
