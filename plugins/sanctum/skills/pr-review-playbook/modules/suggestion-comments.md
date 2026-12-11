@@ -107,6 +107,13 @@ uses `position[old_line]` instead. `position[old_path]` and
 `position[new_path]` are both required for a text position. They are
 equal unless the file was renamed.
 
+A line number drifts when the head moves between reading the diff and
+posting. Anchor by content: find the line whose text matches, at the
+SHAs just read, and post that line number. An empty fence deletes the
+anchored range (`suggestion:-0+0` with no body line). Read the note back
+and check its `suggestions` entry, as `modules/pre-post-checks.md`
+describes.
+
 ## The Finding Comment
 
 Every inline comment takes one shape, in every mode. The first sentence

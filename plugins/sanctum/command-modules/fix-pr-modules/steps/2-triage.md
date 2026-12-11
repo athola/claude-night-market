@@ -71,6 +71,10 @@ If these files exist:
 | **Deferred** | Medium priority, future work, out-of-scope | **Create GitHub issue (Step 6)** |
 | **Informational** | Questions, praise | Reply only |
 
+Before classifying a review suggestion, run the checks in
+`../addressing-suggestions.md`: the merge request's state, the remote
+head, overlapping suggestions, and the guard rule.
+
 > **Note**: If you classify ANY item as "deferred", "out-of-scope", "suggestion", or "future work", Step 6 will create GitHub issues for them.
 
 **Step 2 Output**: Classified comment list with types and priorities
