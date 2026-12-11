@@ -183,6 +183,16 @@ This is a judgment call that models get wrong far too
 often. Default to option 1 (preserve) when no human is
 available.
 
+### Revert Results
+
+A test that passes on revert is a signal, not a verdict. A test of new
+behavior should fail when the change is reverted. A test that guards
+behavior the change kept passes on revert by design. For that test,
+mutate the guarded code (force the branch, drop the filter) and check
+that the test fails. When reporting either, say whether the revert was
+run or reasoned. A run carries its command and exit status, and output
+filtered with no exit status counts as reasoned.
+
 ## Output Format
 
 ```markdown
