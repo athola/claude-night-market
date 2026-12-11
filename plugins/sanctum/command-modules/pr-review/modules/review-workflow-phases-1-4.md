@@ -705,6 +705,12 @@ where a plain comment is the honest shape are in
    submit or discard the draft first. Do not fall back to separate
    comments.
 
+   Exit 4 means the PR merged or closed: put each fix on a follow-up
+   branch from the target. Exit 5 means a finding lands on a line with
+   an unresolved thread: read the thread, then drop the finding, reply
+   there, or rerun with `--overlap post` when it is distinct. See
+   `Skill(sanctum:pr-review-playbook)` module `modules/pre-post-checks.md`.
+
    Bitbucket: no formal review path is verified here. Use the manual
    steps below and say so in the summary.
 
