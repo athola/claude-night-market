@@ -54,8 +54,8 @@ it and keep the code.
   that adds a test that fails without it and passes with it. Name that
   test in the thread reply.
 - A suggestion applied by hand gets the same test, written first.
-- The fix must clear the symptom the thread describes, not just change
-  the line it anchors to. Run the test that shows the symptom.
+- The fix must clear the symptom the thread describes. Run the test that
+  shows the symptom.
 
 ## A Moved Stack Head
 
