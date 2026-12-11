@@ -14,6 +14,12 @@ Either way, finishing the review would publish comments the reviewer has
 not sent. The default is to stop and report the draft (exit 3). Rerun with
 ``--pending join`` to add these findings to it and submit them together.
 
+A merged or closed PR gets nothing (exit 4): a suggestion there cannot be
+applied, so the fix needs a follow-up PR from the target branch. A finding
+on a line that already carries an unresolved thread, from anyone, stops the
+review (exit 5) so the reviewer reads that thread first. Rerun with
+``--overlap post`` to post anyway.
+
 Findings file: a JSON list of ``{id, severity, path, line, body}``, where
 severity is one of blocking, critical, important, suggestion and ``line``
 may be null for a file-level finding.
@@ -21,8 +27,10 @@ may be null for a file-level finding.
 Usage (one command each, wrapped here):
     post_formal_review.py --platform github --repo OWNER/REPO --pr N
         --findings findings.json [--summary summary.md] [--pending join]
+        [--overlap post]
     post_formal_review.py --platform gitlab --project GROUP/PROJECT --pr N
         --findings findings.json [--summary summary.md] [--pending join]
+        [--overlap post]
 """
 
 from __future__ import annotations
@@ -51,11 +59,14 @@ class ReviewRequest:
     """What to post: the findings, the review body, and the draft policy.
 
     ``pending`` is ``abort`` (stop when a draft of yours exists) or ``join``.
+    ``overlap`` is ``abort`` (stop when a finding lands on a line with an
+    unresolved thread) or ``post``.
     """
 
     findings: list[Finding]
     summary: str
     pending: str
+    overlap: str = "abort"
 
 
 @dataclass(frozen=True)
@@ -128,6 +139,22 @@ def _with_outside(summary: str, outside: list[Finding]) -> str:
     return "\n".join(parts).rstrip() + "\n"
 
 
+def _overlaps(
+    findings: list[Finding], threads: dict[tuple[str, int], tuple[str, str]]
+) -> list[dict[str, str]]:
+    """Return the findings that land on a line an unresolved thread covers."""
+    hits = []
+    for finding in findings:
+        if finding.line is None:
+            continue
+        thread = threads.get((finding.path, finding.line))
+        if thread:
+            hits.append(
+                {"finding": finding.id, "thread": thread[0], "author": thread[1]}
+            )
+    return hits
+
+
 def _graphql(run: Runner, query: str, **variables: Any) -> dict[str, Any]:
     out = run(
         ["gh", "api", "graphql", "--input", "-"],
@@ -143,9 +170,13 @@ _PR_QUERY = """
 query($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) {
     pullRequest(number: $number) {
-      id headRefOid author { login }
+      id headRefOid state author { login }
       reviews(states: PENDING, first: 20) {
         nodes { id author { login } comments { totalCount } }
+      }
+      reviewThreads(first: 100) {
+        nodes { id isResolved path line
+                comments(first: 1) { nodes { author { login } } } }
       }
     }
   }
@@ -185,6 +216,8 @@ def post_github(
     viewer = run(["gh", "api", "user", "--jq", ".login"]).strip()
     data = _graphql(run, _PR_QUERY, owner=owner, name=name, number=pr)
     pull = data["repository"]["pullRequest"]
+    if pull["state"] != "OPEN":
+        return {"status": "not-open", "state": pull["state"]}
     mine = [r for r in pull["reviews"]["nodes"] if r["author"]["login"] == viewer]
     if mine and pending != "join":
         return {
@@ -192,6 +225,18 @@ def post_github(
             "review_id": mine[0]["id"],
             "draft_comments": mine[0]["comments"]["totalCount"],
         }
+    if request.overlap != "post":
+        open_threads = {
+            (t["path"], t["line"]): (
+                t["id"],
+                t["comments"]["nodes"][0]["author"]["login"],
+            )
+            for t in pull["reviewThreads"]["nodes"]
+            if not t["isResolved"] and t["line"] is not None
+        }
+        hits = _overlaps(findings, open_threads)
+        if hits:
+            return {"status": "overlap", "overlaps": hits}
 
     files = json.loads(
         run(["gh", "api", f"repos/{repo}/pulls/{pr}/files", "--paginate", "--slurp"])
@@ -275,9 +320,26 @@ def post_gitlab(
     base = f"projects/{quote(project, safe='')}/merge_requests/{mr}"
     viewer = _glab(run, "GET", "user")["username"]
     merge_request = _glab(run, "GET", base)
+    if merge_request["state"] != "opened":
+        return {"status": "not-open", "state": merge_request["state"]}
     drafts = _glab(run, "GET", f"{base}/draft_notes") or []
     if drafts and pending != "join":
         return {"status": "pending-draft", "draft_comments": len(drafts)}
+    if request.overlap != "post":
+        open_threads = {}
+        for discussion in _glab_pages(run, f"{base}/discussions"):
+            first = discussion["notes"][0]
+            anchor = first.get("position") or {}
+            if (
+                first.get("resolvable")
+                and not first.get("resolved")
+                and anchor.get("new_line")
+            ):
+                key = (anchor["new_path"], anchor["new_line"])
+                open_threads[key] = (discussion["id"], first["author"]["username"])
+        hits = _overlaps(findings, open_threads)
+        if hits:
+            return {"status": "overlap", "overlaps": hits}
 
     version = _glab(run, "GET", f"{base}/versions")[0]
     diffs = _glab_pages(run, f"{base}/diffs")
@@ -350,7 +412,7 @@ def _load_findings(path: str) -> list[Finding]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Post the review. Exit 3 when a pending draft needs a decision."""
+    """Post the review. Exit 3, 4 or 5 when the target needs a decision first."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--platform", choices=("github", "gitlab"), required=True)
     parser.add_argument("--repo", help="GitHub OWNER/REPO")
@@ -364,6 +426,12 @@ def main(argv: list[str] | None = None) -> int:
         default="abort",
         help="what to do with a pending draft review you already have",
     )
+    parser.add_argument(
+        "--overlap",
+        choices=("abort", "post"),
+        default="abort",
+        help="what to do when a finding lands on a line with an unresolved thread",
+    )
     args = parser.parse_args(argv)
 
     try:
@@ -375,7 +443,9 @@ def main(argv: list[str] | None = None) -> int:
         with open(args.summary, encoding="utf-8") as handle:
             summary = handle.read()
 
-    request = ReviewRequest(findings=findings, summary=summary, pending=args.pending)
+    request = ReviewRequest(
+        findings=findings, summary=summary, pending=args.pending, overlap=args.overlap
+    )
     try:
         result = _post(args, parser, request)
     except subprocess.CalledProcessError as err:
@@ -426,6 +496,22 @@ def _report(result: dict[str, Any]) -> int:
         )
         print(json.dumps(result))
         return 3
+    if result["status"] == "not-open":
+        sys.stderr.write(
+            f"The PR is {result['state'].lower()}; nothing was posted. A suggestion "
+            "there cannot be applied: put the fix on a follow-up PR from the "
+            "target branch.\n"
+        )
+        print(json.dumps(result))
+        return 4
+    if result["status"] == "overlap":
+        sys.stderr.write(
+            "These findings land on lines that already carry an unresolved "
+            "thread. Read those threads: drop a duplicate, or reply there. "
+            "Rerun with --overlap post to post anyway.\n"
+        )
+        print(json.dumps(result))
+        return 5
     print(json.dumps(result))
     return 0
 
