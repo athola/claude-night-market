@@ -33,6 +33,7 @@ modules:
 - modules/pr-bar.md
 - modules/pr-hygiene.md
 - modules/suggestion-comments.md
+- modules/pre-post-checks.md
 - modules/version-validation.md
 - modules/scope-classification.md
 - modules/slop-detection.md
@@ -303,7 +304,8 @@ the bar's shape (`modules/pr-bar.md`, The Review).
 
 Inline comments take the shape in `modules/suggestion-comments.md`
 (The Finding Comment): the fact, its trigger and evidence, then a
-suggestion or one closed question.
+suggestion or one closed question. Run `modules/pre-post-checks.md`
+before posting and after.
 
 With `--concise`, each finding on a diff line becomes a suggestion
 block the author can apply, with a short explanation beside it
@@ -495,3 +497,4 @@ How PR prose and changed docs are checked for AI-generated patterns:
   socratic probes graded and recorded to gauntlet's adaptive selector
 - [GitHub PR comment patterns](modules/github-comments.md) - `gh api` patterns for inline and summary PR comments
 - [Suggestion comments](modules/suggestion-comments.md) - one-click suggestion blocks on GitHub and GitLab, and the `--concise` posting rule
+- [Pre-post checks](modules/pre-post-checks.md) - checks around posting

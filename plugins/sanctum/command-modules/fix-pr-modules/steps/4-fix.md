@@ -16,6 +16,10 @@
 4. Mark as completed
 ```
 
+Land review suggestions as `../addressing-suggestions.md` sets out: a
+test that fails without each one, and fast-forward-only pushes to a
+shared stack branch.
+
 ## 4.2 Commit Changes
 
 - **Single**: "Address PR review feedback"
