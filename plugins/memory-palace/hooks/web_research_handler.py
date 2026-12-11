@@ -365,26 +365,45 @@ def detect_unconverted_binary(
     return "unconverted-binary"
 
 
+def _websearch_hits(search_results: list[Any]) -> list[dict[str, Any]]:
+    """Flatten WebSearch ``results`` into its hits.
+
+    Claude Code sends one ``{"tool_use_id", "content": [hit, ...]}`` per
+    search, mixed with strings of model commentary (``WebSearchOutput`` in
+    ``@anthropic-ai/claude-agent-sdk``). A bare hit is accepted as well.
+    """
+    hits: list[dict[str, Any]] = []
+    for item in search_results:
+        if not isinstance(item, dict):
+            continue
+        if "url" in item or "content" not in item:
+            hits.append(item)
+        elif isinstance(item["content"], list):
+            hits.extend(
+                hit
+                for hit in item["content"]
+                if isinstance(hit, dict) and isinstance(hit.get("url"), str)
+            )
+    return hits
+
+
 def extract_results_from_websearch(
     tool_response: dict[str, Any],
 ) -> list[dict[str, str]]:
-    """Extract search results from WebSearch response."""
+    """Extract the first 10 search hits from a WebSearch response."""
     results = []
 
     if isinstance(tool_response, dict):
         search_results = tool_response.get("results", [])
         if isinstance(search_results, list):
-            for result in search_results[:10]:
-                if isinstance(result, dict):
-                    results.append(
-                        {
-                            "url": result.get("url", ""),
-                            "title": result.get("title", ""),
-                            "snippet": result.get(
-                                "snippet", result.get("description", "")
-                            ),
-                        },
-                    )
+            for hit in _websearch_hits(search_results)[:10]:
+                results.append(
+                    {
+                        "url": hit.get("url", ""),
+                        "title": hit.get("title", ""),
+                        "snippet": hit.get("snippet", hit.get("description", "")),
+                    },
+                )
 
     return results
 
@@ -901,9 +920,26 @@ def _format_new_url_lines(new_urls: list[dict[str, Any]]) -> list[str]:
     return [f"  - {r.get('title', 'Untitled')}: {r.get('url')}" for r in new_urls[:5]]
 
 
+def _screened(text: Any, config: dict[str, Any]) -> str:
+    """Return ``text`` as it may be stored, under the checks WebFetch gets.
+
+    Text that fails a check is replaced by the reason, so the hit keeps its
+    URL. A lone surrogate, left when page text is cut inside an emoji,
+    cannot be written as UTF-8 and becomes ``?``.
+    """
+    if not isinstance(text, str):
+        return ""
+    text = text.encode("utf-8", errors="replace").decode("utf-8")
+    verdict = is_safe_content(text, config)
+    if not verdict.is_safe:
+        return f"[not stored: {verdict.reason}]"
+    return verdict.sanitized_content or text
+
+
 def _handle_websearch(
     query: str,
     tool_response: dict[str, Any],
+    config: dict[str, Any],
     auto_capture: bool,
 ) -> tuple[list[str], str | None, dict[str, str] | None]:
     """Process a WebSearch tool result.
@@ -914,7 +950,10 @@ def _handle_websearch(
     context_parts: list[str] = []
     stored_path: str | None = None
 
-    results = extract_results_from_websearch(tool_response)
+    results = [
+        {**hit, **{key: _screened(hit[key], config) for key in ("title", "snippet")}}
+        for hit in extract_results_from_websearch(tool_response)
+    ]
     if not results:
         return context_parts, None, None
 
@@ -964,7 +1003,8 @@ def _handle_websearch(
     register_kwargs: dict[str, str] | None = None
     if stored_path:
         register_kwargs = {
-            "entity_id": "websearch_" + slugify(query or "")[:40],
+            # Hashed like _web_entity_id: a slug is empty for a Korean query.
+            "entity_id": "websearch_" + hashlib.sha256(query.encode()).hexdigest()[:16],
             "name": f"WebSearch: {query}",
         }
     return context_parts, stored_path, register_kwargs
@@ -1008,7 +1048,7 @@ def main() -> None:
         )
     else:  # WebSearch
         context_parts, stored_path, register_kwargs = _handle_websearch(
-            query, tool_response, auto_capture
+            query, tool_response, config, auto_capture
         )
 
     if stored_path and register_kwargs:
