@@ -2,12 +2,12 @@
 
 What to confirm between writing a finding and posting it, and after
 posting it. Each check here answers a failure seen on real reviews of
-stacked, agent-written merge requests. Some examples: a suggestion that
-called a helper the codebase did not have; a posted fix that left the
-symptom in place; a claim checked against a target branch that had moved
-that morning; suggestions posted minutes after their merge request
-merged; and two sessions on one account posting rival fixes for the same
-line. Reader: a session about to post `/pr-review` findings.
+stacked, agent-written merge requests. A suggestion called a helper the
+codebase did not have. A posted fix left the symptom in place. A claim
+was checked against a target branch that had moved that morning.
+Suggestions went out minutes after their merge request merged, and two
+sessions on one account posted rival fixes for the same line. Reader: a
+session about to post `/pr-review` findings.
 
 ## The Target, Not the Base
 
