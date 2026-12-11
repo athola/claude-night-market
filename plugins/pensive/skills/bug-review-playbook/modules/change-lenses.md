@@ -1,6 +1,6 @@
 # Change Lenses
 
-Five defect classes that reviewers caught on agent-written changes after
+Seven defect classes that reviewers caught on agent-written changes after
 the author's own review passed them. Reader: a session running Step 3
 on a diff.
 
@@ -31,8 +31,11 @@ Take two events that touch the same state and walk both orders, and the
 case where one arrives while the other is in progress. The finding is
 an order that leaves state wrong: a count spent before the work it
 counts starts, a watcher registered after the event it waits for, a
-flag cleared by a replay of old events. Evidence: the two events, in the
-order that breaks.
+flag cleared by a replay of old events. Two shapes recur in networked
+code. In the first, a late event re-inserts state after a disconnect or
+teardown removed it. In the second, a state machine changes only on a
+periodic tick, so a transition that starts and ends between two ticks is
+never seen. Evidence: the two events, in the order that breaks.
 
 ## Nondeterministic choice
 
@@ -42,7 +45,8 @@ the first match in a map or set, the head of an unordered list.
 The finding is a choice whose result reaches an output or a stored
 value without an order that makes it stable: a query without
 `ORDER BY`, iteration over a hash map. Evidence: the query or loop, and
-what differs between two runs.
+what differs between two runs. Eviction by `keys().next()` on a hash
+map is this finding: it removes an arbitrary entry, not the oldest.
 
 ## Contract collapse and unchecked claims
 
@@ -63,5 +67,37 @@ signature: when it emits an event, what it retries, where it writes.
 
 Read the dependency at the revision the lockfile pins, from the vendor
 directory or the package cache, not from memory or its latest docs.
-The finding is behavior the change assumes and the pinned source does
-not have. Evidence: the file and line at that revision.
+Check it on the runtime the code ships on, too. One library can behave
+differently on the platform runtime than on the runtime the unit tests
+use. A JSON library can return `""` for a null on one and `"null"` on
+the other. A test that passes on the wrong runtime is no evidence. The
+finding is behavior the change assumes and the pinned source does not
+have. Evidence: the file and line at that revision, or the test run on
+the shipping runtime.
+
+## Silent defaults and fallbacks
+
+Trigger: the change adds a default parameter value, a fallback
+(`?:`, `??`, `||`, `unwrap_or`, `getOrElse`), an empty `catch`, or a
+mapping from an unrecognized input to a known one.
+
+The finding is a default or fallback that turns a missing, invalid or
+unknown value into a plausible one, so a wrong call compiles or a bad
+state reads as a normal one. Examples: a nullable parameter with a
+default that lets a two-argument call skip a check; a database error
+read as "no row"; an unknown scheme read as the common one. Ask for an
+explicit choice: a required parameter, a refusal, or an "unknown" the
+caller must handle. A fallback the change states as policy, for an
+outage it means to survive, is not a finding. Evidence: the call or
+input that reaches the default, and what the caller then sees.
+
+## Sibling paths
+
+Trigger: the change adds a bound, guard, filter or validation to one
+path: one config key, one handler, one call site.
+
+Search for the same rule on its siblings: the other keys parsed by the
+same loader, the other handlers of the same message, the other callers
+of the same function. The finding is a sibling that still lacks the
+rule, where the same input reaches it. Evidence: the guarded path, the
+unguarded sibling, and the input that reaches both.

@@ -39,6 +39,8 @@ def _text(path: Path) -> str:
         "## Nondeterministic choice",
         "## Contract collapse and unchecked claims",
         "## Pinned dependency behavior",
+        "## Silent defaults and fallbacks",
+        "## Sibling paths",
     ],
 )
 def test_each_lens_has_a_section(lens: str) -> None:
@@ -63,3 +65,21 @@ def test_step_3_points_at_the_module() -> None:
     assert "- modules/change-lenses.md" in (SKILL_DIR / "SKILL.md").read_text(
         encoding="utf-8"
     )
+
+
+@pytest.mark.parametrize(
+    "clause",
+    [
+        # A late event or a tick-only state machine, from mesh-node reviews.
+        "a late event re-inserts state",
+        "changes only on a periodic tick",
+        # One library, two runtimes: the test passed where the app never runs.
+        "the runtime the code ships on",
+        # A plausible default where the value should exist or be refused.
+        "turns a missing, invalid or unknown value into a plausible one",
+        # A rule added on one path and missed on its siblings.
+        "the same rule on its siblings",
+    ],
+)
+def test_lessons_from_stacked_reviews_carry_their_clause(clause: str) -> None:
+    assert clause in _text(MODULE)

@@ -110,8 +110,9 @@ Review code line-by-line, logging each bug with:
 
 When reviewing a diff, run the lenses in `modules/change-lenses.md`
 whose triggers it matches: state combinations, event order,
-nondeterministic choice, contract collapse, and pinned dependency
-behavior. Each lens names the evidence its findings must carry.
+nondeterministic choice, contract collapse, pinned dependency
+behavior, silent defaults and fallbacks, and sibling paths. Each lens
+names the evidence its findings must carry.
 
 Run static analyzers (`cargo clippy`, `ruff check`, `golangci-lint`, `eslint`).
 

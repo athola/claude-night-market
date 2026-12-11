@@ -77,6 +77,14 @@ exists only because the first has narrower field types, makes every
 caller match both. Instead, widen the existing variant's fields (`u32`
 to `u64`, say) and reuse it.
 
+## Configured Durations
+
+A `Duration` read from config reaches APIs that panic or overflow on
+values a user can set. `tokio::time::interval` panics on a zero period,
+and `Instant + d` panics on overflow for a very large `d`. Check both
+ends where the config is parsed: refuse zero, and cap the upper bound.
+Then name the bound in the error the operator sees.
+
 ## Error Context
 
 Verify context is added:
