@@ -1,4 +1,4 @@
-"""Bug review carries five lenses for defects that self-review missed.
+"""Bug review carries seven lenses for defects that self-review missed.
 
 Reviewers on agent-written changes found, in order of count: unhandled
 combinations of state, races between events, contract collapse, claims

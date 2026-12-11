@@ -119,3 +119,13 @@ class TestAddressingSuggestionsIsWired:
 )
 def test_addressing_suggestions_carries_the_clause(clause: str) -> None:
     assert clause in _text(ADDRESSING)
+
+
+PHASES = PLUGIN_ROOT / "command-modules/pr-review/modules/review-workflow-phases-1-4.md"
+
+
+@pytest.mark.parametrize("clause", ["exit 4", "exit 5", "`--overlap post`"])
+def test_the_workflow_step_that_runs_the_poster_names_its_refusals(
+    clause: str,
+) -> None:
+    assert clause in _text(PHASES)
