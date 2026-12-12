@@ -455,7 +455,7 @@ wheels = [
 
 [[package]]
 name = "herald-dev"
-version = "1.10.5"
+version = "1.10.6"
 source = { editable = "." }
 
 [package.dev-dependencies]

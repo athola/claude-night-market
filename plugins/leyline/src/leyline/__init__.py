@@ -26,7 +26,7 @@ from leyline.tokens import (
     estimate_tokens,
 )
 
-__version__ = "1.10.5"
+__version__ = "1.10.6"
 
 __all__ = [
     "FILE_OVERHEAD_TOKENS",
