@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from shared.web_tools import mcp_intent
+
 # Freshness indicators - if present, likely needs web
 _FRESHNESS_PATTERNS = re.compile(
     r"\b(latest|recent|new|current|2025|2024|today|now|update)\b",
@@ -27,7 +29,7 @@ def extract_query_intent(tool_name: str, tool_input: dict[str, Any]) -> str:
         prompt = str(tool_input.get("prompt", ""))
         url = str(tool_input.get("url", ""))
         return prompt or url
-    return ""
+    return mcp_intent(tool_name, tool_input)
 
 
 def needs_freshness(query: str) -> bool:

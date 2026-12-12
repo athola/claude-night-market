@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Unified web research handler hook for PostToolUse (WebFetch/WebSearch).
+"""Unified web research handler hook for PostToolUse web tools.
+
+Handles WebFetch, WebSearch and the MCP search and fetch tools that
+``shared.web_tools`` parses.
 
 Combines web content processing, auto-capture to knowledge corpus queue,
 and research storage prompting into a single PostToolUse hook.
@@ -39,6 +42,7 @@ from shared.frontmatter import render_frontmatter
 from shared.graph_entity import try_register_graph_entity
 from shared.safety_checks import is_safe_content
 from shared.text_utils import slugify
+from shared.web_tools import fetched_pages, search_hits
 
 if TYPE_CHECKING:
     from typing import Any
@@ -1013,7 +1017,7 @@ def _handle_websearch(
 def main() -> None:
     """Run the web research handler hook entry point.
 
-    Routes WebFetch / WebSearch postToolUse payloads to dimension-specific
+    Routes WebFetch, WebSearch and MCP web tool payloads to dimension-specific
     handlers, then handles graph registration, storage reminders, and
     response shaping.
     """
@@ -1027,7 +1031,10 @@ def main() -> None:
     tool_input = payload.get("tool_input", {})
     tool_response = payload.get("tool_response", {})
 
-    if tool_name not in ("WebFetch", "WebSearch"):
+    mcp_hits = search_hits(tool_name, tool_response)
+    mcp_pages = fetched_pages(tool_name, tool_input, tool_response)
+    native = tool_name in ("WebFetch", "WebSearch")
+    if not native and mcp_hits is None and mcp_pages is None:
         sys.exit(0)
 
     config = get_config()
@@ -1042,23 +1049,34 @@ def main() -> None:
     query = tool_input.get("query", "") or tool_input.get("prompt", "")
     intake_already_pending = query and _recent_intake_pending(query)
 
-    if tool_name == "WebFetch":
-        context_parts, stored_path, register_kwargs = _handle_webfetch(
-            tool_input, tool_response, config, auto_capture
-        )
-    else:  # WebSearch
-        context_parts, stored_path, register_kwargs = _handle_websearch(
-            query, tool_response, config, auto_capture
-        )
+    if mcp_pages is not None:
+        # One capture per page. A page under the 100-char floor is skipped
+        # here, because _handle_webfetch exits on one.
+        outcomes = [
+            _handle_webfetch({"url": page["url"]}, page, config, auto_capture)
+            for page in mcp_pages
+            if len(page["content"]) >= 100
+        ]
+        # No page: a private server's own fetch tool, a continuation call or
+        # a non-web URL. A storage reminder would point at what was kept out.
+        if not outcomes:
+            sys.exit(0)
+    elif tool_name == "WebFetch":
+        outcomes = [_handle_webfetch(tool_input, tool_response, config, auto_capture)]
+    else:  # WebSearch, or an MCP search whose hits are already parsed
+        response = tool_response if mcp_hits is None else {"results": mcp_hits}
+        outcomes = [_handle_websearch(query, response, config, auto_capture)]
 
-    if stored_path and register_kwargs:
-        palaces_dir = DATA_ROOT / "data" / "palaces"
-        _try_register_graph_entity(
-            palaces_dir=palaces_dir,
-            entity_id=register_kwargs["entity_id"],
-            name=register_kwargs["name"],
-            entity_type="web_resource",
-        )
+    context_parts = [part for parts, _, _ in outcomes for part in parts]
+    stored_path = next((path for _, path, _ in outcomes if path), None)
+    for _, path, register_kwargs in outcomes:
+        if path and register_kwargs:
+            _try_register_graph_entity(
+                palaces_dir=DATA_ROOT / "data" / "palaces",
+                entity_id=register_kwargs["entity_id"],
+                name=register_kwargs["name"],
+                entity_type="web_resource",
+            )
 
     if not stored_path and not intake_already_pending and not context_parts:
         context_parts.append(_build_storage_reminder(tool_name))

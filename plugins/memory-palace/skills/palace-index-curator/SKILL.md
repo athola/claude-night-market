@@ -18,7 +18,9 @@ dependencies:
 
 ## Overview
 
-The web-research hooks auto-capture every WebFetch and WebSearch into
+The web-research hooks auto-capture every WebFetch and WebSearch, and the
+MCP search and fetch tools that the `memory-palace:knowledge-intake`
+skill lists in its hook-integration module, into
 `hooks/memory-palace-index.yaml`, storing each as a markdown file and an
 index entry. Captures land at the defaults `routing_type: pending`,
 `maturity: seedling`, `importance_score: 50`, and nothing advances them.

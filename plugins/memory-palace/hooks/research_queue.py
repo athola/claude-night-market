@@ -30,11 +30,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from shared.frontmatter import render_frontmatter
+from shared.web_tools import is_web_tool
 
 MIN_WEB_SEARCHES = 3
 QUEUE_DIR = Path("docs") / "knowledge-corpus" / "queue"
 MAX_ENTRY_BYTES = 100_000
-WEB_TOOLS = {"WebSearch", "WebFetch"}
+
 
 RESEARCH_CUES = (
     "research",
@@ -161,7 +162,7 @@ def _transcript_signal(transcript_path: str) -> tuple[int, str]:
                         for block in content
                         if isinstance(block, dict)
                         and block.get("type") == "tool_use"
-                        and block.get("name") in WEB_TOOLS
+                        and is_web_tool(block.get("name"))
                     )
     except OSError:
         return 0, ""
