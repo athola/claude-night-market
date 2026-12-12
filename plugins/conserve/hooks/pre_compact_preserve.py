@@ -12,15 +12,14 @@ What gets preserved:
 - Pending work items
 
 Environment variables:
-- CLAUDE_HOME: Claude configuration directory
-- CLAUDE_SESSION_ID: Current session identifier
+- CLAUDE_CONFIG_DIR, then CLAUDE_HOME: Claude configuration directory
+- CLAUDE_CODE_SESSION_ID: Current session identifier
 """
 
 from __future__ import annotations
 
 import json
 import logging
-import os
 import re
 import sys
 from datetime import datetime, timezone
@@ -30,6 +29,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from shared.content_blocks import block_text
 from shared.session_file import (
+    claude_config_dir,
+    current_session_id,
     resolve_session_file,  # noqa: E402 - hook script must inject sys.path before importing sibling shared/ module
 )
 
@@ -61,7 +62,7 @@ _ERROR_PATTERN = re.compile(
 
 def get_archive_dir() -> Path:
     """Get or create the context archive directory."""
-    claude_dir = Path(os.environ.get("CLAUDE_HOME", str(Path.home() / ".claude")))
+    claude_dir = claude_config_dir()
     archive_dir = claude_dir / "context-archive"
     archive_dir.mkdir(parents=True, exist_ok=True)
     return archive_dir
@@ -190,7 +191,7 @@ def save_preserved_context(
     """Save preserved context to archive file."""
     archive_dir = get_archive_dir()
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
-    session_id = os.environ.get("CLAUDE_SESSION_ID", "unknown")[:8]
+    session_id = (current_session_id() or "unknown")[:8]
     archive_file = archive_dir / f"pre-compact-{timestamp}-{session_id}.md"
 
     content_lines = [
@@ -279,7 +280,7 @@ def main() -> int:
     trigger = hook_input.get("trigger", "manual")
 
     # Find and analyze session
-    session_file = resolve_session_file()
+    session_file = resolve_session_file(hook_input.get("transcript_path"))
     if not session_file:
         logger.debug("No session file found, skipping preservation")
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreCompact"}}))

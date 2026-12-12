@@ -24,6 +24,7 @@ records one index, and the first commit consumes the record.
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
 from collections.abc import Mapping
@@ -95,6 +96,15 @@ def _hook_line(script: Path) -> str:
 
 
 _HOOK_LINE = _hook_line(Path(__file__).resolve())
+# A line that runs this script, not a comment or a user command naming it.
+# The whole line must be ours: a user line that chains `&& make lint`
+# after the script keeps its own command.
+_OLD_HOOK_LINE_RE = re.compile(
+    r'^\s*(?:if \[ -f "[^"]*" \]; then )?(?:exec )?(?:\S*/)?python3 '
+    r'(?:"[^"]*/|[^"\s]*/)'
+    + re.escape(Path(__file__).name)
+    + r"\"?(?:\s*\|\|\s*exit 1)?(?:; else printf 'gauntlet: [^;]*; fi)?\s*$"
+)
 
 
 def install(repo_root: Path) -> int:
@@ -108,7 +118,16 @@ def install(repo_root: Path) -> int:
     ).stdout.strip()
     hook = repo_root / hooks_dir / "pre-commit"
     if hook.exists():
-        if _HOOK_LINE in hook.read_text():
+        lines = hook.read_text().splitlines()
+        if _HOOK_LINE in lines:
+            return 0
+        # A line an older gauntlet wrote names an older script path, or the
+        # unguarded form that aborts every commit once that path is gone.
+        ours = [i for i, line in enumerate(lines) if _OLD_HOOK_LINE_RE.search(line)]
+        if ours:
+            lines[ours[0]] = _HOOK_LINE
+            kept = [line for i, line in enumerate(lines) if i not in ours[1:]]
+            hook.write_text("\n".join(kept) + "\n")
             return 0
         print(
             f"gauntlet: {hook} already exists. Add this line to it:\n{_HOOK_LINE}",

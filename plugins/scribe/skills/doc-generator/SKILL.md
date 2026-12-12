@@ -227,8 +227,8 @@ dropped none of those facts:
 
 ```bash
 cp draft.md draft.pre.md        # before the fix pass
-cd plugins/scribe && PYTHONPATH=src uv run python -m scribe.preservation \
-  ../../draft.pre.md ../../draft.md
+PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" python3 -m scribe.preservation \
+  draft.pre.md draft.md
 ```
 
 It exits 1 and names each lost fact. A deletion the fix meant,

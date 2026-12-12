@@ -113,6 +113,11 @@ within each finding. This
 keeps the insight next to the code it explains, making
 the review scannable and the lessons immediately visible.
 
+That report is the local report. The summary posted on the
+pull request takes the shape in `pr-bar.md` (The Review):
+one rule and one bound per finding, then stop. The three
+pillars are not posted.
+
 ## Exit Criteria
 
 - [ ] Every BLOCKING finding has Why + Proof + Teachable Moment

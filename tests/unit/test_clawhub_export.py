@@ -28,6 +28,7 @@ from clawhub_export import (
     export_all,
     extract_triggers,
     generate_openclaw_skill_md,
+    main,
     parse_frontmatter,
     to_clawhub_slug,
     translate_frontmatter,
@@ -800,6 +801,104 @@ class TestValidation:
         issues = validate_export(tmp_path / "nonexistent")
         assert len(issues) > 0
         assert "does not exist" in issues[0]
+
+    @pytest.mark.unit
+    def test_missing_manifest_fails(self, tmp_path: Path) -> None:
+        """GIVEN an output directory with no manifest.json
+        WHEN I validate
+        THEN the missing manifest is reported.
+        """
+        assert validate_export(tmp_path) == [
+            "No manifest.json found. Run export first."
+        ]
+
+    @staticmethod
+    def _first_slug(output: Path) -> str:
+        manifest = json.loads((output / "manifest.json").read_text())
+        return str(manifest["skills"][0]["slug"])
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize("field", ["name", "description", "version"])
+    def test_missing_frontmatter_field_fails(
+        self, tmp_plugins: Path, tmp_path: Path, field: str
+    ) -> None:
+        """GIVEN an exported SKILL.md whose frontmatter lost one required field
+        WHEN I validate
+        THEN that field is named for that skill.
+        """
+        output = tmp_path / "clawhub-out"
+        export_all(output, plugins_dir=tmp_plugins)
+        slug = self._first_slug(output)
+        skill_md = output / slug / "SKILL.md"
+        lines = skill_md.read_text().splitlines(keepends=True)
+        skill_md.write_text(
+            "".join(line for line in lines if not line.startswith(f"{field}:"))
+        )
+
+        assert validate_export(output) == [f"{slug}: missing '{field}' in frontmatter"]
+
+    @pytest.mark.unit
+    def test_missing_skill_directory_fails(
+        self, tmp_plugins: Path, tmp_path: Path
+    ) -> None:
+        """GIVEN a manifest entry whose directory was removed
+        WHEN I validate
+        THEN the directory is reported missing.
+        """
+        output = tmp_path / "clawhub-out"
+        export_all(output, plugins_dir=tmp_plugins)
+        slug = self._first_slug(output)
+        for path in sorted((output / slug).rglob("*"), reverse=True):
+            path.rmdir() if path.is_dir() else path.unlink()
+        (output / slug).rmdir()
+
+        assert f"{slug}: directory missing" in validate_export(output)
+
+    @pytest.mark.unit
+    def test_missing_skill_md_fails(self, tmp_plugins: Path, tmp_path: Path) -> None:
+        """GIVEN a skill directory without its SKILL.md
+        WHEN I validate
+        THEN SKILL.md is reported missing.
+        """
+        output = tmp_path / "clawhub-out"
+        export_all(output, plugins_dir=tmp_plugins)
+        slug = self._first_slug(output)
+        (output / slug / "SKILL.md").unlink()
+
+        assert f"{slug}: SKILL.md missing" in validate_export(output)
+
+    @pytest.mark.unit
+    def test_invalid_slug_fails(self, tmp_plugins: Path, tmp_path: Path) -> None:
+        """GIVEN a manifest slug that breaks the ClawHub format
+        WHEN I validate
+        THEN the slug is reported invalid.
+        """
+        output = tmp_path / "clawhub-out"
+        export_all(output, plugins_dir=tmp_plugins)
+        slug = self._first_slug(output)
+        bad = "Bad_Slug"
+        (output / slug).rename(output / bad)
+        manifest_path = output / "manifest.json"
+        manifest = json.loads(manifest_path.read_text())
+        manifest["skills"][0]["slug"] = bad
+        manifest_path.write_text(json.dumps(manifest))
+
+        assert validate_export(output) == [f"{bad}: invalid slug format"]
+
+    @pytest.mark.unit
+    def test_validate_flag_exits_one_on_issues(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """GIVEN an output directory that fails validation
+        WHEN the CLI runs with --validate
+        THEN it exits 1, so a script can gate on it.
+        """
+        monkeypatch.setattr(
+            sys, "argv", ["clawhub_export.py", "--validate", "--output", str(tmp_path)]
+        )
+        with pytest.raises(SystemExit) as exc:
+            main()
+        assert exc.value.code == 1
 
 
 def test_every_top_skill_resolves_to_a_skill_md() -> None:

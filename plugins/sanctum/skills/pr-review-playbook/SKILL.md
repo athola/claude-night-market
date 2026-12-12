@@ -30,8 +30,10 @@ modules:
 - modules/interactive-review.md
 - modules/invariant-conflicts.md
 - modules/knowledge-capture.md
+- modules/pr-bar.md
 - modules/pr-hygiene.md
 - modules/suggestion-comments.md
+- modules/pre-post-checks.md
 - modules/version-validation.md
 - modules/scope-classification.md
 - modules/slop-detection.md
@@ -63,6 +65,11 @@ Review pull/merge requests with discipline: validate against original requiremen
 
 The goal is to validate the implementation meets its stated requirements without introducing regressions. Improvements beyond the scope belong in future PRs.
 
+## The Bar
+
+Read `modules/pr-bar.md` before Phase 1. It sets what counts as a
+finding, whether to split, and the posted review and description shapes.
+
 ## When To Use
 
 - Before merging any feature branch
@@ -73,11 +80,7 @@ The goal is to validate the implementation meets its stated requirements without
 ## When NOT To Use
 
 - Preparing PRs - use pr-prep instead
-- Deep code
-  review - use pensive:unified-review-playbook
-- Preparing PRs - use pr-prep instead
-- Deep code
-  review - use pensive:unified-review-playbook
+- Deep code review - use pensive:unified-review-playbook
 
 ## Scope Classification Framework
 
@@ -103,21 +106,18 @@ Before looking at ANY code, understand what this PR is supposed to accomplish.
    # Root plan.md (may be Claude Plan Mode artifact from v2.0.51+)
    cat plan.md 2>/dev/null | head -100
    ```
-   **Verification:** Run the command with `--help` flag to verify availability.
 
 2. **Spec file**: Requirements definition (check spec-kit locations first)
    ```bash
    find specs -name "spec.md" -type f 2>/dev/null | head -1 | xargs cat 2>/dev/null | head -100
    cat spec.md 2>/dev/null | head -100
    ```
-   **Verification:** Run the command with `--help` flag to verify availability.
 
 3. **Tasks file**: Implementation checklist (check spec-kit locations first)
    ```bash
    find specs -name "tasks.md" -type f 2>/dev/null | head -1 | xargs cat 2>/dev/null
    cat tasks.md 2>/dev/null
    ```
-   **Verification:** Run the command with `--help` flag to verify availability.
 
 4. **PR/MR description**: Author's intent
    ```bash
@@ -126,7 +126,6 @@ Before looking at ANY code, understand what this PR is supposed to accomplish.
    # GitLab
    glab mr view <number> --json description --jq '.description'
    ```
-   **Verification:** Run the command with `--help` flag to verify availability.
 
 5. **Commit messages**: Incremental decisions
    ```bash
@@ -135,7 +134,6 @@ Before looking at ANY code, understand what this PR is supposed to accomplish.
    # GitLab
    glab mr view <number> --json commits
    ```
-   **Verification:** Run the command with `--help` flag to verify availability.
 
 **Output:** A clear statement of scope:
 > "This PR implements [feature X] as specified in plan.md. The requirements are:
@@ -144,6 +142,10 @@ Before looking at ANY code, understand what this PR is supposed to accomplish.
 > 3. [requirement]"
 
 If no scope artifacts exist, flag this as a process issue but continue with PR description as the baseline.
+
+Record the ask (`#N` and its step) for the `Ask:` line. Check the
+description before any review posts: work item, step, existing and
+updated behavior. Each one missing is an IN-SCOPE finding (`pr-bar.md`).
 
 **Locate the decision record.** Record whether the need (Q1) and the
 approach (Q2) were settled before this PR, and where. A settled
@@ -163,7 +165,6 @@ gh pr view <number> --json additions,deletions,changedFiles,commits
 glab mr diff <number>
 glab mr view <number>
 ```
-**Verification:** Run the command with `--help` flag to verify availability.
 
 ### Phase 3: Requirements Validation
 
@@ -217,18 +218,18 @@ describes. A test of existing behavior that also passes on the base is
 an IN-SCOPE finding, posted with both command outputs. So is a hunk
 whose revert leaves every test green, posted with the test run. A
 refactor commit is exempt, since its tests are meant to pass on both.
+An existing test counts when this change makes it pass. Unreachable
+cases are IGNORE (`modules/scope-classification.md`, Admission).
 
 **Critical:** Evaluate each finding against the scope baseline:
 
 ```text
-**Verification:** Run the command with `--help` flag to verify availability.
 Finding: "Function X lacks input validation"
 Scope check: Is input validation mentioned in requirements?
   - YES → IN-SCOPE
   - NO, but it's a security issue → BLOCKING
   - NO, and it's a nice-to-have → BACKLOG
 ```
-**Verification:** Run the command with `--help` flag to verify availability.
 
 ### Phase 4.5: Additive Bias Audit
 
@@ -283,7 +284,6 @@ Identified during MR !<number> review.
 ..." \
   --label "tech-debt"
 ```
-**Verification:** Run the command with `--help` flag to verify availability.
 
 **Ask user before creating:** "I found N backlog items. Create issues? [y/n/select]"
 
@@ -296,21 +296,31 @@ IN-SCOPE finding MUST include educational insights per
 (generalized lesson). SUGGESTION findings include Why and
 optionally Proof. BACKLOG items need only a brief rationale.
 
+This is the local report: the `--local` path, or
+`reviews/pr-<number>-review.md` when posting. The teaching paragraphs
+go here. They stay in the local report and are not posted on the pull
+request. The posted summary takes
+the bar's shape (`modules/pr-bar.md`, The Review).
+
 Inline comments take the shape in `modules/suggestion-comments.md`
 (The Finding Comment): the fact, its trigger and evidence, then a
-suggestion or one closed question. The educational paragraphs go in
-the summary review under the finding's id, not in the inline comment.
+suggestion or one closed question. Run `modules/pre-post-checks.md`
+before posting and after.
 
-With `--concise`, none of those paragraphs is posted. Each finding
-on a diff line becomes a suggestion block the author can apply,
-with a short explanation beside it only for clarification purposes.
-Findings with no line to anchor to appear in the summary as one
-line each. The full report with its educational content is still
-written locally, to the `--local` path, so nothing is lost. It is
-only kept off the MR. Posting patterns: `modules/suggestion-comments.md`.
+With `--concise`, each finding on a diff line becomes a suggestion
+block the author can apply, with a short explanation beside it
+only for clarification purposes. The summary keeps the bar's opening
+and closing lines and lists only the findings with no line to anchor
+to. Posting patterns: `modules/suggestion-comments.md`.
 
 ```markdown
 ## PR #X: Title
+
+### Change
+Adds a user lookup: a database query, then the handler that calls it.
+
+Existing: A client cannot look up a user by id.
+Updated: A client can look up a user by id.
 
 ### Review Questions
 - Q1 need: settled (#120)
@@ -367,6 +377,11 @@ only kept off the MR. Posting patterns: `modules/suggestion-comments.md`.
 1. #142 - Refactor authentication module
 2. #143 - Add caching layer
 3. #144 - Update deprecated dependency
+
+### Split, Ask, Test
+Split: None
+Ask: #120, step 2 of 3 (the user lookup API)
+Test: `test_lookup_returns_user` fails on the base, passes here
 
 ### Recommendation
 **APPROVE WITH CHANGES**
@@ -449,6 +464,9 @@ How PR prose and changed docs are checked for AI-generated patterns:
 - [ ] Every changed file classified in-scope, out-of-scope, or blocking
 - [ ] Each out-of-scope finding has a tracked issue number
 - [ ] Report states one recommendation: approve, comment, or request changes
+- [ ] The posted summary has `Existing:`, `Updated:`, a two-sentence note
+      per finding, then `Split:`, `Ask:`, and `Test:`, and no teaching.
+      The local report holds the same lines plus the teaching paragraphs
 - [ ] Every BLOCKING and IN-SCOPE finding carries a `Location` (file:line)
       and verbatim `Anchor`, and `citation_verifier.py` exits `0` or the
       unverified findings are dropped or labeled `UNVERIFIED`
@@ -466,6 +484,7 @@ How PR prose and changed docs are checked for AI-generated patterns:
 
 ## Supporting Modules
 
+- [Pull request bar](modules/pr-bar.md) - the bar and both output shapes
 - [Scope classification](modules/scope-classification.md) - finding categories
 - [Review questions](modules/review-questions.md) - where need and approach
   were decided, risk-ordered reading, and integration fit
@@ -478,3 +497,4 @@ How PR prose and changed docs are checked for AI-generated patterns:
   socratic probes graded and recorded to gauntlet's adaptive selector
 - [GitHub PR comment patterns](modules/github-comments.md) - `gh api` patterns for inline and summary PR comments
 - [Suggestion comments](modules/suggestion-comments.md) - one-click suggestion blocks on GitHub and GitLab, and the `--concise` posting rule
+- [Pre-post checks](modules/pre-post-checks.md) - checks around posting

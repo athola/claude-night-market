@@ -320,6 +320,12 @@ class TestReviewWithOnlyOneKind:
 TEMPLATE_REVIEW = """\
 ## PR #417: Harden the query layer
 
+### Change
+Adds a user lookup: a query in the database layer, then its handler.
+
+Existing: A client cannot look up a user by id.
+Updated: A client can look up a user by id.
+
 ### Blocking (1)
 1. [B1] SQL injection via string concatenation
    - **Location**: `db/queries.py:89`
@@ -337,6 +343,11 @@ TEMPLATE_REVIEW = """\
 
 ### Backlog → GitHub Issues (1)
 1. #142 - Refactor authentication module
+
+### Split, Ask, Test
+Split: None
+Ask: #120, step 2 of 3
+Test: `test_lookup_returns_user` fails on the base, passes here
 
 ### Recommendation
 **APPROVE WITH CHANGES**

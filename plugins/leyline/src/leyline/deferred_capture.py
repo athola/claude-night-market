@@ -54,10 +54,17 @@ def build_labels(source: str, extras: list[str]) -> list[str]:
 
 
 def get_session_id(explicit: str | None) -> str:
-    """Return explicit ID, $CLAUDE_SESSION_ID, or UTC timestamp."""
+    """Return explicit ID, the session env var, or UTC timestamp.
+
+    Claude Code exports ``CLAUDE_CODE_SESSION_ID`` to Bash and hook
+    subprocesses. Nothing sets ``CLAUDE_SESSION_ID``. It stays as a
+    fallback for callers that export it by hand.
+    """
     if explicit:
         return explicit
-    env_id = os.environ.get("CLAUDE_SESSION_ID", "")
+    env_id = os.environ.get("CLAUDE_CODE_SESSION_ID") or os.environ.get(
+        "CLAUDE_SESSION_ID", ""
+    )
     if env_id:
         return env_id
     return datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
@@ -242,7 +249,7 @@ def parse_args(
         "--session-id",
         dest="session_id",
         default=None,
-        help="Session ID (default: $CLAUDE_SESSION_ID or UTC timestamp)",
+        help="Session ID (default: $CLAUDE_CODE_SESSION_ID or UTC timestamp)",
     )
     parser.add_argument(
         "--artifact-path",

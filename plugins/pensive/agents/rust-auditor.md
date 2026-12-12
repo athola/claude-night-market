@@ -35,7 +35,9 @@ Expert Rust auditor focusing on safety, soundness, and idiomatic patterns.
   `TryFrom` over `Into`/`TryInto` and discarded `try_into().unwrap()`
   errors (conversion-traits); `&String`/`&Vec<T>`/`&PathBuf` parameters
   that defeat deref coercion (coercion-params); explicit `-> ()` unit
-  returns and needless lifetimes the compiler elides (idiomatic-elision)
+  returns and needless lifetimes the compiler elides (idiomatic-elision);
+  crate-rooted paths in a body that belong in a `use` declaration, as a
+  nit (absolute-paths)
 - **Semantic Rust Analysis (LSP)**: Enhanced with rust-analyzer
   - Type inference verification: Check implicit type correctness
   - Lifetime analysis: Validate lifetime bounds and elisions

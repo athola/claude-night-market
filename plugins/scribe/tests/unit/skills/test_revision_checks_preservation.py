@@ -35,3 +35,16 @@ def test_voice_drift_is_a_report_not_another_rewrite() -> None:
     text = (SKILLS / "voice-generate-playbook" / "SKILL.md").read_text(encoding="utf-8")
     step = text[text.index("scribe.voice_drift") :][:400]
     assert "Do not rewrite again" in step
+
+
+def test_the_preservation_command_runs_from_an_installed_plugin() -> None:
+    """An installed plugin has no plugins/scribe under the user's project.
+
+    The command reaches the module through the plugin root, the way the
+    tome and minister skills reach theirs.
+    """
+    text = (SKILLS / "doc-generator" / "SKILL.md").read_text()
+    assert "cd plugins/scribe" not in text
+    assert (
+        'PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" python3 -m scribe.preservation' in text
+    )

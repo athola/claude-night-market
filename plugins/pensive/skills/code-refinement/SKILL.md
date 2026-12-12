@@ -31,11 +31,12 @@ modules:
 - modules/clean-code-checks.md
 - modules/architectural-fit.md
 - modules/insight-generation.md
+- modules/domain-terminology.md
 ---
 
 # Code Refinement Workflow
 
-Analyze and improve living code quality across six dimensions.
+Analyze and improve living code quality across eight dimensions.
 
 ## Quick Start
 
@@ -69,6 +70,7 @@ Analyze and improve living code quality across six dimensions.
 | 5 | Anti-Slop Patterns | `clean-code-checks` | Premature abstraction, enterprise cosplay, hollow patterns |
 | 6 | Error Handling | `clean-code-checks` | Bare excepts, swallowed errors, happy-path-only |
 | 7 | Additive Bias | `imbue:justify` | Workarounds over root fixes, test tampering, unnecessary additions |
+| 8 | Domain Terminology | `domain-terminology` | Home-grown words where the field has a standard term, overloads, synonyms |
 
 ## Plugin-Specific Patterns
 
@@ -110,6 +112,7 @@ Load modules based on refinement focus:
 - **`modules/algorithm-efficiency.md`** (~400 tokens): Complexity analysis and optimization
 - **`modules/clean-code-checks.md`** (~450 tokens): Clean code, anti-slop, error handling
 - **`modules/architectural-fit.md`** (~400 tokens): Paradigm alignment and coupling
+- **`modules/domain-terminology.md`** (~900 tokens): Field terms, safe renames
 
 Load all for thorough refinement. For focused work, load only relevant modules.
 
@@ -198,6 +201,14 @@ Match the user's invocation phrasing against this table to determine execution s
 | "do not stop until complete" / "until ALL ... complete" | **No mid-task summaries** | Only declare done when synthesis has every wave-listed candidate closed-or-rationale'd |
 
 The triggers compose: `--tier 3 --execute all findings --ignore-scope-guard` means run every Wave 2 and Wave 3 candidate to closure regardless of branch size.
+
+#### Behavior check per closure
+
+A refinement claims to change no behavior. When a rewritten function's
+old version still runs, check that claim with the differential test in
+imbue's `proof-of-work/modules/verifier-integrity.md` (Guard 7): the
+differing set must be empty. The closure line records the check, or why
+none ran (a deletion, or no callable old version).
 
 #### Completion gate (when execution mode is active)
 

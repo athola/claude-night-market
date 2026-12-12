@@ -7,6 +7,7 @@ import time
 import pytest
 
 from leyline.shell_command import (
+    git_commit_end,
     git_commit_message_offset,
     git_commit_spans,
     is_git_commit,
@@ -145,3 +146,173 @@ def test_every_commit_in_a_chain_has_its_own_message_span() -> None:
 
 def test_message_spans_are_empty_without_a_commit() -> None:
     assert git_commit_spans("git status && echo commit") == []
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "bash -c 'git commit -m x'",
+        'sh -c "git commit -m x"',
+        "sh -lc 'git commit -m x'",
+        "bash -o pipefail -c 'git commit -m x'",
+        "bash +o history -c 'git commit -m x'",
+        "bash --norc -c 'git commit -m x'",
+        "bash --rcfile rc -c 'git commit -m x'",
+        "/bin/zsh -c 'git commit -m x'",
+        "sudo bash -c 'git commit -m x'",
+        'bash -c "git commit -m \\"two words\\""',
+        "bash -c git\\ commit",
+        "eval git commit -m x",
+        'eval "git commit -m x"',
+        "bash -c \"bash -c 'git commit -m x'\"",
+        'bash -c "bash -c \'bash -c \\"git commit -m x\\"\'"',
+        "echo ok && bash -c 'git commit -m x'",
+    ],
+)
+def test_commit_inside_a_shell_script_argument_is_detected(command: str) -> None:
+    """GIVEN a shell or eval as the segment's command, THEN its script is read.
+
+    ``bash -c 'git commit'`` runs the commit as surely as the bare form.
+    """
+    assert is_git_commit(command)
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "bash -c",
+        "bash",
+        "bash script.sh",
+        "bash -x script.sh",
+        "bash --version",
+        "bash -c 'git status'",
+        "eval echo git commit",
+        "eval",
+        "echo \"bash -c 'git commit -m x'\"",
+        "echo eval git commit -m x",
+        "grep 'sh -c' notes # git commit",
+    ],
+)
+def test_shell_invocations_without_a_commit_script_stay_undetected(
+    command: str,
+) -> None:
+    """GIVEN a shell with no -c script, or text that merely mentions one."""
+    assert not is_git_commit(command)
+
+
+def test_script_nesting_is_followed_three_shells_deep_and_no_further() -> None:
+    """The depth cap bounds recursion; a fourth nested shell is not read."""
+    three_deep = 'bash -c "bash -c \'bash -c \\"git commit -m x\\"\'"'
+    four_deep = 'bash -c "bash -c \'bash -c \\"bash -c \\\\\\"git commit\\\\\\"\\"\'"'
+
+    assert is_git_commit(three_deep)
+    assert not is_git_commit(four_deep)
+
+
+@pytest.mark.parametrize(
+    "suffix",
+    [" 2>&1", " >&2", " &> /dev/null", " &>> log"],
+    ids=["dup-stdout", "dup-stderr", "redirect-both", "append-both"],
+)
+def test_redirection_ampersand_does_not_end_the_commit_span(suffix: str) -> None:
+    """GIVEN a commit with a redirection, THEN the span runs to the real separator."""
+    command = f"git commit -m x{suffix}; git status"
+
+    assert git_commit_spans(command) == [(0, command.index(";"))]
+
+
+def test_background_ampersand_ends_the_commit_span() -> None:
+    """A bare ``&`` is a separator: the next command is not the message."""
+    command = "git commit -m x & git status"
+
+    assert git_commit_spans(command) == [(0, command.index("&"))]
+
+
+@pytest.mark.parametrize(
+    "opener",
+    ["<<EOF", "<<-EOF", "<<'EOF'", '<<"EOF"'],
+    ids=["plain", "dash", "single-quoted", "double-quoted"],
+)
+def test_heredoc_message_keeps_its_separators_inside_the_span(opener: str) -> None:
+    """GIVEN a heredoc message holding ``;`` and ``&&``, THEN the span ends after it.
+
+    The body is the message, so separators in it must not end the commit.
+    The indented ``EOF`` under ``<<-`` must still close the body, or the
+    ``&&`` after it would be read as message text.
+    """
+    closing = "\tEOF" if opener == "<<-EOF" else "EOF"
+    command = (
+        f"git commit -F - {opener}\nsubject; more && text\n{closing}\n&& echo done"
+    )
+
+    assert git_commit_spans(command) == [(0, command.index("&& echo done"))]
+
+
+def test_unterminated_heredoc_message_runs_to_the_end_of_the_command() -> None:
+    """A heredoc with no closing line must not raise or hang the hook."""
+    command = "git commit -F - <<EOF\nsubject; more && text"
+
+    assert git_commit_spans(command) == [(0, len(command))]
+
+
+def test_commands_inside_a_shell_heredoc_body_are_scanned() -> None:
+    """``bash <<EOF`` runs its body, so a commit on a body line is a commit."""
+    command = "bash <<EOF\necho ready\ngit commit -m x\nEOF"
+
+    assert is_git_commit(command)
+    assert git_commit_message_offset(command) == command.index("git commit")
+
+
+def test_escaped_quote_inside_double_quotes_does_not_close_the_string() -> None:
+    """GIVEN a backslash-escaped quote in a string, THEN a later ``;`` stays quoted."""
+    assert not is_git_commit('echo "a\\"; git commit -m x"')
+
+
+def test_unterminated_double_quote_still_splits_later_separators() -> None:
+    """An unclosed ``"`` is a plain character, so a later commit is not hidden."""
+    assert is_git_commit('echo "unterminated && git commit -m x')
+
+
+def test_unterminated_single_quote_still_splits_later_separators() -> None:
+    assert is_git_commit("echo 'unterminated && git commit -m x")
+
+
+def test_escaped_separator_does_not_split_the_command() -> None:
+    """An escaped semicolon is an argument, so the words after it are not a command."""
+    assert not is_git_commit("echo a\\; git commit -m x")
+
+
+def test_comment_hides_a_commit_until_the_line_ends() -> None:
+    command = "echo hi # git commit -m x\ngit status"
+
+    assert not is_git_commit(command)
+
+
+def test_hash_inside_a_word_does_not_start_a_comment() -> None:
+    assert is_git_commit("echo a#b && git commit -m x")
+
+
+def test_git_commit_end_is_where_the_first_commit_segment_ends() -> None:
+    command = "git commit -m x && git status"
+
+    assert git_commit_end(command) == command.index("&&")
+
+
+def test_git_commit_end_is_none_without_a_commit() -> None:
+    assert git_commit_end("git status && ls") is None
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "'git' commit -m x",
+        '"git" commit -m x',
+        "\\git commit -m x",
+        "git 'commit' -m x",
+        "env 'git' commit -m x",
+    ],
+    ids=["single-quoted", "double-quoted", "backslash", "quoted-subcommand", "wrapped"],
+)
+def test_quoted_or_escaped_git_is_still_detected(command: str) -> None:
+    """GIVEN a quoted ``git``, THEN the commit is detected like the bare form."""
+    assert is_git_commit(command)

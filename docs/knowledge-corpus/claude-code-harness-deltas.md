@@ -196,6 +196,32 @@ The file has no entries for 2.1.297, 2.1.298, 2.1.313, 2.1.315 or
 | 2.1.316 | Opus 4.8 fast mode is removed 2026-11-30 and then errors with no fallback | Nothing here selects fast mode |
 | 2.1.323 | Unrecognized model IDs assume a 1M window, up from 200K | None needed |
 
+## 2.1.324 to 2.1.335, and the tools reference
+
+Recorded 2026-12-02 from the CHANGELOG and from
+https://code.claude.com/docs/en/tools-reference with the pages it links
+(hooks, sub-agents, permissions, env-vars). The CHANGELOG has no 2.1.324
+entry. Some rows come from the reference rather than a release, because
+the reference states current behavior that no changelog line announced.
+
+| Source | Change | Consequence here |
+|--------|--------|------------------|
+| tools-reference | Glob and Grep are absent by default on macOS, Linux and WSL. Claude searches with `find` and `grep` through Bash, which run embedded `bfs` and `ugrep`, and hooks see them as `Bash` calls | imbue's `vow_bounded_reads.py` now also matches `Bash` and prices discovery commands. conserve's summarizer already matches `Bash|Read|Grep` |
+| tools-reference | Glob and Grep come back for a subagent that lists them in `tools` and leaves out Bash | 7 agents here do this and keep them. 43 list them beside Bash and get Bash only |
+| tools-reference | The `web-fetch` subagent (2.1.287+, claude.ai login) fetches pages through the Agent tool. `WebFetch` PreToolUse and PostToolUse hooks still apply. The PostToolUse result is page text, where a direct call returns an answer. SubagentStart and SubagentStop run only from managed settings for it | memory-palace's `web_research_handler.py` accepts both string and dict results. abstract's `agent_dispatch_guard.py` passes it, since the call names `subagent_type` |
+| tools-reference, sub-agents | `Task(...)` still works as an alias of `Agent` (renamed 2.1.63) | 6 agent `tools:` lists that name `Task` keep working |
+| 2.1.332 | `PreSkillShellCommand` hook event. PreToolUse never sees a skill's injected `` !`cmd` `` lines. A settings file naming the event on 2.1.331 or older opens a warning dialog | Added to `hook_events.py`. hookify's `rule_guard.py` registers it in the plugin `hooks.json`, which older harnesses ignore. The warning dialog is for settings files |
+| 2.1.335 | `Interrupt` hook event, fired when a turn is interrupted, saying who stopped it. Not yet in the hooks reference | Added to `hook_events.py` so the validators accept it |
+| hooks reference, 2.1.335 | Bash PostToolUse input gains `createdFiles` and `deletedFiles` | No hook here reads them yet |
+| 2.1.332 | Hook output over about 50,000 characters is shortened. The reference caps `additionalContext`, `systemMessage` and plain stdout at 10,000 | conserve's PreCompact summary is five lines |
+| 2.1.333 | `asyncRewake` wake-ups stop after 8 in a row; `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` changes the cap | No hook here sets `asyncRewake` |
+| 2.1.335 | In cloud sessions a hook command that leaves its plugin folder with `../` fails and can block shell commands | No `hooks.json` here uses `../` |
+| 2.1.325 | Scheduled tasks and `/loop` ask before running a skill that declares `allowed-tools` or hooks | Only `abstract:hook-authoring` declares either |
+| 2.1.333 | `--allowedTools` and `--tools` given as several values can stop the launch | `scripts/activation/labeling.py` passes one value |
+| 2.1.332 | `computer-use` is a reserved skill name on Macs with computer use on | phantom's skill is `computer-control` |
+| 2.1.331 | `optionalDependencies` in `plugin.json` | Not used here |
+| tools-reference | `TaskOutput` removed (2.1.277). Read a background task's output file instead | Mentioned only in `abstract/docs/compatibility` history |
+
 ## Open questions this does not answer
 
 - Which of this repo's hook files use a single-segment `if:` pattern.

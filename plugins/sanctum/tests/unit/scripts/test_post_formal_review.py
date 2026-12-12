@@ -51,7 +51,11 @@ class FakeCLI:
 
 
 def _github(
-    *, author: str = "bob", pending: list[dict[str, Any]] | None = None
+    *,
+    author: str = "bob",
+    pending: list[dict[str, Any]] | None = None,
+    state: str = "OPEN",
+    threads: list[dict[str, Any]] | None = None,
 ) -> FakeCLI:
     def respond(argv: list[str], payload: dict[str, Any] | None) -> Any:
         if argv[:3] == ["gh", "api", "user"]:
@@ -67,7 +71,9 @@ def _github(
                             "id": "PR_1",
                             "headRefOid": "abc123",
                             "author": {"login": author},
+                            "state": state,
                             "reviews": {"nodes": pending or []},
+                            "reviewThreads": {"nodes": threads or []},
                         }
                     }
                 }
@@ -253,8 +259,10 @@ def _gitlab(
     author: str = "bob",
     drafts: list[dict[str, Any]] | None = None,
     diff_pages: list[list[dict[str, Any]]] | None = None,
+    state: str = "opened",
+    discussions: list[dict[str, Any]] | None = None,
 ) -> FakeCLI:
-    mr = {"author": {"username": author}, "web_url": "https://gl/mr/7"}
+    mr = {"author": {"username": author}, "web_url": "https://gl/mr/7", "state": state}
     versions = [
         {"base_commit_sha": "b", "head_commit_sha": "h", "start_commit_sha": "s"}
     ]
@@ -265,6 +273,7 @@ def _gitlab(
         ("GET", "/versions", versions),
         ("GET", "/diffs", diffs),
         ("GET", "/draft_notes", drafts or []),
+        ("GET", "/discussions", discussions or []),
         ("POST", "/draft_notes", {"id": 1}),
         ("POST", "/bulk_publish", ""),
         ("POST", "/approve", {"approved": True}),
@@ -548,3 +557,188 @@ class TestInlineCommentShape:
     def test_a_suggestion_is_marked_optional(self) -> None:
         finding = pfr.Finding("G1", "suggestion", "a.py", 3, "Rename `x`.")
         assert finding.text() == "optional: Rename `x`."
+
+
+def _request(*findings: Any) -> Any:
+    return pfr.ReviewRequest(findings=list(findings), summary="s", pending="abort")
+
+
+class TestClosedTarget:
+    """A suggestion on a merged MR cannot be applied: its branch is gone.
+
+    Reviews of a stacked set posted suggestions minutes after two of the
+    MRs merged. Each fix then needed a follow-up MR from the target.
+    """
+
+    def test_a_merged_github_pr_gets_no_review(self) -> None:
+        cli = _github(state="MERGED")
+        result = pfr.post_github(
+            cli,
+            repo="o/r",
+            pr=7,
+            request=_request(*_findings(("B1", "blocking", "src/app.py", 2))),
+        )
+        assert result == {"status": "not-open", "state": "MERGED"}
+        assert cli.graphql("addPullRequestReview(") == []
+
+    @pytest.mark.parametrize("state", ["merged", "closed"])
+    def test_a_gitlab_mr_that_is_not_open_gets_no_drafts(self, state: str) -> None:
+        cli = _gitlab(state=state)
+        result = pfr.post_gitlab(
+            cli,
+            project="grp/proj",
+            mr=7,
+            request=_request(*_findings(("B1", "blocking", "src/app.py", 2))),
+        )
+        assert result == {"status": "not-open", "state": state}
+        assert _posted(cli, "/draft_notes") == []
+        assert _posted(cli, "/bulk_publish") == []
+
+    def test_not_open_exits_4_and_says_to_open_a_follow_up(
+        self,
+        tmp_path: Path,
+        capsys: pytest.CaptureFixture[str],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setattr(pfr, "run_cli", _github(state="MERGED"))
+        findings = tmp_path / "f.json"
+        findings.write_text(json.dumps([]))
+        code = pfr.main(
+            [
+                "--platform",
+                "github",
+                "--repo",
+                "o/r",
+                "--pr",
+                "7",
+                "--findings",
+                str(findings),
+            ]
+        )
+        assert code == 4
+        assert "follow-up" in capsys.readouterr().err
+
+
+def _gl_thread(path: str, line: int, *, resolved: bool = False) -> dict[str, Any]:
+    return {
+        "id": "d1",
+        "notes": [
+            {
+                "author": {"username": "carol"},
+                "resolvable": True,
+                "resolved": resolved,
+                "position": {"new_path": path, "new_line": line},
+            }
+        ],
+    }
+
+
+def _gh_thread(path: str, line: int, *, resolved: bool = False) -> dict[str, Any]:
+    return {
+        "id": "T1",
+        "isResolved": resolved,
+        "path": path,
+        "line": line,
+        "comments": {"nodes": [{"author": {"login": "carol"}}]},
+    }
+
+
+class TestOverlap:
+    """A second reviewer, or a second session on the same account, posted
+    suggestions on lines that already carried one. The author then had to
+    pick between two fixes for one defect.
+    """
+
+    def test_a_github_finding_on_an_open_thread_stops_the_review(self) -> None:
+        cli = _github(threads=[_gh_thread("src/app.py", 2)])
+        result = pfr.post_github(
+            cli,
+            repo="o/r",
+            pr=7,
+            request=_request(*_findings(("B1", "blocking", "src/app.py", 2))),
+        )
+        assert result == {
+            "status": "overlap",
+            "overlaps": [{"finding": "B1", "thread": "T1", "author": "carol"}],
+        }
+        assert cli.graphql("addPullRequestReview(") == []
+
+    def test_a_gitlab_finding_on_an_open_thread_stops_the_review(self) -> None:
+        cli = _gitlab(discussions=[_gl_thread("src/app.py", 2)])
+        result = pfr.post_gitlab(
+            cli,
+            project="grp/proj",
+            mr=7,
+            request=_request(*_findings(("B1", "blocking", "src/app.py", 2))),
+        )
+        assert result == {
+            "status": "overlap",
+            "overlaps": [{"finding": "B1", "thread": "d1", "author": "carol"}],
+        }
+        assert _posted(cli, "/draft_notes") == []
+
+    def test_a_resolved_thread_or_another_line_does_not_count(self) -> None:
+        cli = _gitlab(
+            discussions=[
+                _gl_thread("src/app.py", 2, resolved=True),
+                _gl_thread("src/app.py", 3),
+            ]
+        )
+        result = pfr.post_gitlab(
+            cli,
+            project="grp/proj",
+            mr=7,
+            request=_request(*_findings(("B1", "blocking", "src/app.py", 2))),
+        )
+        assert result["status"] == "submitted"
+
+    def test_overlap_post_posts_anyway(self) -> None:
+        cli = _github(threads=[_gh_thread("src/app.py", 2)])
+        request = pfr.ReviewRequest(
+            findings=_findings(("B1", "blocking", "src/app.py", 2)),
+            summary="s",
+            pending="abort",
+            overlap="post",
+        )
+        assert (
+            pfr.post_github(cli, repo="o/r", pr=7, request=request)["status"]
+            == "submitted"
+        )
+
+    def test_overlap_exits_5_and_names_the_flag(
+        self,
+        tmp_path: Path,
+        capsys: pytest.CaptureFixture[str],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setattr(
+            pfr, "run_cli", _github(threads=[_gh_thread("src/app.py", 2)])
+        )
+        findings = tmp_path / "f.json"
+        findings.write_text(
+            json.dumps(
+                [
+                    {
+                        "id": "B1",
+                        "severity": "blocking",
+                        "path": "src/app.py",
+                        "line": 2,
+                        "body": "b",
+                    }
+                ]
+            )
+        )
+        code = pfr.main(
+            [
+                "--platform",
+                "github",
+                "--repo",
+                "o/r",
+                "--pr",
+                "7",
+                "--findings",
+                str(findings),
+            ]
+        )
+        assert code == 5
+        assert "--overlap post" in capsys.readouterr().err

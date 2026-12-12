@@ -185,3 +185,42 @@ class TestThresholdsAgree:
             below = mecw.calculate_context_pressure(int(ratio * 1000) - 1, 1000)
             above = mecw.calculate_context_pressure(int(ratio * 1000) + 1, 1000)
             assert below != above, level
+
+
+class TestContextWindowOverride:
+    """The 1M default is Claude Opus's window. Other models set their own.
+
+    LEYLINE_CONTEXT_WINDOW is read at call time, so a session running a
+    different model's window can set it without code changes.
+    """
+
+    def test_default_window_is_one_million_without_the_variable(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.delenv("LEYLINE_CONTEXT_WINDOW", raising=False)
+        assert mecw.check_mecw_compliance(400_000)["max_tokens"] == 1_000_000
+        assert mecw.MECWMonitor().max_context == 1_000_000
+
+    def test_variable_overrides_the_default_window(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv("LEYLINE_CONTEXT_WINDOW", "200000")
+        result = mecw.check_mecw_compliance(150_000)
+        assert result["max_tokens"] == 200_000
+        assert result["compliant"] is False
+        assert mecw.MECWMonitor().max_context == 200_000
+
+    def test_explicit_argument_beats_the_variable(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv("LEYLINE_CONTEXT_WINDOW", "200000")
+        assert mecw.check_mecw_compliance(1, 500_000)["max_tokens"] == 500_000
+        assert mecw.MECWMonitor(max_context=500_000).max_context == 500_000
+
+    @pytest.mark.parametrize("bad", ["lots", "0", "-5", "1.5"])
+    def test_invalid_variable_raises(
+        self, monkeypatch: pytest.MonkeyPatch, bad: str
+    ) -> None:
+        monkeypatch.setenv("LEYLINE_CONTEXT_WINDOW", bad)
+        with pytest.raises(ValueError, match="LEYLINE_CONTEXT_WINDOW"):
+            mecw.check_mecw_compliance(1)

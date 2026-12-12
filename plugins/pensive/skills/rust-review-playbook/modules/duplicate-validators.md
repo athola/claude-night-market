@@ -38,6 +38,23 @@ fn validate_field(value: &str, rules: &[ValidationRule])
 }
 ```
 
+## Constant Aliases
+
+An associated constant that only restates a module constant gives
+two names for one value:
+
+```rust
+pub const MAX_FRAME_LEN: usize = 1 << 20;
+
+impl Config {
+    pub const MAX_FRAME_LEN: usize = MAX_FRAME_LEN; // flag: an alias
+}
+```
+
+Callers split between the two names, and a later edit can change one
+without the other. Delete the alias and use the original. Re-export it
+with `pub use` if another crate needs it.
+
 ## Patterns to Flag
 
 ```rust

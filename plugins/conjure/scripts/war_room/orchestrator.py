@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import functools
+import os
 import subprocess  # nosec B404 - Used safely with create_subprocess_exec (no shell)
 import uuid
 from datetime import datetime
@@ -209,7 +210,12 @@ class WarRoomOrchestrator:
         actual_model = expert.model
 
         if expert.service == "native":
-            # Native experts (Opus, Sonnet) handled by orchestrating Claude
+            # The orchestrating session answers for native experts, and this
+            # script cannot see which model that is: under Cursor, Codex or
+            # a non-Claude model, recording expert.model would seal a false
+            # attribution. The session may name itself in
+            # WAR_ROOM_NATIVE_MODEL.
+            actual_model = os.environ.get("WAR_ROOM_NATIVE_MODEL") or "native"
             result = f"[Native expert {expert.role} response placeholder]"
         elif await _experts_mod.check_expert_availability(expert):
             # External expert is available - invoke directly

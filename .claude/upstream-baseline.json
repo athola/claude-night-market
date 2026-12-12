@@ -2,8 +2,8 @@
   "schema_version": 1,
   "harness": {
     "product": "claude-code",
-    "version": "2.1.323",
-    "recorded_at": "2026-11-13"
+    "version": "2.1.335",
+    "recorded_at": "2026-12-02"
   },
   "models": {
     "tiers": [
@@ -30,21 +30,12 @@
     ]
   },
   "ratchets": {
-    "dated_ids_backlog": 72
+    "dated_ids_backlog": 78
   },
   "last_migration": {
-    "id": "2026-11-13-harness-2-1-323-fable-5-2",
+    "id": "2026-12-02-harness-2-1-335-tools-reference",
     "trigger": "harness-update",
     "from": {
-      "harness": "2.1.291",
-      "model_tiers": [
-        "haiku",
-        "sonnet",
-        "opus",
-        "fable"
-      ]
-    },
-    "to": {
       "harness": "2.1.323",
       "model_tiers": [
         "haiku",
@@ -53,8 +44,17 @@
         "fable"
       ]
     },
-    "assets_changed": 10,
-    "report": "docs/migrations/2026-11-13-harness-2-1-323-fable-5-2.md"
+    "to": {
+      "harness": "2.1.335",
+      "model_tiers": [
+        "haiku",
+        "sonnet",
+        "opus",
+        "fable"
+      ]
+    },
+    "assets_changed": 11,
+    "report": "docs/migrations/2026-12-02-harness-2-1-335-tools-reference.md"
   },
   "history": [
     {
@@ -195,6 +195,30 @@
       },
       "assets_changed": 35,
       "report": "docs/migrations/2026-10-26-model-refresh.md"
+    },
+    {
+      "id": "2026-11-13-harness-2-1-323-fable-5-2",
+      "trigger": "harness-update",
+      "from": {
+        "harness": "2.1.291",
+        "model_tiers": [
+          "haiku",
+          "sonnet",
+          "opus",
+          "fable"
+        ]
+      },
+      "to": {
+        "harness": "2.1.323",
+        "model_tiers": [
+          "haiku",
+          "sonnet",
+          "opus",
+          "fable"
+        ]
+      },
+      "assets_changed": 10,
+      "report": "docs/migrations/2026-11-13-harness-2-1-323-fable-5-2.md"
     }
   ],
   "deprecations": {

@@ -25,7 +25,7 @@ if TYPE_CHECKING:
     from .tasks_manager_base import TasksManager, TasksManagerConfig
     from .tokens import TokenAnalyzer, estimate_text_tokens, estimate_tokens
 
-__version__ = "1.10.5"
+__version__ = "1.10.6"
 
 __all__ = [
     "AbstractCLI",

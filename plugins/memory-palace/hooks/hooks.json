@@ -35,7 +35,7 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "WebFetch|WebSearch",
+        "matcher": "^(WebFetch|WebSearch|mcp__.+__(you-search|web_search_exa|web_search_advanced_exa|tavily_search|brave_web_search|perplexity_search|fetch|firecrawl_scrape|tavily_extract|web_fetch_exa))$",
         "hooks": [
           {
             "type": "command",
@@ -47,7 +47,7 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "WebFetch|WebSearch",
+        "matcher": "^(WebFetch|WebSearch|mcp__.+__(you-search|web_search_exa|web_search_advanced_exa|tavily_search|brave_web_search|perplexity_search|fetch|firecrawl_scrape|tavily_extract|web_fetch_exa))$",
         "hooks": [
           {
             "type": "command",

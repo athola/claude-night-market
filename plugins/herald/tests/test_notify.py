@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import socket
 import subprocess
+from collections.abc import Iterator
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -572,6 +573,18 @@ class TestSendWebhook:
     I want webhook notifications sent to Slack, Discord, or generic endpoints
     So that I receive alerts in my preferred communication channel.
     """
+
+    @pytest.fixture(autouse=True)
+    def _public_dns(self) -> Iterator[None]:
+        """Answer DNS with a public address, so tests reach curl on any network.
+
+        A resolver that maps example.com to 127.0.0.1 made validation
+        reject the URL first, and the curl-error tests passed without
+        reaching curl. Tests that patch validate_webhook_url still win.
+        """
+        answer = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.215.14", 443))]
+        with patch("socket.getaddrinfo", return_value=answer):
+            yield
 
     @patch("subprocess.run")
     def test_generic_format(self, mock_run: MagicMock) -> None:

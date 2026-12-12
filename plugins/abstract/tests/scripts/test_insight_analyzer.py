@@ -82,7 +82,7 @@ from unittest.mock import MagicMock, patch
 _MODULE = "insight_analyzer"
 
 
-def test_build_context_loads_performance_tracker(tmp_path):
+def test_build_context_loads_performance_tracker(tmp_path, monkeypatch):
     """GIVEN a valid performance_history.json file exists,
     WHEN build_context is called,
     THEN performance_history is populated.
@@ -95,11 +95,11 @@ def test_build_context_loads_performance_tracker(tmp_path):
     with (
         patch(f"{_MODULE}._HAS_PERFORMANCE_TRACKER", True),
         patch(f"{_MODULE}.PerformanceTracker", return_value=mock_tracker),
-        patch(f"{_MODULE}.Path.home", return_value=tmp_path),
         patch(f"{_MODULE}._HAS_IMPROVEMENT_MEMORY", False),
         patch(f"{_MODULE}._HAS_PALACE_BRIDGE", False),
     ):
         # Create the expected file path
+        monkeypatch.setenv("CLAUDE_HOME", str(tmp_path / ".claude"))
         skills_dir = tmp_path / ".claude" / "skills"
         skills_dir.mkdir(parents=True, exist_ok=True)
         (skills_dir / "performance_history.json").write_text("[]")
@@ -109,13 +109,14 @@ def test_build_context_loads_performance_tracker(tmp_path):
     assert ctx.performance_history is mock_tracker
 
 
-def test_build_context_loads_improvement_memory(tmp_path):
+def test_build_context_loads_improvement_memory(tmp_path, monkeypatch):
     """GIVEN a valid improvement_memory.json file exists,
     WHEN build_context is called,
     THEN improvement_memory is populated.
     """
     mock_memory = MagicMock()
 
+    monkeypatch.setenv("CLAUDE_HOME", str(tmp_path / ".claude"))
     skills_dir = tmp_path / ".claude" / "skills"
     skills_dir.mkdir(parents=True, exist_ok=True)
     (skills_dir / "improvement_memory.json").write_text("{}")
@@ -124,7 +125,6 @@ def test_build_context_loads_improvement_memory(tmp_path):
         patch(f"{_MODULE}._HAS_PERFORMANCE_TRACKER", False),
         patch(f"{_MODULE}._HAS_IMPROVEMENT_MEMORY", True),
         patch(f"{_MODULE}.ImprovementMemory", return_value=mock_memory),
-        patch(f"{_MODULE}.Path.home", return_value=tmp_path),
         patch(f"{_MODULE}._HAS_PALACE_BRIDGE", False),
     ):
         ctx = build_context(metrics={}, trigger="test")
@@ -132,11 +132,12 @@ def test_build_context_loads_improvement_memory(tmp_path):
     assert ctx.improvement_memory is mock_memory
 
 
-def test_build_context_handles_tracker_error(tmp_path):
+def test_build_context_handles_tracker_error(tmp_path, monkeypatch):
     """GIVEN PerformanceTracker constructor raises,
     WHEN build_context is called,
     THEN performance_history remains None (graceful fallback).
     """
+    monkeypatch.setenv("CLAUDE_HOME", str(tmp_path / ".claude"))
     skills_dir = tmp_path / ".claude" / "skills"
     skills_dir.mkdir(parents=True, exist_ok=True)
     (skills_dir / "performance_history.json").write_text("bad json")
@@ -144,7 +145,6 @@ def test_build_context_handles_tracker_error(tmp_path):
     with (
         patch(f"{_MODULE}._HAS_PERFORMANCE_TRACKER", True),
         patch(f"{_MODULE}.PerformanceTracker", side_effect=ValueError("bad")),
-        patch(f"{_MODULE}.Path.home", return_value=tmp_path),
         patch(f"{_MODULE}._HAS_IMPROVEMENT_MEMORY", False),
         patch(f"{_MODULE}._HAS_PALACE_BRIDGE", False),
     ):
@@ -153,11 +153,12 @@ def test_build_context_handles_tracker_error(tmp_path):
     assert ctx.performance_history is None
 
 
-def test_build_context_handles_memory_error(tmp_path):
+def test_build_context_handles_memory_error(tmp_path, monkeypatch):
     """GIVEN ImprovementMemory constructor raises,
     WHEN build_context is called,
     THEN improvement_memory remains None (graceful fallback).
     """
+    monkeypatch.setenv("CLAUDE_HOME", str(tmp_path / ".claude"))
     skills_dir = tmp_path / ".claude" / "skills"
     skills_dir.mkdir(parents=True, exist_ok=True)
     (skills_dir / "improvement_memory.json").write_text("bad json")
@@ -166,7 +167,6 @@ def test_build_context_handles_memory_error(tmp_path):
         patch(f"{_MODULE}._HAS_PERFORMANCE_TRACKER", False),
         patch(f"{_MODULE}._HAS_IMPROVEMENT_MEMORY", True),
         patch(f"{_MODULE}.ImprovementMemory", side_effect=OSError("bad")),
-        patch(f"{_MODULE}.Path.home", return_value=tmp_path),
         patch(f"{_MODULE}._HAS_PALACE_BRIDGE", False),
     ):
         ctx = build_context(metrics={}, trigger="test")

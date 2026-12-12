@@ -39,8 +39,8 @@ Run these git commands to gather context, then draft the message.
    enable, simplify, improve, explore, varied, key, detailed).
 
 5a. **Character-level slop check**: load
-   `shared/output-hygiene.md` (Contract A) and strip these from the
-   message. Inline fallback if that module is absent:
+   `command-modules/shared/output-hygiene.md` (Contract A) and strip these from
+   the message. Inline fallback if that module is absent:
 
    - `"+"` used as a prose conjunction becomes `and`
      (`parser + validator` becomes `parser and validator`). Keep `+`

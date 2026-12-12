@@ -102,9 +102,10 @@ repository root:
 python3 /path/to/plugins/gauntlet/scripts/git_index_recheck.py --install
 ```
 
-An existing pre-commit hook is left alone, and the line to add to it is
-printed. The hook names the script by absolute path, so rerun the install
-after the plugin moves.
+In an existing pre-commit hook, the install replaces a line an earlier
+install wrote and keeps every other line. When the hook has no such line,
+the install prints the line to add and exits 1. The hook names the script
+by absolute path. Rerun the install after the plugin moves.
 
 It refuses only commits made from Claude Code in gate mode whose index
 differs from the one the gate let through, and asks for `git add` and

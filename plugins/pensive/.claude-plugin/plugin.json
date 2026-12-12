@@ -1,6 +1,6 @@
 {
   "name": "pensive",
-  "version": "1.10.5",
+  "version": "1.10.6",
   "description": "Reflective code review toolkit with structured analysis, blast radius analysis, domain expertise, and intelligent review orchestration",
   "commands": [
     "./commands/api-review.md",
@@ -11,6 +11,7 @@
     "./commands/makefile-review.md",
     "./commands/math-review.md",
     "./commands/performance-review.md",
+    "./commands/red-team-review.md",
     "./commands/refine-code.md",
     "./commands/rust-review.md",
     "./commands/shell-review.md",
@@ -27,6 +28,7 @@
     "./skills/harden-playbook",
     "./skills/math-review-playbook",
     "./skills/performance-review-playbook",
+    "./skills/red-team-review-playbook",
     "./skills/rust-review-playbook",
     "./skills/safety-critical-patterns",
     "./skills/test-review-playbook",

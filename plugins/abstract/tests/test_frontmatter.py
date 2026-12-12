@@ -489,7 +489,7 @@ class TestAllHookEventTypes:
 
     def test_all_valid_hook_events(self) -> None:
         """Given the expected event list, VALID_HOOK_EVENTS matches."""
-        assert len(HOOK_EVENTS) == 33
+        assert len(HOOK_EVENTS) == 35
         assert set(FrontmatterProcessor.VALID_HOOK_EVENTS) == set(HOOK_EVENTS)
 
     @pytest.mark.parametrize(

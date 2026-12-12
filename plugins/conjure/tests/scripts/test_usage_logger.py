@@ -196,6 +196,19 @@ class TestGeminiUsageLogger:
         assert session_id == "existing_session_456"
 
     @pytest.mark.bdd
+    def test_a_session_written_without_a_zone_is_read_as_utc(self, tmp_path) -> None:
+        """A naive last_activity once raised TypeError out of _get_session_id."""
+        with patch("pathlib.Path.home", return_value=tmp_path):
+            logger = GeminiUsageLogger()
+        naive = (datetime.now(timezone.utc) - timedelta(minutes=5)).replace(tzinfo=None)
+        logger.session_file.parent.mkdir(parents=True, exist_ok=True)
+        logger.session_file.write_text(
+            json.dumps({"session_id": "naive_1", "last_activity": naive.isoformat()})
+        )
+
+        assert logger._get_session_id() == "naive_1"
+
+    @pytest.mark.bdd
     def test_get_session_id_expired_session(self, tmp_path) -> None:
         """Given expired session when getting session ID then should create new.
 

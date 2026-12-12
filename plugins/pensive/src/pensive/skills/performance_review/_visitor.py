@@ -17,6 +17,7 @@ from ._helpers import (
     _string_literal_locals,
 )
 from ._receivers import (
+    _function_list_locals,
     _function_non_list_names,
     _hashed_return_functions,
     _is_known_non_list,
@@ -57,6 +58,8 @@ class _PerfVisitor(ast.NodeVisitor):
         # out.append(...); return out`. Real S1 hotspots are appends
         # to NON-local targets (params, class attrs, module-level lists).
         self._local_accumulators_stack: list[set[str]] = []
+        # Per function: names bound to a list, which shadow a module set.
+        self._list_locals_stack: list[set[str]] = []
         # Functions defined directly in a class body. A bare `name(...)`
         # inside one resolves to a module-level function, never to the
         # method itself, since a class body is not an enclosing scope.
@@ -114,12 +117,14 @@ class _PerfVisitor(ast.NodeVisitor):
         self._hashed_args_stack.append(frame)
         self._func_stack.append(node)
         self._local_accumulators_stack.append(_empty_list_locals(node))
+        self._list_locals_stack.append(_function_list_locals(node))
 
     def _exit_func(self) -> None:
         self._str_locals_stack.pop()
         self._hashed_args_stack.pop()
         self._func_stack.pop()
         self._local_accumulators_stack.pop()
+        self._list_locals_stack.pop()
 
     # ---- loop tracking (T1, T2, T3, T4, S1, S3) --------------------
 
@@ -184,7 +189,8 @@ class _PerfVisitor(ast.NodeVisitor):
         if self._loop_stack and not is_string_lhs:
             for op, right in zip(node.ops, node.comparators):
                 if isinstance(op, ast.In) and isinstance(right, ast.Name):
-                    if _is_known_non_list(
+                    shadowed = any(right.id in f for f in self._list_locals_stack)
+                    if not shadowed and _is_known_non_list(
                         right.id, self._non_list_names, self._hashed_args_stack
                     ):
                         # RHS is provably a dict, set, or string,

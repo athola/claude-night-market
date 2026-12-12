@@ -486,7 +486,9 @@ class TestToolOutputSummarizerMain:
         """Bash tool with no session file produces no output."""
         hook_input = json.dumps({"tool_name": "Bash"})
         monkeypatch.setattr("sys.stdin", io.StringIO(hook_input))
-        monkeypatch.setattr(summarizer, "resolve_session_file", lambda: None)
+        monkeypatch.setattr(
+            summarizer, "resolve_session_file", lambda _transcript=None: None
+        )
         captured: list[str] = []
         monkeypatch.setattr("builtins.print", captured.append)
 
@@ -505,13 +507,34 @@ class TestToolOutputSummarizerMain:
         )
         hook_input = json.dumps({"tool_name": "Bash"})
         monkeypatch.setattr("sys.stdin", io.StringIO(hook_input))
-        monkeypatch.setattr(summarizer, "resolve_session_file", lambda: session)
+        monkeypatch.setattr(
+            summarizer, "resolve_session_file", lambda _transcript=None: session
+        )
         captured: list[str] = []
         monkeypatch.setattr("builtins.print", captured.append)
 
         rc = main()
         assert rc == 0
         assert len(captured) == 0
+
+    @pytest.mark.unit
+    def test_main_passes_the_payload_transcript_path(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ):
+        """The payload names the transcript, so main hands it to the resolver."""
+        seen: list[object] = []
+
+        def _record(transcript_path=None):
+            seen.append(transcript_path)
+
+        given = str(tmp_path / "t.jsonl")
+        hook_input = json.dumps({"tool_name": "Bash", "transcript_path": given})
+        monkeypatch.setattr("sys.stdin", io.StringIO(hook_input))
+        monkeypatch.setattr(summarizer, "resolve_session_file", _record)
+        monkeypatch.setattr("builtins.print", lambda *_a: None)
+
+        assert main() == 0
+        assert seen == [given]
 
     @pytest.mark.unit
     def test_main_bash_tool_warning_severity(
@@ -528,7 +551,9 @@ class TestToolOutputSummarizerMain:
 
         hook_input = json.dumps({"tool_name": "Bash"})
         monkeypatch.setattr("sys.stdin", io.StringIO(hook_input))
-        monkeypatch.setattr(summarizer, "resolve_session_file", lambda: session)
+        monkeypatch.setattr(
+            summarizer, "resolve_session_file", lambda _transcript=None: session
+        )
         captured: list[str] = []
         monkeypatch.setattr("builtins.print", captured.append)
 
@@ -552,7 +577,9 @@ class TestToolOutputSummarizerMain:
         """Read tool is tracked (not just Bash)."""
         hook_input = json.dumps({"tool_name": "Read"})
         monkeypatch.setattr("sys.stdin", io.StringIO(hook_input))
-        monkeypatch.setattr(summarizer, "resolve_session_file", lambda: None)
+        monkeypatch.setattr(
+            summarizer, "resolve_session_file", lambda _transcript=None: None
+        )
         captured: list[str] = []
         monkeypatch.setattr("builtins.print", captured.append)
 
@@ -564,7 +591,9 @@ class TestToolOutputSummarizerMain:
         """Grep tool is tracked (not just Bash)."""
         hook_input = json.dumps({"tool_name": "Grep"})
         monkeypatch.setattr("sys.stdin", io.StringIO(hook_input))
-        monkeypatch.setattr(summarizer, "resolve_session_file", lambda: None)
+        monkeypatch.setattr(
+            summarizer, "resolve_session_file", lambda _transcript=None: None
+        )
         captured: list[str] = []
         monkeypatch.setattr("builtins.print", captured.append)
 

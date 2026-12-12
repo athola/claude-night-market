@@ -809,3 +809,108 @@ def test_missing_pyyaml_is_reported_once_not_silently(tmp_path: Path) -> None:
     first = run()
     assert "PyYAML" in json.loads(first)["hookSpecificOutput"]["additionalContext"]
     assert run() == ""
+
+
+MCP_SEARCH_TOOLS = (
+    "mcp__ydc__you-search",
+    "mcp__exa__web_search_exa",
+    "mcp__exa__web_search_advanced_exa",
+    "mcp__tavily__tavily_search",
+    "mcp__brave-search__brave_web_search",
+    "mcp__perplexity__perplexity_search",
+)
+
+
+class TestMcpWebTools:
+    """Feature: the MCP web tools the capture hook stores are checked first.
+
+    Input field names come from the released packages cited in
+    ``test_web_research_other_tools.py``.
+    """
+
+    @pytest.mark.parametrize("tool_name", MCP_SEARCH_TOOLS)
+    def test_an_mcp_search_query_is_extracted(self, tool_name: str) -> None:
+        """GIVEN an MCP search call THEN its ``query`` is the intent."""
+        query = extract_query_intent(tool_name, {"query": "sqlite wal mode"})
+        assert query == "sqlite wal mode"
+
+    @pytest.mark.parametrize(
+        ("tool_name", "tool_input"),
+        [
+            ("mcp__fetch__fetch", {"url": "https://a.test/doc"}),
+            ("mcp__firecrawl__firecrawl_scrape", {"url": "https://a.test/doc"}),
+            (
+                "mcp__tavily__tavily_extract",
+                {"urls": ["https://a.test/doc", "https://b.test/x"]},
+            ),
+            ("mcp__exa__web_fetch_exa", {"urls": ["https://a.test/doc"]}),
+        ],
+    )
+    def test_an_mcp_fetch_url_is_extracted(
+        self, tool_name: str, tool_input: dict
+    ) -> None:
+        """GIVEN an MCP fetch call THEN its first URL is the intent."""
+        assert extract_query_intent(tool_name, tool_input) == "https://a.test/doc"
+
+    def test_a_mail_search_has_no_intent(self) -> None:
+        """GIVEN a Gmail search THEN nothing is looked up for it."""
+        query = extract_query_intent(
+            "mcp__claude_ai_Gmail__search_threads", {"query": "invoice from bob"}
+        )
+        assert query == ""
+
+    @staticmethod
+    def _run_cache_only(tool_name: str) -> str:
+        """Run main() in cache_only mode with a strong local match."""
+        payload = {"tool_name": tool_name, "tool_input": {"query": "test query"}}
+        config = {
+            "enabled": True,
+            "research_mode": "cache_only",
+            "telemetry": {"enabled": False},
+        }
+        match = {
+            "match_score": 0.85,
+            "match_strength": "strong",
+            "title": "Test Knowledge",
+            "file": "docs/test.md",
+            "content": "Test content",
+        }
+        stdout = StringIO()
+        with (
+            patch("sys.stdin", StringIO(json.dumps(payload))),
+            patch("sys.stdout", stdout),
+            patch("shared.config.get_config", return_value=config),
+            patch("research_interceptor.search_local_knowledge", return_value=[match]),
+            pytest.raises(SystemExit),
+        ):
+            research_interceptor.main()
+        return stdout.getvalue()
+
+    def test_cache_only_mode_blocks_an_mcp_search(self) -> None:
+        """GIVEN cache_only mode and a strong local match
+        WHEN Brave's MCP search is called
+        THEN the call is denied the way WebSearch would be
+        """
+        output = self._run_cache_only("mcp__brave-search__brave_web_search")
+        assert json.loads(output)["hookSpecificOutput"]["permissionDecision"] == "deny"
+
+    def test_cache_only_mode_leaves_a_mail_search_alone(self) -> None:
+        """GIVEN cache_only mode WHEN a Gmail search is called THEN no output."""
+        assert self._run_cache_only("mcp__claude_ai_Gmail__search_threads") == ""
+
+    def test_pre_and_post_tool_use_match_the_same_tools(self) -> None:
+        """The check before a call covers exactly the tools captured after it."""
+        hooks = json.loads(
+            (Path(__file__).parents[2] / "hooks" / "hooks.json").read_text()
+        )["hooks"]
+
+        def matcher(event: str, script: str) -> str:
+            return next(
+                group["matcher"]
+                for group in hooks[event]
+                if any(script in hook["command"] for hook in group["hooks"])
+            )
+
+        assert matcher("PreToolUse", "research_interceptor") == matcher(
+            "PostToolUse", "web_research_handler"
+        )

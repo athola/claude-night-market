@@ -22,6 +22,7 @@ EXPECTED_MODULES = [
     "algorithm-efficiency.md",
     "clean-code-checks.md",
     "architectural-fit.md",
+    "domain-terminology.md",
 ]
 
 
@@ -215,6 +216,60 @@ class TestCrossPluginFallbacks:
         text = (MODULES_DIR / "clean-code-checks.md").read_text()
         assert "conserve" in text.lower()
         assert "Fallback" in text or "fallback" in text
+
+
+class TestDomainTerminologyRenamesAreSafe:
+    """A terminology pass must not trade one invented word for another, and
+    must not break readers of renamed external names.
+
+    Learned on a libp2p mesh codebase: "named peer" hid "bootstrap peer", a
+    first grep pass missed verb and variable forms, and draft renames
+    ("connected" for a direct-only set, "cadence" for "pacing") were wrong or
+    home-grown until checked against the code.
+    """
+
+    _MODULE = MODULES_DIR / "domain-terminology.md"
+
+    @pytest.mark.unit
+    def test_skill_lists_the_terminology_module(self):
+        """Given SKILL.md, the terminology module is loadable."""
+        fm = _parse_frontmatter(SKILL_DIR / "SKILL.md")
+        assert "modules/domain-terminology.md" in fm.get("modules", [])
+
+    @pytest.mark.unit
+    def test_module_requires_a_cited_source_for_each_replacement(self):
+        """Given a proposed term, it must cite the field it comes from."""
+        text = self._MODULE.read_text().lower()
+        assert "source" in text
+        assert "home-grown" in text
+
+    @pytest.mark.unit
+    def test_module_checks_overloads_and_synonyms(self):
+        """Given a term, both one-word-two-meanings and two-words-one-meaning are checked."""
+        text = self._MODULE.read_text().lower()
+        assert "overload" in text
+        assert "synonym" in text
+
+    @pytest.mark.unit
+    def test_module_says_an_empty_grep_proves_nothing(self):
+        """Given a rename, every word-boundary hit is judged by meaning."""
+        text = self._MODULE.read_text().lower()
+        assert "empty grep" in text
+
+    @pytest.mark.unit
+    def test_module_gives_external_contracts_a_compatibility_path(self):
+        """Given a renamed config key, env var, schema or wire name, old readers keep working."""
+        text = self._MODULE.read_text().lower()
+        assert "alias" in text
+        assert "migration" in text
+        assert "external contract" in text
+
+    @pytest.mark.unit
+    def test_module_commits_one_term_at_a_time_with_a_replayable_script(self):
+        """Given several renames, each is its own reversible commit."""
+        text = self._MODULE.read_text().lower()
+        assert "one term per commit" in text
+        assert "count assertion" in text
 
 
 class TestTheRefinementLoopIsBoundedAndRecordBased:

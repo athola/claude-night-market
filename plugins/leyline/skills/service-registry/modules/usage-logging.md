@@ -77,7 +77,11 @@ recent = logger.get_recent_operations(hours=24)
 # Usage summary
 summary = logger.get_usage_summary(days=7)
 print(f"Total tokens: {summary['total_tokens']}")
-print(f"Total cost: ${summary['estimated_cost']:.2f}")
+# {"low", "high", "unpriced_tokens"}, or None when no operation names a
+# priced model
+cost = summary["estimated_cost"]
+if cost is not None:
+    print(f"Estimated cost: ${cost['low']:.4f} to ${cost['high']:.4f}")
 
 # Recent errors
 errors = logger.get_recent_errors(count=10)

@@ -107,6 +107,13 @@ uses `position[old_line]` instead. `position[old_path]` and
 `position[new_path]` are both required for a text position. They are
 equal unless the file was renamed.
 
+A line number drifts when the head moves between reading the diff and
+posting. Anchor by content: find the line whose text matches, at the
+SHAs just read, and post that line number. An empty fence deletes the
+anchored range (`suggestion:-0+0` with no body line). Read the note back
+and check its `suggestions` entry, as `modules/pre-post-checks.md`
+describes.
+
 ## The Finding Comment
 
 Every inline comment takes one shape, in every mode. The first sentence
@@ -171,14 +178,13 @@ proposable fix is posted as a suggestion block, where the default might
 ask a question. A sentence beside the block is added only for
 clarification purposes: when the change would otherwise puzzle the
 author, or when the block fixes a symptom and the sentence names the
-cause. No Why, Proof, or Teachable Moment is posted, in the summary
-either. Findings with no line to anchor to go in the summary review,
+cause. As in every mode, no Why, Proof, or Teachable Moment is posted.
+Findings with no line to anchor to go in the summary review,
 one line each, and the summary is the only other comment. The test plan
 and the description update are not posted.
 
 The full report, with its educational paragraphs, is still written to
-the `--local` path, so the reviewer keeps what the author did not
-need.
+the local report, so the reviewer keeps what the author did not need.
 
 [resp]: https://arxiv.org/abs/2607.21997
 [adoption]: https://arxiv.org/abs/2603.15911

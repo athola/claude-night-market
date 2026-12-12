@@ -68,6 +68,24 @@ class TestWhatCountsAsLost:
         draft = "Run this:\n\n```bash\nmake test\n```\n"
         assert _missing(draft, "Run the tests.") == ["```bash make test```"]
 
+    def test_a_reindented_fence_is_reported(self) -> None:
+        """Indentation is code: flattening a Python block changes it."""
+        draft = "```py\nif x:\n    y()\n```\n"
+        assert _missing(draft, "```py\nif x:\ny()\n```\n") != []
+
+    def test_a_tab_turned_to_spaces_is_reported(self) -> None:
+        """A Makefile recipe needs its tab, so the check cannot equate them."""
+        draft = "```make\ntest:\n\tpytest\n```\n"
+        assert _missing(draft, "```make\ntest:\n    pytest\n```\n") != []
+
+    def test_the_last_line_of_an_unclosed_fence_is_kept(self) -> None:
+        draft = "```\nfirst\nlast = 42\n"
+        assert _missing(draft, "```\nfirst\nlast = 43\n") != []
+
+    def test_a_comma_list_of_numbers_is_three_numbers(self) -> None:
+        """Only thousands groups join digits across a comma."""
+        assert _missing("Steps 1,2,3 ran.", "Steps 1, 2, 3 ran.") == []
+
 
 class TestWhatIsNotALoss:
     """Feature: rewrites that keep every fact pass."""
@@ -88,6 +106,10 @@ class TestWhatIsNotALoss:
                 "Run this:\n\n```bash\nmake test\n```\n",
             ),
             ("Run:\n\n```\nfoo\u200bbar\n```\n", "Run:\n\n```\nfoobar\n```\n"),
+            (
+                "- step\n\n  ```py\n  if x:\n      y()\n  ```\n",
+                "- step\n\n```py\nif x:\n    y()\n```\n",
+            ),
             ("Per arXiv 2601.08070, bans fail.", "Bans fail (arXiv:2601.08070)."),
         ],
         ids=[
@@ -95,6 +117,7 @@ class TestWhatIsNotALoss:
             "range",
             "fence-whitespace",
             "fence-invisible-char",
+            "fence-moved-out-of-a-list",
             "arxiv-spelling",
         ],
     )

@@ -42,6 +42,11 @@ The search engine detects query patterns:
   results
 - **Dotted path** (e.g., `app.models.User`): boosts
   qualified name matches
+- **A word inside a name** (e.g., `store`): also matches
+  `GraphStore` and `loadStore`, ranked below a match on the
+  whole name
+- **`--kind`** filters before the result limit. Other kinds
+  cannot crowd out a kind with few matches
 
 ## Prerequisites
 

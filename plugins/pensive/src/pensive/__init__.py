@@ -52,7 +52,7 @@ __all__ = [
     "should_escalate_to_tier2",
 ]
 
-__version__ = "1.10.5"
+__version__ = "1.10.6"
 
 
 def __getattr__(name: str) -> Any:

@@ -1059,6 +1059,35 @@ class TestCFamilyCommentsAreScanned:
         assert lines[1] == "note"
 
     @pytest.mark.unit
+    def test_a_backslash_newline_in_a_string_keeps_later_lines_true(self) -> None:
+        """An escaped newline is still a line: skipping the pair counted none."""
+        source = 'let a = "x \\\ny"; // C\nlet b = 1; // D\n'
+        lines = slop_score._comment_prose(source).split("\n")
+        assert lines[1] == "C"
+        assert lines[2] == "D"
+
+    @pytest.mark.unit
+    def test_a_backslash_crlf_continues_a_javascript_string(self) -> None:
+        source = 'let a = "x \\\r\ny"; // C\r\nlet b = 1; // D\r\n'
+        lines = slop_score._comment_prose(source, single_quote_strings=True).split("\n")
+        assert lines[1].strip() == "C"
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize(
+        "source",
+        [
+            "<p>don't</p>\n// one\n// two\n",
+            "const re = /'/;\n// one\n// two\n",
+        ],
+    )
+    def test_a_stray_single_quote_hides_no_later_line(self, source: str) -> None:
+        """A JavaScript quoted string ends at its line, so an apostrophe in
+        JSX text or a regex literal cannot swallow the comments after it.
+        """
+        lines = slop_score._comment_prose(source, single_quote_strings=True).split("\n")
+        assert lines[1:3] == ["one", "two"]
+
+    @pytest.mark.unit
     def test_the_projection_keeps_every_line(self) -> None:
         """Guard: blanking, not extracting, keeps finding lines true."""
         source = 'let a = "x"; // trailing note\n/* one\n   two */\nlet b = 1;\n'

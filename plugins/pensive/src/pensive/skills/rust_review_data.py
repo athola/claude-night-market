@@ -760,3 +760,63 @@ CONVERSION_IMPL_INTO_RE = re.compile(CONVERSION_IMPL_INTO_PATTERN)
 CONVERSION_TRY_INTO_UNWRAP_RE = re.compile(CONVERSION_TRY_INTO_UNWRAP_PATTERN)
 CONVERSION_TRY_FROM_UNWRAP_RE = re.compile(CONVERSION_TRY_FROM_UNWRAP_PATTERN)
 CONVERSION_COMMENT_RE = re.compile(CONVERSION_COMMENT_PATTERN)
+
+# ── Poll state machines: take-and-put-back (#1303) ───────────
+#
+# A `match` whose scrutinee moves the state out from behind `&mut` and
+# leaves a placeholder in the slot. modules/poll-state-machines.md flags
+# it when the placeholder's own arm only panics and every arm writes
+# back, unchanged, a binding it took out: then nothing needed to move.
+# The module's stored-waker pattern stays manual, because a dead waker is
+# a property of the driver's source, which a file scan cannot read.
+POLL_PLACEHOLDER_NAMES = r"Poisoned|Invalid|Taken|Empty"
+# `match [std::]mem::replace(<slot>, <Enum>::<Placeholder>)` or
+# `match [std::]mem::take(<slot>)`. The slot is kept for the write-back
+# check, and `take` names no enum, so its placeholder comes from the arm.
+POLL_TAKE_SCRUTINEE_PATTERN = (
+    r"\bmatch\s+(?:std::)?mem::(?:replace\(\s*(?P<slot>[^,()]+?)\s*,"
+    r"\s*(?P<enum>\w+)::(?P<placeholder>" + POLL_PLACEHOLDER_NAMES + r")\s*\)"
+    r"|take\(\s*(?P<take_slot>[^()]+?)\s*\))"
+)
+# The placeholder's arm when all it does is panic, braces optional.
+POLL_PLACEHOLDER_ARM_PATTERN = (
+    r"\b(?P<enum>\w+)::(?P<placeholder>" + POLL_PLACEHOLDER_NAMES + r")"
+    r"\s*=>\s*\{?\s*(?:unreachable|panic)!"
+)
+# String, char and comment text. Blanked before brace counting, so a `}`
+# inside one cannot end the match early and hide a consuming arm.
+POLL_LITERAL_PATTERN = r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])\'|//.*|/\*.*?\*/'
+POLL_TAKE_AND_PUT_BACK_REC = (
+    "`{placeholder}` fills the slot while the value is out, and every arm "
+    "writes back the binding it took: nothing needed to move. Keep the "
+    "shared resource in a struct field and the phase in a `bool` or a "
+    "payload-free enum, and poll through `&mut` "
+    "(modules/poll-state-machines.md)"
+)
+POLL_TAKE_SCRUTINEE_RE = re.compile(POLL_TAKE_SCRUTINEE_PATTERN)
+POLL_PLACEHOLDER_ARM_RE = re.compile(POLL_PLACEHOLDER_ARM_PATTERN)
+POLL_LITERAL_RE = re.compile(POLL_LITERAL_PATTERN)
+
+# ── Absolute paths (#absolute-paths) ────────────────────────
+#
+# An item reached through a crate-rooted path of three or more segments
+# in a body (`crate::protocol::validate(..)`, `std::fs::metadata(..)`)
+# belongs in a `use` declaration at the head of the file. Grounded in
+# clippy::absolute_paths (restriction group; absolute-paths-max-segments
+# defaults to 2), checked against clippy 0.1.97 on 2026-12-04: it lints
+# `crate`, `std`, `core` and `::`-rooted paths in expression and type
+# position, and skips relative, `self::` and `super::` paths and macro
+# calls. A regex cannot tell an external crate from a local module, so
+# only the roots it can name are matched.
+ABSOLUTE_PATH_PATTERN = (
+    r"(?<![\w$:])(?:::)?\b(?:crate|std|core|alloc)(?:::[A-Za-z_]\w*){2,}"
+    # Not followed by another segment either: backtracking off
+    # `crate::a::b::mac!` would otherwise report `crate::a::b`.
+    r"(?!\w|::[A-Za-z_]|\s*!)"
+)
+ABSOLUTE_PATH_REC = (
+    "import the item, or its parent module, with a `use` declaration at "
+    "the head of the file and refer to it by the short name "
+    "(clippy::absolute_paths)"
+)
+ABSOLUTE_PATH_RE = re.compile(ABSOLUTE_PATH_PATTERN)
