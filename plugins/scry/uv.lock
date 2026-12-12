@@ -1191,7 +1191,7 @@ wheels = [
 
 [[package]]
 name = "scry"
-version = "1.10.5"
+version = "1.10.6"
 source = { virtual = "." }
 
 [package.dev-dependencies]

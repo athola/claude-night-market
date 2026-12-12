@@ -813,7 +813,7 @@ wheels = [
 
 [[package]]
 name = "memory-palace"
-version = "1.10.5"
+version = "1.10.6"
 source = { directory = "../memory-palace" }
 dependencies = [
     { name = "networkx", version = "3.2.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.10'" },
@@ -1707,7 +1707,7 @@ wheels = [
 
 [[package]]
 name = "tome"
-version = "1.10.5"
+version = "1.10.6"
 source = { editable = "." }
 dependencies = [
     { name = "pyyaml", version = "6.0.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.10'" },

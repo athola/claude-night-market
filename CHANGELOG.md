@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.10.6] - 2026-12-11
+
 ### Added
 
 - **imbue: differential check against the old code.**
@@ -39,6 +41,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the placeholder case through `analyze_poll_state_machines` when every
   write-back restores a binding an arm took out. The waker case stays a
   manual check.
+- **sanctum:** `post_formal_review.py` refuses a merged or closed PR or
+  MR with exit 4. It refuses a finding on a line that already has an
+  unresolved thread with exit 5, and `--overlap post` posts anyway.
+- **sanctum pr-review:** module `pre-post-checks.md` lists the checks to
+  run before posting. They cover claims about the target tip,
+  suggestions built and tested, sibling MRs trial-merged, static or run
+  labels, and a read-back after posting. A GitLab suggestion is anchored
+  by content, and an empty suggestion fence deletes the lines.
+- **sanctum fix-pr:** module `addressing-suggestions.md` covers
+  overlapping suggestions, a target that already merged, a tie-breaker
+  between guards, a moved stack head, and flake triage.
+- **pensive bug review:** lenses for silent defaults and fallbacks and
+  for sibling paths, the two most frequent misses across two sets of
+  stacked reviews. The event-order and pinned-dependency lenses grew.
+  The rust review covers reads that fail open through `unwrap_or` and
+  configured durations that panic at zero. The test review asks whether
+  a "passes on revert" result came from a revert that was run or one
+  that was reasoned.
+- **memory-palace: MCP web tools are captured.** The capture hook also
+  stores results from six MCP search tools (You.com, Exa, Exa advanced,
+  Tavily, Brave, Perplexity) and four fetch tools (the official `fetch`
+  server, Firecrawl scrape, Tavily extract, Exa fetch). Tools are matched
+  by name on an allowlist. A mail or drive search never reaches the
+  queue. A batched fetch stores one capture per page, at most 5. The
+  same tools count toward the 3 web calls that queue a research session.
+  The local-knowledge check runs before them too, and `cache_only` mode
+  blocks them as it blocks WebSearch. Each parser follows the released
+  server's output. The tools left out, and the harnesses whose hooks
+  cannot carry results, are listed in
+  `knowledge-intake/modules/hook-integration.md`.
 
 ### Changed
 
@@ -156,6 +188,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **abstract:** the generated `LEARNINGS.md` opens with frontmatter
   carrying a `description`. It sits in `~/.claude/skills`, so skill sync
   tools copy it to Cursor and Codex, which refused to load it without one.
+- **leyline:** `is_git_commit` detects `'git'`, `"git"`, `\git` and
+  `git 'commit'`. The shell runs each as a plain commit, and each slipped
+  past every gate built on the check, imbue's vows and gauntlet's
+  precommit gate among them.
+- **gauntlet:** `git_index_recheck.py --install` replaces a hook line an
+  older gauntlet wrote, under an older plugin path or in the unguarded
+  form. It used to print "already exists" and exit 1. Only a whole line
+  in a form gauntlet wrote is replaced. A comment or a chained
+  `&& make lint` in the user's hook is kept.
+- **pensive math review:** `math.sqrt(x + 1) - math.sqrt(x)` and the
+  `np.sqrt` form are flagged as unstable, like the bare `sqrt` form.
+- **conserve:** a relative import such as `'../shared'` that resolves to
+  an `index.js` above the scan root is skipped. It aborted the whole
+  import-graph build.
+- **conjure:** a session `last_activity` or war-room time written without
+  a zone is read as UTC. The session lookup raised `TypeError`.
+- **abstract insight registry:** a `claimed_at` or `posted_at` that is a
+  number, null or zoneless reads as expired or as UTC. An entry or hash
+  table of the wrong type reads the file as empty with a warning. Each
+  of these raised `TypeError` or crashed `check_local` on the
+  hand-editable file.
+- **scribe preservation check:** a fix pass that flattens a code block's
+  indentation, or turns a Makefile recipe's tab into spaces, is reported
+  as a change. An unclosed fence keeps its last line, and `1,2,3` revised
+  to `1, 2, 3` no longer reads as a lost number.
+- **tome:** a topic whose first word passes GitHub's 256-character
+  search limit, such as a pasted URL, is cut to 256 characters. The
+  search used to run with an empty query.
+- **memory-palace: WebSearch results are captured (#1341).** The hook
+  read `url` on each entry of `results`, one level above where Claude
+  Code puts the hits (`results[].content[]`). No search in the shape
+  Claude Code sends was stored, and the user saw only the storage
+  reminder. Titles and snippets now
+  pass the safety checks WebFetch content gets. The graph id of a search
+  changes from `websearch_<slug>` to `websearch_<hash>`. The slug made
+  any query without ASCII letters or digits, a Korean one for example,
+  `websearch_untitled`. Each such search renamed the entity of the one
+  before.
 
 ## [1.10.5] - 2026-11-30
 
