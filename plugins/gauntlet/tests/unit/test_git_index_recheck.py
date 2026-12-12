@@ -287,6 +287,40 @@ class TestInstall:
         assert git_index_recheck.install(repo) == 1
         assert hook.read_text() == user
 
+    def test_refused_install_prints_the_line_to_add(
+        self, repo: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """GIVEN a hook with no line gauntlet wrote
+        WHEN install runs
+        THEN stderr carries the exact line to add, since the user must
+        paste it by hand
+        """
+        hook = repo / ".git" / "hooks" / "pre-commit"
+        hook.write_text("#!/bin/sh\nmake lint\n")
+
+        git_index_recheck.install(repo)
+
+        assert git_index_recheck._HOOK_LINE in capsys.readouterr().err.splitlines()
+
+    def test_reinstall_collapses_several_older_lines_into_one(self, repo: Path) -> None:
+        """GIVEN a hook holding two lines older gauntlets wrote
+        WHEN install runs again
+        THEN one current line replaces the first and the second is dropped,
+        so the recheck does not run twice per commit
+        """
+        hook = repo / ".git" / "hooks" / "pre-commit"
+        hook.write_text(
+            "#!/bin/sh\n"
+            'python3 "/cache/1.10.3/git_index_recheck.py" || exit 1\n'
+            "make lint\n"
+            'python3 "/cache/1.10.4/git_index_recheck.py" || exit 1\n'
+        )
+
+        assert git_index_recheck.install(repo) == 0
+        assert hook.read_text() == (
+            f"#!/bin/sh\n{git_index_recheck._HOOK_LINE}\nmake lint\n"
+        )
+
     def test_second_install_is_a_no_op(self, repo: Path) -> None:
         git_index_recheck.install(repo)
         first = (repo / ".git" / "hooks" / "pre-commit").read_text()
