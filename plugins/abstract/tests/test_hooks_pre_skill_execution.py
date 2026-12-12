@@ -211,7 +211,7 @@ class TestStateFileCreation:
 
         # Then
         assert result["returncode"] == 0
-        state_files = list(obs_dir.glob(f"{skill_ref}:*.json"))
+        state_files = list(obs_dir.glob(f"{skill_ref.replace(':', '@')}@*.json"))
         assert len(state_files) > 0, "Should create at least one state file"
 
     def test_should_include_invocation_id_in_state(
@@ -235,7 +235,7 @@ class TestStateFileCreation:
 
         # When
         run_hook(hook_path, env)
-        state_files = list(obs_dir.glob(f"{skill_ref}:*.json"))
+        state_files = list(obs_dir.glob(f"{skill_ref.replace(':', '@')}@*.json"))
         state_file = state_files[-1]  # Get most recent
 
         # Then
@@ -264,7 +264,7 @@ class TestStateFileCreation:
 
         # When
         run_hook(hook_path, env)
-        state_files = list(obs_dir.glob(f"{skill_ref}:*.json"))
+        state_files = list(obs_dir.glob(f"{skill_ref.replace(':', '@')}@*.json"))
         state_file = state_files[-1]
 
         # Then
@@ -295,7 +295,7 @@ class TestStateFileCreation:
 
         # When
         run_hook(hook_path, env)
-        state_files = list(obs_dir.glob(f"{skill_ref}:*.json"))
+        state_files = list(obs_dir.glob(f"{skill_ref.replace(':', '@')}@*.json"))
         state_file = state_files[-1]
 
         # Then
@@ -331,7 +331,7 @@ class TestInvocationIdGeneration:
         for _ in range(3):
             run_hook(hook_path, env)
 
-        state_files = list(obs_dir.glob(f"{skill_ref}:*.json"))
+        state_files = list(obs_dir.glob(f"{skill_ref.replace(':', '@')}@*.json"))
         for state_file in state_files:
             state = json.loads(state_file.read_text())
             invocation_ids.append(state["invocation_id"])
@@ -360,7 +360,7 @@ class TestInvocationIdGeneration:
 
         # When
         run_hook(hook_path, env)
-        state_files = list(obs_dir.glob(f"{skill_ref}:*.json"))
+        state_files = list(obs_dir.glob(f"{skill_ref.replace(':', '@')}@*.json"))
         state = json.loads(state_files[-1].read_text())
 
         # Then

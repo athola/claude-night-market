@@ -13,6 +13,7 @@ from __future__ import annotations
 import importlib
 import io
 import json
+import os
 import subprocess
 import sys
 import time
@@ -727,3 +728,28 @@ class TestConcurrentInvocations:
         hook_module.run_daily_pipeline()
 
         assert hook_module.should_aggregate()
+
+
+def test_hook_runs_where_fcntl_does_not_exist(tmp_path: Path) -> None:
+    """Windows has no fcntl, and the hook must still answer the prompt.
+
+    Given: an interpreter where fcntl cannot be imported
+    When: the hook runs as Claude Code runs it
+    Then: it exits 0 and prints the UserPromptSubmit response
+    """
+    hook = Path(_hook_path) / "aggregate_learnings_daily.py"
+    script = (
+        "import runpy, sys; sys.modules['fcntl'] = None; "
+        f"runpy.run_path({str(hook)!r}, run_name='__main__')"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", script],
+        input="{}",
+        capture_output=True,
+        text=True,
+        check=False,
+        env={**os.environ, "CLAUDE_HOME": str(tmp_path)},
+    )
+    assert result.returncode == 0, result.stderr
+    output = json.loads(result.stdout)
+    assert output["hookSpecificOutput"]["hookEventName"] == "UserPromptSubmit"

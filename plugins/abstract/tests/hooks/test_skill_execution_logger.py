@@ -120,7 +120,7 @@ def _write_state(claude_home: Path, skill_ref: str, started_at, mtime_epoch: flo
     state_dir.mkdir(parents=True, exist_ok=True)
     plugin, skill = skill_ref.split(":", 1)
     invocation_id = f"{skill_ref}:{started_at.timestamp()}"
-    path = state_dir / f"{invocation_id}.json"
+    path = state_dir / f"{invocation_id.replace(':', '@')}.json"
     path.write_text(
         json.dumps(
             {
@@ -232,7 +232,7 @@ def test_orphaned_state_is_purged_so_a_live_pairing_still_resolves(tmp_path):
     )
 
     state_dir = tmp_path / "skills" / "observability"
-    assert not list(state_dir.glob(f"{skill_ref}:*.json")), (
+    assert not list(state_dir.glob(f"{skill_ref.replace(':', '@')}@*.json")), (
         "orphan survived the purge and will re-ambiguate the next completion"
     )
 

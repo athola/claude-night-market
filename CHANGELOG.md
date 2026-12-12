@@ -86,6 +86,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **abstract:** the daily learning aggregation hook runs on Windows. It
+  imported `fcntl`, which Windows lacks, so it failed on every prompt; it
+  now takes the shared cross-platform file lock.
+- **abstract:** skill timing state is saved on Windows. Its filename held
+  colons, which Windows rejects, so no skill duration was ever recorded
+  there. The parts are now joined with `@`.
 - **tome: canary records survive the research workflow.** The workflow
   schema had room only for free text, so `parse_envelope` saw no canary
   and reported every controlled channel as uncontrolled. Agents now

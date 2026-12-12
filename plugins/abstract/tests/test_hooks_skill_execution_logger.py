@@ -259,7 +259,7 @@ class TestDurationTracking:
         # by how fast the machine runs two subprocesses.
         run_hook(pre_hook_path, {**env, "CLAUDE_TOOL_OUTPUT": ""})
         (state_file,) = (tmp_path / "skills" / "observability").glob(
-            f"{skill_ref}:*.json"
+            f"{skill_ref.replace(':', '@')}@*.json"
         )
         state = json.loads(state_file.read_text())
         state["timestamp"] = (
@@ -543,13 +543,13 @@ class TestStateFileCleanup:
 
         # Create pre-state
         run_hook(pre_hook_path, {**env, "CLAUDE_TOOL_OUTPUT": ""})
-        state_files_before = list(obs_dir.glob(f"{skill_ref}:*.json"))
+        state_files_before = list(obs_dir.glob(f"{skill_ref.replace(':', '@')}@*.json"))
 
         # When
         run_hook(post_hook_path, env)
 
         # Then
-        state_files_after = list(obs_dir.glob(f"{skill_ref}:*.json"))
+        state_files_after = list(obs_dir.glob(f"{skill_ref.replace(':', '@')}@*.json"))
         assert len(state_files_after) < len(state_files_before), "State cleaned up"
 
     def test_corrupt_state_file_is_reported_and_leaves_no_processing_file(
@@ -569,7 +569,7 @@ class TestStateFileCleanup:
         }
         obs_dir = tmp_path / "skills" / "observability"
         run_hook(pre_hook_path, {**env, "CLAUDE_TOOL_OUTPUT": ""})
-        (state_file,) = obs_dir.glob(f"{skill_ref}:*.json")
+        (state_file,) = obs_dir.glob(f"{skill_ref.replace(':', '@')}@*.json")
         state_file.write_text("{not json")
 
         result = run_hook(post_hook_path, env)
@@ -762,8 +762,8 @@ class TestOverlappingInvocationsPairByToolUseId:
         call(post, "toolu_c")
 
         observability = tmp_path / "skills" / "observability"
-        left = sorted(p.name for p in observability.glob(f"{ref}:*"))
-        assert left == [f"{ref}:id-toolu_failed.json"]
+        left = sorted(p.name for p in observability.glob("*"))
+        assert left == ["abstract@skill-auditor@id-toolu_failed.json"]
         log_dir = tmp_path / "skills" / "logs" / "abstract" / "skill-auditor"
         entries = [json.loads(line) for line in _log_text(log_dir).splitlines()]
         assert entries[-1]["duration_ms"] is not None

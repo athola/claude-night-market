@@ -17,7 +17,6 @@ Part of the improvement feedback loop (Issue #69).
 from __future__ import annotations
 
 # pyright: reportPossiblyUnboundVariable=false
-import fcntl
 import json
 import sys
 import time
@@ -43,6 +42,9 @@ _src = _hooks_dir.parent / "src"
 if str(_src) not in sys.path:
     sys.path.insert(0, str(_src))
 
+from abstract._vendored_leyline_atomic_file import (  # noqa: E402 - import after path setup
+    file_lock,
+)
 from abstract.paths import (  # noqa: E402 - import after path setup
     get_log_directory as _claude_log_directory,
 )
@@ -195,18 +197,14 @@ def run_daily_pipeline() -> None:
     # Registered async, so two quick prompts overlap. The run is claimed
     # with a non-blocking lock and the cadence re-checked inside it. The
     # loser returns at once instead of writing LEARNINGS.md a second time.
-    ts_path = get_timestamp_path()
-    ts_path.parent.mkdir(parents=True, exist_ok=True)
-    lock_path = ts_path.with_name(ts_path.name + ".lock")
-    with open(lock_path, "a", encoding="utf-8") as lock:
-        try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            return
-        if not should_aggregate() or not has_logs_to_aggregate():
-            return
-        if run_aggregation():
-            update_timestamp()
+    try:
+        with file_lock(get_timestamp_path(), timeout=0):
+            if not should_aggregate() or not has_logs_to_aggregate():
+                return
+            if run_aggregation():
+                update_timestamp()
+    except TimeoutError:
+        return
 
 
 def main() -> None:
