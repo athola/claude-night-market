@@ -5,19 +5,29 @@ writing or editing any hook.
 
 ## Events registered in this repo
 
-Survey of every `plugins/*/hooks/hooks.json` (2026-07-02):
+Survey of every `plugins/*/hooks/hooks.json` (2026-12-13):
 
 | Event | Registered by |
 |-------|---------------|
-| `PreToolUse` | abstract, conserve, gauntlet, imbue, leyline, memory-palace, pensive, sanctum |
-| `PostToolUse` | abstract, cartograph, conserve, gauntlet, leyline, memory-palace, sanctum |
-| `UserPromptSubmit` | abstract, egregore, imbue, memory-palace, sanctum |
-| `SessionStart` | conserve, egregore, imbue, leyline, memory-palace, oracle, sanctum, tome |
-| `Stop` | abstract, egregore, herald, memory-palace, oracle, sanctum |
-| `PreCompact` | conserve, tome |
-| `Setup`, `PermissionRequest`, `PermissionDenied` | conserve |
+| `PreToolUse` | abstract, conserve, gauntlet, hookify, imbue, leyline, memory-palace, pensive, sanctum |
+| `SessionStart` | conserve, egregore, gauntlet, imbue, leyline, memory-palace, oracle, sanctum, tome |
+| `PostToolUse` | abstract, cartograph, conserve, gauntlet, imbue, leyline, memory-palace, sanctum |
+| `Stop` | abstract, egregore, herald, hookify, memory-palace, sanctum |
+| `UserPromptSubmit` | abstract, egregore, hookify, imbue, memory-palace, sanctum |
+| `SessionEnd` | memory-palace, oracle |
+| `Setup` | conserve, memory-palace |
+| `PostToolUseFailure` | abstract |
+| `PreCompact` | conserve |
+| `PreSkillShellCommand` | hookify |
+| `StopFailure` | egregore |
 | `ConfigChange` | sanctum |
-| `Notification` | conserve |
+| `Notification`, `PermissionRequest`, `PermissionDenied` | conserve |
+
+`PreSkillShellCommand` (2.1.332) fires before a skill or command's inline
+shell lines run as it loads, and can refuse them. On 2.1.331 and older a
+settings file naming it opens a dialog at start. `StopFailure` (2.1.78)
+fires when a turn ends on an API error, matched on its type, such as
+`rate_limit`.
 
 ## Events available but unregistered here
 
@@ -28,11 +38,9 @@ Ones a plugin here could use and does not yet:
 | Event | Shipped | Fires when |
 |-------|---------|------------|
 | `PreModelSwitch` / `PostModelSwitch` | 2.1.251 | `/model` changes the session model. The pre event can block or confirm |
-| `StopFailure` | 2.1.78 | A turn ends on an API error; matcher on type such as `rate_limit` |
 | `SubagentStart` | | A subagent starts; the place for subagent-only context, since SessionStart does not fire for subagents |
 | `InstructionsLoaded` | | A CLAUDE.md or rule file loads, with `agent_id`, `agent_type`, `effort` since 2.1.288 |
 | `DirectoryAdded` | 2.1.220 | `/add-dir` or an SDK `register_repo_root` registers a working directory mid-session |
-| `PreSkillShellCommand` | 2.1.332 | A skill or command's inline shell commands are about to run as it loads. Can refuse them. On 2.1.331 and older a settings file naming it opens a dialog at start |
 | `Interrupt` | 2.1.335 | A turn is interrupted. Reports whether a person, another session, or the system stopped it |
 
 `Notification` fires when Claude needs approval, has idled, or a

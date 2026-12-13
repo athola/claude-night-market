@@ -137,6 +137,37 @@ class TestAbsolutePathsDetector:
         )
         assert _lines(self.skill, mock_skill_context, code) == [6]
 
+    def test_a_macro_whose_brace_opens_on_the_next_line_is_exempt(
+        self, mock_skill_context
+    ) -> None:
+        """rustfmt keeps the brace on the macro_rules! line, but hand-written
+        macros put it below, and the body was scanned as ordinary code.
+        """
+        code = (
+            "macro_rules! take\n"
+            "{\n"
+            "    ($x:expr) => { ::std::mem::take(&mut $x) };\n"
+            "}\n"
+            "fn f() { let m = std::fs::metadata(p); }\n"
+        )
+        assert _lines(self.skill, mock_skill_context, code) == [5]
+
+    def test_a_line_opening_with_a_dereference_is_code(
+        self, mock_skill_context
+    ) -> None:
+        """A leading `*` is a dereference outside a block comment."""
+        code = "fn f() {\n    *std::sync::Arc::get_mut(&mut x).unwrap() = 1;\n}\n"
+        assert _lines(self.skill, mock_skill_context, code) == [2]
+
+    def test_a_multi_line_doc_block_comment_is_skipped(
+        self, mock_skill_context
+    ) -> None:
+        """Continuation lines are skipped because they sit inside the comment,
+        not because they start with `*`.
+        """
+        code = "/**\n * Wraps std::fs::metadata::len for callers.\n */\nfn f() {}\n"
+        assert _lines(self.skill, mock_skill_context, code) == []
+
     def test_each_occurrence_is_reported(self, mock_skill_context) -> None:
         code = (
             "fn f() {\n"

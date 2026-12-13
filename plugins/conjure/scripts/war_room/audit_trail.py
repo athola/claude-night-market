@@ -291,10 +291,12 @@ class AuditTrailManager:
         duration = 0.0
         if start and end:
             try:
-                # The orchestrator writes naive local times; reading a
-                # zoneless one as UTC keeps a mixed pair comparable.
+                # The orchestrator writes naive local times, so a zoneless
+                # one is read as local time. That keeps a pair with one
+                # zoned time exact, where reading it as UTC was off by the
+                # machine's offset.
                 start_dt, end_dt = (
-                    dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+                    dt if dt.tzinfo else dt.astimezone()
                     for dt in (
                         datetime.fromisoformat(start),
                         datetime.fromisoformat(end),

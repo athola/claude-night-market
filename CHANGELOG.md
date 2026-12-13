@@ -71,8 +71,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   server's output. The tools left out, and the harnesses whose hooks
   cannot carry results, are listed in
   `knowledge-intake/modules/hook-integration.md`.
+- **pensive:** `/red-team-review` reviews one change before merge from
+  four sides in one report: its surface, an attacker's pass over its
+  inputs, a bug hunt, and a verdict on what breaks. A finding needs a
+  failing input and evidence, and must survive a disproof attempt. The
+  method is in the new `red-team-review-playbook` skill.
+- **commands:** `/update-models` runs the model and harness sweep beside
+  the other `/update-*` commands: detect drift against
+  `.claude/upstream-baseline.json`, research what changed, sweep and
+  prove, then record the new watermark. `--check-only` stops after
+  detection.
 
 ### Changed
+
+- **models and harness:** the ledger records harness 2.1.346 and the
+  Opus 4.5 and Sonnet 4.5 deprecations. conjure's MiniMax expert and
+  large-context model move to MiniMax-M4. gauntlet disables thinking only
+  for its default variation model. An override model keeps its own
+  default. phantom refuses a model that takes the computer-use toolset
+  only, before any call is made.
+- **docs:** a prose pass over rules, skills, ADRs, guides and plugin docs
+  removes em dashes, semicolon splices, prose arrows and British
+  spellings, and rewraps at 80 columns.
 
 - **sanctum:** `/pr-review` holds each change to one bar in the new
   `pr-review-playbook` module `pr-bar.md`: one job, a test that fails on
@@ -85,6 +105,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   template only when there is none.
 
 ### Fixed
+
+- **sanctum:** `post_formal_review.py` reads every review thread on a
+  GitHub PR before its overlap check. It read the first 100. A PR with
+  more threads could then take a second suggestion on a line that already
+  had one.
+- **abstract:** the daily aggregation treats a timeout as "another run
+  holds the lock" only while taking the lock. A timeout inside the run
+  was returned silently and the run left unrecorded.
+- **pensive rust review:** the absolute-path check reads a line that
+  opens with a dereference (`*std::sync::Arc::get_mut(..)`) as code, and
+  skips a `macro_rules!` body whose brace opens on the next line.
+- **tome:** a finding's `metadata` is an object and its channel list holds
+  only names, however the finding is built. A string there was counted as
+  one channel per letter, and a null `metadata` crashed the report.
+- **memory-palace:** the web research hook exits cleanly on a payload it
+  cannot read. A null `tool_name` crashed it.
+- **conjure:** a war-room audit reads a timestamp without a zone as local
+  time, the zone the orchestrator wrote it in. A pair with one zoned time
+  was off by the machine's UTC offset.
+- **gauntlet:** a full-text rebuild reads the nodes inside its write
+  transaction. A node another process committed between the read and the
+  rebuild was missing from the index.
+- **scripts:** `framework_detect.py` reports no harness for an `AI_AGENT`
+  value with no name before its `@` or `_`, where it reported an empty
+  one.
+- **docs:** the harness-deltas rows for 2.1.325 and 2.1.345 say no skill,
+  command or agent here declares frontmatter hooks or `allowed-tools`.
+  The plugin reference's hook survey is regenerated from every
+  `hooks.json`. The marketplace checklist states what the 2.1.346
+  validator reports.
 
 - **abstract:** the daily learning aggregation hook runs on Windows. It
   imported `fcntl`, which Windows lacks, so it failed on every prompt; it
@@ -189,8 +239,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a repeated URL once, and skips a background subagent's report, which
   also reaches UserPromptSubmit.
 - **upstream drift:** the dated-ID check no longer reads the macOS
-  scratch path `/private/tmp/claude-501` as a model ID. The ledger
-  records harness 2.1.335.
+  scratch path `/private/tmp/claude-501` as a model ID.
 - **abstract:** the generated `LEARNINGS.md` opens with frontmatter
   carrying a `description`. It sits in `~/.claude/skills`, so skill sync
   tools copy it to Cursor and Codex, which refused to load it without one.

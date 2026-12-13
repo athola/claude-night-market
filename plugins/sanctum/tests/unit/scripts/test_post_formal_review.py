@@ -56,7 +56,23 @@ def _github(
     pending: list[dict[str, Any]] | None = None,
     state: str = "OPEN",
     threads: list[dict[str, Any]] | None = None,
+    later_threads: list[list[dict[str, Any]]] | None = None,
 ) -> FakeCLI:
+    """``threads`` is the first page of review threads, ``later_threads``
+    the pages after it, each reached by the cursor the one before returns.
+    """
+    pages = [threads or [], *(later_threads or [])]
+
+    def thread_page(index: int) -> dict[str, Any]:
+        more = index + 1 < len(pages)
+        return {
+            "pageInfo": {
+                "hasNextPage": more,
+                "endCursor": f"cursor-{index + 1}" if more else None,
+            },
+            "nodes": pages[index],
+        }
+
     def respond(argv: list[str], payload: dict[str, Any] | None) -> Any:
         if argv[:3] == ["gh", "api", "user"]:
             return "alice\n"
@@ -64,20 +80,21 @@ def _github(
             return [{"filename": "src/app.py", "patch": PATCH}]
         query = (payload or {}).get("query", "")
         if "pullRequest(number" in query:
-            return {
-                "data": {
-                    "repository": {
-                        "pullRequest": {
-                            "id": "PR_1",
-                            "headRefOid": "abc123",
-                            "author": {"login": author},
-                            "state": state,
-                            "reviews": {"nodes": pending or []},
-                            "reviewThreads": {"nodes": threads or []},
-                        }
-                    }
+            assert payload is not None
+            pull: dict[str, Any]
+            if "after: $after" in query:
+                cursor = payload["variables"]["after"]
+                pull = {"reviewThreads": thread_page(int(cursor.split("-")[1]))}
+            else:
+                pull = {
+                    "id": "PR_1",
+                    "headRefOid": "abc123",
+                    "author": {"login": author},
+                    "state": state,
+                    "reviews": {"nodes": pending or []},
+                    "reviewThreads": thread_page(0),
                 }
-            }
+            return {"data": {"repository": {"pullRequest": pull}}}
         if "addPullRequestReview(" in query:
             return {
                 "data": {"addPullRequestReview": {"pullRequestReview": {"id": "R_new"}}}
@@ -662,6 +679,28 @@ class TestOverlap:
             "overlaps": [{"finding": "B1", "thread": "T1", "author": "carol"}],
         }
         assert cli.graphql("addPullRequestReview(") == []
+
+    def test_a_github_thread_past_the_first_page_still_stops_the_review(
+        self,
+    ) -> None:
+        """GitHub returns review threads 100 at a time. A PR with more than
+        100 had the open thread on a later page, which the guard never read.
+        """
+        filler = [_gh_thread("src/other.py", n, resolved=True) for n in range(100)]
+        cli = _github(threads=filler, later_threads=[[_gh_thread("src/app.py", 2)]])
+        result = pfr.post_github(
+            cli,
+            repo="o/r",
+            pr=7,
+            request=_request(*_findings(("B1", "blocking", "src/app.py", 2))),
+        )
+        assert result == {
+            "status": "overlap",
+            "overlaps": [{"finding": "B1", "thread": "T1", "author": "carol"}],
+        }
+        assert [p["variables"]["after"] for p in cli.graphql("after: $after")] == [
+            "cursor-1"
+        ]
 
     def test_a_gitlab_finding_on_an_open_thread_stops_the_review(self) -> None:
         cli = _gitlab(discussions=[_gl_thread("src/app.py", 2)])

@@ -265,6 +265,13 @@ class TestCommonHarnesses:
         assert (info.name, info.version) == (name, version)
 
     @pytest.mark.unit
+    @pytest.mark.parametrize("agent", ["@1", "_x", "@", "_2-1-336_agent"])
+    def test_an_ai_agent_value_with_no_name_is_unknown(self, agent: str) -> None:
+        """A value that names no harness is no detection, not a nameless one."""
+        info = self._detect({"AI_AGENT": agent})
+        assert (info.name, info.version) == ("unknown", "n/a")
+
+    @pytest.mark.unit
     def test_probe_reads_the_version_from_the_binary(self) -> None:
         """With no version in the environment, ask the harness binary."""
         with (

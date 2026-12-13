@@ -19,6 +19,7 @@ from tome.models import (
     ResearchSession,
     SessionSummary,
 )
+from tome.synthesis.merger import finding_channels
 
 
 class TestDomainClassification:
@@ -259,6 +260,54 @@ class TestFinding:
         f1.metadata["key"] = "value"
 
         assert "key" not in f2.metadata
+
+
+class TestFindingMetadataFromAnEnvelope:
+    """Findings are built from channel envelopes a model wrote.
+
+    ``metadata`` is an object and ``metadata["channels"]`` a list of channel
+    names wherever a finding is built, as ``ResearchSession.entities`` is a
+    list of names. A string there was read as a list of letters, and a null
+    ``metadata`` crashed every report that counted channels.
+    """
+
+    @staticmethod
+    def _envelope_finding(metadata: object) -> dict[str, object]:
+        return {
+            "source": "web",
+            "channel": "web",
+            "title": "t",
+            "url": "https://example.com",
+            "relevance": 0.5,
+            "summary": "s",
+            "metadata": metadata,
+        }
+
+    @pytest.mark.unit
+    def test_null_metadata_loads_as_empty(self) -> None:
+        assert Finding.from_dict(self._envelope_finding(None)).metadata == {}
+
+    @pytest.mark.unit
+    def test_non_object_metadata_loads_as_empty(self) -> None:
+        assert Finding.from_dict(self._envelope_finding("notes")).metadata == {}
+
+    @pytest.mark.unit
+    def test_string_channels_hold_no_channels_not_letters(self) -> None:
+        finding = Finding.from_dict(self._envelope_finding({"channels": "code"}))
+        assert finding_channels(finding) == {"web"}
+
+    @pytest.mark.unit
+    def test_non_string_channel_names_are_dropped(self) -> None:
+        finding = Finding.from_dict(
+            self._envelope_finding({"channels": ["code", 3, None, "academic"]})
+        )
+        assert finding.metadata["channels"] == ["code", "academic"]
+        assert finding_channels(finding) == {"web", "code", "academic"}
+
+    @pytest.mark.unit
+    def test_other_metadata_is_kept_as_given(self) -> None:
+        finding = Finding.from_dict(self._envelope_finding({"stars": 3}))
+        assert finding.metadata == {"stars": 3}
 
 
 class TestResearchSession:

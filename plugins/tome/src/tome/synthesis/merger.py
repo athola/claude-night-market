@@ -4,11 +4,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from tome.models import Finding
-
-# Metadata key naming every channel that returned a merged URL, the same
-# name ``workflows/research.js`` gives its per-finding channel list.
-CHANNELS_KEY = "channels"
+from tome.models import CHANNELS_KEY, Finding
 
 
 def finding_channels(finding: Finding) -> set[str]:

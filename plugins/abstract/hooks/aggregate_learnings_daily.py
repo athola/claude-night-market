@@ -20,6 +20,7 @@ from __future__ import annotations
 import json
 import sys
 import time
+from contextlib import ExitStack
 from pathlib import Path
 from typing import Any
 
@@ -197,14 +198,17 @@ def run_daily_pipeline() -> None:
     # Registered async, so two quick prompts overlap. The run is claimed
     # with a non-blocking lock and the cadence re-checked inside it. The
     # loser returns at once instead of writing LEARNINGS.md a second time.
-    try:
-        with file_lock(get_timestamp_path(), timeout=0):
-            if not should_aggregate() or not has_logs_to_aggregate():
-                return
-            if run_aggregation():
-                update_timestamp()
-    except TimeoutError:
-        return
+    # Only acquiring the lock maps a timeout to "another run holds it": a
+    # timeout inside the run is a failure, and main reports it.
+    with ExitStack() as claimed:
+        try:
+            claimed.enter_context(file_lock(get_timestamp_path(), timeout=0))
+        except TimeoutError:
+            return
+        if not should_aggregate() or not has_logs_to_aggregate():
+            return
+        if run_aggregation():
+            update_timestamp()
 
 
 def main() -> None:

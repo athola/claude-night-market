@@ -245,9 +245,10 @@ def detect_framework() -> FrameworkInfo:
     # internal/agents/detect.go). Forms seen: "devin", "devin@1",
     # "claude-code_2-1-336_agent".
     agent = env.get("AI_AGENT", "").strip()
-    if agent:
-        name, _, version = agent.partition("@")
-        name, _, rest = name.partition("_")
+    name, _, version = agent.partition("@")
+    name, _, rest = name.partition("_")
+    # A value with nothing before its "@" or "_" names no harness.
+    if name:
         underscored = re.match(r"(\d+(?:-\d+)*)(?:_|$)", rest)
         if not version and underscored:
             version = underscored.group(1).replace("-", ".")

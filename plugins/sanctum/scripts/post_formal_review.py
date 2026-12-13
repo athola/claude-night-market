@@ -175,6 +175,21 @@ query($owner: String!, $name: String!, $number: Int!) {
         nodes { id author { login } comments { totalCount } }
       }
       reviewThreads(first: 100) {
+        pageInfo { hasNextPage endCursor }
+        nodes { id isResolved path line
+                comments(first: 1) { nodes { author { login } } } }
+      }
+    }
+  }
+}"""
+# GitHub caps a connection at 100 nodes a page, so a PR with more threads
+# than that is read the rest of the way by cursor.
+_THREADS_QUERY = """
+query($owner: String!, $name: String!, $number: Int!, $after: String!) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      reviewThreads(first: 100, after: $after) {
+        pageInfo { hasNextPage endCursor }
         nodes { id isResolved path line
                 comments(first: 1) { nodes { author { login } } } }
       }
@@ -201,6 +216,25 @@ mutation($pullRequestReviewId: ID!, $event: PullRequestReviewEvent!,
   submitPullRequestReview(input: {pullRequestReviewId: $pullRequestReviewId,
     event: $event, body: $body}) { pullRequestReview { url state } }
 }"""
+
+
+def _all_review_threads(
+    run: Runner, *, owner: str, name: str, pr: int, first: dict[str, Any]
+) -> list[dict[str, Any]]:
+    """Every review thread on the PR, from the first page onward."""
+    page, threads = first, list(first["nodes"])
+    while page["pageInfo"]["hasNextPage"]:
+        data = _graphql(
+            run,
+            _THREADS_QUERY,
+            owner=owner,
+            name=name,
+            number=pr,
+            after=page["pageInfo"]["endCursor"],
+        )
+        page = data["repository"]["pullRequest"]["reviewThreads"]
+        threads.extend(page["nodes"])
+    return threads
 
 
 def post_github(
@@ -231,7 +265,9 @@ def post_github(
                 t["id"],
                 t["comments"]["nodes"][0]["author"]["login"],
             )
-            for t in pull["reviewThreads"]["nodes"]
+            for t in _all_review_threads(
+                run, owner=owner, name=name, pr=pr, first=pull["reviewThreads"]
+            )
             if not t["isResolved"] and t["line"] is not None
         }
         hits = _overlaps(findings, open_threads)

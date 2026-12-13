@@ -1,10 +1,12 @@
 # Claude Code marketplace plugin checklist
 
 Draft for the claude-night-market wiki or a gist (rundown 2026-11-14,
-action 2). Lines cite the Claude Code docs; the two marked *validator*
-come from running `claude plugin validate --strict` (v2.1.325) on
-claude-night-market itself, which currently fails on both. Review before
-linking it from the README.
+action 2). Lines cite the Claude Code docs. The two marked *validator*
+come from running `claude plugin validate --strict` on
+claude-night-market itself. At v2.1.346 (2026-12-13) it passes with one
+kind of warning: 19 of 23 plugin READMEs lack the install line. The
+marketplace manifest already keeps plugin-level fields off its top level.
+Review before linking it from the README.
 
 ## Plugin
 
@@ -41,7 +43,7 @@ linking it from the README.
       `Plugin "<name>" not found in marketplace`.
 - [ ] `marketplace.json` has no plugin-level fields at its top level:
       `homepage`, `repository`, `license` and `keywords` there are
-      unknown and ignored (*validator*).
+      unknown and ignored (*validator*: claude-night-market passes).
 - [ ] Relative sources start with `./`, contain no `..`, and point at a
       directory that exists. `validate` passes a missing directory, but
       install then fails.

@@ -516,11 +516,14 @@ Two matcher facts decide whether a tool hook fires at all:
   Claude searches with `find` and `grep` through Bash. A hook matching
   only `Grep|Glob` never fires there. Match `Bash` as well
   (code.claude.com/docs/en/tools-reference#glob-tool-behavior).
-- PreToolUse never sees a skill's injected `` !`cmd` `` shell lines. A
-  guard that must block those also registers on `PreSkillShellCommand`
-  (2.1.332 or later), matcher `Bash|PowerShell`, with
-  `onFailure: "block"`. An older harness warns about the unknown event in
-  a settings file.
+- PreToolUse never sees a skill's injected `` !`cmd` `` shell lines. To
+  cover those, register the guard on `PreSkillShellCommand` too (2.1.332
+  or later), matcher `Bash|PowerShell`. Add `onFailure: "block"` only when
+  a crashed guard must stop the skill from loading. hookify's
+  `rule_guard.py` registers matcher `Bash` without it on purpose. Its
+  rules are advisory, and a crash there lets the skill load
+  (`plugins/hookify/tests/test_rule_guard_hook.py` pins this). An older
+  harness warns about the unknown event in a settings file.
 
 | Event | Trigger Point | Parameters | Common Use Cases |
 |-------|--------------|------------|------------------|

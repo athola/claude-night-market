@@ -1014,6 +1014,27 @@ def _handle_websearch(
     return context_parts, stored_path, register_kwargs
 
 
+def _read_payload() -> tuple[str, dict[str, Any], Any]:
+    """Return the tool name, input and response from the hook payload on stdin.
+
+    The payload is outside input. One this hook cannot parse, or whose
+    shape it cannot read, is no web-tool event, so the hook exits as it
+    does for any other tool.
+    """
+    try:
+        payload = json.load(sys.stdin)
+    except json.JSONDecodeError as e:
+        logger.warning("web_research_handler: Failed to parse payload: %s", e)
+        sys.exit(0)
+    if not isinstance(payload, dict):
+        sys.exit(0)
+    tool_name = payload.get("tool_name", "")
+    tool_input = payload.get("tool_input", {})
+    if not isinstance(tool_name, str) or not isinstance(tool_input, dict):
+        sys.exit(0)
+    return tool_name, tool_input, payload.get("tool_response", {})
+
+
 def main() -> None:
     """Run the web research handler hook entry point.
 
@@ -1021,15 +1042,7 @@ def main() -> None:
     handlers, then handles graph registration, storage reminders, and
     response shaping.
     """
-    try:
-        payload: dict[str, Any] = json.load(sys.stdin)
-    except json.JSONDecodeError as e:
-        logger.warning("web_research_handler: Failed to parse payload: %s", e)
-        sys.exit(0)
-
-    tool_name = payload.get("tool_name", "")
-    tool_input = payload.get("tool_input", {})
-    tool_response = payload.get("tool_response", {})
+    tool_name, tool_input, tool_response = _read_payload()
 
     mcp_hits = search_hits(tool_name, tool_response)
     mcp_pages = fetched_pages(tool_name, tool_input, tool_response)

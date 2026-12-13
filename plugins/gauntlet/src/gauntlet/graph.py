@@ -254,7 +254,10 @@ class GraphStore(SqliteGraphBase):
         if has_nodes and not has_entries:
             return True
         # A gauntlet older than name_tokens names four columns in its
-        # incremental insert, so its rows land here with a NULL fifth.
+        # incremental insert, so its rows land here with a NULL fifth. This
+        # scans the index (about 50 ms at 200k nodes). A rowid watermark
+        # would scan only new rows, but an older gauntlet that deletes the
+        # top row and inserts again reuses that rowid, below the watermark.
         untokenized = self._conn.execute(
             "SELECT 1 FROM nodes_fts WHERE name_tokens IS NULL LIMIT 1"
         ).fetchone()
@@ -643,16 +646,18 @@ class GraphStore(SqliteGraphBase):
         that fails part way rolls back to the previous index: a half-built
         table would pass ``_fts_needs_rebuild`` and silently miss nodes.
         """
-        rows = self._conn.execute(
-            "SELECT qualified_name, kind, file_path, language FROM nodes"
-        ).fetchall()
-        entries = [
-            (r[0], r[1], r[2], r[3], identifier_tokens(r[0], r[2])) for r in rows
-        ]
         if self._conn.in_transaction:
             self._conn.commit()
         self._conn.execute("BEGIN IMMEDIATE")
         try:
+            # Read under the write lock: a node another process commits
+            # between this read and the drop would be missing from the index.
+            rows = self._conn.execute(
+                "SELECT qualified_name, kind, file_path, language FROM nodes"
+            ).fetchall()
+            entries = [
+                (r[0], r[1], r[2], r[3], identifier_tokens(r[0], r[2])) for r in rows
+            ]
             self._conn.execute("DROP TABLE IF EXISTS nodes_fts")
             try:
                 self._conn.execute(_FTS_CREATE_SQL)

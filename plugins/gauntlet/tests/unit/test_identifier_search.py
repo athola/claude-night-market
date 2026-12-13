@@ -185,6 +185,26 @@ class TestRebuildIsAtomic:
     """A rebuild either replaces the index whole or leaves it as it was."""
 
     @pytest.mark.unit
+    def test_the_nodes_are_read_inside_the_rebuild_transaction(
+        self, store: GraphStore
+    ) -> None:
+        """Read before BEGIN IMMEDIATE, a node another process committed in
+        between was missing from the rebuilt index, which then passed the
+        health check.
+        """
+        store.store_file("a.js", [_node("a.js::loadAchievements")], [])
+        statements: list[str] = []
+        store._conn.set_trace_callback(statements.append)
+        try:
+            store.rebuild_fts()
+        finally:
+            store._conn.set_trace_callback(None)
+
+        begin = statements.index("BEGIN IMMEDIATE")
+        read = next(i for i, s in enumerate(statements) if "FROM nodes" in s)
+        assert begin < read
+
+    @pytest.mark.unit
     def test_insert_failure_after_the_drop_keeps_the_previous_index(
         self, store: GraphStore
     ) -> None:

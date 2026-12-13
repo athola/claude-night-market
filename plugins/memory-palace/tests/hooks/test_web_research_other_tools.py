@@ -437,6 +437,34 @@ def test_a_tool_off_the_allowlist_is_ignored(run_hook, tool) -> None:
     assert (stored, ids, context) == ([], [], "")
 
 
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"tool_name": None, "tool_response": {}},
+        {"tool_name": 3, "tool_response": {}},
+        ["not", "an", "object"],
+        {
+            "tool_name": "mcp__fetch__fetch",
+            "tool_input": ["https://example.com"],
+            "tool_response": "Contents of https://example.com:\n" + PAGE,
+        },
+    ],
+    ids=["null-name", "number-name", "array-payload", "array-input"],
+)
+def test_a_malformed_payload_exits_cleanly_and_stores_nothing(
+    run_hook, tmp_path, monkeypatch, payload
+) -> None:
+    """The payload is outside input: a shape the hook cannot read is not a
+    web-tool event. A null ``tool_name`` crashed the hook on ``startswith``.
+    """
+    monkeypatch.setattr("sys.stdin", StringIO(json.dumps(payload)))
+    with pytest.raises(SystemExit) as exited:
+        web_research_handler.main()
+
+    assert exited.value.code in (0, None)
+    assert list(tmp_path.rglob("*.md")) == []
+
+
 def test_an_allowlisted_tool_with_unparsable_output_stores_nothing(run_hook) -> None:
     stored, _, context = run_hook(
         "mcp__exa__web_search_exa",

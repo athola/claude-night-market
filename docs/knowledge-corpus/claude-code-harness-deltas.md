@@ -216,7 +216,7 @@ the reference states current behavior that no changelog line announced.
 | 2.1.332 | Hook output over about 50,000 characters is shortened. The reference caps `additionalContext`, `systemMessage` and plain stdout at 10,000 | conserve's PreCompact summary is five lines |
 | 2.1.333 | `asyncRewake` wake-ups stop after 8 in a row; `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` changes the cap | No hook here sets `asyncRewake` |
 | 2.1.335 | In cloud sessions a hook command that leaves its plugin folder with `../` fails and can block shell commands | No `hooks.json` here uses `../` |
-| 2.1.325 | Scheduled tasks and `/loop` ask before running a skill that declares `allowed-tools` or hooks | Only `abstract:hook-authoring` declares either |
+| 2.1.325 | Scheduled tasks and `/loop` ask before running a skill that declares `allowed-tools` or hooks | No skill, command, or agent here declares either |
 | 2.1.333 | `--allowedTools` and `--tools` given as several values can stop the launch | `scripts/activation/labeling.py` passes one value |
 | 2.1.332 | `computer-use` is a reserved skill name on Macs with computer use on | phantom's skill is `computer-control` |
 | 2.1.331 | `optionalDependencies` in `plugin.json` | Not used here |
@@ -230,7 +230,7 @@ releases the ranges above missed.
 | Version | Change | Consequence here |
 |---------|--------|------------------|
 | 2.1.346 | Auto mode checks Claude's edits to scripts that `PreToolUse` and `PermissionRequest` hooks run | Edits to a hook script here get a classifier check in auto mode |
-| 2.1.345 | Auto mode ignores approvals from skill, command, and agent hooks. Settings and plugin hooks still approve | The 20 frontmatter hooks here only log, so none lost an approval |
+| 2.1.345 | Auto mode ignores approvals from skill, command, and agent hooks. Settings and plugin hooks still approve | No skill, command, or agent here declares frontmatter hooks, so none lost an approval |
 | 2.1.345 | Tool, permission, and Stop hooks receive `model` and `context_window.context_window_size` | No hook here reads them yet. A context-budget hook could stop guessing the window |
 | 2.1.345 | Messages flagged as cryptanalysis switch Fable 5.2 to Fable 5.1 and Opus 5.5 to Opus 5 | A session can report a model other than the one its agents pin |
 | 2.1.340 | Skills, commands, and agents with frontmatter over 64 KB stop loading. `/status` names the file | No error appears in the session itself |

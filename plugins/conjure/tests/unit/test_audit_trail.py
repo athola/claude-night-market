@@ -9,6 +9,8 @@ Feature: Audit Trail for War Room Checkpoints
 from __future__ import annotations
 
 import json
+import time
+from collections.abc import Iterator
 from datetime import datetime, timezone
 from hashlib import sha256
 from pathlib import Path
@@ -132,6 +134,18 @@ def _make_session_data_with_merkle(session_id: str = "sess-merkle") -> dict:
 # ===========================================================================
 # TestCheckpointEntry
 # ===========================================================================
+
+
+@pytest.fixture
+def new_york(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Run in America/New_York, five hours behind UTC on 2026-03-03."""
+    if not hasattr(time, "tzset"):
+        pytest.skip("time.tzset is POSIX only")
+    monkeypatch.setenv("TZ", "America/New_York")
+    time.tzset()
+    yield
+    monkeypatch.undo()
+    time.tzset()
 
 
 class TestCheckpointEntry:
@@ -553,6 +567,47 @@ class TestAuditTrailManager:
         """
         manager = AuditTrailManager(strategeion_dir=tmp_path)
         session_data = _make_session_data()
+
+        report = manager.generate_audit_report(session_data)
+
+        assert report.duration_seconds == 300.0
+
+    @pytest.mark.unit
+    def test_a_naive_pair_as_the_orchestrator_writes_it_is_exact(
+        self, tmp_path: Path, new_york: None
+    ) -> None:
+        """Scenario: both times carry no zone.
+
+        Given start and end written by datetime.now(), 5 minutes apart
+        When generate_audit_report() is called
+        Then duration_seconds equals 300.0.
+        """
+        manager = AuditTrailManager(strategeion_dir=tmp_path)
+        session_data = _make_session_data()
+        session_data["metrics"].update(
+            start_time="2026-03-03T10:00:00", end_time="2026-03-03T10:05:00"
+        )
+
+        report = manager.generate_audit_report(session_data)
+
+        assert report.duration_seconds == 300.0
+
+    @pytest.mark.unit
+    def test_a_naive_start_and_an_aware_end_read_as_local_time(
+        self, tmp_path: Path, new_york: None
+    ) -> None:
+        """Scenario: a naive local start and a zoned end.
+
+        Given a naive local start of 10:00 in New York (15:00 UTC) and an
+        end of 15:05 UTC
+        When generate_audit_report() is called
+        Then duration_seconds is 300.0, not skewed by the five-hour offset.
+        """
+        manager = AuditTrailManager(strategeion_dir=tmp_path)
+        session_data = _make_session_data()
+        session_data["metrics"].update(
+            start_time="2026-03-03T10:00:00", end_time="2026-03-03T15:05:00+00:00"
+        )
 
         report = manager.generate_audit_report(session_data)
 
