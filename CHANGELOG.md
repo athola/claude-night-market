@@ -257,8 +257,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **conserve:** a relative import such as `'../shared'` that resolves to
   an `index.js` above the scan root is skipped. It aborted the whole
   import-graph build.
-- **conjure:** a session `last_activity` or war-room time written without
-  a zone is read as UTC. The session lookup raised `TypeError`.
+- **conjure:** a session `last_activity` written without a zone is read
+  as UTC. The session lookup raised `TypeError`.
 - **abstract insight registry:** a `claimed_at` or `posted_at` that is a
   number, null or zoneless reads as expired or as UTC. An entry or hash
   table of the wrong type reads the file as empty with a warning. Each
