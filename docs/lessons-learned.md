@@ -30,6 +30,7 @@ so the team replicates what worked and avoids what did not.
 | LL-015 | open | A review fix shipped a regression its own test could not see | 2026-10-29 |
 | LL-016 | open | A script's default output path is a write to a committed file | 2026-11-16 |
 | LL-017 | open | Review suggestions on stacked MRs went out unverified or stale | 2026-12-11 |
+| LL-018 | open | A posted review finding and a mutation check both trusted a stale read | 2026-12-13 |
 
 ## Lessons
 
@@ -900,6 +901,47 @@ lines with an unresolved thread (exit 5). New modules: pr-review-playbook
 pre-post-checks.md and fix-pr addressing-suggestions.md. Bug-review lenses for
 silent defaults and sibling paths, runtime-specific dependency checks,
 revert-result labelling in test-review, and two Rust checks.
+
+## LL-018: A posted review finding and a mutation check both trusted a stale read
+
+- Status: open
+- Date: 2026-12-13
+- Phase: review
+- Category: review-process
+- Owner: sanctum
+- Links: PR #1337, commit b9b190699, discussion #1346
+<!-- key: 9ce77493f5d6 -->
+
+### What happened
+
+The review of PR #1337 posted IS5 as a confirmed defect: a second session could
+claim a finding the first had already claimed. It was false, and the retraction
+went to discussion #1346 after the finding was public. Separately, six root
+tests failed after a mutation check on a sanctum hook.
+
+### What went well / where we got lucky
+
+Reading the tests before changing code found that
+`test_only_one_of_two_overlapping_sessions_claims_a_finding` already covered
+the case, so the false positive cost a retraction and no code.
+
+### What did not work
+
+The IS5 spot-check read `claim()` but not the `check_local()` it calls, which
+reloads the registry from disk. The mutation check made a same-length edit, and
+`git checkout` restored the file within the same second.
+
+### Root cause
+
+A conclusion was drawn from one function without following its callees. Python
+validates a cached `.pyc` by source mtime, to the second, and size. Neither
+changed, so the interpreter kept running the mutated bytecode.
+
+### Recommendation / action item
+
+Follow every call a function makes before posting a finding about it, and write
+the failing test before the finding goes out. After a mutation check, delete the
+matching `__pycache__` entries before rerunning the suite.
 
 ## Archive
 
