@@ -32,10 +32,10 @@ QWEN_CODER = "coder-model"
 QWEN_MAX = "qwen-max"
 
 # MiniMax models (served via the official mmx CLI)
+# MiniMax retired the M2.7 family on 2026-11-18 and lists M3 as legacy.
+# M4 is the flagship: https://platform.minimax.io/docs/faq/models.md
 MINIMAX_M3_1_FLASH = "MiniMax-M3.1-Flash"
-MINIMAX_M3 = "MiniMax-M3"
-# Retained for callers that explicitly pin the legacy model.
-MINIMAX_M2_7 = "MiniMax-M2.7"
+MINIMAX_M4 = "MiniMax-M4"
 
 # Meta Muse models. Muse Spark is served by the muse CLI. The Glimmer
 # weights are Apache 2.0 and run locally, served here through ollama.
@@ -81,8 +81,7 @@ validate_model_ids(
         "QWEN_CODER": QWEN_CODER,
         "QWEN_MAX": QWEN_MAX,
         "MINIMAX_M3_1_FLASH": MINIMAX_M3_1_FLASH,
-        "MINIMAX_M3": MINIMAX_M3,
-        "MINIMAX_M2_7": MINIMAX_M2_7,
+        "MINIMAX_M4": MINIMAX_M4,
         "MUSE_SPARK": MUSE_SPARK,
         "MUSE_GLIMMER": MUSE_GLIMMER,
         "GLM_52": GLM_52,

@@ -25,6 +25,8 @@ from scripts.war_room import (
 )
 from scripts.war_room import experts as experts_module
 
+from scripts import delegation_services
+
 
 class TestExpertConfiguration:
     """Test expert panel configuration."""
@@ -109,13 +111,13 @@ class TestCommandResolution:
         analyst = EXPERT_CONFIGS["skeptical_analyst"]
 
         assert advisor.service == "minimax"
-        assert advisor.model == "MiniMax-M3"
+        assert advisor.model == "MiniMax-M4"
         assert get_expert_command(advisor) == [
             "mmx",
             "text",
             "chat",
             "--model",
-            "MiniMax-M3",
+            "MiniMax-M4",
             "--message",
         ]
 
@@ -129,6 +131,18 @@ class TestCommandResolution:
             "MiniMax-M3.1-Flash",
             "--message",
         ]
+
+    def test_minimax_service_names_no_retired_model(self) -> None:
+        """MiniMax retired the M2.7 family on 2026-11-18.
+
+        Pay-as-you-go requests to it stop working at retirement, and the
+        fast-response slot still named it. See
+        https://platform.minimax.io/docs/faq/models.md
+        """
+        service = delegation_services.SERVICES["minimax"]
+        assert service.default_model == "MiniMax-M3.1-Flash"
+        assert service.large_context_model == "MiniMax-M4"
+        assert service.fast_response_model == "MiniMax-M3.1-Flash"
 
     def test_minimax_experts_are_optional(self) -> None:
         """MiniMax experts are opt-in so they cannot change existing councils."""

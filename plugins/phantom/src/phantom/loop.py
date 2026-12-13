@@ -79,11 +79,32 @@ LATEST_TOOL_VERSIONS = {
 }
 
 
+# Models that accept computer use on the Claude API only through
+# computer_toolset_20260801, which this loop does not build yet. Checked
+# before TOOL_VERSIONS because their IDs extend the IDs of models that do
+# accept computer_20251124: "claude-opus-5-5" starts with "claude-opus-5".
+TOOLSET_ONLY_MODELS = (
+    "claude-fable-5-2",
+    "claude-mythos-5-2",
+    "claude-opus-5-5",
+    "claude-sonnet-5-5",
+    "claude-haiku-5-5",
+)
+
+
 def resolve_tool_version(model: str) -> str:
     """Get the correct tool version for a model.
 
-    Falls back to the latest version if the model is unknown.
+    Falls back to the latest version if the model is unknown. Raises
+    ValueError for a model that needs the computer-use toolset, because
+    the fallback would send it a tool version it rejects.
     """
+    if model.startswith(TOOLSET_ONLY_MODELS):
+        raise ValueError(
+            f"{model} accepts computer use only through "
+            "computer_toolset_20260801, which this loop does not support "
+            "yet. Use claude-sonnet-5 or claude-opus-5."
+        )
     for prefix, version in TOOL_VERSIONS.items():
         if model.startswith(prefix):
             return version

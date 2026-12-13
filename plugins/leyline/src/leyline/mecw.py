@@ -105,7 +105,8 @@ def check_mecw_compliance(
     Args:
         current_tokens: Current token count in context
         max_tokens: Maximum available tokens. None reads
-            ``LEYLINE_CONTEXT_WINDOW``, else 1,000,000 (Claude Opus 1M).
+            ``LEYLINE_CONTEXT_WINDOW``, else 1,000,000, the window of
+            every current Claude model.
             Set the variable when the session runs a model with a
             different window.
 
@@ -185,7 +186,8 @@ class MECWMonitor:
 
         Args:
             max_context: Maximum context window size. None reads
-                ``LEYLINE_CONTEXT_WINDOW``, else 1,000,000 (Claude Opus 1M).
+                ``LEYLINE_CONTEXT_WINDOW``, else 1,000,000, the window of
+                every current Claude model.
 
         """
         self.max_context = (

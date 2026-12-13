@@ -276,6 +276,14 @@ Two escape hatches exist outside the matrix:
 - The per-invocation `model` parameter on a single `Agent` call
   overrides that agent's frontmatter for that call only.
 
+Effort resolves on its own path. `CLAUDE_CODE_SUBAGENT_EFFORT` (2.1.316)
+sets it for subagents whose frontmatter names none, in place of the
+session's level. A subagent on a different model from the session takes
+that model's saved level or its default (2.1.317), so a `haiku` agent
+with no `effort:` runs at Haiku 5.5's `medium` default under an Opus
+session set to `high`. The
+`effort:` pins in this matrix are what keep that from varying.
+
 ## Exit Criteria
 
 - [ ] `python3 scripts/check_agent_model_matrix.py` exits 0

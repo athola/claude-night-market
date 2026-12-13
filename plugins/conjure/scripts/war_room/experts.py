@@ -22,8 +22,8 @@ from scripts.war_room.config import (
     GEMINI_FLASH,
     GEMINI_PRO,
     GLM_53,
-    MINIMAX_M3,
     MINIMAX_M3_1_FLASH,
+    MINIMAX_M4,
     MUSE_SPARK,
     QWEN_CODER,
 )
@@ -112,10 +112,10 @@ EXPERT_CONFIGS: dict[str, ExpertConfig] = {
     "operational_advisor": ExpertConfig(
         role="Operational Advisor",
         service="minimax",
-        model=MINIMAX_M3,
+        model=MINIMAX_M4,
         description="Operational trade-off analysis with a large context window",
         phases=["intel", "coa"],
-        command=_registry_argv("minimax", MINIMAX_M3),
+        command=_registry_argv("minimax", MINIMAX_M4),
         optional=True,
     ),
     "skeptical_analyst": ExpertConfig(

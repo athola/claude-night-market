@@ -473,7 +473,9 @@ SERVICES: dict[str, ServiceConfig] = {
         login_hint="mmx auth login",
         priority=30,
         default_model="MiniMax-M3.1-Flash",
-        large_context_model="MiniMax-M3",
+        # M3 is legacy and M4 the flagship, both 1M context:
+        # https://platform.minimax.io/docs/faq/models.md
+        large_context_model="MiniMax-M4",
         fast_response_model="MiniMax-M3.1-Flash",
         strengths=("code_execution",),
     ),

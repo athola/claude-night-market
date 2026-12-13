@@ -178,7 +178,7 @@ class TestSmartDelegateModel:
         service = Delegator(config_dir=temp_config_dir).services["minimax"]
         assert _smart_delegate_model(service, "anything") == "MiniMax-M3.1-Flash"
         assert _smart_delegate_model(service, "fast_response") == "MiniMax-M3.1-Flash"
-        assert _smart_delegate_model(service, "large_context") == "MiniMax-M3"
+        assert _smart_delegate_model(service, "large_context") == "MiniMax-M4"
         saved = _apply_overrides(
             service,
             "minimax",

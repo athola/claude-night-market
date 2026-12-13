@@ -224,6 +224,31 @@ class TestModelRoutingContent:
         )
 
     @pytest.mark.bdd
+    def test_defines_frontier_tier_with_no_default_step(self) -> None:
+        """Scenario: Fable/Frontier tier defined but not routed to by default
+        Given the model-routing.md module
+        When scanning its tier table and its step routing table
+        Then the Frontier tier and its fable alias are documented
+        And no pipeline step names Frontier as its default tier
+
+        docs/agent-model-matrix.md claims this module shares its tier
+        vocabulary. The module stopped at Deep for four months after
+        fable shipped, so the claim was false.
+        """
+        content = MODULE_FILE.read_text()
+        tiers = content.split("## Model Tier Definitions", 1)[1]
+        tiers = tiers.split("\n## ", 1)[0]
+        assert "| Frontier | Fable |" in tiers, (
+            "model-routing.md must define the Fable/Frontier tier"
+        )
+        routing = content.split("## Pipeline Step Routing", 1)[1]
+        routing = routing.split("\n## ", 1)[0]
+        assert "| Frontier |" not in routing, (
+            "No pipeline step defaults to Frontier; moving one there is a "
+            "separate change with its own evidence"
+        )
+
+    @pytest.mark.bdd
     def test_references_model_usage_json(self) -> None:
         """Scenario: Cost tracking storage documented
         Given the model-routing.md module

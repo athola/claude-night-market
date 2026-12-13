@@ -29,7 +29,7 @@ class TestCheckMECWCompliance:
 
     @pytest.mark.bdd
     def test_default_window_is_one_million(self) -> None:
-        """Scenario: Default max_tokens reflects 1M Opus context."""
+        """Scenario: Default max_tokens reflects the 1M window every current model has."""
         result = mecw.check_mecw_compliance(200000)
         assert result["max_tokens"] == 1000000
         assert result["mecw_threshold"] == 500000

@@ -17,7 +17,7 @@ related_artifacts:
   - .claude/skills/claude-code-plugin-reference/SKILL.md
   - .claude/upstream-baseline.json
   - .claude/skills/night-market-model-and-harness-updates/SKILL.md
-last_updated: 2026-11-13
+last_updated: 2026-12-13
 ---
 
 ## Synopsis
@@ -26,7 +26,7 @@ Most harness releases add capability nobody has to act on. A few change
 the meaning of syntax already written down, and those are the ones that
 break plugins quietly. This entry keeps the second kind.
 
-Covers 2.1.80 through 2.1.291. Later ranges append here rather than
+Covers 2.1.80 through 2.1.346. Later ranges append here rather than
 starting a new entry, which keeps the accumulated list in one place.
 
 ## Changes that alter existing syntax
@@ -221,6 +221,21 @@ the reference states current behavior that no changelog line announced.
 | 2.1.332 | `computer-use` is a reserved skill name on Macs with computer use on | phantom's skill is `computer-control` |
 | 2.1.331 | `optionalDependencies` in `plugin.json` | Not used here |
 | tools-reference | `TaskOutput` removed (2.1.277). Read a background task's output file instead | Mentioned only in `abstract/docs/compatibility` history |
+
+## 2.1.336 to 2.1.346
+
+Recorded 2026-12-13 from the CHANGELOG. The last two rows are earlier
+releases the ranges above missed.
+
+| Version | Change | Consequence here |
+|---------|--------|------------------|
+| 2.1.346 | Auto mode checks Claude's edits to scripts that `PreToolUse` and `PermissionRequest` hooks run | Edits to a hook script here get a classifier check in auto mode |
+| 2.1.345 | Auto mode ignores approvals from skill, command, and agent hooks. Settings and plugin hooks still approve | The 20 frontmatter hooks here only log, so none lost an approval |
+| 2.1.345 | Tool, permission, and Stop hooks receive `model` and `context_window.context_window_size` | No hook here reads them yet. A context-budget hook could stop guessing the window |
+| 2.1.345 | Messages flagged as cryptanalysis switch Fable 5.2 to Fable 5.1 and Opus 5.5 to Opus 5 | A session can report a model other than the one its agents pin |
+| 2.1.340 | Skills, commands, and agents with frontmatter over 64 KB stop loading. `/status` names the file | No error appears in the session itself |
+| 2.1.330 | A skill's `model` setting stays with the skill. Subagents, forks, compaction, and `/recap` run on the session model, except under `context: fork` | A skill pin no longer sets the model of the agents it dispatches |
+| 2.1.222 | Ultraplan removed | Not used here |
 
 ## Open questions this does not answer
 

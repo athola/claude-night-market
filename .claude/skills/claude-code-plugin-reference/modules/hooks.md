@@ -21,8 +21,8 @@ Survey of every `plugins/*/hooks/hooks.json` (2026-07-02):
 
 ## Events available but unregistered here
 
-The full roster is `plugins/abstract/src/abstract/hook_events.py`: 33
-events at 2.1.289, read by both frontmatter and hooks.json validation.
+The full roster is `plugins/abstract/src/abstract/hook_events.py`: 35
+events at 2.1.335, read by both frontmatter and hooks.json validation.
 Ones a plugin here could use and does not yet:
 
 | Event | Shipped | Fires when |
@@ -32,6 +32,8 @@ Ones a plugin here could use and does not yet:
 | `SubagentStart` | | A subagent starts; the place for subagent-only context, since SessionStart does not fire for subagents |
 | `InstructionsLoaded` | | A CLAUDE.md or rule file loads, with `agent_id`, `agent_type`, `effort` since 2.1.288 |
 | `DirectoryAdded` | 2.1.220 | `/add-dir` or an SDK `register_repo_root` registers a working directory mid-session |
+| `PreSkillShellCommand` | 2.1.332 | A skill or command's inline shell commands are about to run as it loads. Can refuse them. On 2.1.331 and older a settings file naming it opens a dialog at start |
+| `Interrupt` | 2.1.335 | A turn is interrupted. Reports whether a person, another session, or the system stopped it |
 
 `Notification` fires when Claude needs approval, has idled, or a
 background agent needs input. Its matcher values (`permission_prompt`,
