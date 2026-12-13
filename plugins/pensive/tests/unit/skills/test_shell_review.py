@@ -253,7 +253,7 @@ class TestReferenceScriptsReferenced:
     def test_logging_sh_exists(self) -> None:
         """scripts/logging.sh must exist as the logging library."""
         assert (REPO_ROOT / "scripts" / "logging.sh").is_file(), (
-            "scripts/logging.sh not found — skill depends on it"
+            "scripts/logging.sh not found: skill depends on it"
         )
 
     @pytest.mark.bdd
@@ -261,5 +261,5 @@ class TestReferenceScriptsReferenced:
     def test_shellcheck_sh_exists(self) -> None:
         """scripts/shellcheck.sh must exist as the runner / canonical example."""
         assert (REPO_ROOT / "scripts" / "shellcheck.sh").is_file(), (
-            "scripts/shellcheck.sh not found — skill references it as canonical example"
+            "scripts/shellcheck.sh not found: skill references it as canonical example"
         )

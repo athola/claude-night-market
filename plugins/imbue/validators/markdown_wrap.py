@@ -8,8 +8,8 @@ Nen Court layer (external validator agent).
 Contract (per imbue:vow-enforcement skill):
 
     input  (stdin JSON):
-      {"text": "...", "filename": "x.md"}    -- single doc
-      {"files": ["a.md", "b.md"]}            -- list of files
+      {"text": "...", "filename": "x.md"}    # single doc
+      {"files": ["a.md", "b.md"]}            # list of files
 
     output (stdout JSON):
       {
@@ -41,8 +41,8 @@ from typing import Any
 def _validator_root() -> Path:
     """Workspace root that bounds caller-supplied validator paths.
 
-    Honors ``IMBUE_VALIDATOR_ROOT`` so CI can pin the root explicitly;
-    otherwise falls back to the current working directory.
+    Honors ``IMBUE_VALIDATOR_ROOT`` so CI can pin the root explicitly.
+    Otherwise it falls back to the current working directory.
     """
     override = os.environ.get("IMBUE_VALIDATOR_ROOT")
     if override:
@@ -140,7 +140,7 @@ def validate_text(
     in_frontmatter = False
     evidence: list[dict[str, Any]] = []
     for lineno, raw in enumerate(text.splitlines(), start=1):
-        # Track frontmatter state: doc starts with --- on line 1 -> in_frontmatter.
+        # Track frontmatter state: doc starting with --- on line 1 sets in_frontmatter.
         if lineno == 1 and _FRONTMATTER_FENCE.match(raw):
             in_frontmatter = True
             continue

@@ -135,7 +135,7 @@ where the repository merely has a preference.
 | Statement | Strength it earns |
 |-----------|-------------------|
 | "Never commit a credential" | Invariant: unrecoverable if wrong |
-| "Use rg; grep if unavailable" | Default: a pick among defensible options |
+| "Use rg, or grep if unavailable" | Default: a pick among defensible options |
 | "The auth boundary is in `session.py`" | Map: a local fact, no order at all |
 
 Most of a skill belongs in the third row. Raising everything

@@ -1,9 +1,9 @@
 """Calculate and report key metrics for a digital garden.
 
-Process a JSON file representing a digital garden to derive actionable insights
+Process a JSON file representing a digital garden to derive concrete insights
 into its health and maintenance. Quantify 'link density' to reflect
-interconnectedness and 'recency of maintenance' to highlight areas potentially
-needing attention. Output can be formatted for human readability, brief
+interconnectedness and 'recency of maintenance' to highlight areas that may
+need attention. Output can be formatted for human readability, brief
 summaries, or Prometheus ingestion, aiding continuous tending of a digital
 knowledge base.
 

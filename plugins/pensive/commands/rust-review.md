@@ -20,7 +20,7 @@ and the output format. The dimensions below are what this command reviews.
 
 1. **Borrowing & Lifetimes**: Check ownership patterns
 2. **Error Handling**: Evaluate Result/Option usage
-3. **Concurrency**: Review async and sync primitives; flag
+3. **Concurrency**: Review async and sync primitives, and flag
    multi-task orchestration torn down with consecutive
    `JoinHandle::abort()` calls around an `mpsc`-shared sink
    (suggest a single `select!` loop when branches are

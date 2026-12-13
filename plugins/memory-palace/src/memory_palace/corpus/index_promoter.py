@@ -51,7 +51,7 @@ from memory_palace.corpus.titles import (
 
 logger = logging.getLogger(__name__)
 
-# A pending entry scoring at or above this is promoted; below, it holds.
+# A pending entry scoring at or above this is promoted. Below, it holds.
 PROMOTE_THRESHOLD = 0.5
 # Pending captures older than this (days) are archived, not promoted.
 ARCHIVE_AGE_DAYS = 180
@@ -183,8 +183,8 @@ def propose_promotions(
             importance = min(
                 100, _IMPORTANCE_FLOOR + int(round(score * _IMPORTANCE_SPAN))
             )
-            # Web captures (url-keyed) are general knowledge -> meta;
-            # local docs (path-keyed) are project-scoped -> local.
+            # Web captures (url-keyed) are general knowledge -> meta.
+            # Local docs (path-keyed) are project-scoped -> local.
             routing = "local" if entry.get("path") and not entry.get("url") else "meta"
             proposals.append(
                 Proposal(

@@ -6,7 +6,10 @@ usage: /create-hook [hook-description] [--skip-brainstorm] [--plugin <name>] [--
 
 # Create Hook Command
 
-Creates new hooks through a structured workflow: **iron-law → brainstorm → design → scaffold → validate**. Uses Socratic questioning to refine rough ideas into well-designed, secure hooks before generating any files.
+Creates new hooks through a structured workflow: **iron-law, then
+brainstorm, design, scaffold, and validate**. Uses Socratic
+questioning to refine rough ideas into well-designed, secure hooks
+before generating any files.
 
 
 ## When To Use

@@ -1648,7 +1648,7 @@ class TestSkillSummaryTableSeparatesAbsentSignalFromMeasurement:
 
 
 class TestCoverageSeparatesUnrunInstrumentsFromWrongOnes:
-    """Naming an absence is not enough; the report must say whether to act.
+    """Naming an absence is not enough. The report must say whether to act.
 
     Reported at #656 by the repository owner: a meta-learning system
     settles into local minima, so a section that only labels signal as
@@ -1659,7 +1659,7 @@ class TestCoverageSeparatesUnrunInstrumentsFromWrongOnes:
     are absent because the measurement point brackets loading SKILL.md
     rather than the work, so no command closes it and the gap holds until
     the instrumentation moves. The first absence must not be carried
-    forward as a standing condition; the second may be.
+    forward as a standing condition. The second may be.
     """
 
     @pytest.mark.unit

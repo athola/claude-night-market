@@ -103,8 +103,8 @@ directory or with correct PYTHONPATH so that
    `PYTHONPATH=plugins/abstract/src`.
 3. If you see `SyntaxError`, verify Python >= 3.9.
 4. If a script fails, skip it and continue with the
-   remaining scripts. Report partial results rather
-   than failing the entire audit.
+   remaining scripts. Report partial results without
+   failing the entire audit.
 5. Do not retry a failing script more than once.
 
 ## Output Formats
@@ -171,8 +171,8 @@ message is only a symptom.
    falls below 80% on the curated corpus.
 
 Until the root cause is captured, do not file
-additional auto-improvement cycles for this agent;
-they have closed three times without resolution and
+additional auto-improvement cycles for this agent.
+They have closed three times without resolution and
 the auto-loop is fixing symptoms.
 
 ### Auto-improvement gate

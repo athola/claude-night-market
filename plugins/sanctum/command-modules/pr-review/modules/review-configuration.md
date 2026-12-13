@@ -58,7 +58,7 @@ Based on scope and analysis:
 - Reduced review time through automation
 
 ### For Authors
-- Specific, actionable feedback
+- Specific feedback
 - Clear path to approval
 - Backlog items automatically created
 - Quality metrics provided
@@ -239,7 +239,7 @@ pr_review:
 ### During Review
 1. Establish scope baseline first
 2. Classify findings consistently
-3. Provide actionable feedback
+3. Provide specific feedback
 4. Create issues for improvements
 
 ### After Review

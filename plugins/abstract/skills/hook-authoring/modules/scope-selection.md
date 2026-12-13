@@ -496,7 +496,7 @@ All three execute in parallel
 
 ## Migration Patterns
 
-### Plugin → Project
+### Plugin to Project
 
 When a plugin hook should become project-specific:
 
@@ -508,7 +508,7 @@ cp plugins/my-plugin/hooks/hooks.json .claude/hooks/
 # Edit .claude/hooks/hooks.json to remove plugin-specific logic
 ```
 
-### Project → Global
+### Project to Global
 
 When a project hook should apply to all your projects:
 
@@ -520,7 +520,7 @@ cat .claude/settings.json | jq '.hooks' >> ~/.claude/settings.json
 # Remove hook from .claude/settings.json
 ```
 
-### Global → Plugin
+### Global to Plugin
 
 When your personal hook would benefit all plugin users:
 

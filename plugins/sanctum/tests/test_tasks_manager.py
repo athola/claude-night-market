@@ -155,7 +155,7 @@ def test_tasks_manager_fallback_lifecycle(tmp_path):
         project_path=tmp_path,
         fallback_state_file=state_file,
         config=module.SANCTUM_CONFIG,
-        use_tasks=False,  # Force fallback path; no Claude Code Tasks needed.
+        use_tasks=False,  # Force fallback path. No Claude Code Tasks needed.
     )
     assert manager.pending_count == 0
     manager.load_plan(["task A", "task B", "task C"])

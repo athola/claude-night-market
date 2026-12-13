@@ -2,8 +2,8 @@
 
 Implements the persistent memory pattern from Zhang et al. (2026):
 stores synthesized insights, causal hypotheses, and forward-looking
-strategies so improvement compounds across runs rather than restarting
-from scratch each time LEARNINGS.md is regenerated.
+strategies that persist across runs, so improvement compounds each
+time LEARNINGS.md is regenerated.
 
 Storage: ~/.claude/skills/improvement_memory.json
 Consumed by: skill-improver for data-driven improvement decisions.

@@ -101,7 +101,7 @@ Prevention mode is strict. Any of the following in newly
 generated prose is a hard failure that must be fixed before
 write:
 
-- Em-dashes (target: zero; replace with comma/colon/period/paren)
+- Em-dashes (target zero: replace with comma/colon/period/paren)
 - Plus-sign as conjunction in prose ("hooks + skills")
 - ASCII / Unicode arrows in prose (`->`, `→`)
 - Spatial copula with inanimate subject ("lives in", "sits

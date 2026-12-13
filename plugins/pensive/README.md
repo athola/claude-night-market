@@ -100,7 +100,7 @@ and build scripts trigger the `makefile-review` or `shell-review` module.
 
 Reviews produce structured output including an overall assessment,
 high/medium/low severity findings with file and line references,
-actionable tasks with owners and dates, and a final recommendation to approve,
+specific tasks with owners and dates, and a final recommendation to approve,
 block, or approve with actions.
 
 ## Review Workflow

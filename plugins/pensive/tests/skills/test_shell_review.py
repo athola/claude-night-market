@@ -25,7 +25,7 @@ SHELLCHECK_SH = REPO_ROOT / "scripts" / "shellcheck.sh"
 # shell out to tools that are not guaranteed to be present. Without a
 # guard they fail rather than skip, which reads as a broken repository
 # on any machine that has not installed them. The CI job installs both
-# so the assertions do run there; see plugin-tests.yml.
+# so the assertions do run there. See plugin-tests.yml.
 needs_shellcheck = pytest.mark.skipif(
     shutil.which("shellcheck") is None, reason="shellcheck is not installed"
 )
@@ -50,16 +50,16 @@ class TestReferenceScriptsExist:
     @pytest.mark.bdd
     @pytest.mark.unit
     def test_logging_sh_not_executable(self) -> None:
-        """logging.sh is a library; it must not carry the execute bit."""
+        """logging.sh is a library. It must not carry the execute bit."""
         assert LOGGING_SH.exists()
         assert not os.access(LOGGING_SH, os.X_OK), (
-            "logging.sh has execute bit set — libraries must not be executable"
+            "logging.sh has execute bit set: libraries must not be executable"
         )
 
     @pytest.mark.bdd
     @pytest.mark.unit
     def test_shellcheck_sh_is_executable(self) -> None:
-        """shellcheck.sh is an invoked script; it must be executable."""
+        """shellcheck.sh is an invoked script. It must be executable."""
         assert SHELLCHECK_SH.exists()
         assert os.access(SHELLCHECK_SH, os.X_OK), "shellcheck.sh missing execute bit"
 
@@ -147,7 +147,7 @@ class TestStructuralRules:
     @pytest.mark.bdd
     @pytest.mark.unit
     def test_logging_sh_has_no_main_call(self) -> None:
-        """logging.sh is a library; it must not invoke main."""
+        """logging.sh is a library. It must not invoke main."""
         assert LOGGING_SH.exists()
         content = LOGGING_SH.read_text()
         assert 'main "$@"' not in content
@@ -174,7 +174,7 @@ class TestStructuralRules:
     @pytest.mark.bdd
     @pytest.mark.unit
     def test_no_echo_in_logging_sh(self) -> None:
-        """logging.sh must not use echo; all output through printf."""
+        """logging.sh must not use echo: all output goes through printf."""
         assert LOGGING_SH.exists()
         for line in LOGGING_SH.read_text().splitlines():
             stripped = line.strip()
@@ -187,7 +187,7 @@ class TestStructuralRules:
     @pytest.mark.bdd
     @pytest.mark.unit
     def test_no_echo_in_shellcheck_sh(self) -> None:
-        """shellcheck.sh must not use echo; all output through log() or printf."""
+        """shellcheck.sh must not use echo: all output goes through log() or printf."""
         assert SHELLCHECK_SH.exists()
         for line in SHELLCHECK_SH.read_text().splitlines():
             stripped = line.strip()

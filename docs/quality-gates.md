@@ -460,8 +460,8 @@ in this order:
 7. imbue:vow-enforcement         (constraint classification)
 ```
 
-Steps 1-3 run before any code changes; 4 is the
-implementation; 5-7 run before the work is declared
+Steps 1-3 run before any code changes, 4 is the
+implementation, and 5-7 run before the work is declared
 complete. The order matters: rigorous-reasoning shapes
 the question before scope-guard scores it, and
 karpathy-principles requires a question that's already

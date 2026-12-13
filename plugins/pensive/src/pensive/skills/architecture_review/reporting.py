@@ -47,7 +47,7 @@ class ReportingMixin:
         self,
         findings: list[dict[str, Any]],
     ) -> list[dict[str, Any]]:
-        """Generate actionable architecture recommendations."""
+        """Generate concrete architecture recommendations."""
         recommendations = []
         for finding in findings:
             recommendations.append(

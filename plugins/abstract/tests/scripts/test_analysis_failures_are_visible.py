@@ -7,7 +7,7 @@ results and the shortened list looked complete. ``validate_budget.py``
 writes to stderr for the same failure, which is the behavior copied here.
 
 The sweep still continues past a bad file. One unparseable skill should
-not cost the whole report; it should just be impossible to miss.
+not cost the whole report. It should just be impossible to miss.
 """
 
 from __future__ import annotations

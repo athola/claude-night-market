@@ -8,7 +8,7 @@ I want to detect installs of nonexistent or typosquatted packages
 So that hallucinated dependencies (5.2-21.7% of LLM suggestions,
 Spracklen 2024) never reach the environment unverified.
 
-The pure logic lives in hooks/shared/package_guard.py so it can be
+The pure logic is in hooks/shared/package_guard.py so it can be
 tested without network access. The registry lookup is injected as a
 function, so these tests never touch PyPI/npm/crates.
 """
@@ -246,7 +246,7 @@ class TestAssessPackages:
     def test_unknown_name_without_registry_is_silent(self, pg):
         """Scenario: with no registry_fn, an unknown non-typo name is not flagged.
 
-        Offline-only mode relies on the typosquat signal alone; a name
+        Offline-only mode relies on the typosquat signal alone. A name
         that is neither known-popular nor a typo produces no finding.
         """
         findings = pg.assess_packages(

@@ -96,7 +96,7 @@ Response: "Well, technically..." (nitpicking the 5%)
 
 **Correct pattern:**
 User makes a claim that's 95% correct.
-Response: [Engage with the substance; ignore trivial imprecision]
+Response: [Engage with the substance. Ignore trivial imprecision.]
 
 ---
 

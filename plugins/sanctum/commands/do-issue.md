@@ -7,7 +7,8 @@ usage: /do-issue <issue-number | issue-url | space-delimited-list> [--dry-run] [
 # Do Issue(s)
 
 A progressive workflow for implementing issues from the detected git platform (GitHub, GitLab, or Bitbucket), following the attune pattern:
-**analyze** → **specify** → **plan** → **implement** → **validate** → **complete**
+**analyze**, then **specify**, then **plan**, then **implement**, then
+**validate**, then **complete**
 
 Invoke `Skill(sanctum:do-issue-playbook)`, which carries the six-step workflow,
 the task planning, the parallel execution, the quality gates and the
@@ -42,11 +43,11 @@ The workflow auto-detects scope and suggests step-skipping:
 
 **Minor scope** (typo fix, config change):
 - Skip: Analyze, Specify, Plan
-- Run: Implement → Validate → Complete
+- Run: Implement, Validate, Complete
 
 **Medium scope** (single feature, clear requirements):
 - Skip: Specify (if criteria clear)
-- Run: Analyze → Plan → Implement → Validate → Complete
+- Run: Analyze, Plan, Implement, Validate, Complete
 
 **Major scope** (multi-file, complex requirements):
 - Run all steps

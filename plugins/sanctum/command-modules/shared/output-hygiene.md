@@ -101,7 +101,7 @@ state what the prose or code now reads like or does:
 | `style: remove smart quotes and arrows` | `style: simplify the overview wording` |
 
 The test: read the subject without knowing a slop pass happened. If
-it still describes a real improvement to the reader, it passes. If it
+it still describes an improvement to the reader, it passes. If it
 only makes sense as "I cleaned up AI output", rewrite it.
 
 Guard before committing:

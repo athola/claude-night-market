@@ -29,7 +29,7 @@ Avoid this command if:
 - **Craft over speed**: Counter AI velocity with intentional quality
 - **Living code focus**: Improve code that stays, not remove code that's dead
 - **Evidence-based**: Every finding has file:line references and principle citations
-- **Actionable**: Concrete before/after proposals, not vague suggestions
+- **Specific**: Concrete before/after proposals, not vague suggestions
 
 ## Usage
 

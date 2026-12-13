@@ -44,8 +44,8 @@ class MemoryPalaceManager:
         self.config = self.load_config()
 
         # config/ holds shipped settings and stays with the version.
-        # The palaces are the user's knowledge and do not (issue #661);
-        # persistent_root is the identity in a source checkout, so tests
+        # The palaces are the user's knowledge and do not (issue #661).
+        # In a source checkout persistent_root is the identity, so tests
         # and local development keep reading their own fixtures.
         default_palaces_dir = str(user_data_dir(self._plugin_dir) / "palaces")
         override_env = os.environ.get("PALACES_DIR")

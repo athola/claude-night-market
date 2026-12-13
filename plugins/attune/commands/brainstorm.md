@@ -158,7 +158,7 @@ Skill(attune:project-brainstorming)
 - `--resume` - Resume previous brainstorm session
 - `--output <path>` - Custom output path for brief (default: docs/project-brief.md)
 - `--skip-superpowers` - Don't use superpowers integration
-- `--standalone` - Run only this phase; do not auto-proceed to specification
+- `--standalone` - Run only this phase. Do not auto-proceed to specification
 
 ## Examples
 

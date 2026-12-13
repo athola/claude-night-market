@@ -7,7 +7,7 @@ Feature: Makefile dogfooder CLI
 
 This file covers the thin CLI wrapper in makefile_dogfooder.py (the
 ``main``, ``_process_single_plugin``, and ``_process_all_plugins``
-functions) which sit at 12% coverage.
+functions), which are at 12% coverage.
 """
 
 from __future__ import annotations

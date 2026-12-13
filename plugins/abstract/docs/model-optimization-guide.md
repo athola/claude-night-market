@@ -54,7 +54,7 @@ effort for the next turn.
 on the first-party API. Users with these models pinned
 are automatically migrated to Opus 4.6.
 
-**Sonnet 4.5 → 4.6 migration (2.1.69+)**: Sonnet 4.5
+**Sonnet 4.5 to 4.6 migration (2.1.69+)**: Sonnet 4.5
 users on Pro/Max/Team Premium are automatically migrated
 to Sonnet 4.6. Agent `model` frontmatter referencing
 Sonnet resolves transparently. The `--model` flags for
@@ -151,7 +151,7 @@ Agent definitions now accept full model IDs (e.g.,
 `claude-opus-4-6`, `claude-opus-4-5-20251101`) in the
 `model:` frontmatter field and `--agents` JSON config.
 Previously, only aliases (`opus`, `sonnet`, `haiku`)
-worked; full model IDs were silently ignored, falling
+worked. Full model IDs were silently ignored, falling
 back to the default. Agents now accept the same model
 values as `--model`: aliases, full IDs, and
 provider-specific strings (Bedrock ARNs, Vertex names,
@@ -382,7 +382,8 @@ Start with Haiku
 
 ## Escalation Governance
 
-Escalation (upgrading from a lower model to a higher one) must be principled, not convenient.
+Escalation (upgrading from a lower model to a higher one) must be
+principled.
 
 ### Core Principle
 
@@ -416,7 +417,8 @@ escalation:
 
 ### Orchestrator Authority
 
-Hints are **advisory rules** - they should typically be followed, but the orchestrator can override based on broader context:
+Hints are **advisory rules** - they should be followed by default,
+but the orchestrator can override based on broader context:
 
 | Scenario | Orchestrator Action |
 |----------|---------------------|
@@ -460,13 +462,13 @@ See `skills/escalation-governance/SKILL.md` for the complete framework and press
 ### Quality Considerations
 - Tier 1: No quality loss (deterministic tasks)
 - Tier 2: Minimal quality impact with proper scoping
-- Tier 3: Would significantly degrade quality - keep on Opus
+- Tier 3: Would clearly degrade quality - keep on Opus
 
 ## Monitoring Recommendations
 
 Track these metrics after optimization:
 1. Task success rate by model
-2. Escalation frequency (Haiku → Opus)
+2. Escalation frequency (Haiku to Opus)
 3. User satisfaction with outputs
 4. Cost per task category
 

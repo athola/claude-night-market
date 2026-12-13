@@ -242,7 +242,7 @@ class TestMetaEvaluationFunctionality:
         Then it exits 0 or 1 and prints an evaluation report
 
         Named for a TOC check until 2026-09-09. It never asserted on
-        TOCs, and the check it was named for is gone; this is what it
+        TOCs, and the check it was named for is gone. This is what it
         has always tested.
         """
         # Arrange

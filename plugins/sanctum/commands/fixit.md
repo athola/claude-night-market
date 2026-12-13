@@ -14,8 +14,9 @@ output: error codes, stack traces, failing test logs, incorrect program output,
 or a freeform description of "this is wrong, here's what I expected." Follows
 the sanctum pattern:
 
-**triage** → **reproduce** → **research** → **hypothesize** → **test (RED)** →
-**fix (GREEN)** → **verify** → **report**
+**triage**, then **reproduce**, then **research**, then **hypothesize**,
+then **test (RED)**, then **fix (GREEN)**, then **verify**, then
+**report**
 
 ## When To Use
 
@@ -314,7 +315,7 @@ If `--commit` is set and Status is PASS:
 - Use a `fix:` conventional-commit type by default
 - Reference the failing input or error code in the commit body
 
-Default behavior is no-commit; the user reviews the diff and commits manually.
+Default behavior is no-commit. The user reviews the diff and commits manually.
 
 ### Record Lessons Learned (decision journal)
 

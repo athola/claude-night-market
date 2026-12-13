@@ -339,7 +339,7 @@ class TestQualityChecker:
 
         A comparison against a concrete expectation does NOT qualify, whatever
         the variable is called. ``assert result == {"id": "w1"}`` names exactly
-        what it wants; treating it as vague because the variable is named
+        what it wants. Treating it as vague because the variable is named
         ``result`` scored real assertions as defects and cost the file points
         it had earned.
         """

@@ -170,7 +170,7 @@ def test_skill_detects_rust_code_correctly(temp_repository):
 - Mock external dependencies (API calls, file system)
 - Use real temporary files for file operations
 - Mock at boundaries, not implementation details
-- Verify interactions, not just state
+- Verify interactions in addition to state
 
 ## Continuous Integration
 

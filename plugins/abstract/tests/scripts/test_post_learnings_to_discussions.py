@@ -827,8 +827,8 @@ class TestComposeEnrichedBody:
         """Three errors share 'frontmatter' -> one named failure mode emerges."""
         summary = parse_learnings_md(_ENRICHED_LEARNINGS)
         body = compose_enriched_body(summary, _ENRICHED_LEARNINGS, PostedRecord())
-        # Single-skill clustering may not trigger MIN_PATTERN; assert section
-        # only when present. The action-items section is the guaranteed
+        # Single-skill clustering may not trigger MIN_PATTERN, so assert the
+        # section only when present. The action-items section is the guaranteed
         # downstream surface.
         if "## Named Failure Modes" in body:
             assert "frontmatter" in body or "validation" in body
@@ -851,7 +851,7 @@ class TestComposeEnrichedBody:
         )
         body = compose_enriched_body(summary, _ENRICHED_LEARNINGS, record)
         assert "Trends vs Previous Snapshot" in body
-        # 90 -> 40 means -50pp; should be in body
+        # 90 -> 40 means -50pp. It should be in body.
         assert "-50" in body
 
     @pytest.mark.unit
@@ -866,7 +866,7 @@ class TestComposeEnrichedBody:
 
 
 class TestRecordPostArtifacts:
-    """Feature: Snapshot + fingerprints persist across posts."""
+    """Feature: Snapshot and fingerprints persist across posts."""
 
     @pytest.mark.unit
     def test_snapshot_history_appended_and_capped(self) -> None:
@@ -951,7 +951,7 @@ class TestSafeParserEdgeCases:
         """Scenario: '42.5' should NOT silently coerce to 42.
 
         The perf-summary column is executions (int). A float there
-        means the upstream formatter changed; we'd rather return 0
+        means the upstream formatter changed. We'd rather return 0
         and display nothing than misrepresent counts.
         """
         assert _safe_int("42.5") == 0
@@ -1020,7 +1020,7 @@ class TestSubstantiveDigestGate:
         assert has_substantive_findings(body)
 
     def test_empty_digest_is_not_posted(self, tmp_path, monkeypatch) -> None:
-        """The gate has to sit in the publish path, not just exist."""
+        """The gate has to run in the publish path, not just exist."""
         record = PostedRecord(posted={})
         monkeypatch.setattr(PostedRecord, "load", classmethod(lambda cls: record))
         monkeypatch.setattr(mod, "check_existing_discussion", lambda *a, **k: None)

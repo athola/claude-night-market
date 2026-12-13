@@ -21,7 +21,7 @@ secure hooks that protect agents and systems from vulnerabilities.
 | Threat | Description | Mitigation |
 |--------|-------------|------------|
 | **Command Injection** | Malicious input executing shell commands | Input validation, parameterization |
-| **Heredoc Smuggling** | Crafted heredoc delimiters injecting commands | Use `<<'EOF'` (single-quoted) delimiters; Claude Code 2.1.38+ hardens parsing |
+| **Heredoc Smuggling** | Crafted heredoc delimiters injecting commands | Use `<<'EOF'` (single-quoted) delimiters. Claude Code 2.1.38+ hardens parsing |
 | **Secret Leakage** | Credentials in logs or outputs | Sanitization, pattern matching |
 | **Path Traversal** | Access files outside allowed directories | Path validation, allowlists |
 | **Resource Exhaustion** | Excessive hook execution consuming resources | Timeouts, rate limits |

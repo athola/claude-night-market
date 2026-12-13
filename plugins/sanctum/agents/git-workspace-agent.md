@@ -88,13 +88,13 @@ Expert agent for Git repository analysis and workspace state assessment.
 Before any work, assess if this task justifies subagent overhead:
 
 **Return early if request is**:
-- "What branch am I on?" → "SIMPLE: `git branch --show-current`"
-- "Show git status" → "SIMPLE: `git status`"
-- "What files changed?" → "SIMPLE: `git diff --stat`"
-- Any single git command → "SIMPLE: Parent runs command directly"
+- "What branch am I on?": "SIMPLE: `git branch --show-current`"
+- "Show git status": "SIMPLE: `git status`"
+- "What files changed?": "SIMPLE: `git diff --stat`"
+- Any single git command: "SIMPLE: Parent runs command directly"
 
 **Continue if request involves**:
-- Full workspace analysis (structure + changes + themes)
+- Full workspace analysis (structure, changes, and themes)
 - Preflight validation with multiple checks
 - Codebase mapping for unfamiliar repo
 - Multi-aspect state assessment
@@ -131,14 +131,14 @@ This agent is justified when performing **full analysis**:
 - Structure mapping and hotspot detection (~1000 tokens)
 - Preflight validation (~500 tokens)
 
-**Total reasoning: ~2,300 tokens** → Efficient use of ~8k base overhead.
+**Total reasoning: ~2,300 tokens**: efficient use of ~8k base overhead.
 
 ### When to Skip
 
 For simple queries, parent can execute directly:
-- `git status` → Parent runs Bash directly
-- `git diff --stat` → Parent runs Bash directly
-- "What branch am I on?" → Parent runs `git branch --show-current`
+- `git status`: Parent runs Bash directly
+- `git diff --stat`: Parent runs Bash directly
+- "What branch am I on?": Parent runs `git branch --show-current`
 
 **Use this agent** for thorough workspace analysis. Run simple git
 commands directly.

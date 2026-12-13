@@ -69,7 +69,7 @@ Classify comments by type and priority.
 
 ### [Step 3: Plan (Fix Strategy)](steps/3-plan.md)
 
-Generate fix strategies for actionable comments.
+Generate fix strategies for comments that need fixes.
 
 **Commit Strategies:**
 - **Single**: Simple fixes, few comments

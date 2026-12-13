@@ -271,9 +271,9 @@ return {"systemMessage": "Important context added to conversation"}
 | Area | Guidance |
 |------|----------|
 | Performance | Keep hooks fast (<100ms PreToolUse, <200ms PostToolUse) |
-| Performance | Use appropriate timeouts; cache expensive computations |
-| Security | Validate all input; never use dynamic code eval with hook input |
-| Security | Use allowlists over blocklists; sanitize log data |
-| Reliability | Always return a dict (even empty `{}`); handle exceptions |
-| Reliability | Design hooks to be idempotent; include meaningful block reasons |
-| Testing | Test with various input patterns; verify timeout behavior |
+| Performance | Use appropriate timeouts. Cache expensive computations |
+| Security | Validate all input. Never use dynamic code eval with hook input |
+| Security | Use allowlists over blocklists. Sanitize log data |
+| Reliability | Always return a dict (even empty `{}`). Handle exceptions |
+| Reliability | Design hooks to be idempotent. Include meaningful block reasons |
+| Testing | Test with various input patterns. Verify timeout behavior |

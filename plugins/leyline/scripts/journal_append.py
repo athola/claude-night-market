@@ -14,7 +14,7 @@ Usage:
         --supersedes TR-001 --dry-run
 
 The structured fields differ by kind (see leyline:decision-journal SKILL.md).
-``--json`` takes a full field object; ``--field k=v`` sets individual fields;
+``--json`` takes a full field object. ``--field k=v`` sets individual fields.
 ``--title``/``--phase``/``--status`` are convenience flags. ``--dry-run``
 prints the resulting file without writing.
 """

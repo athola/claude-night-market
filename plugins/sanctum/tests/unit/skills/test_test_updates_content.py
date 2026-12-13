@@ -196,7 +196,7 @@ class TestContentTestTemplatesModuleContent:
     def test_python_code_blocks_are_syntactically_valid(
         self, module_content: str
     ) -> None:
-        """Given Python code blocks serve as copy-paste templates
+        """Given Python code blocks are copy-paste templates
         When Claude uses them to scaffold tests
         Then every block must be valid Python syntax.
         """
@@ -290,7 +290,7 @@ class TestInvariantEncodingPhaseContent:
     @pytest.mark.bdd
     @pytest.mark.unit
     def test_skill_includes_concrete_example(self, skill_content: str) -> None:
-        """Given developers need actionable guidance
+        """Given developers need concrete guidance
         Then the invariant-encoding phase must include a code example.
         """
         assert "def test_plugins_never_import" in skill_content

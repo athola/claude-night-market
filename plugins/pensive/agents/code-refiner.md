@@ -8,9 +8,9 @@ description: |
   Use PROACTIVELY for: code quality improvement, refactoring sprints, anti-slop remediation
 
   PRE-INVOCATION CHECK (parent must verify BEFORE calling):
-  - "Fix this one function"? -> Parent refactors directly
-  - "Rename this variable"? -> Parent does it
-  - "Run linter"? -> Parent runs ruff/eslint
+  - "Fix this one function"? Parent refactors directly
+  - "Rename this variable"? Parent does it
+  - "Run linter"? Parent runs ruff/eslint
   ONLY invoke for: multi-file quality analysis, systematic refactoring, codebase-wide
   duplication scan, or architectural alignment review.
 tools: [Read, Write, Edit, Bash, Glob, Grep]
@@ -41,7 +41,7 @@ effort: medium
 
 # Code Refiner Agent
 
-Orchestrates code quality analysis and generates actionable refactoring plans.
+Orchestrates code quality analysis and generates concrete refactoring plans.
 
 ## Core Responsibilities
 
@@ -116,7 +116,7 @@ Every finding must cite a real `file:line` and a verbatim
 `Anchor` copied from that line. Before reporting, write
 findings to `.review/findings.json` and run
 `python plugins/imbue/scripts/citation_verifier.py --findings
-.review/findings.json --repo-root .`; drop or label
+.review/findings.json --repo-root .`. Drop or label
 `UNVERIFIED` any finding the verifier fails. See the
 `imbue:review-core` and `imbue:structured-output` skills.
 

@@ -1,7 +1,7 @@
 """Tests for SAN code refinement findings.
 
 Covers: SAN-002, SAN-004 through SAN-019.
-TDD RED tests are written first; GREEN after implementation.
+TDD RED tests are written first, then GREEN after implementation.
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ def _load(name: str):
 
 
 # ---------------------------------------------------------------------------
-# SAN-006: read_skill_content – narrow except Exception
+# SAN-006: read_skill_content - narrow except Exception
 # ---------------------------------------------------------------------------
 
 
@@ -61,12 +61,12 @@ class TestSAN006ReadSkillContentNarrowException:
 
 
 # ---------------------------------------------------------------------------
-# SAN-011: _validate_registration – split into query + mutate
+# SAN-011: _validate_registration - split into query and mutate
 # ---------------------------------------------------------------------------
 
 
 class TestSAN011ValidateRegistrationSplit:
-    """_validate_registration returns warnings list; does not mutate plugin_data.
+    """_validate_registration returns a warnings list. It does not mutate plugin_data.
 
     GIVEN a plugin with hook discrepancies
     WHEN _validate_registration is called
@@ -126,7 +126,7 @@ class TestSAN011ValidateRegistrationSplit:
 
 
 # ---------------------------------------------------------------------------
-# SAN-016: _check_bdd_compliance – regex over-matches inside classes
+# SAN-016: _check_bdd_compliance - regex over-matches inside classes
 # ---------------------------------------------------------------------------
 
 
@@ -149,7 +149,7 @@ class TestSAN016BDDRegexNoOvermatch:
         self, tmp_path: Path
     ) -> None:
         checker, _ = self._make_checker(tmp_path)
-        # First method has all BDD keywords; second has none.
+        # First method has all BDD keywords. Second has none.
         # If regex over-matches, second's body folds into first's match
         # and no BDD warning is raised for second.
         content = (
@@ -181,7 +181,7 @@ class TestSAN016BDDRegexNoOvermatch:
 
 
 # ---------------------------------------------------------------------------
-# SAN-013: _extract_module_refs_from_file – use _safe_read to share file-read
+# SAN-013: _extract_module_refs_from_file - use _safe_read to share file-read
 #           logic instead of duplicating the try/except error handling block.
 # ---------------------------------------------------------------------------
 

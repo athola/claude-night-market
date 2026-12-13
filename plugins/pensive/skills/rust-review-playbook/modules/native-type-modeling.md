@@ -11,7 +11,7 @@ tags: [enum, newtype, typestate, matches, ordering, from, tryfrom]
 Detects code that compares or branches on bare primitives where a
 native Rust type would let the compiler check every case. The
 companion `builtin-preference.md` module covers conversion traits and
-combinators; this module covers modeling state with the type system:
+combinators. This module covers modeling state with the type system:
 enums for comparison, the newtype pattern, type-state, and derived
 ordering traits.
 
@@ -261,7 +261,7 @@ Lineage and academic grounding: "make invalid states unrepresentable"
 comes from the ML/OCaml world (Yaron Minsky), was popularized by
 [Scott Wlaschin (F#)][wlaschin], and reached Rust through Alexis King's
 [Parse, Don't Validate][parse]. Type-state originates with
-[Strom and Yemini (1986)][strom]; [Ferrite][ferrite] gives a modern
+[Strom and Yemini (1986)][strom], and [Ferrite][ferrite] gives a modern
 Rust embedding via affine multiparty session types.
 
 Evidence gap: no Rust-specific study measures enum-versus-string defect
@@ -295,7 +295,7 @@ JavaScript analogue rather than a Rust result.
 - [ ] Stringly-typed comparisons (`x == "literal"`) are flagged with
   an enum + `matches!` recommendation
 - [ ] Function signatures with two or more `: bool` params are flagged
-  as boolean blindness; single-bool signatures are not
+  as boolean blindness, but single-bool signatures are not
 - [ ] Empty-string comparisons and `matches!` lines are not flagged
 - [ ] Newtype, type-state, and derived-ordering guidance is present
   with explicit storage-boundary and over-application exclusions

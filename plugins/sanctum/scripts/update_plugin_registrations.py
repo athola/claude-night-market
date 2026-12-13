@@ -37,7 +37,7 @@ class _ScanningMixin:
 
         Only segments below the plugins root are considered. The excludes
         exist to skip caches and nested worktrees found *inside* the tree
-        being scanned; matching them against the absolute path also
+        being scanned. Matching them against the absolute path also
         disqualified every asset whenever an ancestor happened to carry
         one of those names. A git worktree lives under
         ``.claude/worktrees/<name>/``, so scanning one found nothing on

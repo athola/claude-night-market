@@ -145,7 +145,7 @@ class TestPen006SkillSelectionOwnedByUnifiedReview:
 
 
 class TestPen007ExceptionNarrowing:
-    """Runtime failures are recorded; programming errors propagate (PEN-007).
+    """Runtime failures are recorded. Programming errors propagate (PEN-007).
 
     Supersedes the earlier fix that only let MemoryError through.
     """

@@ -127,7 +127,7 @@ class KeywordIndexer:
                     keywords.update(phrase_words)
 
         except (OSError, UnicodeDecodeError, yaml.YAMLError):
-            # File read errors are expected in some tests; treat as no keywords.
+            # File read errors are expected in some tests. Treat as no keywords.
             return []
 
         # Remove common stop words

@@ -2,7 +2,7 @@
 """BDD-style tests for shared test-plan-injection module.
 
 Tests cover:
-- Detection logic (heading patterns + checkbox threshold)
+- Detection logic (heading patterns and checkbox threshold)
 - Generation template structure
 - Injection point selection
 - Shared module structure and cross-references
@@ -540,7 +540,7 @@ class TestPRReviewTestPlanInjection:
     def review_workflow_content(self) -> str:
         """Load the pr-review phases-5-6 module content.
 
-        Step 17.5 lives in review-workflow-phases-5-6.md after the
+        Step 17.5 is in review-workflow-phases-5-6.md after the
         review-workflow.md file was split into per-phase modules.
         """
         workflow_path = PR_REVIEW_MODULES / "review-workflow-phases-5-6.md"

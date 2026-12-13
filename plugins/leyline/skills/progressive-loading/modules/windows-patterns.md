@@ -38,7 +38,7 @@ test -f /proc/sys/kernel/osrelease && \
   grep -qi microsoft /proc/sys/kernel/osrelease && echo "WSL"
 ```
 
-PowerShell 5.1 ships with Windows; PowerShell 7+ is a separate
+PowerShell 5.1 ships with Windows, but PowerShell 7+ is a separate
 install. Their syntax differs subtly (e.g., null handling,
 parallel execution). The sub-module documents what works in
 both.

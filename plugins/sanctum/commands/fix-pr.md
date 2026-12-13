@@ -7,7 +7,8 @@ usage: /fix-pr [<pr-number> | <pr-url> | <mr-url>] [--dry-run] [--from <step>] [
 # Enhanced PR/MR Fix
 
 A progressive workflow for addressing PR/MR review feedback, following the attune pattern. Supports both GitHub PRs and GitLab MRs via `leyline:git-platform` detection.
-**analyze** → **triage** → **plan** → **fix** → **validate** → **complete**
+**analyze**, then **triage**, then **plan**, then **fix**, then
+**validate**, then **complete**
 
 ## When To Use
 
@@ -52,11 +53,11 @@ The workflow auto-detects scope and suggests step-skipping:
 
 **Minor scope** (1-2 simple comments):
 - Skip: Analyze, Triage, Plan
-- Run: Fix → Validate → Complete
+- Run: Fix, Validate, Complete
 
 **Medium scope** (3-5 comments, clear fixes):
 - Skip: Analyze (if familiar)
-- Run: Triage → Plan → Fix → Validate → Complete
+- Run: Triage, Plan, Fix, Validate, Complete
 
 **Major scope** (6+ comments, complex changes):
 - Run all steps

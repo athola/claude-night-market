@@ -20,9 +20,9 @@ Patterns and rules to prevent overengineering during development.
 **Rule:** Do NOT create abstractions until you have at least 3 concrete use cases.
 
 **Examples:**
-- Two config formats? → Two simple functions
-- Three config formats? → NOW consider abstraction
-- "We might need..." → NOT a use case
+- Two config formats? Use two simple functions.
+- Three config formats? Now consider abstraction.
+- "We might need..." is NOT a use case.
 
 **Explicitly refuse:**
 - Base classes for 1-2 implementations

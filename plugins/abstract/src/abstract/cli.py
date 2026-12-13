@@ -26,7 +26,7 @@ def _run(command: AbstractCLI, work: Callable[[], Any]) -> CLIResult:
     """Run a command body under this CLI's single error policy.
 
     Expected I/O and input failures become a failed CLIResult the caller
-    can print; anything else is a bug, so it is logged with the command
+    can print. Anything else is a bug, so it is logged with the command
     that raised it and re-raised rather than reported as a clean failure.
     """
     try:

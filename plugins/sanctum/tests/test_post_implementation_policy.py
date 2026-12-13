@@ -489,7 +489,7 @@ class TestTheFullPolicyIsReservedForRiskyBranches:
     ) -> None:
         """GIVEN a branch of a given size and test coverage.
 
-        WHEN the hook decides what to inject
+        WHEN the hook selects what to inject
         THEN the full policy appears only where the branch shows risk
 
         An untouched branch is the case worth naming: no tests have been

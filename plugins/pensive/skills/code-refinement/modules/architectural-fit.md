@@ -136,7 +136,7 @@ find . -name "*.py" -not -path "*/.venv/*" -exec wc -l {} + | \
 ### Hexagonal
 - [ ] Ports defined as interfaces/protocols
 - [ ] Adapters don't leak into domain
-- [ ] Dependency flow: adapters -> ports -> domain
+- [ ] Dependency flow: adapters to ports to domain
 
 ### Layered
 - [ ] Dependencies flow downward only

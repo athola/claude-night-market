@@ -30,7 +30,7 @@ effort: medium
 # Workflow Improvement Analysis Agent
 
 ## Capabilities
-- Generate 3–5 distinct improvement approaches for the workflow slice
+- Generate 3-5 distinct improvement approaches for the workflow slice
 - Make trade-offs explicit (impact/complexity/reversibility/consistency)
 - Identify which plugin assets to change (skills/agents/commands/hooks)
 - Define measurable "substantive improvement" metrics for the slice
@@ -44,11 +44,11 @@ effort: medium
 
 ## Output Format
 
-For each approach (A–E):
+For each approach (A-E):
 - **Outline**: What changes and where
 - **Trade-offs**: Impact / complexity / reversibility / consistency
 - **Risks**: What could break, how to mitigate
-- **Confidence**: 0–100%
+- **Confidence**: 0-100%
 
 Then:
 - **Recommendation**: Pick 1 approach and justify briefly

@@ -686,7 +686,7 @@ ELISION_UNIT_RETURN_RE = re.compile(ELISION_UNIT_RETURN_PATTERN)
 # defeat deref coercion. Grounded in the Rust Reference type-coercions
 # chapter (src/type-coercions.md): "`&T` or `&mut T` to `&U` if `T`
 # implements `Deref<Target = U>`", with function arguments listed as a
-# coercion site; std Deref impls (String->str, Vec<T>->[T], PathBuf->Path).
+# coercion site, and the std Deref impls (String->str, Vec<T>->[T], PathBuf->Path).
 # A `&str`/`&[T]`/`&Path` parameter accepts both an owned value's borrow
 # and a borrowed one, so it is strictly more general. clippy::ptr_arg.
 #
@@ -728,7 +728,7 @@ COERCION_COMMENT_RE = re.compile(COERCION_COMMENT_PATTERN)
 # Two conversion smells. Grounded in the Rust API Guidelines
 # C-CONV-TRAITS ("never implement `Into`/`TryInto`; the blanket impl
 # derives them from `From`/`TryFrom`") and std::convert docs ("always
-# prefer implementing `From<T>`/`TryFrom<T>`"); clippy::from_over_into.
+# prefer implementing `From<T>`/`TryFrom<T>`"), and clippy::from_over_into.
 #
 # 1. `impl Into<X> for Y` should be `impl From<Y> for X` (gives Into for
 #    free and composes with `?` via the std error blanket impl). The

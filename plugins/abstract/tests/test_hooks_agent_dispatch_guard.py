@@ -248,7 +248,7 @@ class TestHookExecution:
 
     def test_should_exit_zero_on_malformed_stdin(self) -> None:
         """Scenario: The hook receives garbage
-        Given stdin that is not valid JSON
+        Given malformed stdin
         When the hook runs
         Then it exits zero rather than blocking every dispatch
         And a broken guard fails open, not closed
@@ -428,7 +428,7 @@ class TestDenialMessageStaysTrue:
 
     Encodes the invariant that guidance is checked against reality. The
     guide this hook replaced rotted because a hand-maintained agent list
-    had nothing comparing it to disk; a denial that recommends a deleted
+    had nothing comparing it to disk, and a denial that recommends a deleted
     agent teaches the reader to dispatch something that does not resolve.
 
     If this test breaks, an agent named in the message was renamed or

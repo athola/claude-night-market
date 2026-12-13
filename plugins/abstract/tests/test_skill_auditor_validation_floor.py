@@ -21,11 +21,11 @@ patterns in this repo plus Claude Code 2.1.0 edge cases) through the
 contract and asserts:
 
 - a >= 80% pass rate floor across the corpus,
-- that the canonical required set is exactly name + description, so a
+- that the canonical required set is exactly name and description, so a
   future re-tightening that requires extra fields (the suspected #576
   root cause) breaks this test,
 - that 2.1.0 tool-list edge cases (list form and string form) and
-  ``context: fork`` are accepted, not rejected.
+  ``context: fork`` are accepted.
 
 What this test does NOT cover
 -----------------------------
@@ -198,7 +198,7 @@ class TestSkillAuditorValidationFloor:
         )
 
     def test_every_known_good_fixture_passes(self) -> None:
-        """Every curated fixture is valid; none should be rejected."""
+        """Every curated fixture is valid. None should be rejected."""
         for name, content in KNOWN_GOOD_CORPUS:
             assert _is_valid(content), f"known-good fixture rejected: {name}"
 

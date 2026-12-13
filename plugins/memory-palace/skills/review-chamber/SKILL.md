@@ -259,7 +259,8 @@ python scripts/palace_manager.py search "authentication" \
 ## Exit Criteria
 
 - [ ] Knowledge detection checklist evaluated for each PR review
-      finding; findings scoring ≥ 60 are captured, < 60 are skipped
+      finding. Findings scoring ≥ 60 are captured, and findings
+      below 60 are skipped
 - [ ] Each captured finding is routed to the correct room:
       `decisions/`, `patterns/`, `standards/`, or `lessons/`
 - [ ] Every capture entry includes `source_pr`, `date`,

@@ -139,7 +139,7 @@ Read `learning/accumulator.json`:
 ```
 
 Match new changes against existing patterns:
-- Semantic similarity (same category + similar description)
+- Semantic similarity (same category and similar description)
 - If match found: merge instance, check if threshold reached
 - If no match: create new accumulator entry
 

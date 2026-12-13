@@ -46,7 +46,7 @@ Systematic criteria for evaluating external resources and making storage decisio
 
 **Signals of High Applicability**:
 - Addresses a known pain point
-- Provides actionable steps
+- Provides concrete steps
 - Includes working examples
 - Matches current technology stack
 
@@ -129,7 +129,7 @@ For rapid assessment, ask:
 2. Can I explain why this matters in one sentence?
 3. Does it change how I think or work?
 
-**Yes to all 3** → Store as Evergreen
-**Yes to 2** → Store as Valuable
-**Yes to 1** → Store as Seedling
-**No to all** → Skip or Reference only
+**Yes to all 3**: Store as Evergreen
+**Yes to 2**: Store as Valuable
+**Yes to 1**: Store as Seedling
+**No to all**: Skip or Reference only

@@ -124,7 +124,7 @@ Load all for thorough refinement. For focused work, load only relevant modules.
 4. `refine:plan-generated`: Concrete refactoring plan with before/after
 5. `refine:evidence-captured`: Evidence appendix per `imbue:proof-of-work`
 6. `refine:findings-verified`: Citations confirmed by `citation_verifier.py`
-7. `refine:execution-complete`: All wave-listed candidates closed-or-rationale'd (only required when invocation includes "execute findings" or stronger; see Step 6)
+7. `refine:execution-complete`: All wave-listed candidates closed-or-rationale'd (only required when invocation includes "execute findings" or stronger. See Step 6.)
 
 ## Workflow
 
@@ -162,7 +162,7 @@ Rank findings by:
 - **Effort**: Lines changed, files touched (SMALL/MEDIUM/LARGE)
 - **Risk**: Likelihood of introducing bugs (LOW/MEDIUM/HIGH)
 
-Priority = HIGH impact + SMALL effort + LOW risk first.
+Priority: HIGH impact, SMALL effort, and LOW risk first.
 
 ### Step 4: Generate Plan (`refine:plan-generated`)
 

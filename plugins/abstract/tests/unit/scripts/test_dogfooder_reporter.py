@@ -184,7 +184,7 @@ class TestMakefileDogfooderFromReporter:
         dogfooder = MakefileDogfooder(root_dir=tmp_path)
         finding = dogfooder.analyze_plugin("cov-test")
 
-        # Required: demo-my-cmd + test-my-cmd (2 targets)
+        # Required: demo-my-cmd and test-my-cmd (2 targets)
         # Present: only demo-my-cmd (1 target)
         # Coverage should be 50%, not inflated by unrelated targets
         assert finding["coverage_percent"] == 50

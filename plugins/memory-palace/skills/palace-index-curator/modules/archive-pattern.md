@@ -27,7 +27,7 @@ avoid in the first place.
 ```
 
 Name folders with the completion date alone. The start date is history
-and belongs in the record; the completion date answers the question
+and belongs in the record. The completion date answers the question
 actually asked at a glance, which is how recent this is. Dates sort
 correctly and read unambiguously.
 

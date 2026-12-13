@@ -5,8 +5,8 @@ drifted. `prepare-pr.md` had grown two sections and two checklist items
 that `modules/pr-template.md` never learned about, and nothing was red.
 The drift was invisible because no test named the sections.
 
-These tests name them. `modules/pr-template.md` is the source of record;
-the skill, the agent, the command, and the `.github` templates are its
+These tests name them. `modules/pr-template.md` is the source of record.
+The skill, the agent, the command, and the `.github` templates are its
 consumers. Deleting a section from any of them turns one of these red.
 
 Feature: six dimensions in two registers, consumed consistently.
@@ -146,7 +146,7 @@ class TestSourceOfRecord:
     def test_conditional_section_declared(self, structure: str, section: str) -> None:
         """GIVEN the canonical structure block
         WHEN Test plan or Checklist is dropped from the declaration
-        THEN this fails; conditional on the change is not optional here.
+        THEN this fails. Being conditional on the change is not optional here.
         """
         assert section in structure, (
             f"the canonical structure block lost {section}. It is "
@@ -192,7 +192,7 @@ class TestSourceOfRecord:
     def test_every_step_states_an_expected_result(self, template: str) -> None:
         """GIVEN a test plan step written without an expected result
         WHEN the template stops requiring one
-        THEN this fails; a step nobody can fail proves nothing.
+        THEN this fails. A step nobody can fail proves nothing.
         """
         assert "a step the reviewer cannot fail" in template, (
             "the template must require an expected result on every test "
@@ -233,7 +233,7 @@ class TestConsumersDoNotDrift:
     def test_consumer_names_table_dimensions(self, path: Path, dimension: str) -> None:
         """GIVEN a consumer copy of the structure
         WHEN it stops naming Who, Where, or When
-        THEN this fails; that silent drift is what ADR-0021 ended.
+        THEN this fails. That silent drift is what ADR-0021 ended.
         """
         assert dimension in _read(path), (
             f"{path.name} does not mention the {dimension} row. This is the "
@@ -303,7 +303,7 @@ class TestGithubTemplates:
     def test_default_template_has_table_row(self, row: str) -> None:
         """GIVEN the repo's own default template
         WHEN a facts table row is dropped
-        THEN this fails; the repo would stop dogfooding its own rule.
+        THEN this fails. The repo would stop dogfooding its own rule.
         """
         assert row in _read(DEFAULT_TEMPLATE)
 
@@ -326,7 +326,7 @@ class TestGithubTemplates:
     def test_variant_exists_and_carries_the_table(self, variant: str) -> None:
         """GIVEN a size-tiered variant selected by ?template=
         WHEN it loses a facts table row
-        THEN this fails; a variant is a different emphasis, not a
+        THEN this fails. A variant is a different emphasis, not a
         different structure.
         """
         body = _read(GITHUB_TEMPLATES / variant)
@@ -451,7 +451,7 @@ class TestDecisionIsRecorded:
         )
 
     def test_evidence_is_cited(self) -> None:
-        """GIVEN the structure rests on empirical findings
+        """GIVEN the structure depends on empirical findings
         WHEN the understanding-activity citation is dropped
         THEN this fails
         AND it fails again if the patch-size predictor citation goes,

@@ -70,8 +70,8 @@ say why in a comment.
   code. The exclusion anchors to the line start (`^\s*//`), so a trailing
   inline comment on a code line is still scanned.
 
-A known limitation is a float literal inside a string on the same line;
-this conservative, line-based pass does not strip string contents.
+A known limitation is a float literal inside a string on the same line.
+This conservative, line-based pass does not strip string contents.
 
 ## Related Clippy Lints
 

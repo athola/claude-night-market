@@ -241,7 +241,7 @@ class _PerfVisitor(ast.NodeVisitor):
         )
 
     def _check_listcomp_to_reducer(self, node: ast.Call) -> None:
-        """T6 + S2: list/dict comp or list(...) wrapper passed to a reducer."""
+        """T6 and S2: list/dict comp or list(...) wrapper passed to a reducer."""
         if not (isinstance(node.func, ast.Name) and node.func.id in _REDUCER_FUNCTIONS):
             return
         for arg in node.args:

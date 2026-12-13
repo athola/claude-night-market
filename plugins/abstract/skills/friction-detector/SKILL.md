@@ -1,6 +1,6 @@
 ---
 name: friction-detector
-description: 'Detect friction signals; graduate patterns into rules. Use for session retrospectives.'
+description: 'Detect friction signals. Graduate patterns into rules. Use for session retrospectives.'
 category: workflow-optimization
 alwaysApply: false
 trigger: friction, friction detection, session retrospective, learning pipeline, recurring mistakes, pattern graduation, friction report

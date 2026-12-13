@@ -273,10 +273,10 @@ cargo mutants --workspace
 
 Mutants that survive (the test suite still passes after
 the mutation) indicate uncovered behavior. AI-generated
-test suites typically have 60%+ surviving mutants because
+test suites often have 60%+ surviving mutants because
 they assert what the implementation does rather than what
 the contract requires. A healthy human-written test suite
-typically catches 70-90% of mutants.
+usually catches 70-90% of mutants.
 
 For CI, run `cargo mutants` on a sampled subset (the most
 recently changed files) to keep runtime under 10 minutes.
@@ -290,7 +290,7 @@ Per the `Skill(scribe:slop-detector)` module
   5 (non-deterministic snapshot), 7 (hidden side-effects).
 - **Medium**: any test in patterns 1 (`it_works`),
   2 (tautology), 6 (giant test).
-- **Low**: any test in pattern 3 (re-implementation;
+- **Low**: any test in pattern 3 (re-implementation,
   judgment-bound).
 
 Always surface pattern-3 findings as `confidence: medium`

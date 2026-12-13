@@ -344,7 +344,7 @@ def compute_trend_deltas(
 
 
 # ---------------------------------------------------------------------------
-# Action items + persistence tracking
+# Action items and persistence tracking
 # ---------------------------------------------------------------------------
 
 
@@ -352,7 +352,7 @@ def generate_action_items(
     findings: list[Finding],
     persistent: list[dict[str, Any]] | None = None,
 ) -> list[str]:
-    """Build a GitHub-flavored task list from findings + persistence state."""
+    """Build a GitHub-flavored task list from findings and persistence state."""
     items: list[str] = []
     for f in rank_findings(findings)[:5]:
         if f.skill:
@@ -418,7 +418,7 @@ def track_issue_persistence(
 
 
 def format_enriched_issues(issues: list[EnrichedIssue]) -> str:
-    """Render High-Impact Issues with Detail + Recent Errors restored."""
+    """Render High-Impact Issues with Detail and Recent Errors restored."""
     if not issues:
         return ""
 
@@ -458,7 +458,7 @@ def format_perf_summary(rows: list[dict[str, str]]) -> str:
 
 
 def format_failure_modes(modes: list[FailureMode]) -> str:
-    """Render named failure-mode clusters with affected skills + sample."""
+    """Render named failure-mode clusters with affected skills and sample."""
     if not modes:
         return ""
     lines = ["## Named Failure Modes", ""]

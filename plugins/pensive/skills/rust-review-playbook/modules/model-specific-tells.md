@@ -8,7 +8,7 @@ estimated_tokens: 600
 # Model-Specific Tells
 
 **Calibrate the audit weighting to the model that
-generated the code. GPT fabricates; Claude omits;
+generated the code. GPT fabricates, Claude omits, and
 reasoning-mode amplifies both.**
 
 This module is meta-guidance: it tells the rust-review
@@ -41,7 +41,7 @@ Audit weighting:
   `.await`, channel patterns, `Arc` cycles, and atomics.
   See `concurrency-patterns.md`.
 - **Medium**: over-thorough doc-comment headers (parameter
-  tables and usage examples on trivial functions). Trim;
+  tables and usage examples on trivial functions). Trim them, and
   see `error-messages.md` for the doc-comment-bloat rule.
 - **Medium**: Python-style defensive patterns (try-everything,
   log-everything) translated mechanically into Rust
@@ -174,8 +174,8 @@ The model-specific multipliers above are tied to specific
 model versions and dates (Q4 2025 / Q1 2026). Model
 behavior changes faster than this module can. The
 *pattern* (model families have predictable failure
-profiles, reasoning amplifies verbosity) will persist;
-the specific numbers will not.
+profiles, reasoning amplifies verbosity) will persist,
+but the specific numbers will not.
 
 Re-validate against:
 

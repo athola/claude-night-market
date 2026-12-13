@@ -17,7 +17,7 @@ Effective linking creates a navigable knowledge network that supports both focus
 ### Direct Links
 Explicit connections between related content.
 - **Use when**: Clear topical relationship exists
-- **Example**: "OAuth" → "Authentication Methods"
+- **Example**: "OAuth" to "Authentication Methods"
 
 ### Contextual Links
 Links embedded within explanatory sentences.

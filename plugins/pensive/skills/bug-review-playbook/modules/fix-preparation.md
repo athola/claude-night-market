@@ -131,7 +131,7 @@ function processValue(value: string | null): Result {
 
 ## Test Coverage Requirements
 
-Every fix must include tests following Red → Green pattern:
+Every fix must include tests following the Red-Green pattern:
 
 ### 1. Red: Write Failing Test
 ```rust

@@ -184,8 +184,8 @@ until the hypothesis is resolved. File naming:
 ## Lightweight by Default
 
 The default `decision-only` mode records only branching
-points (typically 3-8 entries per trace vs 20-50 for
-full mode). Additional storage hygiene:
+points (3-8 entries per trace vs 20-50 for full mode).
+Additional storage hygiene:
 
 - Prune full-mode traces older than 7 days down to
   decision-only.

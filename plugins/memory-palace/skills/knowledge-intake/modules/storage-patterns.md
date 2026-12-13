@@ -164,17 +164,17 @@ seedling → growing → evergreen → (archive)
 
 ### Promotion Criteria
 
-**Seedling → Growing**:
+**Seedling to Growing**:
 - Accessed more than once
 - Connected to other entries
 - Expanded with new insights
 
-**Growing → Evergreen**:
+**Growing to Evergreen**:
 - Proven useful over 3+ months
 - Stable, not frequently edited
 - Well-connected in knowledge graph
 
-**Evergreen → Archive**:
+**Evergreen to Archive**:
 - Superseded by newer knowledge
 - Technology/approach deprecated
 - No longer applicable

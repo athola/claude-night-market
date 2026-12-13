@@ -75,7 +75,7 @@ Load additional context as needed:
 
 ### Step 1: Detect Languages (`bug-review:language-detected`)
 
-Identify dominant languages using manifest files (Cargo.toml → Rust, package.json → Node, etc.).
+Identify dominant languages using manifest files (Cargo.toml maps to Rust, package.json maps to Node, etc.).
 
 State expertise persona appropriate for the language ecosystem.
 
@@ -127,7 +127,7 @@ Draft minimal, idiomatic patches using language best practices:
 - Resource cleanup (Go: defer, Python: context managers)
 - Error propagation (Rust: ?, Go: wrapped errors)
 
-Create tests following Red → Green pattern:
+Create tests following the Red-Green pattern:
 1. Write failing test
 2. Apply minimal fix
 3. Verify test passes
@@ -155,7 +155,7 @@ the verifier rejects.
 
 ## Defect Classification (Condensed)
 
-**Severity**: Critical (crash/data loss) → High (broken features) → Medium (degraded UX) → Low (edge cases)
+**Severity** (highest to lowest): Critical (crash/data loss), High (broken features), Medium (degraded UX), Low (edge cases)
 
 **Root Causes**: Logic errors | API misuse | Concurrency issues | Resource leaks | Validation gaps
 

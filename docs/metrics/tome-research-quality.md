@@ -162,7 +162,7 @@ to five.
       (non-LLM) proxy that runs offline on the gold set.
 - [ ] `make metrics` prints the five-dimension table and RQI for a
       committed fixture with no network access.
-- [ ] Impact metrics refuse to emit a cross-cohort comparison (field +
+- [ ] Impact metrics refuse to emit a cross-cohort comparison (field and
       year normalization enforced in code, not just documented).
 - [ ] Every LLM-judge metric is labeled directional and is opt-in.
 - [ ] Computed scores persist across sessions (reuse rate is non-zero

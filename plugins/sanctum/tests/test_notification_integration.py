@@ -527,7 +527,7 @@ class TestNotifyMacosDetails:
             notify_macos('Say "hi"', "A\\B")
 
         script = mock_run.call_args[0][0][2]
-        # Backslash must be doubled; quote must be escaped
+        # Backslash must be doubled. Quote must be escaped
         assert '\\"hi\\"' in script
         assert "A\\\\B" in script
 
@@ -701,7 +701,7 @@ class TestClearNotificationStateExceptionHandler:
     def test_os_error_in_get_session_id_is_caught(
         self, capsys: pytest.CaptureFixture
     ) -> None:
-        """OSError from get_session_id() is caught and printed; hook must not crash."""
+        """OSError from get_session_id() is caught and printed. The hook must not crash."""
         with patch(
             "session_complete_notify.get_session_id",
             side_effect=OSError("cwd gone"),

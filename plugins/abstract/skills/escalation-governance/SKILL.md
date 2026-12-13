@@ -17,7 +17,8 @@ estimated_tokens: 800
 
 ## Overview
 
-Model escalation (haiku→sonnet→opus) trades speed/cost for reasoning capability. This trade-off must be justified.
+Model escalation (haiku to sonnet to opus) trades speed/cost for
+reasoning capability. This trade-off must be justified.
 
 **Core principle:** Escalation is for tasks that genuinely require deeper reasoning, not for "maybe a smarter model will figure it out."
 
@@ -147,7 +148,7 @@ escalation:
 
 ## Orchestrator Authority
 
-The orchestrator (typically Opus) makes final escalation decisions:
+The orchestrator (usually Opus) makes final escalation decisions:
 
 **Can follow hints:** When hint matches observed conditions
 **Can override to escalate:** When context demands it (even without hints)
@@ -198,7 +199,7 @@ Agent starts task at assigned model
 
 **Claude.ai MCP Connectors (Claude Code 2.1.46+)**: Users with claude.ai connectors configured may have additional MCP tools auto-loaded, increasing the total tool description footprint. This makes it more likely that haiku agents will exceed the 10% tool search threshold. When escalation decisions involve MCP-heavy workflows, factor in claude.ai connector tool count via `/mcp`.
 
-**Effort Controls as Escalation Alternative (Opus 4.6 / Claude Code 2.1.32+)**: Opus 4.6 introduces adaptive thinking with effort levels (`low`, `medium`, `high`). The `max` level was removed in 2.1.72 for Opus 4.6, and `high` became the ceiling on that model. Claude Code 2.1.111 reintroduced `max` and added `xhigh` (between `high` and `max`) for Opus 4.7 only; on other models `xhigh` falls back to `high`. Symbols: ○ (low) ◐ (medium) ● (high) ◉ (xhigh) ★ (max). Use `/effort` (interactive slider since 2.1.111) or `/effort auto` to reset. Before escalating between models, consider whether adjusting effort on the current model would suffice:
+**Effort Controls as Escalation Alternative (Opus 4.6 / Claude Code 2.1.32+)**: Opus 4.6 introduces adaptive thinking with effort levels (`low`, `medium`, `high`). The `max` level was removed in 2.1.72 for Opus 4.6, and `high` became the ceiling on that model. Claude Code 2.1.111 reintroduced `max` and added `xhigh` (between `high` and `max`) for Opus 4.7 only. On other models `xhigh` falls back to `high`. Symbols: ○ (low) ◐ (medium) ● (high) ◉ (xhigh) ★ (max). Use `/effort` (interactive slider since 2.1.111) or `/effort auto` to reset. Before escalating between models, consider whether adjusting effort on the current model would suffice:
 
 | Instead of... | Consider... | When |
 |--------------|-------------|------|
@@ -219,7 +220,7 @@ these models pinned are automatically migrated to
 Opus 4.6. No action needed for agents using `model`
 frontmatter, as the migration is transparent.
 
-**Sonnet 4.5 → 4.6 migration (2.1.69+)**: Sonnet 4.5
+**Sonnet 4.5 to 4.6 migration (2.1.69+)**: Sonnet 4.5
 users on Pro/Max/Team Premium are automatically migrated
 to Sonnet 4.6. Agent model frontmatter referencing
 Sonnet resolves transparently. The `--model` flags for

@@ -47,7 +47,7 @@ directly onto a decision-journal entry.
 
 ## Why Three Options
 
-Two options is a yes/no framed as a choice; it hides the real
+Two options is a yes/no framed as a choice. It hides the real
 design space. Forcing a third viable option surfaces the axis the
 binary was concealing. Stop at the point of diminishing returns,
 usually three to five, rather than enumerating every theoretical

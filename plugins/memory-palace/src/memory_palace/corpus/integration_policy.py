@@ -28,10 +28,10 @@ def decide_integration(
     1. Exact match -> SKIP (confidence 1.0)
     2. Highly redundant -> SKIP (confidence 0.9)
     3. Novel -> STANDALONE (confidence 0.9)
-    4. Partial + novel insight -> STANDALONE (confidence 0.8)
-    5. Partial + contradicts -> REPLACE (confidence 0.6)
-    6. Partial + more examples -> MERGE (confidence 0.7)
-    7. Partial + no delta -> SKIP (confidence 0.7)
+    4. Partial with novel insight -> STANDALONE (confidence 0.8)
+    5. Partial that contradicts -> REPLACE (confidence 0.6)
+    6. Partial with more examples -> MERGE (confidence 0.7)
+    7. Partial with no delta -> SKIP (confidence 0.7)
     8. Default (partial, different framing) -> MERGE (confidence 0.5)
 
     Args:

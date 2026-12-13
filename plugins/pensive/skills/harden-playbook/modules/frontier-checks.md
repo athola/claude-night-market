@@ -2,14 +2,14 @@
 
 Forward-facing checks that defend against threats just emerging
 in production. Findings here are usually MEDIUM by default
-because exploitation is non-trivial; promote to HIGH when the
+because exploitation is non-trivial. Promote to HIGH when the
 codebase has a high-value attack surface (auth provider, signing
 service, data plane).
 
 ## Post-quantum migration readiness
 
 The NSA CNSA 2.0 timeline targets quantum-resistant crypto for
-NSS by 2030; PCI DSS 4.0.1 expects an inventory by 2026. Most
+NSS by 2030, and PCI DSS 4.0.1 expects an inventory by 2026. Most
 application code is not the right place to swap algorithms, but
 the *crypto-agility* posture is.
 
@@ -49,7 +49,7 @@ For codebases that execute user-supplied or AI-supplied code:
 | SB01 | User code runs in same process as host | host privilege escalation | Pyodide WASM (Python), wasmtime (Rust) |
 | SB02 | Network egress unrestricted from sandbox | data exfiltration | gVisor egress policy, NetworkPolicy in K8s |
 | SB03 | Filesystem capabilities ambient | path-based attacks | `cap-std` (Rust), bind-mount only required dirs |
-| SB04 | Resource limits absent | DoS via runaway workload | cgroup `memory.max`, `cpu.max`; `prlimit` in containers |
+| SB04 | Resource limits absent | DoS via runaway workload | cgroup `memory.max`, `cpu.max`, and `prlimit` in containers |
 
 ## eBPF / runtime security hooks
 
@@ -87,7 +87,7 @@ opportunity, not the migration:
 ## Output
 
 Findings here use the same schema as the other modules. Severity
-is **MEDIUM** by default; promote to HIGH when:
+is **MEDIUM** by default. Promote to HIGH when:
 
 - The repo is an auth/signing/credentialing service (PQ findings)
 - The repo ships an MCP server or agent harness (LLM findings)

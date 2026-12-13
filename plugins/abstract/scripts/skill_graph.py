@@ -117,8 +117,8 @@ class SkillGraph:
     def add_edge(self, src_key: str, dst_key: str) -> None:
         """Add a directed edge maintaining all four collections in lockstep.
 
-        Skips no-op self-edges. Endpoints are NOT auto-registered;
-        callers should ``add_node`` for any endpoint they intend to
+        Skips no-op self-edges. Endpoints are NOT auto-registered.
+        Callers should ``add_node`` for any endpoint they intend to
         also be a node, but dangling endpoints are intentional (the
         ``dangling`` audit identifies them).
         """
@@ -289,7 +289,7 @@ def build_graph(plugins_root: Path) -> SkillGraph:
        declarative dependency, used by hubs that load siblings without
        inline calls).
 
-    Both forms produce the same edge shape; consumers (hubs, isolates,
+    Both forms produce the same edge shape. Consumers (hubs, isolates,
     dangling-ref classification) do not need to distinguish them.
     """
     graph = SkillGraph()

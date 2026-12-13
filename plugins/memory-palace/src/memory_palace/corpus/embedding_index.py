@@ -68,7 +68,7 @@ def _hash_vector(text: str, dim: int = 16) -> list[float]:
 
 
 class EmbeddingIndex:
-    """Simple embedding index that supports local + hashed providers.
+    """Simple embedding index that supports local and hashed providers.
 
     Supports room-scoped partitioning to prevent cross-domain knowledge
     contamination. Entries can be added to named rooms, and searches can
@@ -109,7 +109,7 @@ class EmbeddingIndex:
         return data
 
     def _select_entries(self) -> tuple[str, dict[str, list[float]]]:
-        """Select active provider + embeddings from stored payload."""
+        """Select active provider and embeddings from stored payload."""
         providers = self.raw_store.get("providers", {})
         metadata = self.raw_store.get("metadata", {})
 
@@ -240,7 +240,7 @@ class EmbeddingIndex:
         scores.sort(key=lambda x: x[1], reverse=True)
         return scores[:top_k]
 
-    # -- Room-scoped operations ------------------------------------------------
+    # Room-scoped operations ---------------------------------------------------
 
     def add_to_room(self, room: str, entry_id: str, text: str) -> None:
         """Add an entry to a room-specific index partition."""
@@ -293,7 +293,7 @@ class EmbeddingIndex:
         """Return entry counts per room."""
         return {room: len(entries) for room, entries in self._room_entries.items()}
 
-    # -- Persistence -----------------------------------------------------------
+    # Persistence --------------------------------------------------------------
 
     def export(
         self,

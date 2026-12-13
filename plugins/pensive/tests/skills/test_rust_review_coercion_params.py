@@ -8,10 +8,11 @@ Feature: Rust Review Suggests Borrowed-Slice Params Over Owned-Type Refs
     site (the borrowed-slice form is strictly more general).
 
 Research basis: the Rust Reference type-coercions chapter
-(rust-lang/reference src/type-coercions.md) "Coercion types" -- `&T` or
+(rust-lang/reference src/type-coercions.md), "Coercion types": `&T` or
 `&mut T` to `&U` when `T: Deref<Target = U>`, with function arguments
-listed as a coercion site; std Deref docs (String: Deref<Target=str>,
-Vec<T>: Deref<Target=[T]>); and clippy::ptr_arg. Exclusions hardened
+listed as a coercion site. See also the std Deref docs (String:
+Deref<Target=str>, Vec<T>: Deref<Target=[T]>) and clippy::ptr_arg.
+Exclusions hardened
 from rust-clippy issues #8463/#9067/#8410/#9542/#13489 (Vec/String-only
 methods, &mut growth, trait-fixed signatures, unused params). Note:
 clippy::ptr_arg does NOT flag `&Box<T>`. See modules/coercion-params.md.
@@ -83,7 +84,7 @@ class TestCoercionParamsDetector:
         assert issues == []
 
     def test_mut_vec_ref_not_flagged(self, mock_skill_context) -> None:
-        """`&mut Vec<T>` supports push/clear; `&mut [T]` cannot change
+        """`&mut Vec<T>` supports push/clear. `&mut [T]` cannot change
         length, so it must not be narrowed (clippy issue #8463).
         """
         issues = self._issues(mock_skill_context, "fn g(v: &mut Vec<u8>) {}\n")

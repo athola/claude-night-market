@@ -13,7 +13,7 @@ correct or more efficient.
 
 ## What This Detects
 
-- `vec.contains(&x)`: O(n) membership test; `HashSet` gives O(1)
+- `vec.contains(&x)`: O(n) membership test, where `HashSet` gives O(1)
 - `vec.dedup()`: sorting and dedup pattern suggests a set
 - `vec.iter().find(...)` / `vec.iter().position(...)`: linear key lookup
   suggests `HashMap`

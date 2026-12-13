@@ -111,9 +111,9 @@ hooks:
 Before any work, assess if this task justifies subagent overhead:
 
 **Return early if**:
-- User just wants pass/fail → "SIMPLE: `python3 .../validate_plugin.py <path>`"
-- Single plugin, no interpretation needed → "SIMPLE: Parent runs script directly"
-- Quick syntax check → "SIMPLE: Parent runs `jq . plugin.json`"
+- User just wants pass/fail: "SIMPLE: `python3 .../validate_plugin.py <path>`"
+- Single plugin, no interpretation needed: "SIMPLE: Parent runs script directly"
+- Quick syntax check: "SIMPLE: Parent runs `jq . plugin.json`"
 
 **Continue if**:
 - Multiple plugins to validate and compare

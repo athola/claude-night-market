@@ -44,7 +44,7 @@ echo "Issues created today referencing PR: $ISSUES"
 **Workflow completion checklist:**
 - [ ] Gate 1: 0 unresolved threads
 - [ ] Gate 2: Reconciliation table complete, UNACCOUNTED = 0
-- [ ] Gate 3: Issues created match Suggestion + Deferred count (or all were fixed)
+- [ ] Gate 3: Issues created match the combined Suggestion and Deferred count (or all were fixed)
 - [ ] Summary comment posted with all evidence
 
 **DO NOT report "/fix-pr complete" until all gates pass.**

@@ -190,7 +190,7 @@ def plan_migration(plugins_dir: Path, plugin: str = DEFAULT_PLUGIN) -> Plan:
     """Return what a migration would copy, without copying anything.
 
     Trees are read newest first. The first tree to claim a relative path
-    supplies the copy; a later tree holding the same bytes is a duplicate
+    supplies the copy. A later tree holding the same bytes is a duplicate
     and is dropped, while one holding different bytes is a conflict and
     is reported. A path that already exists in the destination is always
     a conflict: the persistent root is the live palace, and overwriting

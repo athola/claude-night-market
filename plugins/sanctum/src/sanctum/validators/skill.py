@@ -161,7 +161,7 @@ class SkillValidator:
     def extract_skill_references(content: str) -> list[str]:
         """Extract skill references from content.
 
-        Uses the shared regex helper and additionally checks
+        Uses the shared regex helper and also checks
         frontmatter ``dependencies`` for skill-level refs.
         """
         refs = _extract_skill_refs_from_content(content)

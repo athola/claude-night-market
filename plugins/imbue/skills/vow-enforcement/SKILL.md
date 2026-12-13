@@ -269,7 +269,7 @@ the user provides an explicit override.
   judgment constraints graduate to Nen Court
 - [ ] Nen Court validators called at phase boundaries return one
   of three verdicts (`pass`, `violation`, `inconclusive`) via
-  exit codes 0, 1, 2; exit code 1 blocks phase advancement
+  exit codes 0, 1, 2. Exit code 1 blocks phase advancement
   unless the user provides an explicit override
 - [ ] Any demotion of a Hard Vow back to Soft is documented with
   the false positive rate (>10%) or the specific concern that

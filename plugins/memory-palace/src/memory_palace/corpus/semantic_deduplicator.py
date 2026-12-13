@@ -125,7 +125,7 @@ class SemanticDeduplicator:
 
     @property
     def uses_faiss(self) -> bool:
-        """True; FAISS is the only supported backend."""
+        """True, since FAISS is the only supported backend."""
         return True
 
     @property

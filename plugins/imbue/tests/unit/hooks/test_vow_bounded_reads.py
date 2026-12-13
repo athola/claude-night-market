@@ -133,7 +133,7 @@ class TestCounterFilePath:
     @pytest.mark.unit
     def test_counter_file_in_private_tmp_subdir(self, hook_module):
         """
-        Scenario: Counter file lives in a private per-user temp subdir
+        Scenario: Counter file is in a private per-user temp subdir
         Given any session ID
         When _counter_path is called
         Then the path sits inside an imbue-vow-state-<uid> directory so
@@ -486,8 +486,8 @@ class TestGetSessionId:
         When _get_session_id is called
         Then it returns a process-scoped id containing the parent pid
         (issue #580: a fixed 'default' filename made every session share
-        one counter, so a stale count>15 bled into every later session;
-        scoping to os.getppid() gives each Claude Code process its own
+        one counter, so a stale count>15 bled into every later session.
+        Scoping to os.getppid() gives each Claude Code process its own
         counter)
         """
         env = {k: v for k, v in _os.environ.items() if k != "CLAUDE_SESSION_ID"}
@@ -569,7 +569,7 @@ class TestShadowMode:
         Then the output JSON nests additionalContext (mentioning shadow
         mode) under hookSpecificOutput
         (issue #580: shadow-mode advisory nests additionalContext under
-        hookSpecificOutput; Claude Code 2.1.178 rejects a top-level
+        hookSpecificOutput. Claude Code 2.1.178 rejects a top-level
         additionalContext key)
         """
         counter_path = tmp_path / "vow_read_counter_shadow-warn.json"
@@ -600,7 +600,7 @@ class TestShadowMode:
         Then the output JSON nests permissionDecision=deny with a reason
         (issue #580: block-mode nests permissionDecision/
         permissionDecisionReason under hookSpecificOutput, matching the
-        sibling vow_no_emoji_commits / guard_scope_ramp hooks; Claude
+        sibling vow_no_emoji_commits / guard_scope_ramp hooks. Claude
         Code 2.1.178 rejects top-level decision/reason keys)
         """
         counter_path = tmp_path / "vow_read_counter_shadow-block.json"
@@ -633,7 +633,7 @@ class TestBudgetBoundary:
     @pytest.mark.unit
     def test_read_at_exact_budget_does_not_warn(self, hook_module, capsys, tmp_path):
         """
-        Scenario: Read at exactly budget (count goes 14→15) passes silently
+        Scenario: Read at exactly budget (count goes 14 to 15) passes silently
         Given a session with 14 reads already counted
         When main() fires a Read tool
         Then no warning is emitted (budget is 15, check is > not >=)
@@ -1169,7 +1169,7 @@ class TestAtomicIncrement:
         And the increment still returns the new count.
 
         Asymmetry between acquire-side and release-side observability
-        was previously a silent failure mode -- a leaked lock on
+        was previously a silent failure mode: a leaked lock on
         shutdown showed nothing in the operator log. This test pins
         the symmetric pattern.
         """
@@ -1283,7 +1283,7 @@ class TestAtomicReset:
         When a reset fires mid-stream
         Then the final state is either a low count (post-reset increments
         only) or matches the number of increments that completed before
-        the reset — but the file is never corrupt and never negative.
+        the reset, but the file is never corrupt and never negative.
         """
         path = tmp_path / "vow_read_counter_reset-race.json"
         n_increments = 30

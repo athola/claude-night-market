@@ -7,7 +7,7 @@ updated: 2026-08-23
 # Tradeoffs
 
 Decisions made over this project's lifetime, and the alternatives
-we deliberately gave up. Records the *why*, not just the *what*.
+we deliberately gave up. Records what was chosen and why.
 
 ## Active index
 
@@ -52,8 +52,8 @@ deliberate invariants.
 
 | Option | Pros | Cons / what it sacrifices |
 |--------|------|---------------------------|
-| Existence-only vagueness plus proportional budgets (chosen) | Flags assertions that state no expectation (bare name, comparison against None); charges each category by the share of tests it touches | Loses the naming smell the old rule caught by accident: `assert result == 5` no longer prompts a better variable name |
-| Keep the name-based rule, cap the deductions only | Smaller change; the four false positives on any file using `result` stay, but capped | Still charges points for specific, correct assertions, and the category cap hides that rather than fixing it |
+| Existence-only vagueness plus proportional budgets (chosen) | Flags assertions that state no expectation (bare name, comparison against None) and charges each category by the share of tests it touches | Loses the naming smell the old rule caught by accident: `assert result == 5` no longer prompts a better variable name |
+| Keep the name-based rule, cap the deductions only | Smaller change. The four false positives on any file using `result` stay, but capped | Still charges points for specific, correct assertions, and the category cap hides that rather than fixing it |
 | Drop the assertion-quality category entirely | No false positives at all | Loses the genuine catch: a test whose only assertion is `assert result` proves nothing about the value |
 
 ### Decision
@@ -108,7 +108,7 @@ exactly the situations the author never saw.
   byte-identical copies. Whatever is wrong with 209 skills, it is not that they
   are each other.
 - Overlap with `superpowers` is also small. On bodies with frontmatter and code
-  blocks stripped, no pair exceeds 0.22 Jaccard similarity; the highest is 0.17.
+  blocks stripped, no pair exceeds 0.22 Jaccard similarity. The highest is 0.17.
   The repository already defers to superpowers in 14 skills and 172 references.
 
 ### Options considered
@@ -153,7 +153,7 @@ a discrete step.
   preference with one caller. `abstract:friction-detector` is 220 lines with one
   caller. `sanctum:tutorial-updates` is 626 lines, and its "one caller" came
   from the qualified count, which undercounts. Revisit these when the reference
-  measurement is trustworthy; the failure modes of both counting methods are
+  measurement is trustworthy. The failure modes of both counting methods are
   recorded in
   `plugins/abstract/skills/skill-graph-audit/modules/interpretation.md`
 
@@ -422,11 +422,12 @@ process, runtime or library as a boundary.
 
 ## Archive
 
-Superseded or deprecated entries sink here; nothing is deleted (git keeps history).
+Superseded or deprecated entries sink here, and nothing is deleted
+(git keeps history).
 
 <!-- ENTRY TEMPLATE: copy a block into the Decisions section above the
 Archive heading, assign the next TR-NNN id, and fill it in. The journal_append
-helper does this automatically; this block is the fallback for hand-editing.
+helper does this automatically. This block is the fallback for hand-editing.
 
 ## TR-NNN: <short decision title>
 
@@ -463,5 +464,5 @@ to achieve <quality>, accepting <the sacrifice / road not taken>.
 ### Consequences
 
 - Positive: <what gets easier>
-- Negative / debt accepted: <what gets harder; revisit trigger>
+- Negative / debt accepted: <what gets harder, revisit trigger>
 -->

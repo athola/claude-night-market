@@ -6,7 +6,10 @@ usage: /create-skill [skill-description] [--skip-brainstorm] [--plugin <name>]
 
 # Create Skill Command
 
-Creates new skills through a structured workflow: **iron-law → brainstorm → scaffold → validate**. Uses Socratic questioning to refine rough ideas into well-designed skills before generating any files.
+Creates new skills through a structured workflow: **iron-law, then
+brainstorm, scaffold, and validate**. Uses Socratic questioning to
+refine rough ideas into well-designed skills before generating any
+files.
 
 
 ## Usage
@@ -323,7 +326,7 @@ Status: READY FOR DEVELOPMENT
 
 ### Phase 6: Next Steps Guide
 
-Provides actionable guidance:
+Provides concrete guidance:
 
 ```
 OK Skill scaffolding complete: skills/${skill_name}/
@@ -479,10 +482,10 @@ Example: "Systematic log analysis. Use when debugging production issues."
 
 This command is the entry point to the full TDD skill development cycle:
 
-1. **Create** → Use this command for scaffolding
-2. **Red** → Use `/test-skill --phase red` for baseline testing
-3. **Green** → Edit SKILL.md, then `/test-skill --phase green`
-5. **Validate** → Use `/validate-plugin` for final checks
+1. **Create**: Use this command for scaffolding
+2. **Red**: Use `/test-skill --phase red` for baseline testing
+3. **Green**: Edit SKILL.md, then `/test-skill --phase green`
+5. **Validate**: Use `/validate-plugin` for final checks
 
 ## See Also
 

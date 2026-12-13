@@ -143,8 +143,8 @@ compiler already fixes from the other side. Prefer one or the other.
   are flagged with an elision recommendation
 - [ ] Two-input shared-lifetime and type-parameter signatures are not
   flagged (load-bearing / conservative skip)
-- [ ] Trailing `return <expr>;` is flagged; early guard returns and
+- [ ] Trailing `return <expr>;` is flagged, but early guard returns and
   bare `return;` are not
 - [ ] Explicit `-> ()` unit return types are flagged
-  (clippy::unused_unit); functions with a real return type are not
+  (clippy::unused_unit), but functions with a real return type are not
 - [ ] The `'_` anonymous-lifetime preference for paths is documented

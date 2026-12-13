@@ -172,8 +172,8 @@ Agent(scribe:doc-editor) --target README.md
 - [ ] The README is index-shaped: prose intro within the soft
   budget (roughly 150-400 lines plus any unit table), one
   install path, and a scannable unit/command table.
-- [ ] No README section duplicates a `book/` or `docs/` page;
-  depth is linked, not inlined (`rg -n '^#' README.md` headings
+- [ ] No README section duplicates a `book/` or `docs/` page.
+  Depth is linked, not inlined (`rg -n '^#' README.md` headings
   each map to a section that earns a place in an index).
 - [ ] The README serves a `newcomer`, or declares the tier it
   serves instead in its lead.

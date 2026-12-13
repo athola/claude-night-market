@@ -157,20 +157,20 @@ After scoring, classify the feature:
 
 ### Basic (Must-Have)
 
-- Users expect this; absence causes dissatisfaction
+- Users expect this. Absence causes dissatisfaction
 - Doesn't increase satisfaction when present
 - **Action:** validate these exist before anything else
 
 ### Performance (Linear)
 
-- More is better; satisfaction scales with quality
+- More is better. Satisfaction scales with quality
 - Competitive differentiator
-- **Action:** Optimize based on ROI
+- **Action:** Invest based on ROI
 
 ### Delighters (Wow Factors)
 
 - Unexpected features that create joy
-- Absence doesn't hurt; presence delights
+- Absence doesn't hurt. Presence delights
 - **Action:** Build after basics and key performers
 
 ### Indifferent

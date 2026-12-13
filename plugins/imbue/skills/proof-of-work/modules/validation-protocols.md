@@ -299,7 +299,7 @@ Example: "Set up LSP in Claude Code"
 
 1. **Installation Validation** - Verify pylsp, cclsp installed
 2. **Configuration Validation** - Test .mcp.json, .cclsp.json valid
-3. **Integration Validation** - Verify Claude → cclsp → pylsp chain
+3. **Integration Validation** - Verify the chain from Claude through cclsp to pylsp
 4. **Bug/Issue Research** - Check for known issues in current versions
 5. **Environment Validation** - Confirm ENABLE_LSP_TOOL set
 

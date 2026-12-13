@@ -225,7 +225,7 @@ class TestYamlUnavailable:
         monkeypatch.setattr(dedup_module, "_get_index_path", lambda: index_path)
         monkeypatch.setattr(dedup_module, "yaml", real_yaml)
 
-        # Should NOT raise; should return the empty-index sentinel.
+        # Should not raise, and should return the empty-index sentinel.
         index = dedup_module._load_index()
         assert index == {"entries": {}, "hashes": {}}
         # Should log to stderr so the operator notices.
@@ -497,7 +497,7 @@ class TestUpdateIndexIntegration:
         """Encodes the design invariant that get_url_key normalization
         binds writes and reads together. Cosmetic URL variants
         (trailing slash, fragment, mixed case) MUST hit the same
-        entry; if this test breaks, get_url_key has diverged
+        entry. If this test breaks, get_url_key has diverged
         between write-side and read-side and the index is no
         longer deduplicating reliably.
 
@@ -505,7 +505,7 @@ class TestUpdateIndexIntegration:
           1. Preserve: revert the change to get_url_key
           2. Layer:    add an explicit migration step
           3. Revise:   rebuild the index under the new normalization
-        Picking the wrong one corrupts dedup silently — this is
+        Picking the wrong one corrupts dedup silently. This is
         not a test to weaken without human review.
         """
         self._isolate_index(monkeypatch, tmp_path)
@@ -523,7 +523,7 @@ class TestUpdateIndexIntegration:
             routing_type="meta",
         )
 
-        # Read under cosmetic variants — all must resolve to the
+        # Read under cosmetic variants: all must resolve to the
         # same entry
         assert is_known(url=canonical)
         assert is_known(url=canonical + "#section-1")
@@ -536,7 +536,7 @@ class TestUpdateIndexIntegration:
         WHEN update_index writes a path-keyed (local-doc) entry
         THEN get_entry(path=...) and is_known(path=...) recover it.
 
-        The diff exercises the URL branch; this test guards the
+        The diff exercises the URL branch. This test guards the
         symmetric path branch so a regression there cannot ship
         unnoticed.
         """
@@ -568,7 +568,7 @@ class TestUpdateIndexIntegration:
         THEN get_index_stats reports total_entries == N and
              total_hashes == N.
 
-        The diff added 9 entries in one ingest pass; this test
+        The diff added 9 entries in one ingest pass. This test
         guards the counter invariant under a small N=3 batch so a
         regression in the cache-invalidation logic surfaces.
         """
@@ -610,7 +610,7 @@ class TestUpdateIndexIntegration:
         retrieval consults ``entries``. If the two ever disagree,
         dedup-by-hash returns a stale path and the index silently
         points at the wrong file. The count-matching test above
-        guards cardinality only; two structures can share a count
+        guards cardinality only. Two structures can share a count
         while disagreeing on values. This test guards the
         value-level agreement.
 
@@ -618,7 +618,7 @@ class TestUpdateIndexIntegration:
           1. Preserve: revert the change that decoupled the writes
           2. Layer:    add a reconciliation step that repairs hashes
           3. Revise:   collapse entries and hashes into one structure
-        Picking the wrong one breaks dedup silently — this is not
+        Picking the wrong one breaks dedup silently. This is not
         a test to weaken without human review.
         """
         index_path = self._isolate_index(monkeypatch, tmp_path)
@@ -661,7 +661,7 @@ class TestUpdateIndexIntegration:
         THEN the new entry points at the first URL's stored file.
 
         The index is content-addressed: ``hashes[content_hash]`` names
-        the one file those bytes live in. Two URLs serving the same
+        the one file that holds those bytes. Two URLs serving the same
         content (an empty HN Algolia result, a mirror, a redirect
         target) must converge on that file rather than each claiming a
         private copy. Without this, the second write overwrites

@@ -65,6 +65,6 @@ The Knowledge Locator maintains multiple indices for efficient multi-modal searc
 
 ## Index Maintenance
 
-- **Rebuild**: Full reindex when structure changes significantly
+- **Rebuild**: Full reindex after a major structure change
 - **Incremental**: Update affected entries on concept changes
-- **Compact**: Remove deleted entries and optimize storage
+- **Compact**: Remove deleted entries and reclaim storage space

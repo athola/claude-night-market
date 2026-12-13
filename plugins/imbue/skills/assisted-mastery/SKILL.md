@@ -38,13 +38,13 @@ maximally helpful to throughput and quietly corrosive to skill.
 The learning-science evidence is consistent: instructional support
 that helps a novice actively harms an expert (the expertise
 reversal effect, Kalyuga et al. 2003), so help must fade as
-competence grows rather than stay constant. Struggling with a
+competence grows. Struggling with a
 problem before being shown the solution produces deeper
 understanding and transfer than being handed the answer
 (productive failure, Kapur 2008). And offloading the thinking to a
 tool measurably reduces what the human retains (the cognitive
-offloading and critical-thinking correlation of r = -0.75,
-Gerlich 2025; the Google effect, Sparrow et al. 2011).
+offloading and critical-thinking correlation of r = -0.75 in
+Gerlich 2025, and the Google effect in Sparrow et al. 2011).
 
 This is the assistance dilemma: the same help that speeds the
 output erodes the judgment needed to verify it. The danger

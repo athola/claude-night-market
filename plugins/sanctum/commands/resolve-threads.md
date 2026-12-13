@@ -108,10 +108,10 @@ All 18 review threads are now resolved.
 ## Notes
 
 - Requires GitHub CLI with GraphQL access
-- Does NOT reply to threads - use `/fix-pr` for reply + resolve
+- Does NOT reply to threads - use `/fix-pr` for reply and resolve
 - Safe to run multiple times (idempotent)
 
 ## See Also
 
-- `/fix-pr` - Full workflow for addressing PR comments (reply + resolve)
+- `/fix-pr` - Full workflow for addressing PR comments (reply and resolve)
 - `/pr-review` - Review a PR and post findings as GitHub comments

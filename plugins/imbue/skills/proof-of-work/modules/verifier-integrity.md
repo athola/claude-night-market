@@ -75,7 +75,7 @@ invariant confirms a class of cases, including the ones you did not.
 Where a property holds (round-trips, idempotence, ordering,
 conservation, "output is always non-negative"), assert the property and
 fuzz the inputs rather than pinning three hand-picked examples. LLMs are
-good at inferring such properties from types and docstrings; this is a
+good at inferring such properties from types and docstrings. This is a
 cheap, fake-resistant verifier that fits an agent loop today. See
 `Skill(leyline:testing-quality-standards)`. Tightening types so illegal
 states are unrepresentable (`prefer-invariants-over-fallbacks`) is the
@@ -182,7 +182,7 @@ genuinely independent, sound verifier.
 Second, and more limiting: **a green check is not correctness.** A
 machine-checked pass proves the code satisfies the spec, never that
 the spec captured human intent. The property-based-testing solver work
-found underspecification in about 10% of specs in state-of-the-art
+found underspecification in about 10% of specs in current
 verified-code benchmarks. Spec-writing, not proof-search, is the wall,
 and LLMs are weakest exactly there. Match verifier strength to blast
 radius: specs earn their cost for automations with high cost-of-error,

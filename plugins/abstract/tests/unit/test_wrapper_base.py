@@ -1,4 +1,4 @@
-"""Tests for wrapper_base module — _detect_breaking_changes and helpers.
+"""Tests for wrapper_base module: _detect_breaking_changes and helpers.
 
 SuperpowerWrapper was removed (ABS-006): 0 production consumers as of 2026-03.
 """
@@ -189,7 +189,7 @@ class TestUnparseAnnotation:
 
     @pytest.mark.unit
     def test_memory_error_propagates(self):
-        """MemoryError must not be swallowed; only ValueError/TypeError are caught."""
+        """MemoryError must not be swallowed. Only ValueError/TypeError are caught."""
         node = MagicMock()
         with patch("abstract.wrapper_base.ast.unparse", side_effect=MemoryError("oom")):
             with pytest.raises(MemoryError):
@@ -236,7 +236,7 @@ class TestCompareSymbols:
         new = {"MyClass": {"kind": "function", "params": [], "return_type": None}}
         changes: list = []
         _compare_symbols("file.py", old, new, changes)
-        # Class->function is kind mismatch; no sig comparison, no removal
+        # Class->function is a kind mismatch, so no sig comparison and no removal
         assert changes == []
 
 

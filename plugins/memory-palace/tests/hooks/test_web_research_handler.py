@@ -474,7 +474,7 @@ class TestDetectFailedFetchStatus:
         ``bool`` subclasses ``int`` in Python, so without the guard
         ``status_code: True`` would be read as status ``1`` (non-2xx) and
         wrongly reject a successful fetch. If this test breaks, the guard
-        was removed -- flag for human review, do not relax the assertion.
+        was removed: flag for human review, do not relax the assertion.
         """
         assert detect_failed_fetch_status({"status_code": True}, "body text") is None
         assert detect_failed_fetch_status({"status_code": False}, "body text") is None
@@ -1396,7 +1396,7 @@ class TestNonOkFetchRejection:
         Guards the structured-status channel end-to-end: a clean body paired
         with a non-2xx ``status_code`` field must still be rejected, even
         though the body carries no failure signature. The unit tests cover
-        the structured channel directly; this proves the call-site seam in
+        the structured channel directly. This proves the call-site seam in
         ``_handle_webfetch`` actually passes the response dict through.
         """
         clean_body = "A perfectly clean article body with no error text. " * 6
@@ -1798,7 +1798,7 @@ class TestTheStagingQueueBoundsItself:
 
         The prefix is the line between what a hook wrote unattended and
         what someone chose to keep. Fifteen files in this directory are
-        tracked in git and carry no such prefix; deleting those would
+        tracked in git and carry no such prefix. Deleting those would
         be destroying curated work to tidy a machine's leavings.
         """
         curated = tmp_path / "capturing-expert-knowledge.md"

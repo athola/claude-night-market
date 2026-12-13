@@ -223,9 +223,8 @@ Empirical TDD is the proof.
 
 ### Skipping validation for "small" changes
 
-A typo fix in a description can change activation rank
-dramatically. Re-validate activation after any
-description change.
+A typo fix in a description can change activation rank.
+Re-validate activation after any description change.
 
 ### Validating after merge
 

@@ -361,7 +361,7 @@ vhs "$tape_file"
 
 ## Error Message Format
 
-Standardized format for actionable errors:
+Standardized format for errors that state what to fix:
 
 ```
 ERROR: <short-description> at line <number>

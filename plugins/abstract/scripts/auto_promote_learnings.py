@@ -172,7 +172,7 @@ class PromotedIssueRecord:
                 data = json.loads(record_path.read_text())
                 return cls(promoted=data.get("promoted", {}))
             except (json.JSONDecodeError, OSError) as exc:
-                # A reset re-promotes everything; the gate now hangs more
+                # A reset re-promotes everything. The gate now hangs more
                 # decisions off this record, so make corruption visible
                 # instead of silently starting from an empty record.
                 print(

@@ -434,13 +434,13 @@ class TestValidateContentQuality:
 
     As a rules author
     I want content quality checked
-    So that rules are actionable and concise
+    So that rules are specific and concise
     """
 
     @pytest.mark.unit
     def test_concise_actionable_content(self) -> None:
         """Scenario: Good quality rule content
-        Given concise actionable rule content
+        Given concise, specific rule content
         When I assess content quality
         Then it should score well
         """
@@ -494,8 +494,8 @@ class TestEvaluateRulesDirectory:
     """Feature: Full rules directory evaluation
 
     As a plugin developer
-    I want a comprehensive evaluation of a rules directory
-    So that I get an overall quality score and actionable feedback
+    I want a complete evaluation of a rules directory
+    So that I get an overall quality score and specific feedback
     """
 
     @pytest.mark.unit

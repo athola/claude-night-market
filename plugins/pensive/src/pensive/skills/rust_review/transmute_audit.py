@@ -2,7 +2,7 @@
 
 Flags `mem::transmute` and `transmute_copy` calls. A transmute
 reinterprets the source bytes as the target type with no layout check,
-so it is undefined behavior whenever the two layouts disagree; the
+so it is undefined behavior whenever the two layouts disagree. The
 Reference lists producing such an invalid value under behavior
 considered undefined (src/behavior-considered-undefined.md).
 

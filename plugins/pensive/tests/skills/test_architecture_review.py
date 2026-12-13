@@ -373,8 +373,8 @@ class TestArchitectureReviewSkill:
         WHEN analyze_data_flow inspects them
         THEN the detected pattern is batch_sequential
 
-        Guards the refactored batch branch in QualityMixin.analyze_data_flow;
-        the pipes_filters keywords must be absent so this branch is reached.
+        Guards the refactored batch branch in QualityMixin.analyze_data_flow.
+        The pipes_filters keywords must be absent so this branch is reached.
         """
         # Arrange
         mock_skill_context.get_files.return_value = [
@@ -398,8 +398,8 @@ class TestArchitectureReviewSkill:
         WHEN analyze_data_flow inspects them
         THEN the detected pattern is streams
 
-        Guards the refactored streams branch in QualityMixin.analyze_data_flow;
-        the pipes_filters and batch keywords must be absent so this branch wins.
+        Guards the refactored streams branch in QualityMixin.analyze_data_flow.
+        The pipes_filters and batch keywords must be absent so this branch wins.
         """
         # Arrange
         mock_skill_context.get_files.return_value = [
@@ -521,7 +521,7 @@ class TestArchitectureReviewSkill:
     @pytest.mark.bdd
     @pytest.mark.unit
     def test_generates_architecture_recommendations(self, sample_findings) -> None:
-        """Given findings, skill generates actionable architecture advice."""
+        """Given findings, skill generates concrete architecture advice."""
         # Arrange
         architecture_findings = [
             {

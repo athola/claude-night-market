@@ -5,7 +5,7 @@ The semantic complement to ``contract_validator`` (which checks finding
 *structure*). For each finding this re-reads the cited ``file:line`` and
 confirms a verbatim ``anchor`` snippet actually appears there. A finding
 whose path does not resolve, whose line is out of range, or whose anchor
-does not match the source is FAILED -- that is the hallucination guard.
+does not match the source is FAILED: that is the hallucination guard.
 
 Exit codes: 0 all findings verified (or lenient), 1 a finding failed,
 2 the findings file is missing or unparseable.

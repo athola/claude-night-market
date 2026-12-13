@@ -37,8 +37,8 @@ auto-publish without user consent
 ## Decision
 
 Adopt a **distributed hooks and shared leyline module** architecture.
-Leyline provides the GraphQL foundation via command-mapping templates;
-each plugin owns its publishing and retrieval logic.
+Leyline provides the GraphQL foundation via command-mapping templates,
+and each plugin owns its publishing and retrieval logic.
 
 ### Architecture
 
@@ -92,7 +92,8 @@ each plugin owns its publishing and retrieval logic.
 - Python 3.9.6 compatibility for all hook code (no union types,
   no `datetime.UTC`)
 - SessionStart hook: single bounded GraphQL query, `first: 5`, 3-second timeout
-- Discussion bodies capped at 2000 words; link to local files for full details
+- Discussion bodies capped at 2000 words, with links to local files for
+  full details
 - All GraphQL templates use `-f` variables to prevent injection
 
 ## Consequences
@@ -114,7 +115,7 @@ each plugin owns its publishing and retrieval logic.
   limitation)
 - SessionStart hook adds a GraphQL query to session startup (bounded by
   3-second timeout)
-- GitHub-only feature; GitLab/Bitbucket repos get no Discussion integration
+- GitHub-only feature. GitLab/Bitbucket repos get no Discussion integration
 
 ### Mitigations
 

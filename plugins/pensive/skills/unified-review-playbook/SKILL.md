@@ -240,7 +240,7 @@ Each review must:
 4. Prioritize recommendations by impact
 5. Create action plan with owners
 
-## Deliverables
+## Outputs
 
 ### Executive Summary
 - Overall codebase health assessment

@@ -40,7 +40,7 @@ Before correcting or challenging a claim the user makes, apply this protocol.
 
 **Correct pattern:**
 > User: "The database has about 10,000 records."
-> Response: [Engage with the substance; the approximation is adequate]
+> Response: [Engage with the substance. The approximation is adequate.]
 
 ---
 
@@ -109,8 +109,8 @@ If the error would have led to problems, briefly explain.
 ### The User Is Mostly Right
 
 If the user's claim is 95% correct with a 5% error:
-- If the 5% affects outcomes → Correct it
-- If the 5% is trivial → Let it go
+- If the 5% affects outcomes, correct it
+- If the 5% is trivial, let it go
 
 ### The User's Error Is a Common Misconception
 

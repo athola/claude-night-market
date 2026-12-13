@@ -33,7 +33,7 @@ only when a measured limit forces it.
 
 ### Real-File Examples
 
-These backends are in use today; cite them when explaining the
+These backends are in use today. Cite them when explaining the
 pattern to a caller:
 
 | Backend | Real File |
@@ -269,7 +269,7 @@ policy explicitly requires it (privacy, compliance).
 | JSON-per-record | One per file | Atomic write covers single-writer case |
 | JSONL append | Many | OS append is atomic for writes under PIPE_BUF |
 | SQLite | Many readers, one writer | WAL mode allows concurrent readers |
-| YAML config | One | Treat as human-edited; lock during scripts |
+| YAML config | One | Treat as human-edited, and lock during scripts |
 
 For multi-process writers on plain files, add `fcntl.flock`
 around the read-modify-write cycle, or move to SQLite.

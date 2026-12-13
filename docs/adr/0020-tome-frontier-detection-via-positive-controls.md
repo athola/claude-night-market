@@ -129,7 +129,7 @@ fetch is the only network I/O under `src/tome/`, contained in
 
 **Capture-recapture over channel overlap.** This was the leading
 candidate. Systematic reviewers estimate missed studies from overlap
-between independent searches (Kastner et al. 2009; Webster and Kemp
+between independent searches (Kastner et al. 2009, Webster and Kemp
 2013), needing no ground truth, which is exactly the constraint here.
 
 Rejected on three grounds. Tome's channels violate the independence
@@ -178,7 +178,7 @@ trusted. Deriving costs one function. See
 Analytical chemistry solved this and made the solution a precondition
 for reporting: a method blank and a matrix spike run alongside every
 batch, and system suitability testing gates the run on them (USP
-General Chapter 621; IUPAC limit-of-detection guidance). A result is
+General Chapter 621 and IUPAC limit-of-detection guidance). A result is
 not reportable unless the instrument demonstrated it could see what it
 was looking for.
 
@@ -203,7 +203,7 @@ prose.
 
 ## Consequences
 
-Channel outcome is representable and persisted; `from_dict` defaults
+Channel outcome is representable and persisted, and `from_dict` defaults
 the field so sessions written earlier still load. `QueryLog` now
 derives `succeeded` from an error kind and refuses an unexplained
 failure, since a failure with no named cause is indistinguishable from

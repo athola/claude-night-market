@@ -60,4 +60,4 @@ Only post findings that meet these criteria:
 - Severity is "high" or "medium"
 - The finding is specific (not generic advice)
 - Evidence references concrete code locations
-- Recommendation is actionable within one PR
+- Recommendation is specific enough to complete within one PR

@@ -25,7 +25,7 @@ estimated_tokens: 1000
 ## When To Use
 - When finalizing any review or analysis.
 - To format findings in a consistent way that names specific next steps.
-- Before presenting results to stakeholders or committing them to documentation.
+- Before presenting results to reviewers or committing them to documentation.
 
 ## When NOT To Use
 
@@ -106,7 +106,7 @@ Mark each item complete as you finish the corresponding step.
   [Large outputs, full diffs, or data exports]
   ```
   **Verification:** Run the command with `--help` flag to verify availability.
-- Keep main report concise; details in appendix.
+- Keep main report concise. Put details in the appendix.
 - validate appendix is navigable with clear section headers.
 
 ## Output Quality Checklist

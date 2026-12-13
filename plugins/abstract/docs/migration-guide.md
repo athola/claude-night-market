@@ -69,7 +69,14 @@ exclude = ['^\.venv', '^\.uv-cache', '^fix_.*\.py$']
 
 ## Benefits
 
-Centralizing utilities into a single directory makes them easier to maintain and reduces duplication by sharing common functionality across scripts. This organization also supports better testing practices and allows all utilities to be integrated into the `abstract-skills` command. Furthermore, the updated configuration improves type safety across the package by enforcing stricter type checking rules.
+Centralizing utilities into a single directory makes them easier to maintain
+and reduces duplication by sharing common functionality across scripts.
+
+This organization also supports better testing practices and allows all
+utilities to be integrated into the `abstract-skills` command.
+
+The updated configuration also improves type safety across the package by
+enforcing stricter type checking rules.
 
 ## Breaking Changes
 

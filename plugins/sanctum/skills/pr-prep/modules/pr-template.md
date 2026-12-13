@@ -127,7 +127,8 @@ Three rows, always present. A row that does not apply states that
 (`external: none`, `on merge`) instead of being deleted, because a
 reader cannot tell a missing blast radius from a blast radius of none.
 
-**Who**: who feels this change. Name the audience, not the author.
+**Who**: who feels this change. Name the person or team affected,
+regardless of who wrote the diff.
 Codeowners handle routine reviewer assignment, so only name a person
 when the change needs routing they would not get automatically
 (security review, a docs owner, a downstream team, or an author

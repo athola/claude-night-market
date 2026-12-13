@@ -29,7 +29,7 @@ def find_stale_sessions(project_dir: Path) -> list[Path]:
 
     A session is considered stale if its
     ``state/server-stopped`` marker file exists. Live sessions
-    (no marker) are not returned; we never assume a session is dead
+    (no marker) are not returned. We never assume a session is dead
     just because its pid file is present, because we cannot
     distinguish a crashed pid from an actively running one without
     OS-specific introspection.

@@ -19,7 +19,7 @@ class SuccessEnvelope(TypedDict):
     """Wire shape returned by :func:`success_envelope`.
 
     The ``success`` field is the discriminator for the
-    :data:`Envelope` union; consumers narrow on it before reading
+    :data:`Envelope` union. Consumers narrow on it before reading
     ``data`` vs ``error``.
     """
 

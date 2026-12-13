@@ -144,8 +144,8 @@ Some knowledge should stay even if rarely accessed:
 - **"Why we don't" context** - Explains decisions
 
 Ask: "If I release this and need it later, can I easily reacquire it?"
-- **Yes** → Safe to release
-- **No** → Consider keeping
+- **Yes**: Safe to release
+- **No**: Consider keeping
 
 ## The Aspirational Alignment Check
 

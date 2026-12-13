@@ -177,7 +177,7 @@ def extract_title_from_content(content: str, url: str) -> str:
         # Skip empty lines and common prefixes
         if not line or (line.startswith("#") and len(line) < 5):
             continue
-        # A heading is explicit markup, so it needs no length floor; a
+        # A heading is explicit markup, so it needs no length floor. A
         # plain line does, to avoid promoting stray one-word fragments.
         if line.startswith("#"):
             candidate = line.lstrip("#").strip()

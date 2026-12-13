@@ -2,8 +2,8 @@
 
 `plugins/leyline/` has no `__init__.py`, and leyline is an editable
 install whose finder sits behind PathFinder on `sys.meta_path`. Put
-`plugins/` on `sys.path` -- the obvious way to reach
-`plugins/conftest_shared.py` -- and `import leyline` binds to the bare
+`plugins/` on `sys.path` (the obvious way to reach
+`plugins/conftest_shared.py`) and `import leyline` binds to the bare
 directory as a namespace package. `sys.modules` caches that binding, so
 every later `leyline.cli_envelope` import fails even though
 `scripts/quality_checker.py` adds `leyline/src` to the path itself.

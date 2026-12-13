@@ -65,7 +65,7 @@ SRC_DIRS ?= scripts src
 
 ## Error Handling
 
-Wrap potentially failing commands:
+Wrap commands that may fail:
 
 ```make
 target:

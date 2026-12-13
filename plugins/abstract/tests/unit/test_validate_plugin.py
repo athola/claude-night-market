@@ -1,4 +1,4 @@
-"""Tests for validate_plugin.py — plugin structure validator.
+"""Tests for validate_plugin.py: plugin structure validator.
 
 Covers duplicate hooks detection, hook script existence checks,
 event type validation, and path reference validation.
@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 
-# Import directly — the validator is a script, so add its parent to sys.path
+# Import directly: the validator is a script, so add its parent to sys.path
 import sys
 from pathlib import Path
 

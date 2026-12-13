@@ -69,8 +69,8 @@ See `Skill(sanctum:validate-pr-playbook)` for the full algorithm:
 
 ## Manual Test Plans
 
-Step 5 is the bridge between the diff-derived steps this command
-generates and the manual test plan the author wrote. The two are not
+Step 5 connects the diff-derived steps this command
+generates with the manual test plan the author wrote. The two are not
 the same: diff-derived steps cover what changed, and a manual plan
 covers what a reviewer would otherwise have to figure out how to
 exercise.

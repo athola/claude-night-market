@@ -1,4 +1,4 @@
-"""Scanner walks a tree; CLI accepts --focus and emits a report."""
+"""Scanner walks a tree. CLI accepts --focus and emits a report."""
 
 from __future__ import annotations
 

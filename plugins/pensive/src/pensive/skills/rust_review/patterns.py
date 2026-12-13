@@ -224,7 +224,7 @@ class PatternsMixin(LineCacheMixin):
         context: Any,
         file_path: str,
     ) -> dict[str, Any]:
-        """Analyze error strings that are too short to be actionable.
+        """Analyze error strings that are too short to explain the failure.
 
         Args:
             context: Skill context with file access

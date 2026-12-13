@@ -17,7 +17,7 @@ import deferred_item_watcher as mod
 
 
 class _FakeStdin(io.StringIO):
-    """A stdin stand-in that reports as a pipe, not a terminal."""
+    """A stdin stand-in whose isatty() reports False, as a pipe would."""
 
     def isatty(self) -> bool:
         return False
@@ -55,7 +55,7 @@ def test_writes_ledger_from_stdin_payload(tmp_path: Path, monkeypatch) -> None:
         try:
             mod.main()
         except SystemExit as exc:
-            # The success path returns normally; an early skip-exit before
+            # The success path returns normally. An early skip-exit before
             # writing is caught here so the ledger assertion below fails
             # cleanly (genuine guard) rather than erroring on SystemExit.
             assert exc.code == 0, f"unexpected exit code: {exc.code}"
@@ -197,7 +197,7 @@ def test_non_json_stdin_content_falls_back_to_env(monkeypatch) -> None:
 
 
 def test_response_text_non_serializable_falls_back_to_str(monkeypatch) -> None:
-    """_response_text falls back to str() for values json.dumps cannot handle.
+    """_response_text falls back to str() for values json.dumps rejects.
 
     GIVEN a payload where tool_response is a value json.dumps cannot serialize
     WHEN _response_text is called

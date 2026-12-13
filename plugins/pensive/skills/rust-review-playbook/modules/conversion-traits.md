@@ -116,7 +116,7 @@ can dismiss it without re-deriving the rule.
   `impl From<Y> for X` recommendation and `clippy::from_over_into`
 - [ ] Generic bounds `T: Into<U>` and `impl From<..>` are not flagged
 - [ ] `.try_into().unwrap()` and `T::try_from(..).unwrap()` are flagged
-  as a discarded conversion error; `try_into()?` is not
+  as a discarded conversion error, and `try_into()?` is not
 - [ ] The foreign-target orphan-rule exception is documented in the
   recommendation
 - [ ] Lines in comments are not flagged

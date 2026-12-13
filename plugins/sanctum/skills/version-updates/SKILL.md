@@ -119,5 +119,5 @@ grep -r "1\.2\.6" docs/ book/ --include="*.md" | grep -v node_modules
 - [ ] When `.gauntlet/graph.db` exists, a full graph build ran after
       the bump and its report shows nodes created
 - [ ] `git diff` output confirms version changes in all identified
-      target files; a summary of files changed and new version number
+      target files. A summary of files changed and new version number
       is reported to the user

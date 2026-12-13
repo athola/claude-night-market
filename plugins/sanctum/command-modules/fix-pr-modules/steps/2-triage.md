@@ -8,7 +8,7 @@
 
 ## 2.0 Triage Output Format
 
-Present triage results in this actionable format:
+Present triage results in this format:
 
 ```markdown
 ### Triage Results
@@ -42,7 +42,7 @@ Present triage results in this actionable format:
 **Category definitions:**
 - **Fix Now**: Security issues, correctness bugs, blocking problems
 - **This PR**: In-scope improvements that should be addressed
-- **Backlog**: Out-of-scope items → will become GitHub issues in Step 6
+- **Backlog**: Out-of-scope items that will become GitHub issues in Step 6
 - **Skip**: Informational, praise, or items not requiring action
 
 ## 2.1 Check Existing Backlog Context (Optional but Recommended)

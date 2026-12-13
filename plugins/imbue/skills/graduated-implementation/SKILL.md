@@ -38,8 +38,8 @@ The sibling skill `imbue:assisted-mastery` fades scaffolding as
 competence grows. This skill ramps the other axis: the ambition of
 the next increment. They are the two directions of one move, the
 graduated practice that turned novices into experts long before
-agents existed. Not "ban the tool," but "couple the next challenge
-to demonstrated competence on the last one."
+agents existed. The tool stays, and the next challenge is coupled
+to demonstrated competence on the last one.
 
 The learning sciences give the move a number. Wilson et al. (2019,
 *Nature Communications* 10:4646) derive the optimal training point
@@ -100,7 +100,7 @@ that the demonstration was real, not rubber-stamped.
 
 ### 3. Hold the 85% band in both directions
 
-Advancing too fast is one failure; never advancing is the other.
+Advancing too fast is one failure. Never advancing is the other.
 
 - Below the band (the human is lost, the slice was too big): hold,
   shrink the increment, re-scaffold. Do not ramp.

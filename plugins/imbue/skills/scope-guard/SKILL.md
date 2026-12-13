@@ -171,7 +171,7 @@ docs/backlog/
 ### Queue Rules
 
 - Max 10 items in active queue
-- Items older than 30 days without pickup → move to archive
+- Items older than 30 days without pickup are moved to archive
 - Re-score monthly or when project context changes
 
 ### Adding to Queue
@@ -254,11 +254,11 @@ When evaluating a feature, create these todos:
   (Complexity + Token Cost + Scope Drift)` and a disposition:
   implement (>2.0), discuss (1.0-2.0), or defer (<1.0)
 - [ ] Deferred items have a GitHub issue created before
-  `scope-guard:decision-documented` is marked complete; the issue
+  `scope-guard:decision-documented` is marked complete, and the issue
   URL is recorded in the todo
 - [ ] Branch budget checked: if at 3 major features, a new feature
   requires dropping an existing one, splitting to a new branch, or
   an explicit written override with justification
 - [ ] Branch threshold zones checked (lines 1000/1500/2000, commits
-  15/25/30, days 3/7/7+); Yellow zone triggers a warning, Red zone
-  blocks without justification
+  15/25/30, days 3/7/7+). Yellow zone triggers a warning, and Red
+  zone blocks without justification

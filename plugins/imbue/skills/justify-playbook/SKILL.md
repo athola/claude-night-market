@@ -208,8 +208,8 @@ options to the human:
 
 | Option | Description | When Right |
 |--------|-------------|------------|
-| **Preserve** | Don't add the feature; the invariant pays dividends | Invariant simplifies many things; feature is marginal |
-| **Layer** | Add feature inelegantly on top | Feature is needed; invariant is still valuable; imperfection is acceptable |
+| **Preserve** | Don't add the feature, since the invariant pays dividends | Invariant simplifies many things, and feature is marginal |
+| **Layer** | Add feature inelegantly on top | Feature is needed, invariant is still valuable, and imperfection is acceptable |
 | **Revise** | Change the invariant itself | Genuine new learning invalidates the original decision |
 
 **Add to Justification Report:**

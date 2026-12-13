@@ -101,7 +101,7 @@ def secure_open(path: object, flags: int, mode: int = 0o600) -> int:
 
     Returns the file descriptor (caller closes it). Raises ``OSError``
     (``ELOOP``) when the final component is a symlink, which the caller
-    treats as a refusal rather than following the link.
+    treats as a refusal to follow the link.
     """
     return os.open(str(path), flags | O_NOFOLLOW, mode)
 

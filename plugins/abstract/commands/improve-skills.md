@@ -138,7 +138,7 @@ Where:
 **Example**: `sanctum:pr-agent` averages 45s (threshold: 10s)
 
 **Typical Fixes**:
-- Optimize slow operations (e.g., git commands)
+- Speed up slow operations (e.g., git commands)
 - Add caching
 - Remove redundant steps
 - Parallelize independent operations

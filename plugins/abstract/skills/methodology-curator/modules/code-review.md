@@ -60,7 +60,7 @@ BLOCKING: Must fix before approval
 | Feature Envy | Move Method | "This method uses more of Order than Cart" |
 | Primitive Obsession | Replace with Value Object | "A Money type would prevent currency bugs" |
 
-**Use When**: Providing actionable refactoring suggestions.
+**Use When**: Providing concrete refactoring suggestions.
 
 ---
 
@@ -124,7 +124,7 @@ BLOCKING: Must fix before approval
 **Core Idea**: Reviews should be humane and focused on learning.
 
 **Key Principles**:
-- **Automate the boring stuff**: Linting, formatting, style → CI
+- **Automate the boring stuff**: Linting, formatting, and style checks go to CI
 - **Focus human attention**: Logic, design, readability
 - **Be kind**: Criticize code, not people
 - **Ask questions**: "What was the thinking here?" vs "This is wrong"

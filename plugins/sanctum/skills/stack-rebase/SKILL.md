@@ -65,7 +65,7 @@ git fetch origin
 
 If the merged PR's branch still exists on remote, note
 that GitHub retains the branch after merge.
-The merged branch itself is no longer a valid stack base.
+Once a PR merges, its branch stops being a valid stack base.
 
 ## Step 2: Identify the Trigger (`trigger-identified`)
 
@@ -211,8 +211,8 @@ done
   area for conflicts during rebase
 - Rebase frequently: rebasing onto a freshly merged master
   once a day is cheaper than resolving a week of drift
-- Avoid amending commits that are already under review;
-  prefer a fixup commit and squash at merge time
+- Avoid amending commits that are already under review.
+  Prefer a fixup commit and squash at merge time
 
 ## Notes
 
@@ -221,7 +221,7 @@ done
 - If `--update-refs` is unavailable, manually check out
   and rebase each slice branch in order from root to tip
 - After force-pushing, GitHub automatically marks PR
-  reviews as stale; remind reviewers to re-approve
+  reviews as stale. Remind reviewers to re-approve
 - The `stack-push` skill documents how to re-post the
   stack summary comment after a rebase changes PR SHAs
 
@@ -233,7 +233,7 @@ done
 - [ ] `git fetch origin` completes before the rebase trigger is
       identified and classified as Case A, B, or C
 - [ ] `git rebase --update-refs` completes without abort for Cases A
-      and B; if conflicts occur, each is resolved before continuing
+      and B. If conflicts occur, each is resolved before continuing
 - [ ] All slice branches force-pushed with `--force-with-lease`; plain
       `--force` is never used
 - [ ] For Case A only: `gh pr edit <next-pr> --base master` updates

@@ -17,7 +17,7 @@ suggested it, so I installed it" into "the name was verified to exist".
 
 Shadow mode is ON by default (warn only). Set VOW_SHADOW_MODE=0 to
 block typosquat/nonexistent installs. Registry network checks can be
-disabled with IMBUE_PKG_REGISTRY_CHECK=0; the guard never blocks on a
+disabled with IMBUE_PKG_REGISTRY_CHECK=0. The guard never blocks on a
 network failure (those are reported as 'unverified', warn-only).
 """
 

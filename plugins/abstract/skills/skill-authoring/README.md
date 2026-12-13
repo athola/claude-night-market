@@ -19,10 +19,10 @@ python3 plugins/abstract/scripts/skill_validator.py --path SKILL.md
 ## Core Principles
 
 1. **The Iron Law**: NO SKILL WITHOUT A FAILING TEST FIRST
-2. **TDD Cycle**: RED (document failures) → GREEN (minimal fix) → REFACTOR (bulletproof)
+2. **TDD Cycle**: RED (document failures) to GREEN (minimal fix) to REFACTOR (bulletproof)
 3. **Persuasion Research**: Based on studies showing 2x compliance improvement
 4. **Progressive Disclosure**: Keep SKILL.md under 500 lines, use modules for details
-5. **Bounded autonomy**: State intent, constraints and exit criteria; leave the path between them to the session
+5. **Bounded autonomy**: State intent, constraints and exit criteria. Leave the path between them to the session
 
 ## File Structure
 

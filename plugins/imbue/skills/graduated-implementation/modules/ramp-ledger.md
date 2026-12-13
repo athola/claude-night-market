@@ -17,7 +17,7 @@ One entry per rung climbed, appended when a ramp token is minted:
 | `rung_before` / `rung_after` | The rung width before and after the notch. |
 | `stakes` | The risk tier (GREEN/YELLOW/RED/CRITICAL) that set the gate. |
 | `gate` | `evidence` (low stakes) or `explanation` (high stakes). |
-| `demonstration` | The recorded proof: for an evidence gate, the test command and its result plus the tradeoff entry; for an explanation gate, the novel question asked and a one-line summary of the human's unaided answer. |
+| `demonstration` | The recorded proof: for an evidence gate, the test command and its result plus the tradeoff entry. For an explanation gate, the novel question asked and a one-line summary of the human's unaided answer. |
 | `outcome` | `ramped`, `held` (understanding below the band), or `demoted` (a regression or a failed explanation dropped the rung). |
 
 ## Where it lives

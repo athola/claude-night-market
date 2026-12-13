@@ -237,7 +237,7 @@ efficiency:
 - [ ] Every issue filed contains reproducible evidence: the exact
   command that failed or was inefficient plus an output excerpt
 - [ ] Duplicate check run via `gh issue list --search` before
-  creating any issue; duplicate suppressed and existing issue
+  creating any issue. Duplicate suppressed and existing issue
   URL reported instead
 - [ ] No more than 5 issues created per session regardless of
-  how many anomalies are detected; rate limit enforced
+  how many anomalies are detected. Rate limit enforced

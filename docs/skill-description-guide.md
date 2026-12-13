@@ -9,8 +9,8 @@ patterns. Governs the `description:` field in every `SKILL.md`.
 - **Third person only**: no "I" or "you"
 - **No surrounding quotes needed**: use `description: text` not
   `description: 'text'`
-- Current total: ~70,000 chars with overhead (validator ceiling: 60,000;
-  1M context allows ~80,000). Growth is intentional per ADR-0004.
+- Current total: ~70,000 chars with overhead (validator ceiling: 60,000,
+  and 1M context allows ~80,000). Growth is intentional per ADR-0004.
   Run `python3 plugins/abstract/scripts/validate_budget.py` to check.
 
 ## Format Template

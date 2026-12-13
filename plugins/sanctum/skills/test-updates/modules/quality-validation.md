@@ -167,7 +167,7 @@ def validate_bdd_patterns(test_content):
 - **Structure**: Proper BDD patterns and organization
 - **Assertions**: Checks that state an expectation. A bare name
   (`assert result`) or a comparison against `None` proves only that
-  something exists; a comparison against a concrete value is specific
+  something exists. A comparison against a concrete value is specific
   whatever the variable is named
 - **Independence**: No test dependencies
 - **Documentation**: Clear docstrings and comments

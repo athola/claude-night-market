@@ -3,7 +3,7 @@
 The hook surfaces a small set of high-importance, already-promoted
 captures at session start, turning the index into an active prompt
 rather than a write-only buffer. The selection and formatting logic is
-pure and tested here; the I/O wrapper (`main`) is a thin shell.
+pure and tested here. The I/O wrapper (`main`) is a thin shell.
 """
 
 from __future__ import annotations

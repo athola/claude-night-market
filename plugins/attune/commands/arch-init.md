@@ -64,7 +64,7 @@ Avoid this command if:
    - Microservices
    - Service-Based Architecture
    - Event-Driven Architecture
-   - CQRS + Event Sourcing
+   - CQRS and Event Sourcing
    - Serverless
    - Space-Based Architecture
    - Pipeline Architecture

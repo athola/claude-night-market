@@ -168,7 +168,7 @@ summarization attempts):
 
 To generate N candidates, invoke a summarization skill N times with
 varied prompts or temperatures, then pass all results to this probe.
-Typical N=3 gives a useful signal; N=5 matches the paper's Best-of-5
+Typical N=3 gives a useful signal. N=5 matches the paper's Best-of-5
 finding (Figure 3c).
 
 ## Output Format

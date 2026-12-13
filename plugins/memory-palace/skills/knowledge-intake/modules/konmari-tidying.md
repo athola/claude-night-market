@@ -105,7 +105,7 @@ Hold the knowledge in your mind. Read a summary. Then feel:
 | Obligation, guilt, "should" | Does not spark joy | Release |
 | Neutral, no response | Test again | Revisit with aspirational lens |
 
-**"I might need this someday"** is not joy. It's fear. Release with gratitude.
+**"I might need this someday"** is fear. Release with gratitude.
 
 ## Releasing with Gratitude
 

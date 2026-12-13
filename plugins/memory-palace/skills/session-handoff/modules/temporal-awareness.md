@@ -54,8 +54,8 @@ Three outcomes, and the third matters as much as the others:
 
 | Outcome | Meaning |
 |---------|---------|
-| unchanged | The bytes match; elapsed time is the only concern left |
-| changed | A dependency moved; verify before relying on the claim |
+| unchanged | The bytes match. Elapsed time is the only concern left |
+| changed | A dependency moved. Verify before relying on the claim |
 | unknown | The path could not be read, or predates fingerprinting |
 
 `unknown` is deliberately distinct from `unchanged`. Reporting a

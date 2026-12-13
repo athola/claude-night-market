@@ -106,7 +106,7 @@ description: A description with "quotes" and 'apostrophes' and: colons
         Given a skill with `description: >` followed by indented lines
         When extracting the description
         Then lines should be joined with single spaces
-        (the original parser only handled `|` literal blocks; folded
+        (the original parser only handled `|` literal blocks. Folded
         blocks were silently ignored, causing 5 false-positive flags).
         """
         content = """---

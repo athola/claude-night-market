@@ -214,8 +214,8 @@ class AutonomyStateStore:
             plugin_root = Path(__file__).resolve().parents[3]
         # The autonomy level is learned over many sessions, so it is user
         # data and must survive an update. An install's plugin root is
-        # version scoped; persistent_root is the identity in a checkout,
-        # and is also the identity when a caller has already resolved it
+        # version scoped. In a checkout persistent_root is the identity,
+        # and it is also the identity when a caller has already resolved it
         # (issue #661).
         return user_data_dir(plugin_root) / "state" / "autonomy-state.yaml"
 

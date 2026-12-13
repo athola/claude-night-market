@@ -9,142 +9,143 @@ who knows Claude Code but not this repository.
 
 ## Feature Timeline
 
-### April–May 2026 (2.1.97-2.1.138)
+### April to May 2026 (2.1.97-2.1.138)
 
-Plugin-author-relevant changes only; UI, IDE, and CLI-internal
+Plugin-author-relevant changes only. UI, IDE, and CLI-internal
 fixes are omitted. See `~/.claude/release-notes` for the full log.
 
 - **2.1.136**: `skills` entry in `plugin.json` listing a file path
-  now errors instead of failing silently; must be a directory;
-  `AskUserQuestion` array multi-select fix; plugin uninstall and
-  enable/disable now slug-matched case-insensitively; `CronList`
-  output includes qualifiers and scheduled prompt; plugin slash
+  now errors instead of failing silently. Must be a directory.
+  `AskUserQuestion` array multi-select fix. Plugin uninstall and
+  enable/disable now slug-matched case-insensitively. `CronList`
+  output includes qualifiers and scheduled prompt. Plugin slash
   commands with spaces (e.g. `/myplugin review`) resolve to
   namespaced form
 - **2.1.133**: `worktree.baseRef` setting (`fresh` | `head`):
-  default `fresh` reverts the 2.1.128 default of local HEAD;
-  hooks now receive `effort.level` JSON field and `$CLAUDE_EFFORT`
-  env var; Bash tool subprocesses also get `$CLAUDE_EFFORT`;
-  `parentSettingsBehavior` admin-tier key (`first-wins`/`merge`);
-  `sandbox.bwrapPath`/`sandbox.socatPath` managed settings;
-  subagents now discover project/user/plugin skills via Skill tool
+  default `fresh` reverts the 2.1.128 default of local HEAD.
+  Hooks now receive `effort.level` JSON field and `$CLAUDE_EFFORT`
+  env var. Bash tool subprocesses also get `$CLAUDE_EFFORT`.
+  `parentSettingsBehavior` admin-tier key (`first-wins`/`merge`).
+  `sandbox.bwrapPath`/`sandbox.socatPath` managed settings.
+  Subagents now discover project/user/plugin skills via Skill tool
 - **2.1.132**: `CLAUDE_CODE_SESSION_ID` env var for Bash tool
-  subprocesses (matches `session_id` in hook JSON);
+  subprocesses (matches `session_id` in hook JSON).
   `CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN=1` opt-out for fullscreen
   renderer
 - **2.1.129**: Plugin manifest `themes` and `monitors` should be
   declared under `"experimental": { ... }` (top-level still works
-  but `claude plugin validate` warns); `--plugin-url <url>` to
-  fetch plugin .zip; `skillOverrides` setting now functional
-  (`off` / `user-invocable-only` / `name-only`); gateway
+  but `claude plugin validate` warns). `--plugin-url <url>` to
+  fetch plugin .zip. `skillOverrides` setting now functional
+  (`off` / `user-invocable-only` / `name-only`). Gateway
   `/v1/models` discovery opt-in via env var
-- **2.1.128**: `workspace` is now a reserved MCP server name;
-  `--plugin-dir` accepts .zip archives; subprocesses (Bash, hooks,
-  MCP, LSP) no longer inherit `OTEL_*` env vars; SDK hosts get
+- **2.1.128**: `workspace` is now a reserved MCP server name.
+  `--plugin-dir` accepts .zip archives. Subprocesses (Bash, hooks,
+  MCP, LSP) no longer inherit `OTEL_*` env vars. SDK hosts get
   persistent `localSettings` suggestion for Bash permission
-  prompts; `EnterWorktree` branches from local HEAD (later
-  reverted in 2.1.133); `init.plugin_errors` includes
+  prompts. `EnterWorktree` branches from local HEAD (later
+  reverted in 2.1.133). `init.plugin_errors` includes
   `--plugin-dir` load failures
 - **2.1.126**: `claude project purge [path]` to delete all state
-  for a project; `--dangerously-skip-permissions` now bypasses
-  writes to `.claude/`, `.git/`, `.vscode/`, shell config files;
+  for a project. `--dangerously-skip-permissions` now bypasses
+  writes to `.claude/`, `.git/`, `.vscode/`, shell config files.
   `claude_code.skill_activated` OTEL event includes
   `invocation_trigger` (`user-slash`/`claude-proactive`/
-  `nested-skill`); `/model` picker reads gateway `/v1/models`;
+  `nested-skill`). `/model` picker reads gateway `/v1/models`.
   Read tool's per-file malware reminder removed
 - **2.1.122**: `ANTHROPIC_BEDROCK_SERVICE_TIER` env var
-  (`default`/`flex`/`priority`); `/resume` search box accepts PR
-  URLs (GitHub, GitHub Enterprise, GitLab, Bitbucket); OTEL
-  `claude_code.at_mention` log event; OTEL numeric attrs are now
+  (`default`/`flex`/`priority`). `/resume` search box accepts PR
+  URLs (GitHub, GitHub Enterprise, GitLab, Bitbucket). OTEL
+  `claude_code.at_mention` log event. OTEL numeric attrs are now
   numbers, not strings
 - **2.1.121**: MCP server `alwaysLoad: true` opt-in to skip
-  tool-search deferral; `claude plugin prune` for orphaned
-  auto-installed dependencies; PostToolUse hooks can replace tool
+  tool-search deferral. `claude plugin prune` for orphaned
+  auto-installed dependencies. PostToolUse hooks can replace tool
   output for any tool via `hookSpecificOutput.updatedToolOutput`
-  (was MCP-only); `--dangerously-skip-permissions` no longer
+  (was MCP-only). `--dangerously-skip-permissions` no longer
   prompts for `.claude/skills/`, `.claude/agents/`,
-  `.claude/commands/`; OTEL adds `stop_reason`,
+  `.claude/commands/`. OTEL adds `stop_reason`,
   `gen_ai.response.finish_reasons`, gated `user_system_prompt`
 - **2.1.120**: `claude ultrareview [target]` non-interactive
-  subcommand (`--json` for CI); skills can use `${CLAUDE_EFFORT}`
-  in content; PowerShell-as-shell on Windows when Git Bash absent;
-  `AI_AGENT` env var set for subprocesses (gh attribution);
+  subcommand (`--json` for CI). Skills can use `${CLAUDE_EFFORT}`
+  in content. PowerShell-as-shell on Windows when Git Bash absent.
+  `AI_AGENT` env var set for subprocesses (gh attribution).
   `claude plugin validate` accepts top-level `$schema`,
   `version`, `description` in `marketplace.json` and `$schema`
   in `plugin.json`
 - **2.1.119**: PostToolUse and PostToolUseFailure hook inputs
-  include `duration_ms`; `prUrlTemplate` setting for custom code
-  review URLs; `--from-pr` accepts GitLab/Bitbucket/GH-Enterprise
-  URLs; `--print` mode honors agent `tools:`/`disallowedTools:`
-  frontmatter; `--agent <name>` honors built-in agent
-  `permissionMode`; PowerShell tool auto-approval; OTEL
-  `tool_result` adds `tool_use_id` and `tool_input_size_bytes`;
-  status line stdin includes `effort.level` and `thinking.enabled`
+  include `duration_ms`. `prUrlTemplate` setting for custom code
+  review URLs. `--from-pr` accepts GitLab/Bitbucket/GH-Enterprise
+  URLs. `--print` mode honors agent `tools:`/`disallowedTools:`
+  frontmatter. `--agent <name>` honors built-in agent
+  `permissionMode`. PowerShell tool auto-approval. OTEL
+  `tool_result` adds `tool_use_id` and `tool_input_size_bytes`.
+  Status line stdin includes `effort.level` and `thinking.enabled`
 - **2.1.118**: Hooks can invoke MCP tools directly via
-  `type: "mcp_tool"`; `claude plugin tag` for release tags;
+  `type: "mcp_tool"`. `claude plugin tag` for release tags.
   `DISABLE_UPDATES` blocks all update paths (stricter than
-  `DISABLE_AUTOUPDATER`); `wslInheritsWindowsSettings` policy
-  key; `autoMode.allow`/`soft_deny`/`environment` accept
-  `"$defaults"` to extend the built-in list; `/cost` and `/stats`
-  merged into `/usage`; named custom themes via `/theme` and
+  `DISABLE_AUTOUPDATER`). `wslInheritsWindowsSettings` policy
+  key. `autoMode.allow`/`soft_deny`/`environment` accept
+  `"$defaults"` to extend the built-in list. `/cost` and `/stats`
+  merged into `/usage`. Named custom themes via `/theme` and
   plugin `themes/` directory
 - **2.1.117**: `CLAUDE_CODE_FORK_SUBAGENT=1` works on external
-  builds; agent `mcpServers` frontmatter loaded for `--agent`
-  main-thread sessions; native macOS/Linux builds embed `bfs`/
-  `ugrep` (Glob/Grep replaced by Bash tool); `cleanupPeriodDays`
-  now sweeps `~/.claude/tasks/`, `shell-snapshots/`, `backups/`;
+  builds. Agent `mcpServers` frontmatter loaded for `--agent`
+  main-thread sessions. Native macOS/Linux builds embed `bfs`/
+  `ugrep` (Glob/Grep replaced by Bash tool). `cleanupPeriodDays`
+  now sweeps `~/.claude/tasks/`, `shell-snapshots/`, `backups/`.
   Opus 4.7 sessions now use 1M context window for `/context`
 - **2.1.111**: `xhigh` effort level for Opus 4.7 (between `high`
-  and `max`; falls back to `high` on other models); `max` level
-  reintroduced for Opus 4.7 (was removed in 2.1.72); `/effort`
-  opens interactive slider; `/less-permission-prompts` skill;
-  `/ultrareview` for cloud parallel multi-agent code review;
-  PowerShell tool opt-in via `CLAUDE_CODE_USE_POWERSHELL_TOOL`;
-  `OTEL_LOG_RAW_API_BODIES` env var; auto mode no longer requires
+  and `max`, falling back to `high` on other models). `max` level
+  reintroduced for Opus 4.7 (was removed in 2.1.72). `/effort`
+  opens interactive slider. `/less-permission-prompts` skill.
+  `/ultrareview` for cloud parallel multi-agent code review.
+  PowerShell tool opt-in via `CLAUDE_CODE_USE_POWERSHELL_TOOL`.
+  `OTEL_LOG_RAW_API_BODIES` env var. Auto mode no longer requires
   `--enable-auto-mode` flag
-- **2.1.110**: `/tui [fullscreen]` command and `tui` setting;
-  push notification tool (Remote Control); `/focus` command (was
-  bundled with Ctrl+O verbose toggle); `autoScrollEnabled`
-  config; PreCompact hooks can block compaction by exit code 2
-  or `{"decision":"block"}`; `disableBypassPermissionsMode`
-  enforced for `setMode:'bypassPermissions'` updates from hooks;
-  hardened "Open in editor" against command injection
+- **2.1.110**: `/tui [fullscreen]` command and `tui` setting.
+  Push notification tool (Remote Control). `/focus` command (was
+  bundled with Ctrl+O verbose toggle). `autoScrollEnabled`
+  config. PreCompact hooks can block compaction by exit code 2
+  or `{"decision":"block"}`. `disableBypassPermissionsMode`
+  enforced for `setMode:'bypassPermissions'` updates from hooks.
+  Hardened "Open in editor" against command injection
 - **2.1.108**: `ENABLE_PROMPT_CACHING_1H` env var (replaces
-  Bedrock-specific variant); `/recap` command and session-recap
-  feature; `/undo` aliases `/rewind`; built-in slash commands
+  Bedrock-specific variant). `/recap` command and session-recap
+  feature. `/undo` aliases `/rewind`. Built-in slash commands
   (`/init`, `/review`, `/security-review`) discoverable via Skill
   tool
-- **2.1.105**: PreCompact hook event support added; `monitors`
+- **2.1.105**: PreCompact hook event support added. `monitors`
   manifest key for plugin background monitors (auto-armed at
-  session start or skill invoke); `/proactive` aliases `/loop`;
-  `WebFetch` strips `<style>`/`<script>` before HTML→md;
-  stale-worktree cleanup handles squash-merged PRs;
+  session start or skill invoke). `/proactive` aliases `/loop`.
+  `WebFetch` strips `<style>`/`<script>` before converting HTML to
+  markdown.
+  Stale-worktree cleanup handles squash-merged PRs.
   PreCompact/PostToolUse contracts: `additionalContext` now
   preserved on tool failure
-- **2.1.101**: `/team-onboarding` command for ramp-up guides;
+- **2.1.101**: `/team-onboarding` command for ramp-up guides.
   OS CA cert store trusted by default
-  (`CLAUDE_CODE_CERT_STORE=bundled` to revert); `permissions.deny`
+  (`CLAUDE_CODE_CERT_STORE=bundled` to revert). `permissions.deny`
   rules now correctly override PreToolUse hook
-  `permissionDecision: "ask"`; OTEL beta tracing honors
+  `permissionDecision: "ask"`. OTEL beta tracing honors
   `OTEL_LOG_USER_PROMPTS`/`OTEL_LOG_TOOL_DETAILS`/
   `OTEL_LOG_TOOL_CONTENT` (sensitive attrs no longer emitted by
-  default); SDK `query()` cleans up subprocess on `break`/
+  default). SDK `query()` cleans up subprocess on `break`/
   `await using`
 - **2.1.98**: Vertex AI interactive setup wizard from login
-  screen; `CLAUDE_CODE_PERFORCE_MODE` for read-only file Edit/
-  Write hint; **Monitor tool** for streaming events from
-  background scripts; subprocess sandboxing with PID namespace
+  screen. `CLAUDE_CODE_PERFORCE_MODE` for read-only file Edit/
+  Write hint. **Monitor tool** for streaming events from
+  background scripts. Subprocess sandboxing with PID namespace
   isolation on Linux (`CLAUDE_CODE_SUBPROCESS_ENV_SCRUB`,
-  `CLAUDE_CODE_SCRIPT_CAPS`); `--exclude-dynamic-system-prompt-sections`
-  for cross-user prompt caching; W3C `TRACEPARENT` propagated to
-  Bash subprocesses; multiple Bash permission hardening fixes
+  `CLAUDE_CODE_SCRIPT_CAPS`). `--exclude-dynamic-system-prompt-sections`
+  for cross-user prompt caching. W3C `TRACEPARENT` propagated to
+  Bash subprocesses. Multiple Bash permission hardening fixes
   (compound commands, env-var prefixes, `/dev/tcp`/`/dev/udp`
-  redirects, network-pattern files); `Bash(find:*)` no longer
+  redirects, network-pattern files). `Bash(find:*)` no longer
   auto-approves `find -exec`/`-delete`
-- **2.1.97**: `refreshInterval` status line setting; status line
-  JSON gains `workspace.git_worktree`; `● N running` indicator
-  in `/agents`; image handling unifies pasted/attached images
-  with Read tool token budget; auto and bypass-permissions modes
+- **2.1.97**: `refreshInterval` status line setting. Status line
+  JSON gains `workspace.git_worktree`. `● N running` indicator
+  in `/agents`. Image handling unifies pasted/attached images
+  with Read tool token budget. Auto and bypass-permissions modes
   auto-approve sandbox network access prompts
 
 ### Claude Code 2.1.85 (March 2026)
@@ -156,7 +157,7 @@ fixes are omitted. See `~/.claude/release-notes` for the full log.
   run. Only evaluated on tool events (PreToolUse,
   PostToolUse, PostToolUseFailure, PermissionRequest).
   Reduces process spawning: without `if`, every Bash
-  call spawns the hook process; with `if`, the condition
+  call spawns the hook process. With `if`, the condition
   is evaluated in-process before any subprocess.
   - **Impact**: Major performance improvement for hook-
     heavy ecosystems. Night-market's ~25 hooks can now
@@ -352,8 +353,8 @@ fixes are omitted. See `~/.claude/release-notes` for the full log.
 
 - ✅ **MCP Tool Descriptions Capped at 2KB**: Prevents
   OpenAPI-generated servers from bloating context.
-  Duplicate servers (local and claude.ai) deduplicated;
-  local config wins.
+  Duplicate servers (local and claude.ai) deduplicated.
+  Local config wins.
   - **Impact**: Context conservation
   - **Affected**: conserve:context-optimization
     mecw-principles module (updated)
@@ -584,7 +585,7 @@ mode, SessionEnd hooks on `/resume`. **Performance**:
 - ✅ **`${CLAUDE_PLUGIN_DATA}` Variable**: Persistent
   directory for plugin state surviving updates. Resolves
   to `~/.claude/plugins/data/{id}/`. `/plugin uninstall`
-  prompts before deletion; `--keep-data` preserves it.
+  prompts before deletion. `--keep-data` preserves it.
   - **Impact**: Plugin state persistence
   - **Affected**: leyline:update-all-plugins command
     (updated)
@@ -651,7 +652,7 @@ mode.
 - ✅ **macOS Startup ~60ms**: Parallel keychain reads.
 - ✅ **`--resume` 45% Faster**: ~100-150MB less memory.
 - ✅ **Esc Aborts Non-Streaming**: Works in both modes.
-- ✅ **`plugin validate`**: Checks frontmatter + hooks.
+- ✅ **`plugin validate`**: Checks frontmatter and hooks.
   - **Affected**: update-all-plugins (updated)
 - ✅ **Background Bash 5GB Limit**: Kills runaway tasks.
   - **Affected**: health-monitoring (updated)
@@ -681,7 +682,7 @@ mode.
 - ✅ **PostCompact Hook**: Non-blockable. Input includes
   `trigger` and `compact_summary`. Matcher on trigger.
   Re-inject instructions post-compaction (PreCompact
-  content gets summarized; PostCompact is verbatim).
+  content gets summarized. PostCompact is verbatim).
   - **Affected**: all 4 hook reference files (updated)
 - ✅ **`-n` / `--name` CLI Flag**: Session display name
   at startup. Appears on prompt bar and Remote Control.
@@ -845,7 +846,7 @@ mode.
   ARNs, Vertex version names, Foundry deployment names).
   - **Impact**: Agent definitions can now pin specific model
     versions via full model IDs. Previously only aliases
-    worked in frontmatter; full IDs were silently ignored,
+    worked in frontmatter. Full IDs were silently ignored,
     falling back to the default model.
   - **Affected**: abstract model-optimization-guide (updated),
     abstract:escalation-governance (updated),
@@ -909,7 +910,7 @@ mode.
 - ✅ **Unknown Slash Command Input**: Fixed unknown slash
   commands with arguments silently dropping input. Now shows
   input as a warning.
-  - **Impact**: UX improvement; prevents silent data loss
+  - **Impact**: UX improvement. Prevents silent data loss
     from typos in slash command names
   - **Affected**: None
   - **Action Required**: None
@@ -948,7 +949,7 @@ mode.
   (API error, no decision control), `Elicitation` (MCP
   server requests user input), `ElicitationResult` (user
   responds to elicitation)
-  - **Impact**: Expands the hook event surface significantly.
+  - **Impact**: Expands the hook event surface.
     These events enable new plugin capabilities: directory
     change tracking, file watch integration, compaction
     response, MCP elicitation interception.
@@ -985,7 +986,7 @@ mode.
   - **Action Required**: Done - both files updated
 
 - ✅ **SSL Certificate Error Guidance**: OAuth login and
-  connectivity checks now surface actionable guidance when
+  connectivity checks now surface specific guidance when
   failing due to SSL certificate errors (corporate proxies,
   `NODE_EXTRA_CA_CERTS` misconfiguration)
   - **Impact**: Enterprise users behind corporate proxies get
@@ -1031,7 +1032,7 @@ mode.
 - ✅ **Concurrent Session Bash Output Loss**: Fixed Bash tool
   output being lost when running multiple Claude Code sessions
   in the same project directory
-  - **Impact**: Multi-session workflows (e.g., egregore + manual
+  - **Impact**: Multi-session workflows (e.g., egregore and a manual
     session in same repo) no longer lose bash output
   - **Affected**: None - automatic fix
   - **Action Required**: None
@@ -1418,7 +1419,7 @@ mode.
     egregore:orchestrator agent (updated with `durable: true` and
     corrected `cron` parameter name)
   - **Action Required**: Done - all 4 hook reference files updated with
-    full cron tools schema; egregore agent updated with durable
+    full cron tools schema, and the egregore agent updated with durable
     heartbeat and corrected parameter names
 
 - ✅ **Bash Auto-Approval Expansion**: Added `fmt`, `comm`, `cmp`,
@@ -1536,8 +1537,8 @@ mode.
   - **Action Required**: None
 
 - ✅ **Plugin Marketplace Add @ref Parsing**: Fixed
-  `/plugin marketplace add owner/repo@ref` incorrectly parsing `@`;
-  previously only `#` worked as a ref separator
+  `/plugin marketplace add owner/repo@ref` incorrectly parsing `@`.
+  Previously only `#` worked as a ref separator
   - **Impact**: Users can now use the standard `@ref` syntax
   - **Affected**: None
   - **Action Required**: None
@@ -1550,7 +1551,7 @@ mode.
   - **Action Required**: None
 
 - ✅ **`--print` Team Agent Hang**: Fixed `--print` hanging forever when
-  team agents are configured; the exit loop no longer waits on
+  team agents are configured. The exit loop no longer waits on
   long-lived `in_process_teammate` tasks
   - **Impact**: Critical fix for CI/automation workflows using `--print`
     with team configurations
@@ -1798,7 +1799,7 @@ mode.
 
 - ✅ **WorktreeCreate/WorktreeRemove Plugin Hook Fix**: Plugin-registered
   WorktreeCreate and WorktreeRemove hooks were silently ignored before
-  2.1.69; they now fire correctly
+  2.1.69. They now fire correctly
   - **Impact**: Plugins can now reliably use worktree lifecycle hooks.
     Previously only user/project-level hooks worked.
   - **Affected**: abstract:hook-authoring hook-types module (updated),
@@ -1825,7 +1826,7 @@ mode.
     own instructions
   - **Action Required**: None
 
-- ✅ **Sonnet 4.5 → 4.6 Migration**: Pro/Max/Team Premium users
+- ✅ **Sonnet 4.5 to 4.6 Migration**: Pro/Max/Team Premium users
   automatically migrated from Sonnet 4.5 to Sonnet 4.6
   - **Impact**: Model upgrade is transparent. Agent `model` frontmatter
     referencing Sonnet resolves correctly. `--model claude-opus-4-0` and
@@ -1876,9 +1877,9 @@ mode.
   dropped when two plugins used the same `${CLAUDE_PLUGIN_ROOT}/...`
   command template string. Now both fire correctly.
   - **Impact**: Two collisions exist in our ecosystem:
-    (1) conserve + memory-palace both use
-    `${CLAUDE_PLUGIN_ROOT}/hooks/setup.sh` for Setup events;
-    (2) conserve + imbue both use
+    (1) conserve and memory-palace both use
+    `${CLAUDE_PLUGIN_ROOT}/hooks/setup.sh` for Setup events.
+    (2) conserve and imbue both use
     `${CLAUDE_PLUGIN_ROOT}/hooks/session-start.sh` for
     SessionStart events. Before 2.1.69, one hook from each
     pair was silently dropped. Both now run.
@@ -1903,7 +1904,7 @@ mode.
 
 - ✅ **`/clear` Session Cache Fix**: `/clear` now fully clears all
   session caches, reducing memory retention
-  - **Impact**: conserve:clear-context workflow benefits; less stale
+  - **Impact**: conserve:clear-context workflow benefits. Less stale
     state after `/clear` invocations
   - **Affected**: conserve clear-context skill
   - **Action Required**: None - automatic improvement
@@ -1923,7 +1924,7 @@ mode.
   effort for Max and Team subscribers. Medium effort is the sweet spot
   between speed and thoroughness.
   - **Impact**: Changes the default reasoning depth for Opus 4.6. Agents
-    and skills using Opus 4.6 will produce faster but potentially less
+    and skills using Opus 4.6 will produce faster, somewhat less
     thorough responses by default. Use `/model` to adjust or "ultrathink"
     keyword for high effort on the next turn.
   - **Affected**: abstract:escalation-governance (updated effort control
@@ -2004,8 +2005,8 @@ mode.
 **Bug Fixes**:
 - ✅ **`/clear` Skill Cache Reset**: Fixed `/clear` not resetting cached
   skills, causing stale skill content to persist in new conversations
-  - **Impact**: `/clear` and `/catchup` pattern is now fully reliable;
-    skills refresh properly after clear
+  - **Impact**: `/clear` and `/catchup` pattern is now fully reliable.
+    Skills refresh properly after clear
   - **Affected**: conserve:clear-context (updated with fix note),
     sanctum:session-management
   - **Action Required**: Done - clear-context SKILL.md updated
@@ -2017,7 +2018,7 @@ mode.
   detection cache, JSON parsing cache, long-running teammate messages in
   AppState, and MCP server fetch caches on disconnect
   - **Impact**: Massive quality pass on memory leaks. Long-running
-    sessions and heavy agent workflows are significantly more stable.
+    sessions and heavy agent workflows are far more stable.
   - **Affected**: conserve:context-optimization subagent-coordination
     (updated), conjure:agent-teams health-monitoring (updated)
   - **Action Required**: Done - subagent-coordination and
@@ -2025,7 +2026,7 @@ mode.
 
 - ✅ **Subagent Context Compaction**: Heavy progress message payloads
   stripped during compaction in subagent sessions
-  - **Impact**: Subagent compaction is leaner; less noise retained after
+  - **Impact**: Subagent compaction is leaner. Less noise retained after
     compaction
   - **Affected**: conserve:context-optimization subagent-coordination
     (updated in memory leak fixes entry above)
@@ -2067,7 +2068,7 @@ mode.
 **Bug Fixes**:
 - ✅ **Prompt Cache Regression Fix**: Fixed regression that reduced prompt
   suggestion cache hit rates
-  - **Impact**: Internal API-level optimization; improved cache hit rates
+  - **Impact**: Internal API-level optimization. Improved cache hit rates
     reduce latency and cost transparently
   - **Affected**: None - infrastructure-level fix, no plugin surface area
   - **Action Required**: None
@@ -2078,7 +2079,7 @@ mode.
 - ✅ **Config File Concurrent Write Fix (Windows)**: Fixed concurrent
   writes corrupting config file on Windows
   - **Impact**: Windows-specific follow-up to 2.1.59 config corruption
-    fix; adds proper file locking for concurrent writes
+    fix. Adds proper file locking for concurrent writes
   - **Affected**: None - Windows-specific, no multi-instance
     orchestration in this codebase
   - **Action Required**: None
@@ -2113,7 +2114,7 @@ mode.
 **Bug Fixes**:
 - ✅ **Multi-Agent Memory Release**: Releasing completed subagent task
   state improves memory in multi-agent sessions
-  - **Impact**: Continuation of 2.1.50 memory leak fixes; further
+  - **Impact**: Continuation of 2.1.50 memory leak fixes. Further
     reduces RSS growth in Task-heavy workflows
   - **Affected**: conserve:context-optimization subagent-coordination
     module (updated)
@@ -2182,7 +2183,7 @@ mode.
 - ✅ **Bulk Agent Kill (ctrl+f) Aggregate Notification**: ctrl+f now
   sends a single aggregate notification instead of one per agent, and
   properly clears the command queue
-  - **Impact**: Cleaner shutdown of parallel agent sessions; no more
+  - **Impact**: Cleaner shutdown of parallel agent sessions. No more
     notification storms when killing N background agents
   - **Affected**: conjure:agent-teams spawning-patterns (updated with
     bulk kill section)
@@ -2237,7 +2238,7 @@ mode.
   - **Action Required**: None - additive feature
 
 - ✅ **Plugin Marketplace Git Timeout Increase**: Default git timeout
-  increased from 30s to 120s; configurable via
+  increased from 30s to 120s. Configurable via
   `CLAUDE_CODE_PLUGIN_GIT_TIMEOUT_MS`
   - **Impact**: Plugin installations from slow networks or large repos
     are less likely to time out
@@ -2258,7 +2259,7 @@ mode.
 - ✅ **BashTool Skips Login Shell by Default**: BashTool no longer uses
   `-l` flag when a shell snapshot is available, improving command
   execution performance
-  - **Impact**: Faster command execution; previously required setting
+  - **Impact**: Faster command execution. Previously required setting
     `CLAUDE_BASH_NO_LOGIN=true`
   - **Affected**: All agents using Bash tool, hook-types-comprehensive
     (updated with login shell guidance for hook developers)
@@ -2301,7 +2302,7 @@ mode.
 
 - ✅ **Human-Readable `/model` Picker Labels**: Shows "Sonnet 4.5"
   instead of raw model IDs, with upgrade hints for newer versions
-  - **Impact**: Better UX when switching models; stale model IDs in
+  - **Impact**: Better UX when switching models. Stale model IDs in
     agent frontmatter still resolve correctly
   - **Affected**: scribe agents (updated from `claude-sonnet-4-20250514`
     to `claude-sonnet-4-6`)
@@ -2320,7 +2321,7 @@ mode.
 
 - ✅ **Tool Result Persistence Threshold Lowered**: Results larger than
   50K chars now persisted to disk (previously 100K)
-  - **Impact**: Reduces context window usage; improves conversation
+  - **Impact**: Reduces context window usage. Improves conversation
     longevity for subagent-heavy workflows
   - **Affected**: conjure bridge hook (already uses 50K threshold -
     aligned), conserve:context-optimization (mecw-principles and
@@ -2379,10 +2380,10 @@ mode.
   declaratively specify `isolation: worktree` in their frontmatter to
   request worktree-based isolation
   - **Impact**: Seven agents in the night-market ecosystem already
-    adopted this field prior to official support; those definitions now
+    adopted this field prior to official support. Those definitions now
     activate official isolation behavior
   - **Affected**: Any agent definitions using `isolation: worktree` in
-    frontmatter; verify all seven are correctly isolated now that the
+    frontmatter. Verify all seven are correctly isolated now that the
     field is official
   - **Action Required**: Audit agents with `isolation: worktree` to
     confirm isolation behavior matches intent
@@ -2421,8 +2422,8 @@ mode.
   retained lines, CircularBuffer cleared items, shell command
   ChildProcess/AbortController references, LSP diagnostic data,
   completed task state objects, and agent teams completed teammate tasks
-  - **Impact**: Long sessions with heavy Task tool spawning benefit
-    significantly; RSS growth over time is reduced
+  - **Impact**: Long sessions with heavy Task tool spawning see the
+    biggest gains. RSS growth over time is reduced
   - **Affected**: conserve:context-optimization (update memory
     management guidance), conjure agent-teams (teammate task cleanup now
     automatic)
@@ -2455,7 +2456,7 @@ mode.
 - ✅ **Memory Reduction After Compaction**: Internal caches cleared after
   compaction, large tool results freed after processing, file history
   snapshots capped to prevent unbounded growth
-  - **Impact**: Post-compaction memory footprint is lower; file history
+  - **Impact**: Post-compaction memory footprint is lower. File history
     no longer grows without bound in very long sessions
   - **Affected**: conserve:context-optimization (update compaction
     guidance to note memory benefit)

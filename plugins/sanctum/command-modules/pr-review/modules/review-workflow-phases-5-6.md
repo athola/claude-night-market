@@ -243,7 +243,7 @@ Before proceeding, verify ALL items are complete:
 - [ ] Test plan generated with all blocking/in-scope issues
 - [ ] `gh pr comment $PR_NUMBER --body "## Test Plan..."` executed
 - [ ] Confirmation output: "✅ Test plan posted to PR #$PR_NUMBER"
-- [ ] If posting failed: Test plan saved locally + warning issued
+- [ ] If posting failed: Test plan saved locally and warning issued
 
 **If any item above is unchecked, GO BACK and complete Phase 5.**
 

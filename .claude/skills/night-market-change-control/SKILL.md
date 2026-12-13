@@ -143,7 +143,7 @@ matching tier:
 ### 5. Release
 
 1. Bump the ecosystem version. `.claude-plugin/marketplace.json` is
-   the source of truth; the bumper fans it out to every plugin's
+   the source of truth. The bumper fans it out to every plugin's
    `plugin.json`, `metadata.json`, `openpackage.yml`, `pyproject.toml`,
    and `__init__.py`:
 

@@ -244,7 +244,7 @@ manually check for:
   prefix patterns)?
 - **Comment density spike**: Agent-generated code
   often has more comments per line than human code.
-  If the PR's comment density is notably higher than
+  If the PR's comment density is much higher than
   the surrounding code, flag it.
 
 ### Agent Code Curation Signals
@@ -289,8 +289,8 @@ Agent curation overlaps with slop detection but targets
 - **Agent curation** (Phase 2.5): AI patterns in code
   structure, architecture, and implementation choices
 
-Both should run. Slop detection catches the writing;
-agent curation catches the engineering.
+Both should run. Slop detection catches the writing.
+Agent curation catches the engineering.
 
 ## Principle 4: Tests Should Test Your Code
 

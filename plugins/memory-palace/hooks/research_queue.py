@@ -74,7 +74,7 @@ def _session_token(session_id: str) -> str:
     """Reduce a session id to the filename-safe prefix used for dedupe.
 
     The value arrives from the SessionEnd payload, so it is the harness's
-    to shape and not an attacker's today. It was nonetheless the only
+    to shape and not an attacker's today. It was still the only
     component of the filename that went through unsanitized while the
     sibling topic was reduced to ``[a-z0-9-]``, and eight characters is
     enough to spell ``../../..``. Restricting it costs nothing and removes

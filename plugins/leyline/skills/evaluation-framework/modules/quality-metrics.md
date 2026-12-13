@@ -43,11 +43,11 @@ function.
 | Score | Posture |
 |-------|---------|
 | 1-10 | Acceptable |
-| 11-20 | Refactor candidate; add tests |
+| 11-20 | Refactor candidate, add tests |
 | 21-50 | Refactor required |
 | > 50 | Block merge |
 
-**Source**: McCabe 1976; SEI guidance. Functions above 10
+**Source**: McCabe 1976 and SEI guidance. Functions above 10
 have a measurably higher defect rate.
 
 **Measure**: `radon cc -s -a src/` (Python),
@@ -62,8 +62,8 @@ have a measurably higher defect rate.
 | 50-100 | Review for extraction |
 | > 100 | Refactor required |
 
-Long functions correlate with high cyclomatic complexity;
-flag both, fix the one with worse trend.
+Long functions correlate with high cyclomatic complexity.
+Flag both, and fix the one with the worse trend.
 
 ### Cognitive Complexity (Sonar)
 
@@ -181,8 +181,7 @@ Flesch reading ease for non-reference docs.
 | 40-50 | Specialists |
 | < 40 | Reference docs only |
 
-**Measure**: `pip install textstat; python -c "import
-textstat,sys; print(textstat.flesch_reading_ease(open(sys.argv[1]).read()))"
+**Measure**: `pip install textstat; python -c "import textstat,sys; print(textstat.flesch_reading_ease(open(sys.argv[1]).read()))"
 file.md`.
 
 ### Link Health
@@ -205,7 +204,7 @@ For Claude Code skill files specifically.
 |-------|---------|
 | < 500 | Acceptable |
 | 500-1500 | Add modules with progressive loading |
-| > 1500 | Modularize; keep hub under 500 |
+| > 1500 | Modularize, keep hub under 500 |
 
 **Source**: token economy guidance in
 `Skill(abstract:modular-skills)`.
@@ -214,7 +213,7 @@ For Claude Code skill files specifically.
 
 | Modules | Posture |
 |---------|---------|
-| 0 | Single-file skill; check length |
+| 0 | Single-file skill, check length |
 | 1-7 | Healthy hub-and-spoke |
 | 8-15 | Acceptable for hub skills |
 | > 15 | Consider splitting into multiple skills |

@@ -160,7 +160,7 @@ Creating a debugging skill:
 1. **Bloom**: Target "Analyze" level (break down, identify patterns)
 2. **Mager**: "Given error output, identify root cause within 3 hypotheses"
 3. **Cognitive Load**: Use worked examples, progressive modules
-4. **Gagné**: Structure with attention hook → examples → practice workflow
+4. **Gagné**: Structure with attention hook, then examples, then a practice workflow
 
 ## Anti-Patterns to Avoid
 

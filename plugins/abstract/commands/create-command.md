@@ -6,7 +6,10 @@ usage: /create-command [command-description] [--skip-brainstorm] [--plugin <name
 
 # Create Command
 
-Creates new slash commands through a structured workflow: **iron-law → brainstorm → design → scaffold → validate**. Uses Socratic questioning to refine rough ideas into well-designed commands before generating any files.
+Creates new slash commands through a structured workflow: **iron-law,
+then brainstorm, design, scaffold, and validate**. Uses Socratic
+questioning to refine rough ideas into well-designed commands before
+generating any files.
 
 
 ## When To Use

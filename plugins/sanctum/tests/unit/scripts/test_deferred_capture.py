@@ -2,8 +2,8 @@
 """Tests for sanctum deferred_capture.py wrapper (reference implementation).
 
 Validates the sanctum wrapper delegates correctly to the shared
-leyline module with the full label taxonomy. Comprehensive shared
-logic tests live in plugins/leyline/tests/unit/src/test_deferred_capture.py.
+leyline module with the full label taxonomy. Shared logic tests
+are in plugins/leyline/tests/unit/src/test_deferred_capture.py.
 """
 
 from __future__ import annotations

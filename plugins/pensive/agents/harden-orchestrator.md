@@ -63,7 +63,7 @@ skills rather than re-implementing them.
 - `#![forbid(unsafe_code)]` discipline
 - `subtle` and `zeroize` for sensitive data
 - `cargo-audit` / `cargo-deny` / `cargo-vet` chain
-- `loom` and `cargo-mutants` for high-leverage testing
+- `loom` and `cargo-mutants` for high-value testing
 - RustSec advisory triage
 - Capability-style hardening (`cap-std`, `secrecy::SecretString`)
 
@@ -108,7 +108,7 @@ Every finding must cite a real `file:line` and a verbatim
 `Anchor` copied from that line. Before reporting, write
 findings to `.review/findings.json` and run
 `python plugins/imbue/scripts/citation_verifier.py --findings
-.review/findings.json --repo-root .`; drop or label
+.review/findings.json --repo-root .`. Drop or label
 `UNVERIFIED` any finding the verifier fails. See the
 `imbue:review-core` and `imbue:structured-output` skills.
 
@@ -137,7 +137,7 @@ Returns:
 
 - `reviews/harden-<date>.md`: full report
 - Per-finding disposition table (applied / filed / deferred /
-  rejected / advisory); each finding includes `Location`
+  rejected / advisory). Each finding includes `Location`
   (file:line) and a verbatim `Anchor` (exact source text at
   that line)
 - Optional GitHub issue numbers for filed findings
@@ -145,8 +145,8 @@ Returns:
 
 ## Safety Rails
 
-- Citation is mandatory: no CWE / NIST / RustSec ref → finding
-  is ADVISORY, never proposed for apply.
+- Citation is mandatory: no CWE / NIST / RustSec ref means the
+  finding is ADVISORY, never proposed for apply.
 - Apply requires explicit approval. CRITICAL findings always
   prompt even under `--auto-apply`.
 - One finding per commit. Revert is per-finding.

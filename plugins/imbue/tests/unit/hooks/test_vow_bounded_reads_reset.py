@@ -164,7 +164,7 @@ class TestSessionIdResolution:
 
         Issue #580: the reset hook must compute the same process-scoped
         fallback as the increment hook so both target the same counter
-        file; a fixed 'default' name made all sessions share one counter.
+        file. A fixed 'default' name made all sessions share one counter.
         """
         env = {k: v for k, v in _os.environ.items() if k != "CLAUDE_SESSION_ID"}
         with patch.dict("os.environ", env, clear=True):
@@ -242,7 +242,7 @@ class TestResetFlockObservability:
     """Mirror the increment-side flock visibility tests on the reset path.
 
     The corrupt-file tests above pass against any implementation that
-    overwrites garbage with a valid document; they do not exercise the
+    overwrites garbage with a valid document. They do not exercise the
     locking contract the reset hook actually relies on. These tests
     target the flock branch directly so a regression that drops the
     lock (or its observability) fails immediately.

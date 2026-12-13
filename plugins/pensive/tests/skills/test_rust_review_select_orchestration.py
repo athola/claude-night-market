@@ -8,7 +8,7 @@ Feature: Rust Review Flags Manual Task Teardown That select! Simplifies
   So that a safer single select! loop is recommended, with the
   cancel-safety and head-of-line caveats stated.
 
-The rule lives in the concurrency-patterns module (an extension of an
+The rule is in the concurrency-patterns module (an extension of an
 existing module, not a new file), is surfaced in the rust-auditor
 agent's Concurrency expertise, and appears in the rust-review command
 checklist. These tests assert the content contract of all three.

@@ -12,7 +12,7 @@ import pytest
 
 
 class TestSkillsEvalQualityFramework:
-    """Feature: Skills-eval provides comprehensive quality assessment.
+    """Feature: Skills-eval provides thorough quality assessment.
 
     As a skill author
     I want automated quality checks

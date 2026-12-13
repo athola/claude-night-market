@@ -227,7 +227,7 @@ Per-plugin pages are in `book/src/plugins/`.
 
 Every plugin is entrusted to the community: steward rather than
 own, and think several iterations ahead. Each plugin maintains
-its own tests and docs; run `make test` at the repo root to
+its own tests and docs. Run `make test` at the repo root to
 execute every suite, and `/stewardship-health` to view per-plugin
 health. Contribution guidelines are in the
 [Plugin Development Guide][dev-guide].

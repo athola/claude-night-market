@@ -53,7 +53,7 @@ Retrying git commit with longer timeouts and repairing the index between attempt
 
 ### Root cause
 
-git commit from a linked worktree exports GIT_DIR/GIT_INDEX_FILE to hook subprocesses. Test suites run by scripts/run-plugin-tests.sh spawn git in temp directories; with the leaked env their git add calls rewrote the real worktree index. Compounded by fresh plugin venvs diverging from the primary checkout (leyline tests import yaml but pyyaml is undeclared).
+git commit from a linked worktree exports GIT_DIR/GIT_INDEX_FILE to hook subprocesses. Test suites run by scripts/run-plugin-tests.sh spawn git in temp directories. With the leaked env, their git add calls rewrote the real worktree index. Compounded by fresh plugin venvs diverging from the primary checkout (leyline tests import yaml but pyyaml is undeclared).
 
 ### Recommendation / action item
 
@@ -63,7 +63,7 @@ a linked worktree is safe again.
 
 The prescription this entry originally carried was to unset GIT_DIR,
 GIT_INDEX_FILE and GIT_WORK_TREE by name, and that is the part worth keeping in
-mind. A commit from a linked worktree exports eight GIT_* variables; naming
+mind. A commit from a linked worktree exports eight GIT_* variables. Naming
 three of them left GIT_PREFIX, GIT_EDITOR, GIT_EXEC_PATH and the GIT_AUTHOR_*
 trio reaching the test. When the leak is a category the tool populates at will,
 scrub the category, not the three names you happened to think of. Declare pyyaml
@@ -287,7 +287,7 @@ implement the simpler thing and watch what fails.
 
 - Action: when a mechanism is justified by being better than a simpler
   alternative, revert-test by substituting the simpler alternative, not only by
-  deleting the code. Owner: night-market maintainers. Due: ongoing --
+  deleting the code. Owner: night-market maintainers. Due: ongoing.
   Status: open
 - Action: check that a dataclass's fields are independent in test fixtures
   before trusting assertions that depend on their difference. Owner:
@@ -903,11 +903,12 @@ revert-result labelling in test-review, and two Rust checks.
 
 ## Archive
 
-Superseded or deprecated entries sink here; nothing is deleted (git keeps history).
+Superseded or deprecated entries sink here, and nothing is deleted
+(git keeps history).
 
 <!-- ENTRY TEMPLATE: copy a block into the Lessons section above the Archive
 heading, assign the next LL-NNN id, and fill it in. The journal_append helper
-does this automatically; this block is the fallback for hand-editing.
+does this automatically. This block is the fallback for hand-editing.
 
 ## LL-NNN: <short lesson title>
 

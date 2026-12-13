@@ -260,7 +260,7 @@ class TestRunPromotion:
 
     As a collective intelligence system
     I want to scan discussions and promote qualifying items
-    So that high-impact community learnings become actionable Issues
+    So that high-impact community learnings become concrete Issues
     """
 
     @pytest.mark.unit

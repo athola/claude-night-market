@@ -83,7 +83,7 @@ def medium_finding_no_files() -> Finding:
 
 
 class TestScoreFinding:
-    """Score_finding applies severity mapping + bonuses."""
+    """Score_finding applies severity mapping and bonuses."""
 
     def test_high_with_files_and_skill(self, high_finding: Finding) -> None:
         # high=75, +10 related_files, +5 skill = 90
@@ -165,7 +165,7 @@ class TestAnalysisContextExtension:
 
 
 class TestFindingToMarkdown:
-    """finding_to_markdown produces frontmatter + body."""
+    """finding_to_markdown produces frontmatter and body."""
 
     def test_has_yaml_frontmatter(self, high_finding: Finding) -> None:
         md = finding_to_markdown(high_finding)
@@ -501,7 +501,7 @@ class TestQueryPalaceInsightsExceptScope:
             assert query_palace_insights() == []
 
     def test_malformed_entry_is_not_hidden(self) -> None:
-        """A non-dict entry is a bug in the data or the loop; it propagates."""
+        """A non-dict entry is a bug in the data or the loop. It propagates."""
         with (
             patch("insight_palace_bridge._HAS_PALACE", True),
             patch(

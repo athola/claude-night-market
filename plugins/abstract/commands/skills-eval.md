@@ -55,7 +55,7 @@ Evaluates a specific skill (e.g., `/prompt:skills-eval modular-skills`).
 
 This command uses the skills-eval skill's specialized tools:
 - `skills-auditor`: Quality analysis
-- `improvement-suggester`: Actionable recommendation generation
+- `improvement-suggester`: Concrete recommendation generation
 - `compliance-checker`: Standards and security validation
 
 This evaluation validates an efficient skills ecosystem that follows Claude Skills best practices.

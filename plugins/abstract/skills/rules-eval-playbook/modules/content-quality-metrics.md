@@ -3,7 +3,7 @@
 ## Quality Criteria
 
 ### Actionability
-Rules should provide clear, actionable guidance. Descriptions alone are insufficient.
+Rules should provide clear guidance you can act on directly. Descriptions alone are insufficient.
 
 ```markdown
 <!-- BAD: Just a description -->

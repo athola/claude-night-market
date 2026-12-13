@@ -18,7 +18,7 @@ synchronization point by its cost tier.
 
 | Level | Name | Approx Cost | Description |
 |-------|------|-------------|-------------|
-| 0 | Thread-local | ~2 ns | No atomics at all; per-thread state |
+| 0 | Thread-local | ~2 ns | No atomics at all, per-thread state |
 | 1 | Uncontended atomics | ~10 ns | Atomic ops, no cross-core sharing |
 | 2 | Contended atomics | ~40-400 ns | Cache-line transfer between cores |
 | 3 | Syscalls | ~1 us | Kernel transitions on lock paths |
@@ -39,7 +39,7 @@ runtimes that co-reside with large heap users (e.g., ML
 model weights) are at risk: the kernel may page out
 latency-sensitive buffers during idle periods. When audio
 or ring-ring buffers page back in on the next access, the
-page fault adds 100–400 ms of p99 latency with no Tokio
+page fault adds 100 to 400 ms of p99 latency with no Tokio
 trace signal.
 
 Detection: production-only latency spikes, no reproduction
@@ -88,7 +88,7 @@ Check ordering is neither too weak nor too strong:
 - `Acquire`/`Release`: Publish/consume patterns,
   one-shot flags
 - `SeqCst`: Only when total order across multiple
-  atomics is required (rare; flag overuse)
+  atomics is required (rare, so flag overuse)
 
 ## Async Patterns
 
@@ -245,7 +245,7 @@ Verify:
 - Missing bounds on generics
 - Unsafe Send/Sync implementations
 - `SeqCst` used everywhere (usually `Acquire`/`Release`
-  suffices; `SeqCst` adds unnecessary fence cost)
+  suffices, and `SeqCst` adds unnecessary fence cost)
 - Spinning without backoff on oversubscribed systems
 - False sharing between independent atomics
 - Multi-task orchestration with manual `abort()` teardown

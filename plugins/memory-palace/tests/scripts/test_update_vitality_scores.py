@@ -134,7 +134,7 @@ class TestEffectiveDecay:
 
     Commits in this repo arrive in bursts then go quiet, so decay must
     track wall-clock time, not invocation count. Within a burst (same
-    day) elapsed days is zero, so re-running is a no-op; after a gap the
+    day) elapsed days is zero, so re-running is a no-op. After a gap the
     next run decays proportionally.
     """
 
@@ -159,7 +159,7 @@ class TestEffectiveDecay:
         assert module.effective_decay(2, three_days_ago, now) == 6
 
     def test_handles_z_suffix_and_garbage(self) -> None:
-        """Z-suffixed timestamps parse; unparsable ones decay nothing."""
+        """Z-suffixed timestamps parse. Unparsable ones decay nothing."""
         module = _load_script()
         now = dt.datetime(2026, 5, 28, tzinfo=dt.timezone.utc)
         assert module.effective_decay(1, "2026-05-26T00:00:00Z", now) == 2

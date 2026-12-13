@@ -63,7 +63,7 @@ Integration with `imbue:proof-of-work`:
 
 Actions:
 1. Structure findings by severity and category
-2. Format recommendations with actionable steps
+2. Format recommendations with concrete steps
 3. Create prioritized action items
 4. Validate completeness against exit criteria
 5. Generate final output using templates
@@ -89,6 +89,6 @@ Mark each as `in_progress` when starting, `completed` when finished.
 Before marking workflow complete:
 - [ ] All scope items analyzed
 - [ ] Evidence captured for each finding
-- [ ] Recommendations are actionable
+- [ ] Recommendations are concrete
 - [ ] Output follows format templates
 - [ ] Quality checklist satisfied

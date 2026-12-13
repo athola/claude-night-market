@@ -275,7 +275,7 @@ class TestAuditSkillModules:
 
 def test_scan_plugin_for_module_refs_removed() -> None:
     """SAN-002: the audit path uses _scan_cross_skill_refs and
-    _scan_skill_local_refs; the unused whole-plugin scanner is gone.
+    _scan_skill_local_refs. The unused whole-plugin scanner is gone.
     """
     assert not hasattr(PluginAuditor, "_scan_plugin_for_module_refs")
 
@@ -410,8 +410,8 @@ class TestAuditSkillModulesAdvanced:
         auditor = PluginAuditor(tmp_path.parent, dry_run=True)
         issues = auditor.audit_skill_modules(tmp_path)
 
-        # existing.md is referenced AND on disk -> not orphaned.
-        # nonexistent.md is referenced but NOT on disk -> reported as
+        # existing.md is referenced AND on disk: not orphaned.
+        # nonexistent.md is referenced but NOT on disk: reported as
         # "missing" (B-10 fix: previously the missing set was always
         # empty because referenced_modules was pre-filtered by disk
         # presence).
@@ -452,7 +452,7 @@ class TestAuditSkillModulesAdvanced:
 
     def test_cross_skill_reference_resolves_orphan(self, tmp_path: Path) -> None:
         """
-        GIVEN skill-A references a module that lives in skill-B's modules dir
+        GIVEN skill-A references a module that is in skill-B's modules dir
         WHEN auditing skill modules
         THEN the module in skill-B is NOT reported as orphaned
               (because the ref name matches a module on disk).

@@ -35,7 +35,7 @@ effort: medium
 - Apply focused edits to plugin assets (skills/agents/commands/hooks)
 - Keep changes incremental and consistent with sanctum conventions
 - Add/update targeted tests when behavior changes
-- Avoid out-of-scope refactors; defer extras explicitly
+- Avoid out-of-scope refactors and defer extras explicitly
 
 ## Tools
 - Read
@@ -47,6 +47,6 @@ effort: medium
 
 ## Output Format
 
-- **Changes**: Per file, 1–2 bullets each
+- **Changes**: Per file, 1-2 bullets each
 - **Notes**: Any trade-offs or constraints encountered
 - **Validation Ready**: What to run next (hand-off to validator)

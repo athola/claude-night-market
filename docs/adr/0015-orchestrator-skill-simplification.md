@@ -82,7 +82,7 @@ pattern as ADR-0014.
 ## Acceptance criteria
 
 - [x] Decision recorded (this ADR)
-- [ ] Phase 1: usage data collected for 30+ days; report posted
+- [ ] Phase 1: usage data collected for 30+ days, report posted
   to Discussion #449 follow-up
 - [ ] Phase 2 PR for ``abstract:skills-eval``
 - [ ] Phase 2 PR for ``imbue:feature-review``

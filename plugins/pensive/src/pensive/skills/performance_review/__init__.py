@@ -121,7 +121,7 @@ def _treesitter_findings(
 
 
 class PerformanceReviewSkill(BaseReviewSkill):
-    """Skill for reviewing time + space complexity hotspots."""
+    """Skill for reviewing time and space complexity hotspots."""
 
     skill_name: ClassVar[str] = "performance_review"
     supported_languages: ClassVar[list[str]] = [

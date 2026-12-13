@@ -182,7 +182,7 @@ class TestAnalyzeSkillTokens:
 
     @pytest.mark.unit
     def test_memory_error_propagates(self, skill_dir: Path) -> None:
-        """MemoryError must propagate; only OSError is expected from file I/O."""
+        """MemoryError must propagate. Only OSError is expected from file I/O."""
         tracker = TokenUsageTracker(skill_dir)
         with patch("builtins.open", side_effect=MemoryError("oom")):
             with pytest.raises(MemoryError):
@@ -826,7 +826,7 @@ class TestOptimizeSuggestionsSingleSkill:
 
     @pytest.mark.unit
     def test_memory_error_propagates(self, skill_dir: Path) -> None:
-        """MemoryError must propagate; only OSError is expected from file I/O."""
+        """MemoryError must propagate. Only OSError is expected from file I/O."""
         tracker = TokenUsageTracker(skill_dir)
         with patch("builtins.open", side_effect=MemoryError("oom")):
             with pytest.raises(MemoryError):

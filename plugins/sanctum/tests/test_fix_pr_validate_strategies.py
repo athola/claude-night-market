@@ -4,8 +4,9 @@ Step 5.4 of `/fix-pr` documents how the agent verifies reviewer-written
 manual test plan items. The strategy table and tier-selection guide
 encode three load-bearing decisions:
 
-1. Sub-section ordering 5.4.1 -> 5.4.5 (a prior reorder bug
-   placed 5.4.5 between 5.4.2 and 5.4.3; this guards the fix)
+1. Sub-section ordering 5.4.1 to 5.4.5 (a prior reorder bug
+   placed 5.4.5 between 5.4.2 and 5.4.3, and this test guards
+   against it)
 2. Verification surface covers shell, HTTP, browser/CDP, Playwright,
    and Computer Use as last resort
 3. Browser tier order is Tier 1 = MCP CDP, Tier 2 = Playwright,
@@ -46,7 +47,7 @@ def section_5_4_subheadings(validate_md: str) -> list[str]:
 
 
 class TestSectionOrdering:
-    """Section 5.4 sub-headings appear in numeric order 5.4.1 -> 5.4.5."""
+    """Section 5.4 sub-headings appear in numeric order 5.4.1 to 5.4.5."""
 
     @pytest.mark.unit
     def test_validate_file_exists(self) -> None:
@@ -71,7 +72,7 @@ class TestSectionOrdering:
         """A regression guard: a prior edit placed 5.4.5 between 5.4.2 and 5.4.3.
 
         If this test fails, someone re-introduced the ordering bug.
-        Do NOT silently reorder; reading flow assumes 5.4.5 (tier
+        Do NOT silently reorder. Reading flow assumes 5.4.5 (tier
         selection) follows 5.4.4 (results documentation).
         """
         numbers = [s.split()[0] for s in section_5_4_subheadings]
@@ -101,7 +102,7 @@ class TestStrategyCoverage:
         """Each verification surface must be discoverable by keyword search.
 
         If this fails, the strategy table no longer documents
-        '{rationale}'. Adding new surfaces is fine; removing one
+        '{rationale}'. Adding new surfaces is fine. Removing one
         means agents fall back to LOW-confidence prose for that
         category of test item.
         """

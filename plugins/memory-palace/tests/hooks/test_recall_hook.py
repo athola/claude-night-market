@@ -111,7 +111,7 @@ class TestTriggeredPath:
 class TestChangedDependencyFlagging:
     """Feature: a moved dependency is flagged, never silently dropped.
 
-    Legal citators never delete overruled precedent; they attach a
+    Legal citators never delete overruled precedent. They attach a
     treatment flag and let the reader judge. Suppressing a unit whose
     file changed would hide that the topic has history at all, which is
     strictly worse than surfacing it with a warning.

@@ -157,8 +157,8 @@ and escalate to human judgment:
 
 | Option | When Right | When Wrong |
 |--------|------------|------------|
-| **Preserve invariant** (reject feature) | Invariant simplifies many things; feature is marginal | Feature is genuinely needed and invariant is stale |
-| **Layer on top** (add inelegantly) | Feature is needed; invariant still valuable; imperfection is OK | Layering creates a maintenance trap that will compound |
+| **Preserve invariant** (reject feature) | Invariant simplifies many things and the feature is marginal | Feature is genuinely needed and invariant is stale |
+| **Layer on top** (add inelegantly) | Feature is needed, invariant still valuable, imperfection is OK | Layering creates a maintenance trap that will compound |
 | **Revise invariant** (change the design) | Genuine new learning invalidates the original reasoning | You're "cleaning up" a decision you don't fully understand |
 
 **Output format:**

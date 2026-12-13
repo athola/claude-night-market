@@ -49,7 +49,7 @@ Solution: Pull latest, resolve conflicts, re-run the command
 
 ## Thread Resolution Failures
 
-### Review in PENDING State (Cannot Resolve Threads)
+### Review in PENDING State (Threads Stay Unresolved)
 
 **Problem:** Thread resolution fails or threads can't be queried because the review is still in PENDING state.
 

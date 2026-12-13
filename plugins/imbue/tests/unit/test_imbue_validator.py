@@ -53,7 +53,7 @@ class TestImbueValidator:
         skills_dir = plugin_root / "skills"
         skills_dir.mkdir()
 
-        # review-core skill — explicit frontmatter classification
+        # review-core skill: explicit frontmatter classification
         review_core_dir = skills_dir / "review-core"
         review_core_dir.mkdir()
         (review_core_dir / "SKILL.md").write_text("""---
@@ -74,7 +74,7 @@ Evidence logging is important for reviews.
 We generate structured output for reviews.
 """)
 
-        # evidence-logging skill — explicit frontmatter classification
+        # evidence-logging skill: explicit frontmatter classification
         evidence_log_dir = skills_dir / "evidence-logging"
         evidence_log_dir.mkdir()
         (evidence_log_dir / "SKILL.md").write_text("""---
@@ -301,7 +301,7 @@ This provides workflow orchestration.
         # Act
         result = validator.scan_review_workflows()
 
-        # Assert — body text alone does NOT classify the skill
+        # Assert: body text alone does NOT classify the skill
         assert "workflow-skill" not in result["review_workflow_skills"]
         # review-core and evidence-logging have explicit frontmatter markers
         assert len(result["review_workflow_skills"]) == 2
@@ -632,7 +632,7 @@ Also includes EVIDENCE logging.
         # Act
         result = validator.scan_review_workflows()
 
-        # Assert — body text alone does NOT classify the skill (fallback removed)
+        # Assert: body text alone does NOT classify the skill (fallback removed)
         assert "mixed-case" not in result["review_workflow_skills"]
 
     @pytest.mark.bdd
@@ -1189,7 +1189,7 @@ class TestIMB008NoFallbackOverclassification:
     Before fix: a skill whose body mentions 'output' or 'workflow' anywhere
     was classified as a review-workflow skill even without explicit frontmatter.
     After fix: only explicit frontmatter (category: review-patterns or
-    uses: review-workflow) drives classification; body text is ignored.
+    uses: review-workflow) drives classification. Body text is ignored.
     """
 
     @pytest.mark.unit

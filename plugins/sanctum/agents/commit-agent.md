@@ -64,9 +64,9 @@ Expert agent for generating well-structured conventional commit messages.
 - Configuration change handling
 
 ### Semantic Versioning
-- Breaking change detection → major bump
-- Feature addition → minor bump
-- Bug fix → patch bump
+- Breaking change detection: major bump
+- Feature addition: minor bump
+- Bug fix: patch bump
 - Pre-release conventions
 - Build metadata formatting
 
@@ -89,9 +89,9 @@ git diff --cached --stat
 ```
 
 **Return early if**:
-- Single file changed with <20 lines → "SIMPLE TASK: Parent should run commit directly"
-- Obvious type (typo fix, version bump, dependency update) → "SIMPLE TASK: Recommend `fix(deps):` or similar"
-- No ambiguity in classification → "SIMPLE TASK: Suggest message and exit"
+- Single file changed with <20 lines: "SIMPLE TASK: Parent should run commit directly"
+- Obvious type (typo fix, version bump, dependency update): "SIMPLE TASK: Recommend `fix(deps):` or similar"
+- No ambiguity in classification: "SIMPLE TASK: Suggest message and exit"
 
 **Continue if**:
 - Multiple files across different modules

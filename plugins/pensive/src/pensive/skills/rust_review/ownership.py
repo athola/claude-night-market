@@ -68,7 +68,7 @@ class OwnershipMixin(LineCacheMixin):
                         )
                         break
 
-            # Detect reference cycle patterns (Rc + RefCell)
+            # Detect reference cycle patterns (`Rc<RefCell<T>>`)
             if RC_REFCELL_RE.search(line) or RC_NEW_REFCELL_RE.search(line):
                 for j in range(i, min(len(lines), i + 10)):
                     if "borrow_mut().next = Some" in lines[j]:

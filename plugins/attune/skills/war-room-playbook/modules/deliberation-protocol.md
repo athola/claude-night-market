@@ -177,7 +177,7 @@ For Type 2 decisions (RS ≤ 0.40):
 
 **Experts**: Variable (based on mode)
 - Lightweight: Chief Strategist only
-- Full Council: Strategist + Tactician + Logistics Officer
+- Full Council: Strategist, Tactician, and Logistics Officer
 
 **Execution**: Parallel, anonymized
 

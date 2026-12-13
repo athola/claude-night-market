@@ -146,7 +146,7 @@ fi
   by both commands so behavior stays symmetric.
 - Three detection strategies: branch-name convention,
   `## Stack` summary comment, and base-chain walk.
-- Iterates base-to-tip; per-PR gates (thread resolution,
+- Iterates base-to-tip. Per-PR gates (thread resolution,
   issue tracking) are preserved unchanged.
 - Posts one consolidated summary on the root PR in
   addition to the per-PR outputs.

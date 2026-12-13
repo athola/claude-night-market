@@ -53,7 +53,7 @@ Before launching 4+ agents, your plan should specify:
 ### Enforcement
 
 This rule applies to ALL multi-agent dispatches, including:
-- Research/audit missions (web + codebase analysis)
+- Research/audit missions (web and codebase analysis)
 - Large refactoring across many files
 - Thorough review tasks
 - Any task requiring continuation agents
@@ -289,7 +289,7 @@ git worktree, providing filesystem-level isolation.
 ### Worktree Behavior
 
 - Agents with worktree isolation get a separate checkout
-- Empty worktrees are auto-cleaned; worktrees with
+- Empty worktrees are auto-cleaned. Worktrees with
   changes return `worktreePath` and `worktreeBranch`
 - If `worktreePath` is NOT in the agent result, changes
   either landed in the main workdir or were lost

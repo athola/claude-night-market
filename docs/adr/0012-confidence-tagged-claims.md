@@ -71,7 +71,7 @@ remains the framework's canonical defense.
 
 ### If we drop
 
-- AP-1 still requires assumption listing; we lose only the
+- AP-1 still requires assumption listing. We lose only the
   per-claim granularity, not the overall defense.
 
 ## Acceptance criteria

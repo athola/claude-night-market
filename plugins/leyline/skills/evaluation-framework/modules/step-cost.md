@@ -26,7 +26,7 @@ above 1 push StepCost past 1.
 
 **token_ratio** = `estimated_action_tokens / token_ceiling`
 
-Set to 0 when no ceiling is configured; weights renormalize in that
+Set to 0 when no ceiling is configured, and weights renormalize in that
 case (see Null Token Ceiling below).
 
 **model_cost_ratio**

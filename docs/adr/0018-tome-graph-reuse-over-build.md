@@ -3,7 +3,7 @@
 **Date**: 2026-07-17
 **Status**: Accepted
 **Deciders**: Claude Night Market maintainers
-**Source**: War-room gate on the tome graph decision; four-track
+**Source**: War-room gate on the tome graph decision and a four-track
 research pass across academic, code, discourse, and TRIZ channels
 **Companion**: `docs/metrics/tome-research-quality.md`
 
@@ -17,9 +17,9 @@ Three options were on the table, and the evidence resolved them.
 
 | Option | For | Against | Verdict |
 |--------|-----|---------|---------|
-| Reuse `memory-palace` `KnowledgeGraph` | Entities, temporal triples, and weighted synapses already exist; `PalaceGraphAnalyzer` already gives PageRank, community detection, and Adamic-Adar link prediction; `tome:export` already targets memory-palace; zero new graph code | Cross-plugin coupling; tome gains a dependency on memory-palace internals | **Chosen** |
-| Build a tome-native graph | No cross-plugin coupling | Reinvents a working SQLite triple and synapse store; violates `leyline:additive-bias-defense` and the shared-utility-consumer rule; more surface to maintain | Rejected |
-| LLM-constructed graph (GraphRAG-style) | Richest entity and relation extraction | Its most-reported failure mode is hallucinated entities corrupting the graph cyclically; expensive indexing | Rejected for construction; the community and summary *ideas* were still adopted |
+| Reuse `memory-palace` `KnowledgeGraph` | Entities, temporal triples, and weighted synapses already exist. `PalaceGraphAnalyzer` already gives PageRank, community detection, and Adamic-Adar link prediction. `tome:export` already targets memory-palace. Zero new graph code | Cross-plugin coupling. Tome gains a dependency on memory-palace internals | **Chosen** |
+| Build a tome-native graph | No cross-plugin coupling | Reinvents a working SQLite triple and synapse store. Violates `leyline:additive-bias-defense` and the shared-utility-consumer rule. More surface to maintain | Rejected |
+| LLM-constructed graph (GraphRAG-style) | Richest entity and relation extraction | Its most-reported failure mode is hallucinated entities corrupting the graph cyclically. Expensive indexing | Rejected for construction, but the community and summary *ideas* were still adopted |
 
 ## Decision
 
@@ -94,7 +94,7 @@ nDCG@10 and includes the SciFact and SciDocs subsets, the closest
 public proxy for tome. TREC Deep Learning ([2003.07820][trec]) defines
 the protocols.
 
-Reference-free LLM-judged metrics (RAGAS [2309.15217][ragas]; ARES
+Reference-free LLM-judged metrics (RAGAS [2309.15217][ragas] and ARES
 [2311.09476][ares]) measure faithfulness without gold labels but cost
 trust. RAGAS correlates with human judgment at only about 0.55
 harmonic mean ([getmaxim][gm]), and the CALM framework catalogs 12

@@ -174,6 +174,6 @@ For logging through `log()`, pass the message as an argument.
 - [ ] Unset required variables caught with `:?` expansion
 - [ ] Every `cd` is wrapped in a subshell
 - [ ] External files sourced via `${0%/*}` relative path
-- [ ] No `basename`/`dirname`; use param expansion
+- [ ] No `basename`/`dirname` (use param expansion)
 - [ ] Library guard uses `case "${__lib_loaded:-NULL}" in`
 - [ ] Library scripts have no `set -e` or `set -u`

@@ -65,11 +65,11 @@ skill-name/
 - Module references
 
 **What to Move:**
-- Detailed explanations → modules
-- Additional examples → modules
-- Edge cases → modules
-- Troubleshooting → modules
-- Tool documentation → scripts/README.md
+- Detailed explanations move to modules
+- Additional examples move to modules
+- Edge cases move to modules
+- Troubleshooting moves to modules
+- Tool documentation moves to scripts/README.md
 
 ### Module Target: 200-400 Lines Each
 
@@ -321,7 +321,7 @@ Design scenarios to trigger specific rationalizations:
 
 ### Explicit References
 
-Make module references clear and actionable:
+Make module references clear and specific:
 
 **Good:**
 ```markdown
@@ -586,7 +586,7 @@ Progressive disclosure principles:
 2. **Modules are spokes** (200-400 lines each)
 3. **One level deep** (avoid deep reference chains)
 4. **Load on demand** (don't force eager loading)
-5. **Progressive complexity** (simple → advanced)
+5. **Progressive complexity** (simple to advanced)
 6. **Token budgeting** (~800 initial, ~1,500 with modules)
 
 Goal: Claude loads minimum content needed for current task, with clear path to deeper details when required.

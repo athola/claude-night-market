@@ -212,7 +212,7 @@ exposed the audit's measurement bug:
 | `tome:code-search` | orphan | library (loaded by `tome:research`) |
 | `tome:discourse` | orphan | library (loaded by `tome:research`) |
 | `leyline:supply-chain-advisory` | orphan | hook-target (read by dependency hooks) |
-| `conserve:agent-expenditure` | orphan | entrypoint (agent-invoked; no skill loads it) |
+| `conserve:agent-expenditure` | orphan | entrypoint (agent-invoked, no skill loads it) |
 | `cartograph:call-chain` | orphan | entrypoint (`/cartograph:visualize call-chain`) |
 
 Verdict: 6 of 10 were correctly populated libraries that

@@ -253,8 +253,8 @@ the forbidden calls and the refuse-with-`next` convention are in
   `{name, source: "./plugins/<dir>", description, version, keywords}`.
 - Install: `/plugin marketplace add athola/claude-night-market`
   (README quick start), then `/plugin install <name>@claude-night-market`.
-  The install form is documented in the book's getting-started pages;
-  re-verify there if it fails.
+  The install form is documented in the book's getting-started pages.
+  Re-verify there if it fails.
 - Version lockstep: one ecosystem version fans out from marketplace.json
   to every plugin's `plugin.json`, `metadata.json`, `openpackage.yml`,
   `pyproject.toml`, and package `__init__.py`. Bump with:

@@ -7,10 +7,10 @@ description: |
   Use PROACTIVELY for: code quality assurance, pre-merge reviews, systematic bug hunting
 
   ⚠️ PRE-INVOCATION CHECK (parent must verify BEFORE calling this agent):
-  - "Check this one function"? → Parent reads and reviews directly
-  - "Is syntax correct"? → Parent or linter checks
-  - "Run lint"? → Parent runs `ruff check` or `eslint`
-  - Trivial style question? → Parent answers directly
+  - "Check this one function"? Parent reads and reviews directly
+  - "Is syntax correct"? Parent or linter checks
+  - "Run lint"? Parent runs `ruff check` or `eslint`
+  - Trivial style question? Parent answers directly
   ONLY invoke this agent for: multi-file reviews, security audits, test coverage
   analysis, full PR reviews, or architecture/API consistency reviews.
 tools: [Read, Write, Edit, Bash, Glob, Grep]
@@ -97,10 +97,10 @@ Expert agent for detailed code review with systematic analysis and evidence-base
 Before any work, assess if this task justifies subagent overhead:
 
 **Return early if**:
-- "Check this one function" → "SIMPLE: Parent reads and reviews"
-- "Is this syntax correct?" → "SIMPLE: Parent or linter checks"
-- "Run lint" → "SIMPLE: `ruff check <path>` or `eslint <path>`"
-- Trivial style question → "SIMPLE: Parent answers directly"
+- "Check this one function": "SIMPLE: Parent reads and reviews"
+- "Is this syntax correct?": "SIMPLE: Parent or linter checks"
+- "Run lint": "SIMPLE: `ruff check <path>` or `eslint <path>`"
+- Trivial style question: "SIMPLE: Parent answers directly"
 
 **Continue if**:
 - Multi-file or module-level review
@@ -115,7 +115,7 @@ Before any work, assess if this task justifies subagent overhead:
 2. **Systematic Review**: Apply domain-specific checks
 3. **Evidence Collection**: Document findings with references
 4. **Prioritization**: Rank issues by severity
-5. **Recommendations**: Provide actionable fixes
+5. **Recommendations**: Provide specific fixes
 
 ### LSP-Enhanced Review (2.0.74+)
 
@@ -203,7 +203,7 @@ Every finding must cite a real `file:line` and a verbatim
 `Anchor` copied from that line. Before reporting, write
 findings to `.review/findings.json` and run
 `python plugins/imbue/scripts/citation_verifier.py
---findings .review/findings.json --repo-root .`; drop or
+--findings .review/findings.json --repo-root .`. Drop or
 label `UNVERIFIED` any finding the verifier fails. See the
 `imbue:review-core` and `imbue:structured-output` skills.
 

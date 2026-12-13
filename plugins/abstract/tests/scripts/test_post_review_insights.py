@@ -208,7 +208,7 @@ class TestSeverityContractInvariant:
 
     Blockers MUST map to "high" severity so they rank first in
     discussion lists and trigger any severity-gated downstream
-    automation. Non-blocking rows MUST map to "medium" — never "low"
+    automation. Non-blocking rows MUST map to "medium": never "low"
     (too easily ignored) and never "high" (false urgency).
 
     If this test breaks, someone is changing the severity contract.
@@ -239,7 +239,7 @@ class TestSeverityContractInvariant:
 
     @pytest.mark.unit
     def test_every_non_blocking_becomes_medium(self) -> None:
-        """All non-blocking rows get severity=medium — never low or high."""
+        """All non-blocking rows get severity=medium: never low or high."""
         markdown = (
             "**Verdict:** Approve\n\n"
             "## Non-blocking findings\n\n"

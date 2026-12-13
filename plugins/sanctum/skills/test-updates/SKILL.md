@@ -251,8 +251,8 @@ the "average" of training data and get these wrong far
 too often.
 
 ### Phase 3: Implementation
-1. Write failing tests (RED) - `Skill(superpowers:test-driven-development)`
-   for the cycle; `modules/tdd-workflow.md` for what is local
+1. Write failing tests (RED). Use `Skill(superpowers:test-driven-development)`
+   for the cycle and `modules/tdd-workflow.md` for what is local
 2. Implement minimal passing code (GREEN)
 3. Refactor for clarity (REFACTOR)
 
@@ -349,7 +349,7 @@ A: Mutation testing is resource-intensive:
 
 **Q: Can't find tests for my file**
 A: The analyzer uses naming conventions:
-- Source: `my_module.py` → Test: `test_my_module.py`
+- Source `my_module.py` maps to test `test_my_module.py`
 - Check that test files follow pytest naming patterns
 - validate test directory structure is standard
 

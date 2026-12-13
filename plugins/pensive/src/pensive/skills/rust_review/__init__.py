@@ -51,15 +51,15 @@ class RustAuditSpec:
     """Declarative description of one Rust audit.
 
     The registry below is the single source of truth for which audits
-    run and in what order. ``analyze()`` iterates the registry instead
-    of enumerating each audit by hand, so adding an audit means adding
-    one row here (plus the mixin that supplies the method) rather than
-    editing the orchestrator body in a second place.
+    run and in what order. ``analyze()`` iterates the registry, so
+    adding an audit means adding one row here (plus the mixin that
+    supplies the method) rather than editing the orchestrator body in
+    a second place.
     """
 
     info_key: str
     method_name: str
-    scope: str  # "file" runs only with a file_path; "context" always runs
+    scope: str  # "file" runs only with a file_path, "context" always runs
 
 
 # Order is load-bearing: ``analyze()`` builds ``result.info`` by

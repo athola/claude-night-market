@@ -110,7 +110,7 @@ Tell the user: "Run `/gauntlet-graph build` first."
    - For security-sensitive nodes: "Review authentication
      and authorization logic carefully"
    - For high-fan-in nodes: "Changes here affect many
-     callers; verify backward compatibility"
+     callers. Verify backward compatibility"
 
 ### Verify Findings Are Grounded (`blast-radius:findings-verified`)
 

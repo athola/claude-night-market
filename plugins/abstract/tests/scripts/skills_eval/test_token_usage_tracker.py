@@ -147,11 +147,11 @@ detailed troubleshooting guide covering common issues and their solutions.
         tracker = TokenUsageTracker(sample_skills_dir)
         analysis = tracker.analyze_skill_tokens("large-skill")
 
-        # Large skill should have significantly more tokens
+        # Large skill should have more tokens
         medium_analysis = tracker.analyze_skill_tokens("medium-skill")
         assert analysis["total_tokens"] > medium_analysis["total_tokens"]
 
-        # Should identify it as potentially needing modularization
+        # Should flag it as needing modularization
         assert analysis["needs_modularization"]
 
     def test_analyze_all_skills(self, sample_skills_dir) -> None:
@@ -253,7 +253,7 @@ detailed troubleshooting guide covering common issues and their solutions.
         ]
         assert len(large_opportunities) > 0
 
-        # Opportunities should have actionable suggestions
+        # Opportunities should include concrete suggestions
         for opportunity in large_opportunities:
             assert "type" in opportunity
             assert "potential_savings" in opportunity

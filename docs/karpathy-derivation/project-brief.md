@@ -39,7 +39,7 @@ catalog).
 |--------------------|-------------------|----------|-----|
 | 1. Think Before Coding | `imbue:rigorous-reasoning`, `superpowers:brainstorming`, `spec-kit:speckit-clarify`, `conserve:decisive-action` | Distributed across 4 skills | No single concise "list assumptions before coding" rule |
 | 2. Simplicity First | `imbue:scope-guard`, `conserve:code-quality-principles` (KISS/YAGNI), `leyline:additive-bias-defense`, `.claude/rules/bounded-discovery.md` | Strong | Missing the "Would a senior engineer say this is overcomplicated?" self-check framing |
-| 3. Surgical Changes | `imbue:justify`, `leyline:additive-bias-defense`, `imbue:scope-guard` | Decent | "Drive-by refactoring" anti-pattern not named; "trace-back rule" not isolated |
+| 3. Surgical Changes | `imbue:justify`, `leyline:additive-bias-defense`, `imbue:scope-guard` | Decent | "Drive-by refactoring" anti-pattern not named, "trace-back rule" not isolated |
 | 4. Goal-Driven Execution | `imbue:proof-of-work` (Iron Law), `superpowers:test-driven-development` | Strong | "Transform vague requests into verifiable goals" reformulation template missing |
 
 **Takeaway**: ~90% coverage exists. The unique contribution is

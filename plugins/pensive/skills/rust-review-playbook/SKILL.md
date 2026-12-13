@@ -167,9 +167,9 @@ Load modules as needed based on review scope:
 - [ ] All unsafe blocks documented with SAFETY comments
 - [ ] FFI boundaries properly wrapped
 - [ ] Memory safety invariants maintained
-- [ ] No `static mut` globals; shared state uses `OnceLock`/`LazyLock`,
+- [ ] No `static mut` globals. Shared state uses `OnceLock`/`LazyLock`,
   atomics, or a `Mutex`/`RwLock`
-- [ ] No `mem::transmute`/`transmute_copy`; bytes converted with
+- [ ] No `mem::transmute`/`transmute_copy`. Bytes converted with
   `from_le_bytes`/`from_bits`/`bytemuck` or pointers with `.cast()`
 - [ ] `#[repr(packed)]` fields copied out before borrowing (no unaligned
   references)

@@ -11,8 +11,8 @@ estimated_tokens: 500
 sync code is faster, simpler, and correct.**
 
 This module covers the high-frequency async patterns that
-look idiomatic but are not. The clippy lints catch some;
-the rest is structural.
+look idiomatic but are not. The clippy lints catch some,
+and the rest is structural.
 
 ## Pattern 1: `async fn` that contains no `.await`
 
@@ -204,7 +204,7 @@ async fn update_count(state: &Arc<Mutex<State>>) {
 ```
 
 This is the GPT-5.x signature failure (Sonar measured
-~470 concurrency issues per MLOC for GPT-5.2 High); see
+~470 concurrency issues per MLOC for GPT-5.2 High). See
 `model-specific-tells.md`.
 
 ## Pattern 7: re-implementing `select!` / `join!` manually

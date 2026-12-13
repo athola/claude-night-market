@@ -81,7 +81,7 @@ overflow this rule was written to prevent.
 
 Full analysis, with the source for each claim:
 `reports/dynamic-workflows-integration-2026-08-23.md`
-(machine-local; `reports/` is gitignored).
+(machine-local because `reports/` is gitignored).
 
 **The spend posture is pinned, not inherited:**
 

@@ -25,7 +25,7 @@ This example demonstrates the complete workflow of architecture-aware project in
 - Problem statement
 - Constraints (security, compliance, audit requirements)
 - Approaches comparison
-- Selected approach: **CQRS + Event Sourcing for auditability**
+- Selected approach: **CQRS and Event Sourcing for auditability**
 
 ### Step 2: Architecture-Aware Initialization
 

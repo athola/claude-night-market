@@ -75,7 +75,7 @@ _HIGH_STAKES_RE = re.compile(
 def added_lines(tool_name: str, tool_input: dict) -> int:
     """Return the number of lines the tool call would add.
 
-    Write counts its content; Edit counts its new_string; MultiEdit sums
+    Write counts its content. Edit counts its new_string. MultiEdit sums
     each edit's new_string. Any other tool is zero (the guard only gates
     code-writing tools). This is a deliberate over-estimate of net change
     (it does not subtract removed lines): the question is how much new
@@ -186,8 +186,8 @@ def ledger_entry(
     The record names the increment, the rung on either side of the
     notch, the risk tier, the gate that applied (explanation for RED or
     CRITICAL, evidence otherwise), and when it happened. The caller
-    supplies *timestamp* so this stays a pure function; the hook appends
-    the record to the local ledger and the human promotes it to
+    supplies *timestamp* so this stays a pure function. The hook appends
+    the record to the local ledger, and the human promotes it to
     ``leyline:decision-journal``. See module ``ramp-ledger.md``.
     """
     gate = "explanation" if tier in _EXPLANATION_TIERS else "evidence"

@@ -124,7 +124,7 @@ Skills must pass ALL gates before deployment. No exceptions.
 - [ ] "When to Use" section explicit
 - [ ] Quick Start provides minimal example
 - [ ] Common tasks identified
-- [ ] Module references clear and actionable
+- [ ] Module references clear and specific
 - [ ] No orphaned sections
 
 #### Examples

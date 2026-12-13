@@ -115,7 +115,7 @@ was rejected and why, and precisely which question remains.
 
 | Pattern | Why it fails |
 |---------|--------------|
-| One unit per tool call | Sub-steps are not threads; fold them into the parent |
+| One unit per tool call | Sub-steps are not threads. Fold them into the parent |
 | Transcript-order dumping | Units are keyed by topic, not chronology |
-| A unit inferring a decision nobody made | Fidelity beats coverage; omit instead |
+| A unit inferring a decision nobody made | Fidelity beats coverage. Omit instead |
 | Restating the prompt as a `Thread` | Labels must match how the topic is later asked about |

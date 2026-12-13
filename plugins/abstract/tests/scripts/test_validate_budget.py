@@ -1,9 +1,9 @@
-"""Tests for validate_budget.py — BudgetReport construct/print path.
+"""Tests for validate_budget.py: BudgetReport construct/print path.
 
 The PLR0913 refactor packed eight individual scalar parameters into
 a single frozen BudgetReport dataclass. These tests exercise the
 print_budget_report() function end-to-end so that each field is
-asserted to reach the output — not merely that the dataclass
+asserted to reach the output, not merely that the dataclass
 constructs without error.
 """
 

@@ -44,12 +44,12 @@ Claude Code hook lifecycle events and their use cases. Hooks intercept specific 
   Command-only (no Python SDK callback, no matchers).
   Must print absolute worktree path on stdout.
   Plugin-registered hooks were silently ignored before
-  2.1.69; now they fire correctly.
+  2.1.69. Now they fire correctly.
 - **WorktreeRemove**: Cleanup worktree state.
   Command-only (no Python SDK callback, no matchers).
   Receives `worktree_path` in input. Cannot block
   removal. Plugin-registered hooks were silently
-  ignored before 2.1.69; now they fire correctly.
+  ignored before 2.1.69. Now they fire correctly.
 
 ### ExitWorktree Tool (2.1.72+)
 
@@ -183,7 +183,7 @@ Skill hooks no longer fire twice per event when a
 hooks-enabled skill is invoked by the model. Previously,
 both the skill's hooks and the plugin's hooks would
 fire for the same event, producing duplicate log
-entries and potentially double-counting metrics.
+entries and sometimes double-counting metrics.
 
 ### Hooks Fixes (2.1.72+)
 
@@ -404,7 +404,7 @@ Input includes `trigger` and `compact_summary` (the
 generated conversation summary). Use for post-compaction
 recovery: re-injecting framework instructions that were
 paraphrased during compaction. PreCompact content gets
-summarized (compliance drops ~95% to ~60-70%);
+summarized (compliance drops ~95% to ~60-70%).
 PostCompact content appears fresh and verbatim.
 
 ## SessionEnd Hooks Timeout Fix (2.1.74+)

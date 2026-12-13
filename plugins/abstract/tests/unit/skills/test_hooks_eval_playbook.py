@@ -12,7 +12,7 @@ import pytest
 
 
 class TestHooksEvalQualityFramework:
-    """Feature: Hooks-eval provides comprehensive hook quality assessment.
+    """Feature: Hooks-eval provides thorough hook quality assessment.
 
     As a hook author
     I want automated quality checks for hooks
@@ -359,5 +359,5 @@ class TestHookDocumentationQuality:
         """
         # Assert - concrete examples exist (code blocks with actual code)
         assert "```python" in hooks_eval_content or "```bash" in hooks_eval_content
-        # Has actual function definitions, not just descriptions
+        # Has actual function definitions
         assert "def " in hooks_eval_content or "async def" in hooks_eval_content

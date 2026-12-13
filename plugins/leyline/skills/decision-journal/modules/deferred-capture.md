@@ -119,7 +119,7 @@ Must output valid JSON with a `status` field.
 - [ ] Duplicate detection runs before creation: `gh issue list
   --search "<title> in:title"` called and exact match (after
   stripping prefix and lowercasing) suppresses the new issue
-- [ ] JSON written to stdout on every invocation; `{"status":
+- [ ] JSON written to stdout on every invocation: `{"status":
   "created", "issue_url": "...", "number": N}` on success,
   `{"status": "duplicate", ...}` on duplicate, `{"status":
   "error", "message": "..."}` on failure

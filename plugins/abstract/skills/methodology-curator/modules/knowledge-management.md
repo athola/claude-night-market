@@ -109,7 +109,7 @@ Reading → Fleeting Notes → Literature Notes → Permanent Notes → Writing
 
 **Source**: David Allen - "Getting Things Done" (2001)
 
-**Core Idea**: Capture everything; mind is for having ideas, not holding them.
+**Core Idea**: Capture everything. The mind is for having ideas, not holding them.
 
 **The Five Steps**:
 ```

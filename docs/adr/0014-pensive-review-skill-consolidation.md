@@ -28,7 +28,7 @@ Adopt the consolidation plan with **separate PRs per skill** and
 ### Sequence
 
 1. **PR-A: shell-review**: move content into
-   ``pensive:unified-review/modules/shell-review.md``; replace
+   ``pensive:unified-review/modules/shell-review.md``. Replace
    the public ``/shell-review`` slash command with a thin alias
    that invokes unified-review with the shell selector. Migrate
    tests.

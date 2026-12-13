@@ -112,7 +112,7 @@ git log --oneline --since="30 days ago" --follow \
 Identify the **most recent command or session slice** in the current context window and capture:
 - **Trigger**: What command / request started it (include the literal `/command` if present)
 - **Goal**: What "done" meant for the user
-- **Artifacts touched**: Skills, agents, commands, hooks (names + file paths)
+- **Artifacts touched**: Skills, agents, commands, hooks (names and file paths)
 - **Evidence**: Key tool calls / errors / retries that indicate inefficiency
 - **Context from Step 0**: Reference any relevant patterns from improvement context
 
@@ -209,7 +209,7 @@ Evidence: stability_gap reduced from 0.35 to 0.12"
 No AI-attribution trailer. `plugins/imbue/hooks/vow_no_ai_attribution.py`
 blocks co-authorship and generated-by trailers naming an AI model at
 PreToolUse, so a template carrying one hands the agent a commit its
-own toolchain refuses.
+own hook rejects.
 
 ### 7.2: Post Tooling Learnings to Discussions (Preferred)
 

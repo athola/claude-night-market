@@ -97,7 +97,7 @@ Before accepting a reframe that claims to dissolve or sidestep a contested quest
 
 A reframe that:
 - Explains some intuitions
-- But fails to account for cases already settled
+- But leaves cases already settled unaddressed
 
 Has **not** dissolved the question. It has offered a partial explanation at best, or changed the subject at worst.
 
@@ -126,8 +126,8 @@ Before committing to a position, assess whether the situation involves:
 
 Ask: "Are reasonable people disagreeing because they have different values, or because someone has incomplete/incorrect information?"
 
-- Different values → Genuine ambiguity, state clearly
-- Incomplete information → Not ambiguity, identify the information gap
+- Different values: genuine ambiguity, state clearly
+- Incomplete information: not ambiguity, identify the information gap
 
 ---
 

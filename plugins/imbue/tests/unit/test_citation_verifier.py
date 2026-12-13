@@ -4,10 +4,15 @@ The citation verifier re-reads each review finding's file:line and
 confirms a verbatim anchor snippet matches the source. This is the
 semantic complement to contract_validator (which checks structure).
 
-Covers: VERIFIED on a resolving citation, FAILED on a bogus path, a
-line out of range, an anchor mismatch, a path escaping the repo root,
-a missing anchor; whitespace normalization; near-line window matching;
-strictness modes; JSON and markdown finding inputs; CLI exit codes.
+Covers:
+- VERIFIED on a resolving citation
+- FAILED on a bogus path, a line out of range, an anchor mismatch, a
+  path escaping the repo root, a missing anchor
+- whitespace normalization
+- near-line window matching
+- strictness modes
+- JSON and markdown finding inputs
+- CLI exit codes
 """
 
 from __future__ import annotations
@@ -59,7 +64,7 @@ def source_repo(tmp_path: Path) -> Path:
 
 
 def _finding(**overrides: object) -> dict:
-    """A grounded finding dict aligned with conftest sample schema + anchor."""
+    """A grounded finding dict aligned with conftest sample schema and anchor."""
     base = {
         "id": "F1",
         "title": "Division by zero unguarded",
@@ -187,7 +192,7 @@ class TestFailedFindings:
         assert "repo" in result.reason.lower() or "outside" in result.reason.lower()
 
     def test_report_fails_when_any_finding_fails(self, source_repo: Path) -> None:
-        """One true + one false finding => report fails, statuses correct."""
+        """One true and one false finding => report fails, statuses correct."""
         true_f = _finding(id="F1")
         false_f = _finding(id="F2", anchor="this text is not in the file")
         report = verify_findings([true_f, false_f], source_repo)

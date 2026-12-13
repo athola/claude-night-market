@@ -80,10 +80,10 @@ python scripts/memory_palace_cli.py list
 ## Core Workflow
 
 1. **Build Index** - Create spatial index of all palaces
-2. **Optimize Search** - Configure search strategies and heuristics
+2. **Configure Search** - Set search strategies and heuristics
 3. **Map Cross-References** - Identify inter-palace connections
 4. **Test Retrieval** - Validate search accuracy and speed
-5. **Analyze Patterns** - Track and optimize based on usage
+5. **Analyze Patterns** - Track usage and adjust accordingly
 
 ## Target Metrics
 

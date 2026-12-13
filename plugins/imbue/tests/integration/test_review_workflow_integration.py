@@ -416,7 +416,7 @@ class TestErrorPropagation:
         Then owners and timelines are recorded.
         """
         step = _section(core, "Step 3 – Capture Evidence")
-        assert "if they block progress, record owners/timelines now" in step
+        assert "If they block progress, record owners/timelines now" in step
 
     @pytest.mark.bdd
     def test_review_core_documents_a_manual_fallback_for_the_verifier(

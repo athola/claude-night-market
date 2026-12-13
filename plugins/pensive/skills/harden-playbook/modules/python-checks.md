@@ -53,7 +53,7 @@ library or call. The substitution table:
 |-----|------|-----|
 | the unsafe-deserialization stdlib family | `json` if data is JSON-shaped, otherwise `msgspec` / `pydantic` | safe-by-default deserialization |
 | `yaml.load(...)` | `yaml.safe_load(...)` (or `ruamel.yaml.YAML(typ='safe')`) | rejects arbitrary tag construction |
-| `eval`, `exec` | `ast.literal_eval` for constants; otherwise refactor to a typed parser | no code path executes user input |
+| `eval`, `exec` | `ast.literal_eval` for constants, otherwise refactor to a typed parser | no code path executes user input |
 | `random.{choice,token_bytes,...}` for security | `secrets.token_bytes/urlsafe`, `secrets.choice` | CSPRNG-backed |
 | `xml.etree.ElementTree` on untrusted input | `defusedxml.ElementTree` | XXE / billion-laughs hardened |
 | `urllib.request.urlopen` | `requests` (`timeout=`, `verify=True`) or `httpx` (defaults are safer) | timeout-by-default |
@@ -90,16 +90,16 @@ internal PY01 detector, so the report does not double-count.
 
 Loaded from `frontier-checks.md` for full coverage. Brief list:
 
-- PEP 740 sigstore attestations on PyPI (verify before install);
-  see Trail of Bits' "Attestations: a new generation of
+- PEP 740 sigstore attestations on PyPI (verify before install).
+  See Trail of Bits' "Attestations: a new generation of
   signatures on PyPI" (Nov 2024).
 - Tarfile member filter (PEP 706): `tarfile.data_filter` default
-  in Python 3.12+; verify the codebase does not still pass
+  in Python 3.12+. Verify the codebase does not still pass
   `filter=None`.
 - pyproject.toml `[[tool.uv.index]]` priority pinning to defeat
   dependency confusion attacks.
 - LLM SDK prompt-injection patterns and MCP server hardening
-  (CWE-1426; OWASP LLM Top 10 #01, #02).
+  (CWE-1426, OWASP LLM Top 10 #01 and #02).
 - ASGI middleware request smuggling (CVE-2024-23829 class).
 - Sandboxing application code: WASM (Pyodide), gVisor, nsjail.
 - Slopsquatting / package hallucination (arXiv 2406.10279):

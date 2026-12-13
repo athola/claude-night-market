@@ -4,7 +4,7 @@ The web research handler prunes its staging queue as a side effect of a
 successful capture. Tests that drive `main()` therefore delete real
 files, and on 2026-08-23 a test run took the live staging directory
 from 2,544 captures to 400 before anyone noticed. Nothing in those
-tests mentioned pruning; the destruction rode along on a code path
+tests mentioned pruning. The destruction rode along on a code path
 they were exercising for another reason.
 
 A hook that writes to a fixed location needs that location redirected

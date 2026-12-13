@@ -270,10 +270,10 @@ revertible.
 > 1. In-memory limit on one endpoint. Verify: 11
 >    requests, the 11th gets 429.
 > 2. Extract to middleware, apply broadly. Verify:
->    /users and /posts both rate-limit; existing tests
->    pass.
+>    /users and /posts both rate-limit, and existing
+>    tests pass.
 > 3. Redis backend. Verify: limits persist across
->    restarts; two instances share counters.
+>    restarts, and two instances share counters.
 > 4. Per-endpoint config. Verify: /search 10/min,
 >    /users 100/min, parsed config tested.
 >

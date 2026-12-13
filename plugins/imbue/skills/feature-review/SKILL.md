@@ -41,7 +41,7 @@ Review implemented features and suggest new ones using evidence-based prioritiza
 
 ## Philosophy
 
-Feature decisions rely on data. Every feature involves tradeoffs that require evaluation. This skill uses hybrid RICE+WSJF scoring with Kano classification to prioritize work and generates actionable GitHub issues for accepted suggestions.
+Feature decisions rely on data. Every feature involves tradeoffs that require evaluation. This skill uses hybrid RICE+WSJF scoring with Kano classification to prioritize work and generates concrete GitHub issues for accepted suggestions.
 
 ## When To Use
 

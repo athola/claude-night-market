@@ -193,7 +193,7 @@ the verifier rejects.
 
 - [ ] Tier 1 findings file exists at
       `.coordination/agents/tier1-audit.findings.md` and contains
-      at least 3 evidence entries (`[E1]`–`[E3]`).
+      at least 3 evidence entries (`[E1]` to `[E3]`).
 - [ ] Tier 2 is only started for areas explicitly flagged by Tier 1
       escalation criteria.
 - [ ] Every reported finding carries a `Location` + verbatim `Anchor`

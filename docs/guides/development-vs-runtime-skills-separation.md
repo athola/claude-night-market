@@ -105,8 +105,8 @@ and allow for glob-based filtering when loading skills programmatically.
 
 ## SDK Integration
 
-Runtime skills are not directly managed by Claude Code;
-they function as system prompts for the application agent.
+Runtime skills are not directly managed by Claude Code.
+They function as system prompts for the application agent.
 Load these files programmatically from the prompts directory
 and compose them into the system prompt during initialization.
 

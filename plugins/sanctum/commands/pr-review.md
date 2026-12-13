@@ -40,7 +40,7 @@ Integrates Sanctum's disciplined scope validation with superpowers:receiving-cod
 - Reviewing feature branch PRs
 - Validating implementation against requirements
 - Pre-merge quality gates
-- Generating actionable review feedback
+- Generating concrete review feedback
 - Creating improvement backlog
 
 ## When NOT To Use

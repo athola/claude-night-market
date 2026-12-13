@@ -25,16 +25,16 @@ from abstract.utils import load_config_with_defaults
 from abstract.wrapper_base import _unparse_annotation
 
 # ---------------------------------------------------------------------------
-# ABS-005 — wrapper_base._unparse_annotation: narrow except (SyntaxError, ValueError)
+# ABS-005: wrapper_base._unparse_annotation: narrow except (SyntaxError, ValueError)
 #            to except (ValueError, TypeError)
-# Bucket: behavioral change — TypeError not caught before fix (propagates),
+# Bucket: behavioral change: TypeError not caught before fix (propagates),
 #         caught after fix (returns None).
 # ---------------------------------------------------------------------------
 
 
 def test_abs005_unparse_annotation_catches_type_error():
     """_unparse_annotation returns None when ast.unparse raises TypeError."""
-    # Use a valid Name node so ast.parse succeeds; mock overrides unparse behavior
+    # Use a valid Name node so ast.parse succeeds, and mock overrides unparse behavior
     node = ast.Name(id="x", ctx=ast.Load())
     with patch("ast.unparse", side_effect=TypeError("bad node")):
         result = _unparse_annotation(node)
@@ -55,8 +55,8 @@ def test_abs005_unparse_annotation_returns_none_for_none_input():
 
 
 # ---------------------------------------------------------------------------
-# ABS-006 — wrapper_base.SuperpowerWrapper: deprecated class deleted
-# Bucket: behavioral change — class present before deletion, absent after.
+# ABS-006: wrapper_base.SuperpowerWrapper: deprecated class deleted
+# Bucket: behavioral change: class present before deletion, absent after.
 # ---------------------------------------------------------------------------
 
 
@@ -69,9 +69,9 @@ def test_abs006_superpower_wrapper_removed_from_module():
 
 
 # ---------------------------------------------------------------------------
-# ABS-017 — skill_tools.analyze_skill: narrow except Exception to
+# ABS-017: skill_tools.analyze_skill: narrow except Exception to
 #            except (OSError, json.JSONDecodeError, KeyError)
-# Bucket: behavioral change — RuntimeError currently swallowed (returns error dict),
+# Bucket: behavioral change: RuntimeError currently swallowed (returns error dict),
 #         must propagate after fix.
 # ---------------------------------------------------------------------------
 
@@ -101,10 +101,10 @@ def test_abs017_analyze_skill_records_os_error_as_error_dict(tmp_path):
 
 
 # ---------------------------------------------------------------------------
-# ABS-019 — utils.load_config_with_defaults: narrow except Exception to
+# ABS-019: utils.load_config_with_defaults: narrow except Exception to
 #            except (OSError, yaml.YAMLError, TypeError)
-# Bucket: regression guard — malformed YAML must still fall back to AbstractConfig().
-#         The finding suggests json.JSONDecodeError; yaml.YAMLError is required
+# Bucket: regression guard: malformed YAML must still fall back to AbstractConfig().
+#         The finding suggests json.JSONDecodeError, but yaml.YAMLError is required
 #         since the config file is always YAML. Test documents the correct behavior.
 # ---------------------------------------------------------------------------
 
@@ -138,9 +138,9 @@ def test_abs019_load_config_with_defaults_os_error_falls_back(tmp_path):
 
 
 # ---------------------------------------------------------------------------
-# ABS-022 — tasks_manager_base.TaskState.in_progress_tasks: O(n²) list
+# ABS-022: tasks_manager_base.TaskState.in_progress_tasks: O(n²) list
 #            membership → O(n) set lookup
-# Bucket: equivalence refactor — regression guard only.
+# Bucket: equivalence refactor: regression guard only.
 # ---------------------------------------------------------------------------
 
 
@@ -173,10 +173,10 @@ def test_abs022_in_progress_tasks_none_completed_returns_all_pending():
 
 
 # ---------------------------------------------------------------------------
-# ABS-021 — TaskState.in_progress_tasks misnamed: computes pending-completed
+# ABS-021: TaskState.in_progress_tasks misnamed: computes pending-completed
 #            (remaining work), not tasks in an "in_progress" state bucket.
 #            Rename to remaining_tasks to match the computation.
-# Bucket: rename — old callers updated in same commit.
+# Bucket: rename: old callers updated in same commit.
 # ---------------------------------------------------------------------------
 
 
@@ -199,9 +199,9 @@ def test_abs021_remaining_tasks_empty_when_all_completed():
 
 
 # ---------------------------------------------------------------------------
-# ABS-001/002 — tasks_manager_base._load_fallback_state extracted from
+# ABS-001/002: tasks_manager_base._load_fallback_state extracted from
 #               get_state and detect_resume_state
-# Bucket: behavioral change — method does not exist before extraction.
+# Bucket: behavioral change: method does not exist before extraction.
 # ---------------------------------------------------------------------------
 
 
@@ -304,9 +304,9 @@ def test_abs001_002_get_state_still_works_after_extraction(tmp_path):
 
 
 # ---------------------------------------------------------------------------
-# ABS-009 — token_tracker.TokenUsageTracker: cache analyze_all_skills()
+# ABS-009: token_tracker.TokenUsageTracker: cache analyze_all_skills()
 #            so multiple public methods share one traversal
-# Bucket: behavioral change — call count spy detects the reduction.
+# Bucket: behavioral change: call count spy detects the reduction.
 # ---------------------------------------------------------------------------
 
 
@@ -345,9 +345,9 @@ def test_abs009_analyze_all_skills_called_once_across_all_three_methods(tmp_path
 
 
 # ---------------------------------------------------------------------------
-# ABS-012/013 — auditor.py:114 and token_tracker.py:372
+# ABS-012/013: auditor.py:114 and token_tracker.py:372
 #               len([comprehension]) → sum(1 for ... if ...)
-# Bucket: equivalence refactor — regression guards pin existing output values.
+# Bucket: equivalence refactor: regression guards pin existing output values.
 # ---------------------------------------------------------------------------
 
 
@@ -387,13 +387,13 @@ def test_abs013_get_usage_statistics_skills_over_limit_count_is_correct(tmp_path
 
 
 # ---------------------------------------------------------------------------
-# ABS-003, ABS-004, ABS-011/018, ABS-015 — already satisfied
+# ABS-003, ABS-004, ABS-011/018, ABS-015: already satisfied
 # Regression guards only (green immediately).
 # ---------------------------------------------------------------------------
 
 
 def test_abs003_already_satisfied_analyze_skill_tokens_catches_os_error(tmp_path):
-    """analyze_skill_tokens returns error dict (not raises) on OSError — already fixed."""
+    """analyze_skill_tokens returns error dict (not raises) on OSError: already fixed."""
     tracker = TokenUsageTracker(skills_dir=tmp_path)
     skill_dir = tmp_path / "some-skill"
     skill_dir.mkdir()
@@ -407,7 +407,7 @@ def test_abs003_already_satisfied_analyze_skill_tokens_catches_os_error(tmp_path
 
 
 def test_abs004_already_satisfied_optimize_suggestions_catches_os_error(tmp_path):
-    """optimize_suggestions returns error message (not raises) on OSError — already fixed."""
+    """optimize_suggestions returns error message (not raises) on OSError: already fixed."""
     skill_dir = tmp_path / "test-skill"
     skill_dir.mkdir()
     (skill_dir / "SKILL.md").write_text("content", encoding="utf-8")
@@ -423,7 +423,7 @@ def test_abs004_already_satisfied_optimize_suggestions_catches_os_error(tmp_path
 def test_abs011_018_already_satisfied_audit_all_skills_delegates_to_audit_skills(
     tmp_path,
 ):
-    """audit_all_skills already delegates to audit_skills — regression guard."""
+    """audit_all_skills already delegates to audit_skills: regression guard."""
     auditor = SkillsAuditor(skills_dir=tmp_path)
     with patch.object(auditor, "audit_skills", wraps=auditor.audit_skills) as spy:
         auditor.audit_all_skills()
@@ -433,7 +433,7 @@ def test_abs011_018_already_satisfied_audit_all_skills_delegates_to_audit_skills
 def test_abs015_already_satisfied_generate_improvement_plan_calls_analyze_skill_once(
     tmp_path,
 ):
-    """generate_improvement_plan calls analyze_skill exactly once — already satisfied."""
+    """generate_improvement_plan calls analyze_skill exactly once: already satisfied."""
     skill_dir = tmp_path / "test-skill"
     skill_dir.mkdir()
     (skill_dir / "SKILL.md").write_text(
