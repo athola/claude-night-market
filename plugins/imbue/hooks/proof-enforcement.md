@@ -10,8 +10,8 @@ description: |
   instead of driving the design.
 triggers:
   - PreToolUse (tdd_bdd_gate)
-  - SessionStart (governance injection)
-  - Stop (completion checklist)
+  - SessionStart (branch measurement)
+  - Stop (untested-edit reminder)
 ---
 
 # Proof Enforcement
@@ -26,8 +26,8 @@ it writes "done".
 | Event | Hook | What it does |
 |-------|------|--------------|
 | PreToolUse (Write/Edit) | `imbue/hooks/tdd_bdd_gate.py` | Before an implementation file is written, checks for its test file and injects a TDD/BDD reminder when none exists |
-| SessionStart | `sanctum/hooks/post_implementation_policy.py` | Asks for evidence before reporting work complete, scaled to how much the branch has changed |
-| Stop | `sanctum/hooks/verify_workflow_complete.py` | End-of-session checklist with the proof-of-work items |
+| SessionStart | `sanctum/hooks/post_implementation_policy.py` | Prints the branch measurement and a pointer to proof-of-work, only past 500 changed lines or with no test file touched |
+| Stop | `sanctum/hooks/verify_workflow_complete.py` | One line when the turn edited code and ran no test after the last edit; never blocks |
 | SessionStart | `imbue/hooks/session-start.sh` | Routes to `Skill(imbue:proof-of-work)` and names the Iron Law |
 | On demand | `validators/iron_law.py --git-log`, fed `git log` for the branch | Reports any implementation file committed before its test (run by `/justify`) |
 | On demand | `validators/proof_of_work.py` | Checks a report for `[E1]` references, a status line, and unsupported claim phrases |
