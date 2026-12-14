@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# SessionStart hook for conservation plugin - resource optimization + scope-guard awareness
-# Injects context-optimization, token-conservation, CPU/GPU performance guidance,
-# and scope-guard principles (consolidated from imbue) at session start.
+# SessionStart hook for the conserve plugin.
+# Injects the context bands and the env vars that change conserve's
+# behavior. Guidance itself lives in the skill bodies it points to.
 #
 # Updated for Claude Code 2.1.2: Reads agent_type from hook input via stdin
 # to customize context injection based on the invoking agent.
@@ -125,16 +125,11 @@ EOF
 Context bands, and what each asks for: under 40% carry on; 40-50% plan the
 optimization; 50-80% act on it, summarizing or delegating; at 80% invoke
 `Skill(conserve:clear-context)`, which checkpoints state and hands off to a
-continuation agent. `CLAUDE_CONTEXT_USAGE` is often unset, so run `/context`
-at natural breakpoints rather than waiting to be told a number.
-
-Skills: `Skill(conserve:context-optimization)` for MECW assessment,
-`Skill(conserve:token-conservation)` for quota planning,
-`Skill(conserve:cpu-gpu-performance)` before builds, tests and training runs.
-
-A 1M window retires none of this, it changes the arithmetic. 1M of stale
-tool output reasons worse than 200K of relevant state, and every turn pays
-for the whole window against quota. Plan, `/clear`, then implement.
+continuation agent. The PreToolUse hook names a band once, when usage rises
+into it. Claude Code does not set `CLAUDE_CONTEXT_USAGE`, so the hook
+estimates from the transcript and then reports WARNING at most: run
+`/context` at natural breakpoints for the real number.
+`Skill(conserve:context-optimization)` covers why this holds at 1M.
 
 `CONSERVATION_MODE` selects the register: `quick` skips this guidance,
 `deep` allows extended resources, `normal` is the default.'

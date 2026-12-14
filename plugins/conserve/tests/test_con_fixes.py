@@ -6,13 +6,9 @@ Each test name describes the behavior verified, not the implementation detail.
 from __future__ import annotations
 
 import importlib.util
-import json
 import sys
 import types
 from pathlib import Path
-from unittest.mock import patch
-
-import pytest
 
 # ---------------------------------------------------------------------------
 # Module loaders (avoid import-side-effects from sys.path mutation)
@@ -31,8 +27,6 @@ def _load_module(rel_path: str) -> types.ModuleType:
     return mod
 
 
-_gc_mod = _load_module("scripts/growth_controller.py")
-GrowthController = _gc_mod.GrowthController
 _ts_mod = _load_module("hooks/tool_output_summarizer.py")
 
 # ecosystems is part of the context_scanner package; add scripts/ to path
@@ -42,137 +36,6 @@ if _scripts_dir not in sys.path:
 import context_scanner.ecosystems as _eco_mod  # noqa: E402 - must come after sys.path.insert above
 
 scan_directory = _eco_mod.scan_directory
-
-# ---------------------------------------------------------------------------
-# CON-005: _STRATEGY_TYPES is a class-level attribute
-# ---------------------------------------------------------------------------
-
-
-def test_strategy_types_is_class_attribute():
-    assert hasattr(GrowthController, "_STRATEGY_TYPES"), (
-        "_STRATEGY_TYPES must be a class-level attribute"
-    )
-
-
-def test_strategy_types_shared_across_instances():
-    a = GrowthController()
-    b = GrowthController()
-    assert a._STRATEGY_TYPES is b._STRATEGY_TYPES, (
-        "Class constant must be shared, not copied per instance"
-    )
-
-
-def test_strategy_types_backward_compat_instance_attr():
-    c = GrowthController()
-    assert hasattr(c, "strategy_types"), (
-        "Instance must still expose strategy_types for backward compatibility"
-    )
-
-
-def test_strategy_types_contains_conservative():
-    c = GrowthController()
-    assert "conservative" in c.strategy_types
-
-
-def test_strategy_types_contains_moderate():
-    c = GrowthController()
-    assert "moderate" in c.strategy_types
-
-
-def test_strategy_types_contains_aggressive():
-    c = GrowthController()
-    assert "aggressive" in c.strategy_types
-
-
-# ---------------------------------------------------------------------------
-# CON-006: unknown strategy raises ValueError (not KeyError / silent)
-# ---------------------------------------------------------------------------
-
-
-def test_generate_plan_unknown_strategy_raises_value_error():
-    c = GrowthController()
-    with pytest.raises(ValueError, match="Invalid strategy type"):
-        c._generate_implementation_plan("bogus")
-
-
-def test_generate_plan_unknown_strategy_message_includes_name():
-    c = GrowthController()
-    with pytest.raises(ValueError, match="bogus"):
-        c._generate_implementation_plan("bogus")
-
-
-# ---------------------------------------------------------------------------
-# CON-007: _IMPLEMENTATION_PLANS is a class-level attribute
-# ---------------------------------------------------------------------------
-
-
-def test_implementation_plans_is_class_attribute():
-    assert hasattr(GrowthController, "_IMPLEMENTATION_PLANS"), (
-        "_IMPLEMENTATION_PLANS must be a class-level attribute"
-    )
-
-
-def test_conservative_plan_phase1_priority_low():
-    c = GrowthController()
-    plan = c._generate_implementation_plan("conservative")
-    assert plan["phase_1"]["priority"] == "Low"
-
-
-def test_conservative_plan_phase3_priority_low():
-    c = GrowthController()
-    plan = c._generate_implementation_plan("conservative")
-    assert plan["phase_3"]["priority"] == "Low"
-
-
-def test_moderate_plan_phase1_priority_high():
-    c = GrowthController()
-    plan = c._generate_implementation_plan("moderate")
-    assert plan["phase_1"]["priority"] == "High"
-
-
-def test_moderate_plan_phase3_priority_medium():
-    c = GrowthController()
-    plan = c._generate_implementation_plan("moderate")
-    assert plan["phase_3"]["priority"] == "Medium"
-
-
-def test_aggressive_plan_phase1_priority_critical():
-    c = GrowthController()
-    plan = c._generate_implementation_plan("aggressive")
-    assert plan["phase_1"]["priority"] == "Critical"
-
-
-def test_aggressive_plan_phase2_priority_critical():
-    c = GrowthController()
-    plan = c._generate_implementation_plan("aggressive")
-    assert plan["phase_2"]["priority"] == "Critical"
-
-
-def test_aggressive_plan_phase3_priority_high():
-    c = GrowthController()
-    plan = c._generate_implementation_plan("aggressive")
-    assert plan["phase_3"]["priority"] == "High"
-
-
-# ---------------------------------------------------------------------------
-# CON-009: main() propagates FileNotFoundError and JSONDecodeError
-# ---------------------------------------------------------------------------
-
-
-def test_main_propagates_file_not_found(tmp_path):
-    missing = str(tmp_path / "nonexistent.json")
-    with patch("sys.argv", ["gc", "--analysis-file", missing]):
-        with pytest.raises(FileNotFoundError):
-            _gc_mod.main()
-
-
-def test_main_propagates_json_decode_error(tmp_path):
-    bad = tmp_path / "bad.json"
-    bad.write_text("not json")
-    with patch("sys.argv", ["gc", "--analysis-file", str(bad)]):
-        with pytest.raises(json.JSONDecodeError):
-            _gc_mod.main()
-
 
 # ---------------------------------------------------------------------------
 # CON-002: _get_ccr_int_setting helper extracted from duplicated CCR getters

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """PostToolUse hook to monitor and warn about tool output bloat.
 
-This hook tracks cumulative tool output size and warns when approaching
-context pressure thresholds. It helps users proactively manage context
-before hitting Anthropic's limits.
+This hook tracks cumulative tool output size and warns when it crosses
+into a higher pressure band than it last announced for the session. It
+also archives a single large Bash or Grep result that Claude Code did not
+already save, so the original survives /clear (see context_retrieve.py).
 
 Environment variables:
 - CLAUDE_CONFIG_DIR, then CLAUDE_HOME: Claude configuration directory
@@ -26,6 +27,7 @@ from typing import Any
 # D-05: shared resolver is at hooks/shared/session_file.py.
 sys.path.insert(0, str(Path(__file__).parent))
 from shared._vendored_leyline_atomic_file import write_atomic
+from shared.band_state import announce_on_rise
 from shared.session_file import (
     resolve_session_file,  # noqa: E402 - hook script must inject sys.path before importing sibling shared/ module
 )
@@ -353,6 +355,21 @@ def _persisted_by_claude_code(hook_input: dict[str, Any]) -> bool:
     return isinstance(response, dict) and bool(response.get("persistedOutputPath"))
 
 
+def _already_on_disk(hook_input: dict[str, Any]) -> bool:
+    """Return True when the full output can be had again without an archive.
+
+    A Read result is the file it read, and the file is still there to read
+    after /clear. A Bash result past Claude Code's inline limit is saved
+    whole by Claude Code itself.
+    """
+    return hook_input.get("tool_name") == "Read" or _persisted_by_claude_code(
+        hook_input
+    )
+
+
+_SEVERITY_BAND = {"ok": 0, "warning": 1, "critical": 2}
+
+
 def main() -> int:
     """Execute PostToolUse hook entry point."""
     # Read hook input from stdin
@@ -379,7 +396,7 @@ def main() -> int:
     # on demand (survives /clear and continuation-agent handoffs). The hook
     # leaves the result in context and adds only the handle.
     output_text = extract_tool_response_text(hook_input)
-    if should_archive(output_text) and not _persisted_by_claude_code(hook_input):
+    if should_archive(output_text) and not _already_on_disk(hook_input):
         try:
             handle = archive_large_output(output_text)
             context_blocks.append(build_handle_note(output_text, handle))
@@ -396,11 +413,15 @@ def main() -> int:
             # ValueError, not an OSError, so the narrow catch missed it).
             logger.warning("CCR archive failed: %s", exc)
 
-    # Cumulative bloat warning across the whole session (unchanged behavior).
+    # Cumulative bloat warning, once per upward crossing for the session.
+    # The measured tail stays above the threshold once it gets there, so an
+    # unconditional warning repeated on every later Bash, Read and Grep.
     session_file = resolve_session_file(hook_input.get("transcript_path"))
     if session_file:
         assessment = assess_output_bloat(session_file)
-        if assessment["severity"] != "ok":
+        if announce_on_rise(
+            "tool-output", str(session_file), _SEVERITY_BAND[assessment["severity"]]
+        ):
             context_blocks.append(
                 format_hook_output(assessment)["hookSpecificOutput"][
                     "additionalContext"

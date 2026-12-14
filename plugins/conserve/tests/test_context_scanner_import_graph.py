@@ -8,6 +8,7 @@ blast-radius traversal over diamonds and cycles.
 from __future__ import annotations
 
 import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -219,3 +220,109 @@ def test_blast_radius_of_unknown_target_is_empty() -> None:
 
     assert result.direct == []
     assert result.transitive == []
+
+
+class TestDocumentedBlastCommand:
+    """Feature: the import-site count bloat-detector documents runs as written.
+
+    remediation-types.md rates REFACTOR and DELETE risk by import sites
+    and gives ``python3 <plugin>/scripts/context_scanner ROOT --blast FILE``
+    as the way to count them. Run as a directory, the package once failed
+    on its relative imports.
+    """
+
+    @pytest.mark.unit
+    def test_directory_form_counts_importers_from_a_foreign_cwd(
+        self, tmp_path: Path
+    ) -> None:
+        """Scenario: a session in a user's repository counts import sites."""
+        project = tmp_path / "project"
+        _write(project, "pkg/core.py", "X = 1\n")
+        _write(project, "pkg/a.py", "from pkg.core import X\n")
+        _write(project, "pkg/b.py", "from . import core\n")
+        _write(project, "tools/run.py", "sys.path.insert(0, 'pkg')\nimport core\n")
+        before = sorted(p.relative_to(project) for p in project.rglob("*"))
+        elsewhere = tmp_path / "elsewhere"
+        elsewhere.mkdir()
+
+        result = subprocess.run(
+            [sys.executable, str(SCRIPTS_DIR / "context_scanner")]
+            + [str(project), "--blast", "pkg/core.py"],
+            capture_output=True,
+            text=True,
+            check=False,
+            cwd=elsewhere,
+        )
+
+        assert result.returncode == 0, result.stderr
+        assert "Direct dependents: 3" in result.stdout
+        for importer in ("pkg/a.py", "pkg/b.py", "tools/run.py"):
+            assert importer in result.stdout
+        after = sorted(p.relative_to(project) for p in project.rglob("*"))
+        assert after == before, "the blast count must write nothing into the repo"
+
+    @pytest.mark.unit
+    def test_remediation_module_documents_the_command(self) -> None:
+        """Scenario: the module a remediator reads names the command."""
+        module = (
+            SCRIPTS_DIR.parent
+            / "skills"
+            / "bloat-detector"
+            / "modules"
+            / "remediation-types.md"
+        ).read_text(encoding="utf-8")
+        assert '"${CLAUDE_PLUGIN_ROOT}/scripts/context_scanner"' in module
+        assert "--blast" in module
+
+
+@pytest.mark.unit
+def test_bare_relative_import_links_each_named_sibling(tmp_path: Path) -> None:
+    """Scenario: ``from . import a, b as bee`` makes both siblings imported."""
+    _write(tmp_path, "pkg/a.py", "")
+    _write(tmp_path, "pkg/b.py", "")
+    _write(tmp_path, "pkg/user.py", "from . import a, b as bee\nVALUE = 1\n")
+    graph = build_import_graph(tmp_path)
+    assert graph.imported_by["pkg/a.py"] == {"pkg/user.py"}
+    assert graph.imported_by["pkg/b.py"] == {"pkg/user.py"}
+
+
+@pytest.mark.unit
+def test_a_repeated_file_name_resolves_to_the_importers_own_directory(
+    tmp_path: Path,
+) -> None:
+    """Scenario: two directories each hold a vendored helper of one name.
+
+    The name index keeps the first file it meets, so both importers were
+    credited to one copy and the other reported zero dependents.
+    """
+    _write(tmp_path, "hooks/helper.py", "")
+    _write(tmp_path, "hooks/hook.py", "import helper\n")
+    _write(tmp_path, "scripts/helper.py", "")
+    _write(tmp_path, "scripts/tool.py", "from helper import run\n")
+    graph = build_import_graph(tmp_path)
+    assert graph.imported_by["hooks/helper.py"] == {"hooks/hook.py"}
+    assert graph.imported_by["scripts/helper.py"] == {"scripts/tool.py"}
+
+
+@pytest.mark.unit
+def test_unparenthesized_bare_relative_import_stops_at_the_line_end(
+    tmp_path: Path,
+) -> None:
+    """Scenario: the next line's words are not read as imported names."""
+    _write(tmp_path, "pkg/a.py", "")
+    _write(tmp_path, "pkg/other.py", "")
+    _write(tmp_path, "pkg/user.py", "from . import a\nother = 1\n")
+    graph = build_import_graph(tmp_path)
+    assert graph.imported_by["pkg/a.py"] == {"pkg/user.py"}
+    assert "pkg/other.py" not in graph.imported_by
+
+
+@pytest.mark.unit
+def test_parenthesized_bare_relative_import_spans_lines(tmp_path: Path) -> None:
+    """Scenario: a parenthesized name list over several lines links each name."""
+    _write(tmp_path, "pkg/a.py", "")
+    _write(tmp_path, "pkg/b.py", "")
+    _write(tmp_path, "pkg/user.py", "from . import (\n    a,\n    b,\n)\n")
+    graph = build_import_graph(tmp_path)
+    assert graph.imported_by["pkg/a.py"] == {"pkg/user.py"}
+    assert graph.imported_by["pkg/b.py"] == {"pkg/user.py"}

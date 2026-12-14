@@ -7,7 +7,9 @@ This hook implements the three-tier context warning system:
 - EMERGENCY at 80% context usage (triggers auto-clear workflow)
 
 The hook is triggered on PreToolUse events to monitor context pressure
-and provide proactive optimization guidance. At EMERGENCY level, it
+and provide proactive optimization guidance. It speaks only when usage
+rises into a higher band than it last announced for the session, so the
+same alert is not repeated on every tool call. At EMERGENCY level, it
 recommends invoking the clear-context skill for automatic continuation.
 
 Environment variables:
@@ -17,6 +19,7 @@ Environment variables:
 - CONSERVE_EMERGENCY_THRESHOLD: Override default 80% emergency threshold
 - CONSERVE_SESSION_STATE_PATH: Override default .claude/session-state.md
 - CONSERVE_CONTEXT_ESTIMATION: Enable fallback estimation (default: 1)
+- CONSERVE_STATE_DIR: Directory for the estimate cache and band state
 """
 
 from __future__ import annotations
@@ -26,7 +29,6 @@ import json
 import logging
 import os
 import sys
-import tempfile
 import time
 from dataclasses import dataclass
 from enum import Enum
@@ -34,6 +36,7 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).parent))
+from shared.band_state import announce_on_rise, open_private, state_dir
 from shared.content_blocks import block_text
 from shared.session_file import (
     claude_config_dir,
@@ -242,37 +245,12 @@ def _cache_path(session_file: Path) -> Path:
     another, resolves to a different transcript and gets its own entry.
     ``CONSERVE_STATE_DIR`` overrides the base directory.
     """
-    override = os.environ.get("CONSERVE_STATE_DIR")
-    if override:
-        root = Path(override)
-    else:
-        uid = getattr(os, "geteuid", lambda: 0)()
-        root = Path(tempfile.gettempdir()) / f"conserve-{uid}"
-    root.mkdir(mode=0o700, parents=True, exist_ok=True)
-
     key = hashlib.sha256(str(session_file).encode()).hexdigest()[:16]
-    return root / f"context-estimate-{key}.json"
+    return state_dir() / f"context-estimate-{key}.json"
 
 
-# The cache path is derived from the transcript path, so anyone who can
-# read the projects directory can predict it. O_NOFOLLOW makes open()
-# fail with ELOOP when the final component is a symlink, so a planted
-# link cannot redirect this hook's truncating write onto its target, nor
-# feed it a chosen number (CWE-59). imbue keeps the same defense in
-# hooks/shared/vow_utils.py; a plugin cannot import another's hooks, so
-# this is a deliberate second copy rather than a shared one.
-_O_NOFOLLOW = getattr(os, "O_NOFOLLOW", 0)
-
-
-def _open_cache(path: Path, flags: int) -> int:
-    """Open *path* refusing symlinks, and refuse a file we do not own."""
-    fd = os.open(str(path), flags | _O_NOFOLLOW, 0o600)
-    geteuid = getattr(os, "geteuid", None)
-    if geteuid is not None and os.fstat(fd).st_uid != geteuid():
-        os.close(fd)
-        msg = f"{path} is not owned by this user"
-        raise OSError(msg)
-    return fd
+# Symlink and owner checks live in shared/band_state.py (CWE-59).
+_open_cache = open_private
 
 
 def _read_cached_estimate(session_file: Path) -> float | None:
@@ -471,6 +449,23 @@ def get_context_usage_from_env(
     return estimated, True
 
 
+_BAND_RANK = {
+    ContextSeverity.OK: 0,
+    ContextSeverity.WARNING: 1,
+    ContextSeverity.CRITICAL: 2,
+    ContextSeverity.EMERGENCY: 3,
+}
+
+
+def _session_key(hook_input: dict[str, Any]) -> str | None:
+    """Return what identifies this session, or None when the payload lacks it."""
+    for field in ("session_id", "transcript_path"):
+        value = hook_input.get(field)
+        if isinstance(value, str) and value:
+            return value
+    return None
+
+
 def format_hook_output(alert: ContextAlert) -> dict[str, Any]:
     """Format alert as hook-compatible output.
 
@@ -562,8 +557,14 @@ def main() -> int:
             ],
         )
 
-    # Only output for WARNING, CRITICAL, or EMERGENCY
-    if alert.severity == ContextSeverity.OK:
+    # Speak once per upward band crossing. The hook runs before every
+    # Write, Edit, Bash, Skill and Task, and context above 40% stays above
+    # it, so an unconditional alert repeated the same text on every call.
+    # A drop (compaction, /clear) re-arms the band silently.
+    rose = announce_on_rise(
+        "context", _session_key(hook_input), _BAND_RANK[alert.severity]
+    )
+    if not rose:
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse"}}))
     else:
         output = format_hook_output(alert)

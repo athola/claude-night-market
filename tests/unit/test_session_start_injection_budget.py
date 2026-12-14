@@ -32,7 +32,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 # the trimmed payload measures, so a manual cannot creep back without
 # turning this red.
 BUDGETS = {
-    "conserve/hooks/session-start.sh": 1200,
+    "conserve/hooks/session-start.sh": 800,
     "imbue/hooks/session-start.sh": 1400,
 }
 

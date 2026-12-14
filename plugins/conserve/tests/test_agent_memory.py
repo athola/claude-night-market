@@ -6,6 +6,8 @@ and session routing decisions.
 
 from __future__ import annotations
 
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -153,3 +155,66 @@ class TestSessionRouting:
             codebase_wide=True,
         )
         assert decision == RoutingDecision.SEQUENTIAL
+
+
+# --------------- command line ---------------
+
+_SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "agent_memory.py"
+
+
+def _cli(*args: str, cwd: Path) -> subprocess.CompletedProcess[str]:
+    """Run the script the way the skill modules document it."""
+    return subprocess.run(
+        [sys.executable, str(_SCRIPT), *args],
+        capture_output=True,
+        text=True,
+        check=False,
+        cwd=cwd,
+    )
+
+
+class TestCommandLine:
+    """Feature: the documented commands run from any working directory.
+
+    The skill modules once showed ``from scripts.agent_memory import``,
+    which resolves only with the plugin root on sys.path, so a session in
+    a user's repository could not run it.
+    """
+
+    @pytest.mark.unit
+    def test_route_prints_subagent_for_two_areas(self, tmp_path: Path) -> None:
+        """Scenario: two areas route to subagents."""
+        result = _cli("route", "plugins/a", "plugins/b", cwd=tmp_path)
+        assert result.returncode == 0
+        assert result.stdout.strip() == "subagent"
+
+    @pytest.mark.unit
+    def test_route_prints_dedicated_session_at_four_areas(self, tmp_path: Path) -> None:
+        """Scenario: four areas route to dedicated sessions."""
+        result = _cli("route", "a", "b", "c", "d", cwd=tmp_path)
+        assert result.stdout.strip() == "dedicated_session"
+
+    @pytest.mark.unit
+    def test_route_codebase_wide_is_sequential(self, tmp_path: Path) -> None:
+        """Scenario: a codebase-wide task runs one area at a time."""
+        result = _cli("route", "--codebase-wide", cwd=tmp_path)
+        assert result.stdout.strip() == "sequential"
+
+    @pytest.mark.unit
+    def test_init_then_hot_status_is_within_limit(self, tmp_path: Path) -> None:
+        """Scenario: a fresh memory directory reports a hot tier under 200."""
+        agent = tmp_path / "agent"
+        assert _cli("init", str(agent), cwd=tmp_path).returncode == 0
+        result = _cli("hot-status", str(agent), cwd=tmp_path)
+        assert result.returncode == 0
+        assert "1/200 lines" in result.stdout
+
+    @pytest.mark.unit
+    def test_hot_status_exits_1_over_the_limit(self, tmp_path: Path) -> None:
+        """Scenario: the session-end triage check finds the hot tier too long."""
+        agent = tmp_path / "agent"
+        _cli("init", str(agent), cwd=tmp_path)
+        (agent / "memory.md").write_text("line\n" * 201)
+        result = _cli("hot-status", str(agent), cwd=tmp_path)
+        assert result.returncode == 1
+        assert "over" in result.stdout

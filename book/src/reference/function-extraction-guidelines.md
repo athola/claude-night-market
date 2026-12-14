@@ -522,11 +522,12 @@ repos:
 
 ---
 
-## Examples from the Codebase
+## Worked Example
 
-### Before: GrowthController.generate_control_strategies()
+### Before: generate_control_strategies()
 
-The original function was 60+ lines and handled multiple responsibilities.
+The original method of a strategy generator was 60+ lines and handled
+multiple responsibilities.
 
 ### After Refactoring:
 ```python

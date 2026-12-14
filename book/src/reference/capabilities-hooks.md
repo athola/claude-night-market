@@ -488,9 +488,10 @@ Records skill execution completion and metrics.
 
 ### `context_warning.py`
 **Type**: PreToolUse
-**Matcher**: `.*`
+**Matcher**: `Write|Edit|Bash|Skill|Agent|Task`
 
-Monitors context utilization and alerts at thresholds.
+Monitors context utilization and alerts at thresholds,
+once per session each time usage rises into a higher band.
 At EMERGENCY (80%+), directs Claude to delegate via
 `Skill(conserve:clear-context)`
 and a continuation agent rather than wrapping up.
@@ -527,9 +528,11 @@ after compaction.
 ### `tool_output_summarizer.py`
 **Type**: PostToolUse
 
-Monitors tool output sizes and warns about bloat.
-Helps maintain context efficiency by flagging
-oversized tool results.
+Warns once per band when accumulated tool output
+crosses 80% and then 100% of its 100KB threshold.
+Archives a single Bash or Grep result of 25,000+ chars
+that Claude Code did not already save.
+`scripts/context_retrieve.py` fetches it after `/clear`.
 
 ### `setup.sh`
 **Type**: Setup
