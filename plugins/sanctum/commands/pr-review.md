@@ -220,8 +220,11 @@ posted by design.
 ### Discussion Insights (Step 10)
 
 After the review comment, test plan, and PR description are posted,
-write the full review markdown to `reviews/pr-<NNN>-review.md`. Write
-it whether or not the insights script is present, and with
+write the full review markdown to `reviews/pr-<NNN>-review.md`. A
+later round on the same PR writes `reviews/pr-<NNN>-review-round<N>.md`,
+because the file is the only local copy of the Why, Proof and
+Teachable Moment text for its round. Write it whether or not the
+insights script is present, and with
 `--no-insights` too: the Why / Proof / Teachable Moment paragraphs
 live in this file and nowhere else. `--local` writes its own path
 instead, and `--dry-run` shows the full report in the conversation.

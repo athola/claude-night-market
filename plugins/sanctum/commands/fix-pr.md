@@ -290,11 +290,13 @@ python3 plugins/abstract/scripts/post_review_insights.py \
 If `plugins/abstract/scripts/post_review_insights.py` is absent (a marketplace
 install, not a checkout), skip this step and say so.
 
-Each fix becomes a `[PR Finding]` Insight discussion with the
-"recently iterated" body. The InsightRegistry deduplicates against
-the original /pr-review post by content hash, so the discussion is
-updated rather than duplicated when the same finding is touched
-twice. Skip with `--no-insights` for trivial fixes.
+The InsightRegistry claims each finding by content hash. A finding
+that /pr-review already posted is skipped, and its Discussion is not
+edited. So for each fixed finding, add a comment to its Discussion
+naming the fix commit, with the GraphQL `addDiscussionComment`
+mutation. Without it, the Discussion still reads as open. A finding
+first raised during the fix gets a new Discussion from the script.
+Skip with `--no-insights` for trivial fixes.
 
 ### Claude Code Tasks Integration
 

@@ -93,6 +93,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **sanctum: /pr-review and /fix-pr match how their posts behave.**
+  `output-hygiene.md` names the slop-before-post hook and says a marker
+  a review reports goes in backticks. `/fix-pr` comments the fix on an
+  already-posted finding's Discussion, because the insights script skips
+  a claimed finding and never edits it. A later review round writes its
+  own `review-round<N>.md` file, and a fix summary corrects an earlier
+  round's wrong disposition in a section of its own.
 - **attune: backup stamps are UTC.** The `.backup/<stamp>` directories
   and `.bak.<stamp>` files from `attune_init` and `attune_upgrade` were
   stamped in local time, so two machines could write the same name for

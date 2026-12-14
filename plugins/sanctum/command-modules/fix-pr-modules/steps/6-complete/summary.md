@@ -48,6 +48,14 @@ printf '%s\n' "$BODY" | grep -nE '[^`]( -> | → )[^`]' && echo "fix: arrow"
 
 Correct any match in `$BODY` before the `gh pr comment` call below.
 
+### Correcting an earlier round
+
+When this round shows that an earlier round's disposition was wrong,
+for example an item marked superseded that was still open, say so in
+a Correction section of this summary. Name the row, what it said, and
+the commit that settles it. Do not edit the earlier comment: a reader
+who acted on it needs to see that it changed.
+
 ### Post Summary Comment
 
 After completing all fixes, thread resolutions, and issue linkage, post a detailed summary comment to the PR.

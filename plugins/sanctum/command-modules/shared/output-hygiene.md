@@ -50,6 +50,25 @@ printf '%s\n' "$TEXT" | grep -nE '[“”‘’]'      && echo "fix: smart quote
 Any match is fixed in the text before posting.
 The full prose rule set is in `Skill(scribe:slop-detector)`.
 
+### When a hook enforces Contract A
+
+In claude-night-market, the project hook
+`.claude/hooks/slop_scan_before_post.py` blocks a `gh` post to an
+issue, a pull request, a review, a release or a Discussion when its
+body carries a marker from the table above or a tier-1 word. Other
+repositories may have no such hook, so scrub the text either way.
+
+- Text inside backticks is not scanned, and neither is a fenced block.
+  A review that reports a marker quotes it in backticks
+  (`comprehensive`, `—`), or the review blocks its own post.
+- The hook reads `--body`, `--body-file`, `gh api -f body=` and
+  `-F body=@file`, every variable of a `gh api graphql` call, and
+  `--input` JSON, including each line comment in a review payload. A
+  body piped on stdin is not read.
+- A block exits 2 and names the markers. Rewrite the text and send it
+  again. Moving the body to stdin to get past the hook defeats the
+  contract it enforces.
+
 ### Consequence tails (judgment, not a strip)
 
 "The index was stale, so the lookup missed" is one fact with its
