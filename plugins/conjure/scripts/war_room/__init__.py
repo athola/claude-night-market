@@ -3,7 +3,7 @@
 Re-exports WarRoomOrchestrator and key types for backward compatibility.
 
 Usage:
-    from war_room import WarRoomOrchestrator
+    from scripts.war_room import WarRoomOrchestrator
 
     orchestrator = WarRoomOrchestrator()
     session = await orchestrator.convene(

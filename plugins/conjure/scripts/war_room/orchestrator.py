@@ -107,11 +107,14 @@ class WarRoomOrchestrator:
     """
 
     def __init__(self, strategeion_path: Path | None = None) -> None:
-        """Initialize orchestrator with Strategeion storage path."""
+        """Initialize orchestrator with Strategeion storage path.
+
+        Nothing is written here: persistence creates the directories it
+        needs, so a caller that only consults experts leaves no trace.
+        """
         self.strategeion = strategeion_path or (
             Path.home() / ".claude" / "memory-palace" / "strategeion"
         )
-        self.strategeion.mkdir(parents=True, exist_ok=True)
 
     async def convene(
         self,
@@ -283,9 +286,12 @@ class WarRoomOrchestrator:
                 raise
             # One stray byte from an external CLI is not a failed answer.
             if proc.returncode != 0:
-                return ExpertFailureNote(
-                    f"[{label} failed: {stderr.decode(errors='replace')[:500]}]"
+                # Wrappers such as claude-glm print their error on stdout,
+                # which left the note reading "failed: " with no reason.
+                detail = stderr.decode(errors="replace").strip() or stdout.decode(
+                    errors="replace"
                 )
+                return ExpertFailureNote(f"[{label} failed: {detail.strip()[:500]}]")
             out = stdout.decode(errors="replace")
             err = stderr.decode(errors="replace")
             if service is not None and refused_credential_output(out, err, service):
@@ -338,7 +344,11 @@ class WarRoomOrchestrator:
         registry = SERVICES.get(expert.service)
         service = registry if expert.command else None
         if service is None:
-            cmd.append(prompt)
+            # The GLM wrapper is `claude ... -p`, where -p is a switch and
+            # the prompt is positional: a raw "-v" printed a version string
+            # and exited 0, which read as an answer. The registry's glm
+            # entry has no prompt flag, so its escaping puts "-v" after --.
+            cmd.extend(_prompt_argv(registry, prompt) if registry else [prompt])
         else:
             # The registry's escaping, so a prompt starting with "-" is not
             # read as a CLI flag: it needs `--prompt=<text>` or `-- <text>`.
