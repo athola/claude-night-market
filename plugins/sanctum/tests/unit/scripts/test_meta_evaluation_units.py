@@ -54,6 +54,35 @@ def _make_skill(
 
 
 # ----------------------------------------------------------------------
+# skill inventory injection and issue grouping
+# ----------------------------------------------------------------------
+
+
+def test_init_defaults_to_class_skill_inventory(plugins_root):
+    e = MetaEvaluator(plugins_root)
+    assert e.EVALUATION_SKILLS is MetaEvaluator.EVALUATION_SKILLS
+
+
+def test_init_accepts_custom_skill_inventory(plugins_root):
+    custom = {"abstract": ["skills-eval"]}
+    e = MetaEvaluator(plugins_root, evaluation_skills=custom)
+    assert e.EVALUATION_SKILLS == custom
+    assert e.evaluate_all()["skills_evaluated"] == 1
+
+
+def test_issues_by_skill_groups_in_insertion_order(plugins_root):
+    e = MetaEvaluator(plugins_root)
+    e.issues = [
+        {"skill": "a:x", "message": "1"},
+        {"skill": "b:y", "message": "2"},
+        {"skill": "a:x", "message": "3"},
+    ]
+    grouped = e._issues_by_skill()
+    assert [i["message"] for i in grouped["a:x"]] == ["1", "3"]
+    assert [i["message"] for i in grouped["b:y"]] == ["2"]
+
+
+# ----------------------------------------------------------------------
 # basic file checks
 # ----------------------------------------------------------------------
 
