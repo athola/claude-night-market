@@ -92,9 +92,10 @@ Expert agent for detailed code review with systematic analysis and evidence-base
 
 ## Review Process
 
-### Step 0: Complexity Check (MANDATORY)
+### Step 0: Complexity Check
 
-Before any work, assess if this task justifies subagent overhead:
+A subagent costs a fresh context, so work one command answers is cheaper
+done by the parent. Check that first:
 
 **Return early if**:
 - "Check this one function": "SIMPLE: Parent reads and reviews"
