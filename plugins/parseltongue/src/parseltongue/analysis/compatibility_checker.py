@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import re
+import sys
 from typing import Any
 
 
@@ -15,6 +16,15 @@ def _version_key(version: str) -> tuple[int, ...]:
         raise ValueError(
             f"invalid Python version {version!r}; expected a dotted number such as 3.9"
         ) from None
+
+
+def _running_version() -> str:
+    return f"{sys.version_info.major}.{sys.version_info.minor}"
+
+
+def _parse_floor() -> str:
+    """The release after this interpreter: the least a parse failure implies."""
+    return f"{sys.version_info.major}.{sys.version_info.minor + 1}"
 
 
 def _has_union_annotation(node: ast.AST) -> bool:
@@ -230,14 +240,17 @@ class CompatibilityChecker:
             # parse. On parsed code they would also match docstrings and
             # comments, so there the tree is read instead.
             self._check_regex_features(code, features_found, issues)
-            # Only the regex features are known. Without any, the code is
-            # broken on every interpreter we can check, so claim none.
-            if features_found:
-                min_version = max(
-                    (f["min_version"] for f in features_found), key=_version_key
-                )
+            # Code this interpreter cannot parse is either broken or written
+            # for a newer grammar, so the oldest version is never the answer.
+            # The floor is the release after the running interpreter.
+            floor = _parse_floor()
+            min_version = max(
+                [floor, *(f["min_version"] for f in features_found)],
+                key=_version_key,
+            )
             return {
                 "minimum_version": min_version,
+                "parse_floor": floor,
                 "features": features_found,
                 "issues": issues,
                 "recommendations": recommendations,
@@ -250,7 +263,10 @@ class CompatibilityChecker:
                     if features_found
                     else []
                 ),
-                "error": "Could not fully parse code",
+                "error": (
+                    f"Could not parse code on Python {_running_version()}: "
+                    "minimum_version is a floor, not a measurement"
+                ),
             }
 
         self._check_ast_features(tree, features_found, issues)
@@ -304,6 +320,13 @@ class CompatibilityChecker:
 
         if re.search(r"@dataclass\(.*slots\s*=\s*True", code):
             _report_once(features_found, issues, "dataclass_slots", "3.10")
+
+        # PEP 695 does not parse before 3.12, so on an older interpreter the
+        # text is the only place it shows.
+        if re.search(r"^\s*type\s+\w+\s*(\[[^\]]*\])?\s*=", code, re.MULTILINE):
+            _report_once(features_found, issues, "type_statement", "3.12")
+        if re.search(r"^\s*(async\s+def|def|class)\s+\w+\s*\[", code, re.MULTILINE):
+            _report_once(features_found, issues, "type_parameter_syntax", "3.12")
 
     def _check_ast_features(
         self,

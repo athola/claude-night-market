@@ -1,6 +1,6 @@
 ---
 name: error-patterns
-description: Provides error classification, recovery, and graceful-degradation patterns. Use when implementing error handling or debugging resilience failures in any skill.
+description: Classifies API and CLI failures (timeouts, 429s, 400s) and picks retry or recovery. Use when handling service errors.
 alwaysApply: false
 category: infrastructure
 tags:
@@ -8,146 +8,112 @@ tags:
 - error-handling
 - recovery
 - resilience
-- debugging
 dependencies:
 - service-registry
-provides:
-  infrastructure:
-  - error-handling
-  - error-classification
-  - recovery
-  patterns:
-  - graceful-degradation
-  - error-logging
-  - debugging
-usage_patterns:
-- error-handling
-- resilience-patterns
-- debugging-workflows
 complexity: beginner
-estimated_tokens: 450
-progressive_loading: true
-modules:
-- modules/classification.md
-- modules/recovery-strategies.md
-- modules/agent-damage-control.md
+estimated_tokens: 650
 ---
 
 # Error Patterns
 
 ## Overview
 
-Standardized error handling patterns for consistent, production-grade behavior across plugins. Provides error classification, recovery strategies, and debugging workflows.
+A classification and recovery table for failures that cross a trust
+boundary: an external CLI, an HTTP API, the network, or a quota.
+Defensive handling belongs at those boundaries, where a real recovery
+path exists, and nowhere else. A failure inside code you control is a
+bug: let it propagate with its stack trace and fix the cause.
+Retrying it or substituting a default hides the bug and corrupts
+state downstream.
 
 ## When To Use
 
-- Building resilient integrations
-- Need consistent error handling
-- Want graceful degradation
-- Debugging production issues
+- A delegated call (`conjure` providers) or API request returned an
+  error and the caller needs a recovery decision
+- Writing the error path of code that calls an external service
 
 ## When NOT To Use
 
-- Project doesn't use the leyline infrastructure patterns
-- Simple scripts without service architecture needs
+- An exception raised by your own code: propagate it
+- Recovering a broken agent session, worktree, or merge: use
+  `Skill(leyline:damage-control)`
+- Tracking quota before it runs out: use
+  `Skill(leyline:service-registry)`, whose quota-management module
+  owns the thresholds
 
-## Error Classification
+## Classify First
 
-### By Severity
+Four categories. Each one decides what recovery may do.
 
-| Level | Action | Example |
-|-------|--------|---------|
-| **Critical** | Halt, alert | Auth failure, service down |
-| **Error** | Retry or secondary strategy | Rate limit, timeout |
-| **Warning** | Log, continue | Partial results, deprecation |
-| **Info** | Log only | Non-blocking issues |
+| Category | Meaning | Recovery |
+|----------|---------|----------|
+| Transient | The same request may succeed later | Retry with backoff, bounded |
+| Resource | A rate limit or quota is spent | Wait for the stated reset, or route to another provider |
+| Configuration | Credentials, model name, or setup is wrong | Stop and tell the user the one command that fixes it |
+| Permanent | The request itself is wrong | Stop and report. Retrying cannot help |
 
-### By Recoverability
+### By HTTP status
 
-```python
-class ErrorCategory(Enum):
-    TRANSIENT = "transient"  # Retry likely to succeed
-    PERMANENT = "permanent"  # Retry won't help
-    CONFIGURATION = "config"  # User action needed
-    RESOURCE = "resource"  # Quota/limit issue
-```
-**Verification:** Run the command with `--help` flag to verify availability.
+| Status | Category |
+|--------|----------|
+| 401, 403 | Configuration |
+| 404 | Configuration (wrong model or endpoint) |
+| 400, 422 | Permanent |
+| 429 | Resource |
+| 500, 502, 503, 504 | Transient |
 
-## Quick Start
+### By provider error
 
-### Standard Error Handler
-```python
-# Sketch: implement handle_error and ErrorCategory in your plugin.
-# leyline ships no error_patterns module.
+| Provider | Error | Category |
+|----------|-------|----------|
+| Gemini | `RESOURCE_EXHAUSTED` | Resource |
+| Gemini | `INVALID_ARGUMENT` | Permanent |
+| Gemini | `PERMISSION_DENIED` | Configuration |
+| Gemini | `DEADLINE_EXCEEDED` | Transient |
 
-try:
-    result = service.execute(prompt)
-except RateLimitError as e:
-    return handle_error(
-        e, ErrorCategory.RESOURCE, {"retry_after": e.retry_after, "service": "gemini"}
-    )
-except AuthError as e:
-    return handle_error(
-        e, ErrorCategory.CONFIGURATION, {"action": "Run 'gemini auth login'"}
-    )
-```
-**Verification:** Run the command with `--help` flag to verify availability.
+The Gemini rows are Google RPC status names. A 400 whose message says
+the input is too long or exceeds the context window is Permanent for
+that request: retrying it unchanged fails the same way. Shrink or
+split the input, or route it to a provider with a larger window.
 
-### Error Result
-```python
-@dataclass
-class ErrorResult:
-    category: ErrorCategory
-    message: str
-    recoverable: bool
-    suggested_action: str
-    metadata: dict
-```
-**Verification:** Run the command with `--help` flag to verify availability.
+An error that matches no row is unclassified. Treat it as Permanent
+and report it with the raw message. Retrying an unknown error by
+default is how a misconfiguration turns into a retry storm against a
+paid API.
 
-## Common Patterns
+## Recovery Rules
 
-### Authentication Errors (401/403)
-- Verify credentials exist
-- Check token expiration
-- Validate permissions/scopes
-- Suggest re-authentication
-
-### Rate Limit Errors (429)
-- Extract retry-after header
-- Log for quota tracking
-- Implement backoff
-- Consider alternative service
-
-### Timeout Errors
-- Increase timeout for retries
-- Break into smaller requests
-- Use async patterns
-- Consider different model
-
-### Context Too Large (400)
-- Estimate tokens before request
-- Split into multiple requests
-- Reduce input content
-- Use larger context model
-
-## Integration Pattern
-
-```yaml
-# In your skill's frontmatter
-dependencies: [leyline:error-patterns]
-```
-**Verification:** Run the command with `--help` flag to verify availability.
-
-## Detailed Resources
-
-- **Classification**: See `modules/classification.md` for error taxonomy
-- **Recovery**: See `modules/recovery-strategies.md` for handling patterns
-- **Agent Damage Control**: See `modules/agent-damage-control.md` for multi-agent error recovery and escalation
+- **Bound every retry.** Three attempts with exponential backoff is
+  the default. Honor a `Retry-After` value when the service sends one.
+- **Report a degraded result as degraded.** When a provider is down
+  and the work continues on another provider or with partial input,
+  the result says which provider ran and what was skipped. A degraded
+  result presented as complete is a silent fallback: it hides the
+  outage from whoever reads the result.
+- **Name the fix for Configuration errors.** Give the exact command
+  or variable, for example `codex login` or `QWEN_API_KEY`, rather
+  than "check your configuration". conjure records each provider's
+  login command as `login_hint` in
+  `plugins/conjure/scripts/delegation_services.py`.
+- **Salvage a partial batch.** When some delegated tasks succeed and
+  others fail, keep and commit the successes, retry the failures with
+  fresh context, and report which is which.
+- **Escalate after two failed recoveries.** The agent that hit the
+  error tries first. After two attempts the lead agent reassigns or
+  replaces it. A third failure, or a Configuration error the agent
+  cannot fix, goes to the human with the state and a recommended
+  action.
+- **Keep the raw error.** Log the provider's message and status
+  beside the category, so a misclassification can be found later.
 
 ## Exit Criteria
 
-- [ ] Error classified correctly
-- [ ] Appropriate recovery attempted
-- [ ] User-actionable message provided
-- [ ] Error logged for debugging
+- [ ] Each handled error is assigned one of the four categories, and
+  unmatched errors are treated as Permanent
+- [ ] Retries apply only to Transient errors and stop after a stated
+  bound
+- [ ] Any result produced on a secondary provider or partial input
+  names the provider used and what was skipped
+- [ ] Configuration errors name the command or variable that fixes them
+- [ ] No handler catches an exception raised by your own code to
+  substitute a default

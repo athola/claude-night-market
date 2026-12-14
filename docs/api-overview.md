@@ -120,7 +120,8 @@ Skills include `proof-of-work`, `scope-guard`,
 Shared patterns and utilities library.
 Allows for bulk plugin updates via `reinstall-all-plugins`.
 Skills cover authentication,
-error handling (including agent crash recovery via `error-patterns`),
+error handling at service boundaries via `error-patterns`, agent crash
+recovery via `damage-control`,
 testing standards, cross-platform git forge detection via `git-platform`,
 4-tier risk routing via `risk-classification`, stewardship principles,
 and a `deferred-capture` contract (a `decision-journal` module) for

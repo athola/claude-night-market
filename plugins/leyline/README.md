@@ -30,7 +30,7 @@ communication and system stability.
 | Skill | Purpose | Use When |
 |-------|---------|----------|
 | `service-registry` | Manage external service connections, quotas, and usage logs. | Coordinating services, enforcing rate limits, or capturing audit trails and cost metrics. |
-| `error-patterns` | Standardized error handling. | Implementing error recovery logic. |
+| `error-patterns` | Error classification at service boundaries. | Recovering from a failed API or delegated call. |
 | `authentication-patterns` | Common auth flows. | Connecting to external APIs. |
 | `content-sanitization` | Sanitize external content. | Loading Issues, PRs, or WebFetch results. |
 | `damage-control` | Agent crash recovery. | Context overflow, merge conflicts, broken state. |
@@ -38,7 +38,7 @@ communication and system stability.
 | `git-platform` | Cross-platform git forge commands. | Abstracting GitHub/GitLab/Bitbucket. |
 | `ticket-writing` | Glanceable tickets in the project's own shape, else the why inline or one link away. | Creating or editing tracker tickets. |
 | `markdown-formatting` | Line wrapping and style conventions. | Generating or editing markdown prose. |
-| `progressive-loading` | Dynamic content loading. | Lazy loading strategies. |
+| `progressive-loading` | Module-loading contract and its validators. | Wiring modules into a skill. |
 | `risk-classification` | Inline 4-tier risk model. | Risk-based task routing. |
 | `stewardship` | Stewardship principles and virtues. | Codebase improvement and health. |
 | `testing-quality-standards` | Test quality guidelines and pytest configuration. | Ensuring high-quality tests or standardizing test setup. |

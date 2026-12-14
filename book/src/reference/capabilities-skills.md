@@ -99,16 +99,15 @@ Model escalation decision framework.
 | Standard task | sonnet |
 | Complex reasoning | opus |
 
-### `leyline:progressive-loading` (includes performance budgeting)
-Progressive module loading with performance budgets.
+### `leyline:progressive-loading`
+The module-loading contract for skills with a `modules/` directory.
 
 **Invocation**: `Skill(leyline:progressive-loading)`
 
-Covers agent performance optimization including tool restrictions,
-model selection, parallelization patterns, and timeout configuration.
-The `performance-budgeting` module (consolidated from
-`abstract:performance-optimization` in v1.5.0) provides subagent workflow
-optimization patterns.
+Covers the frontmatter fields a hub declares, the validators that
+check modules against disk, the hub and listing budgets, and
+`MECWMonitor` checks before a module read. Authoring the split itself
+is `abstract:modular-skills`.
 
 ### `leyline:sem-integration`
 Foundation patterns for sem (semantic diff CLI) integration.
@@ -441,20 +440,21 @@ Garden maintenance patterns.
 ## Parseltongue Plugin
 
 ### `parseltongue:python-async`
-Async/await patterns.
+Async code review with parseltongue's analyzers.
 
 **Invocation**: `Skill(parseltongue:python-async)`
 
-Covers event loop management, concurrent execution, timeout handling,
-and error propagation.
+Points at the `async_analysis` detectors for blocking calls, missing
+awaits, timeouts, races, and unclosed sessions, plus the failure modes
+they do not cover.
 
 ### `parseltongue:python-packaging`
-Packaging with uv.
+Packaging with uv, and holding the `requires-python` floor.
 
 **Invocation**: `Skill(parseltongue:python-packaging)`
 
-Topics: pyproject.toml configuration, dependency management,
-build configuration, and publishing.
+Covers `parseltongue check-compat` against the declared floor and how
+this marketplace packages its plugins.
 
 ### `parseltongue:python-performance`
 Profiling and optimization.

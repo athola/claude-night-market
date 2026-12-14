@@ -216,3 +216,16 @@ def test_every_cross_referenced_skill_resolves(skill_text):
         if not (plugins_root / plugin / "skills" / name / "SKILL.md").is_file()
     ]
     assert not missing, f"dangling Skill() references: {missing}"
+
+
+def test_persistence_states_its_reason_not_a_self_override(skill_text):
+    """bounded-autonomy.md retires "if unsure whether it applies, it does"."""
+    lowered = " ".join(skill_text.lower().split())
+    assert "if unsure whether they still apply, they do" not in lowered
+    assert "because the default one costs them" in lowered
+
+
+def test_integration_does_not_claim_restatement_shrinks(skill_text):
+    """Restatement holds full form at every tier, so nothing shrinks it."""
+    integration = skill_text.split("## Integration", 1)[1].split("##", 1)[0]
+    assert "shrink" not in integration.lower()
