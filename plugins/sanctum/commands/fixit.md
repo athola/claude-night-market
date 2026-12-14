@@ -276,7 +276,9 @@ shape, switch to a read-only diagnostic step.
 
 **Purpose**: Confirm the fix works and nothing else broke.
 
-`Skill(superpowers:verification-before-completion)` requires running:
+Run these before claiming the fix
+(`Skill(superpowers:verification-before-completion)` covers the same
+ground, if superpowers is installed):
 
 - The new RED test (must now PASS)
 - The surrounding test file or module

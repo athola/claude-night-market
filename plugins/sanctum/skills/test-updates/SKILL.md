@@ -251,8 +251,8 @@ the "average" of training data and get these wrong far
 too often.
 
 ### Phase 3: Implementation
-1. Write failing tests (RED). Use `Skill(superpowers:test-driven-development)`
-   for the cycle and `modules/tdd-workflow.md` for what is local
+1. Write failing tests (RED). `modules/tdd-workflow.md` has what is local;
+   `Skill(superpowers:test-driven-development)` adds the cycle, if installed
 2. Implement minimal passing code (GREEN)
 3. Refactor for clarity (REFACTOR)
 
