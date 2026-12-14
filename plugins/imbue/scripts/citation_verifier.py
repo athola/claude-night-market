@@ -292,11 +292,11 @@ def _findings_from_json(data: Any) -> list[dict[str, Any]]:
     if isinstance(data, dict) and "findings" in data:
         data = data["findings"]
         if not isinstance(data, list):
-            raise json.JSONDecodeError("'findings' must be a list", str(data), 0)
+            raise ValueError(f"'findings' must be a list, got {type(data).__name__}")
     elif isinstance(data, dict):
         data = [data]
     if not isinstance(data, list) or not all(isinstance(e, dict) for e in data):
-        raise json.JSONDecodeError("findings must be JSON objects", str(data), 0)
+        raise ValueError("findings must be JSON objects")
     return data
 
 
