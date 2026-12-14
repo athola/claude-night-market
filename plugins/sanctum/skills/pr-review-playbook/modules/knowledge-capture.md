@@ -198,7 +198,7 @@ The following findings were stored in the project's review chamber:
 | abc123 | JWT over sessions | decisions/ |
 | def456 | Token refresh pattern | patterns/ |
 
-View in palace: `python scripts/palace_manager.py list-reviews --palace project-id`
+View in palace: `/memory-palace:review-room list`
 ```
 
 ## CLI Integration

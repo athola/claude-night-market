@@ -1,4 +1,4 @@
-"""Tests for verify_workflow_complete hook - post-implementation reminders."""
+"""Tests for verify_workflow_complete: a note when edits go untested."""
 
 from __future__ import annotations
 
@@ -7,21 +7,29 @@ import json
 from pathlib import Path
 
 import pytest
-from hooks.verify_workflow_complete import REMINDER, _turn_edited_files, main
+from hooks.verify_workflow_complete import _untested_edits, main
 
 
 def _user_prompt(text: str) -> dict:
     return {"type": "user", "message": {"role": "user", "content": text}}
 
 
-def _tool_use(name: str) -> dict:
+def _tool_use(name: str, **tool_input: str) -> dict:
     return {
         "type": "assistant",
         "message": {
             "role": "assistant",
-            "content": [{"type": "tool_use", "name": name, "input": {}}],
+            "content": [{"type": "tool_use", "name": name, "input": tool_input}],
         },
     }
+
+
+def _edit(path: str = "src/app.py", tool: str = "Edit") -> dict:
+    return _tool_use(tool, file_path=path)
+
+
+def _bash(command: str) -> dict:
+    return _tool_use("Bash", command=command)
 
 
 def _tool_result() -> dict:
@@ -50,69 +58,139 @@ def _transcript(tmp_path: Path, rows: list[dict]) -> str:
     return str(path)
 
 
+def _say(tmp_path, monkeypatch, capsys, rows: list[dict]) -> str:
+    return _run(monkeypatch, capsys, {"transcript_path": _transcript(tmp_path, rows)})
+
+
 @pytest.mark.unit
 @pytest.mark.parametrize("tool", ["Edit", "Write", "MultiEdit", "NotebookEdit"])
-def test_reminder_shows_when_the_turn_edited_files(
-    tool, tmp_path, monkeypatch, capsys
-) -> None:
-    rows = [_user_prompt("implement it"), _tool_use(tool), _tool_result()]
-    out = _run(monkeypatch, capsys, {"transcript_path": _transcript(tmp_path, rows)})
+def test_untested_code_edit_is_named(tool, tmp_path, monkeypatch, capsys) -> None:
+    """
+    GIVEN a turn that edited a code file and ran no test
+    WHEN the turn ends
+    THEN a one-line systemMessage names the file, and nothing blocks
+    """
+    rows = [_user_prompt("implement it"), _edit("src/app.py", tool), _tool_result()]
+    output = json.loads(_say(tmp_path, monkeypatch, capsys, rows))
 
-    output = json.loads(out)
-    assert output["systemMessage"] == REMINDER
-    assert "decision" not in output
+    assert output == {
+        "systemMessage": "[sanctum] This turn edited 1 file (app.py) "
+        "and ran no tests after the last edit."
+    }
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "command",
+    [
+        "uv run python -m pytest tests -q",
+        "cd plugins/x && make test",
+        "make -C plugins/sanctum test-unit",
+        "npm run test",
+        "cargo test --all",
+        "go test ./...",
+    ],
+)
+def test_a_test_run_after_the_edit_keeps_it_quiet(
+    command, tmp_path, monkeypatch, capsys
+) -> None:
+    """
+    GIVEN a turn that edited code and then ran a test command
+    WHEN the turn ends
+    THEN the hook says nothing
+    """
+    rows = [
+        _user_prompt("fix it"),
+        _edit(),
+        _tool_result(),
+        _bash(command),
+        _tool_result(),
+    ]
+    assert _say(tmp_path, monkeypatch, capsys, rows) == ""
+
+
+@pytest.mark.unit
+def test_an_edit_after_the_last_test_run_is_named(
+    tmp_path, monkeypatch, capsys
+) -> None:
+    """
+    GIVEN tests ran, then another file was edited
+    WHEN the turn ends
+    THEN only the file edited after the test run is named
+    """
+    rows = [
+        _user_prompt("fix it"),
+        _edit("src/a.py"),
+        _bash("pytest -q"),
+        _edit("src/b.py"),
+        _edit("src/b.py"),
+    ]
+    message = json.loads(_say(tmp_path, monkeypatch, capsys, rows))["systemMessage"]
+
+    assert "1 file (b.py)" in message
+    assert "a.py" not in message
+
+
+@pytest.mark.unit
+def test_many_files_are_counted_not_all_listed(tmp_path, monkeypatch, capsys) -> None:
+    rows = [_user_prompt("go"), *(_edit(f"src/m{i}.py") for i in range(5))]
+    message = json.loads(_say(tmp_path, monkeypatch, capsys, rows))["systemMessage"]
+
+    assert "5 files (m0.py, m1.py, m2.py and 2 more)" in message
+
+
+@pytest.mark.unit
+def test_documentation_edits_need_no_test_run(tmp_path, monkeypatch, capsys) -> None:
+    rows = [_user_prompt("update docs"), _edit("README.md"), _edit("docs/a.rst")]
+    assert _say(tmp_path, monkeypatch, capsys, rows) == ""
+
+
+@pytest.mark.unit
+def test_a_bash_command_that_is_not_a_test_does_not_count(
+    tmp_path, monkeypatch, capsys
+) -> None:
+    rows = [_user_prompt("go"), _edit(), _bash("ls tests/ && cat setup.cfg")]
+    message = json.loads(_say(tmp_path, monkeypatch, capsys, rows))["systemMessage"]
+
+    assert "app.py" in message
 
 
 @pytest.mark.unit
 def test_a_meta_user_row_after_an_edit_does_not_end_the_turn(
     tmp_path, monkeypatch, capsys
 ) -> None:
-    """A harness-injected user row (isMeta) is not the user starting a turn.
-
-    Treating it as a prompt would stop the walk before the Edit and drop the
-    reminder for a turn that did edit files.
-    """
+    """A harness-injected user row (isMeta) is not the user starting a turn."""
     meta = {**_user_prompt("<system-reminder>...</system-reminder>"), "isMeta": True}
-    rows = [_user_prompt("implement it"), _tool_use("Edit"), _tool_result(), meta]
-    out = _run(monkeypatch, capsys, {"transcript_path": _transcript(tmp_path, rows)})
+    rows = [_user_prompt("implement it"), _edit(), _tool_result(), meta]
 
-    assert json.loads(out)["systemMessage"] == REMINDER
+    assert "app.py" in _say(tmp_path, monkeypatch, capsys, rows)
 
 
 @pytest.mark.unit
-def test_no_reminder_when_the_turn_only_read(tmp_path, monkeypatch, capsys) -> None:
+def test_no_message_when_the_turn_only_read(tmp_path, monkeypatch, capsys) -> None:
     rows = [_user_prompt("what does x do?"), _tool_use("Read"), _tool_result()]
-    out = _run(monkeypatch, capsys, {"transcript_path": _transcript(tmp_path, rows)})
-
-    assert out == ""
+    assert _say(tmp_path, monkeypatch, capsys, rows) == ""
 
 
 @pytest.mark.unit
-def test_edit_in_an_earlier_turn_does_not_repeat_the_reminder(
-    tmp_path, monkeypatch, capsys
-) -> None:
+def test_edit_in_an_earlier_turn_is_not_repeated(tmp_path, monkeypatch, capsys) -> None:
     rows = [
         _user_prompt("implement it"),
-        _tool_use("Edit"),
+        _edit(),
         _tool_result(),
         _user_prompt("thanks, now explain it"),
         _tool_use("Read"),
         _tool_result(),
     ]
-    out = _run(monkeypatch, capsys, {"transcript_path": _transcript(tmp_path, rows)})
-
-    assert out == ""
+    assert _say(tmp_path, monkeypatch, capsys, rows) == ""
 
 
 @pytest.mark.unit
-def test_no_reminder_while_a_stop_hook_is_already_continuing(
+def test_no_message_while_a_stop_hook_is_already_continuing(
     tmp_path, monkeypatch, capsys
 ) -> None:
-    rows = [_user_prompt("implement it"), _tool_use("Edit")]
-    payload = {
-        "transcript_path": _transcript(tmp_path, rows),
-        "stop_hook_active": True,
-    }
+    rows = [_user_prompt("implement it"), _edit()]
+    payload = {"transcript_path": _transcript(tmp_path, rows), "stop_hook_active": True}
 
     assert _run(monkeypatch, capsys, payload) == ""
 
@@ -122,9 +200,7 @@ def test_no_reminder_while_a_stop_hook_is_already_continuing(
     "payload",
     ["", "not json", [], {}, {"transcript_path": "/nonexistent/x.jsonl"}],
 )
-def test_no_reminder_without_a_readable_transcript(
-    payload, monkeypatch, capsys
-) -> None:
+def test_no_message_without_a_readable_transcript(payload, monkeypatch, capsys) -> None:
     assert _run(monkeypatch, capsys, payload) == ""
 
 
@@ -133,46 +209,22 @@ def test_edit_in_a_large_transcript_tail_is_found(
     tmp_path, monkeypatch, capsys
 ) -> None:
     padding = [_tool_use("Read"), _tool_result()] * 4000
-    rows = [_user_prompt("old"), *padding, _user_prompt("go"), _tool_use("Write")]
-    out = _run(monkeypatch, capsys, {"transcript_path": _transcript(tmp_path, rows)})
+    rows = [_user_prompt("old"), *padding, _user_prompt("go"), _edit(tool="Write")]
 
-    assert json.loads(out)["systemMessage"] == REMINDER
-
-
-class TestReminderContent:
-    """The checklist the hook shows after a turn that edited files."""
-
-    @pytest.mark.unit
-    def test_reminder_contains_proof_of_work_section(self) -> None:
-        assert "PROOF-OF-WORK" in REMINDER
-        assert "progress items" in REMINDER
-        assert "proof:solution-tested" in REMINDER
-        assert "proof:evidence-captured" in REMINDER
-        assert "[E1]" in REMINDER
-
-    @pytest.mark.unit
-    def test_reminder_contains_documentation_updates(self) -> None:
-        assert "Documentation Updates" in REMINDER
-        for command in (
-            "/sanctum:update-docs",
-            "/abstract:make-dogfood",
-            "/sanctum:update-readme",
-            "/sanctum:update-tests",
-        ):
-            assert command in REMINDER
-
-    @pytest.mark.unit
-    def test_reminder_mentions_applicability_disclaimer(self) -> None:
-        assert "not applicable" in REMINDER.lower()
-        assert "simple fix" in REMINDER.lower()
+    assert "app.py" in _say(tmp_path, monkeypatch, capsys, rows)
 
 
-_EDIT_ROW = json.dumps(
-    {
-        "type": "assistant",
-        "message": {"content": [{"type": "tool_use", "name": "Edit", "input": {}}]},
-    }
-)
+@pytest.mark.unit
+def test_a_turn_longer_than_the_tail_stays_quiet(tmp_path, monkeypatch, capsys) -> None:
+    """
+    GIVEN a turn whose prompt row lies before the part of the file read
+    WHEN its last rows hold an edit and no test run
+    THEN the hook says nothing, since the cut-off part may hold a test run
+    """
+    padding = [_tool_use("Read"), _tool_result()] * 8000
+    rows = [_user_prompt("go"), *padding, _edit()]
+
+    assert _say(tmp_path, monkeypatch, capsys, rows) == ""
 
 
 def _write_rows(path: Path, lines: list[str]) -> str:
@@ -180,41 +232,12 @@ def _write_rows(path: Path, lines: list[str]) -> str:
     return str(path)
 
 
-def test_edit_is_found_past_a_line_that_is_not_json(tmp_path: Path) -> None:
-    """A cut or garbled transcript line does not hide a later edit.
-
-    GIVEN a transcript tail with an unparsable last line after an Edit row
-    WHEN the turn is checked for file edits
-    THEN the edit is found.
+def test_edit_is_found_past_lines_that_are_not_objects(tmp_path: Path) -> None:
     """
-    transcript = _write_rows(tmp_path / "t.jsonl", [_EDIT_ROW, "not json {"])
-
-    assert _turn_edited_files(transcript) is True
-
-
-def test_edit_is_found_past_a_row_that_is_not_an_object(tmp_path: Path) -> None:
-    """A JSON line holding a list does not hide an earlier edit.
-
-    GIVEN a transcript whose last line is a JSON array
-    AND an Edit row before it
-    WHEN the turn is checked for file edits
-    THEN the edit is found.
+    GIVEN a turn whose last lines are cut JSON and a JSON array
+    WHEN the turn is read
+    THEN the edit before them is still found
     """
-    transcript = _write_rows(tmp_path / "t.jsonl", [_EDIT_ROW, "[1, 2]"])
+    rows = [json.dumps(_user_prompt("go")), json.dumps(_edit()), "not json {", "[1, 2]"]
 
-    assert _turn_edited_files(transcript) is True
-
-
-def test_turn_without_prompt_or_edit_reports_no_edit(tmp_path: Path) -> None:
-    """A transcript of assistant text alone has no edit to remind about.
-
-    GIVEN a transcript holding only an assistant text row
-    WHEN the turn is checked for file edits
-    THEN no edit is reported.
-    """
-    text_row = json.dumps(
-        {"type": "assistant", "message": {"content": [{"type": "text", "text": "hi"}]}}
-    )
-    transcript = _write_rows(tmp_path / "t.jsonl", [text_row])
-
-    assert _turn_edited_files(transcript) is False
+    assert _untested_edits(_write_rows(tmp_path / "t.jsonl", rows)) == ["src/app.py"]

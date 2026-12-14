@@ -155,20 +155,16 @@ After user approval:
 - Delete source files
 - Generate execution summary
 
-## Fast Model Delegation
+## Phase 1 Script
 
-Phase 1 tasks are delegated to haiku-class models for efficiency:
+`plugins/sanctum/scripts/consolidation_planner.py` does Phase 1 without
+a model: `scan_for_candidates()`, `extract_chunks()`,
+`categorize_content()`, `score_value()`, and `route_chunk()`, which
+scores each chunk against existing docs with `compute_relevance()`.
+Its `scan`, `analyze` and `plan` subcommands print markdown, or JSON
+with `--json`.
 
-```python
-# plugins/sanctum/scripts/consolidation_planner.py handles:
--scan_for_candidates()
--extract_content_chunks()
--categorize_chunks()
--score_value()
--find_semantic_matches()
-```
-
-Phase 2 stays on the main model for careful merge execution.
+Phase 2, the merge itself, stays with the session.
 
 ## Content Categories
 

@@ -87,73 +87,42 @@ Skill(test-updates) --tdd-only --target new_feature.py
 
 ### Using the Scripts Directly
 
-**Human-Readable Output:**
 ```bash
-# Analyze test coverage gaps
-python plugins/sanctum/scripts/test_analyzer.py --scan src/
+# Find source files with no test file, and names no test mentions.
+# Tests are found anywhere in the project, so scanning src/ still
+# sees tests/.
+python plugins/sanctum/scripts/test_analyzer.py --scan src/ --output-json
 
-# Generate test scaffolding
+# Write a scaffold to the project's tests/ (refuses to replace an
+# existing file without --force). Styles: pytest_bdd, docstring_bdd,
+# gherkin (a .feature file).
 python plugins/sanctum/scripts/test_generator.py \
     --source src/my_module.py --style pytest_bdd
 
-# Check test quality
-python plugins/sanctum/scripts/quality_checker.py \
-    --validate tests/test_my_module.py
-```
-**Verification:** Run `pytest -v` to verify tests pass.
-
-**Programmatic Output (for Claude Code):**
-```bash
-# Get JSON output for programmatic parsing - test_analyzer
-python plugins/sanctum/scripts/test_analyzer.py \
-    --scan src/ --output-json
-
-# Returns:
-# {
-#   "success": true,
-#   "data": {
-#     "source_files": ["src/module.py", ...],
-#     "test_files": ["tests/test_module.py", ...],
-#     "uncovered_files": ["module_without_tests", ...],
-#     "coverage_gaps": [{"file": "...", "reason": "..."}]
-#   }
-# }
-
-# Get JSON output - test_generator
-python plugins/sanctum/scripts/test_generator.py \
-    --source src/my_module.py --output-json
-
-# Returns:
-# {
-#   "success": true,
-#   "data": {
-#     "test_file": "path/to/test_my_module.py",
-#     "source_file": "src/my_module.py",
-#     "style": "pytest_bdd",
-#     "fixtures_included": true,
-#     "edge_cases_included": true,
-#     "error_cases_included": true
-#   }
-# }
-
-# Get JSON output - quality_checker
+# Check a test file: static findings plus a pytest run.
 python plugins/sanctum/scripts/quality_checker.py \
     --validate tests/test_my_module.py --output-json
-
-# Returns:
-# {
-#   "success": true,
-#   "data": {
-#     "static_analysis": {...},
-#     "dynamic_validation": {...},
-#     "metrics": {...},
-#     "quality_score": 85,
-#     "quality_level": "QualityLevel.GOOD",
-#     "recommendations": [...]
-#   }
-# }
 ```
-**Verification:** Run `pytest -v` to verify tests pass.
+
+Every script prints `{"success": ..., "data": ...}` with `--output-json`
+and exits 1 on an error.
+
+- `test_analyzer.py`: `data.uncovered_files` lists source paths with no
+  test file. Each `data.coverage_gaps` entry has `file`, `test_file`,
+  `missing_tests` and `reason`. Its `coverage_percentage` is a name
+  match: the share of public names that appear in some test function
+  name. Line coverage comes from `pytest --cov`.
+- `test_generator.py`: `data.test_file` is the path written. The
+  scaffold compiles and collects, and every body is a `TODO`
+  placeholder to replace.
+- `quality_checker.py`: `data.static_analysis` holds one list per
+  category (`structure_issues`, `naming_issues`, `assertion_issues`,
+  `bdd_compliance`, `documentation`). Each issue is an object with
+  `severity` (`error`, `warning`, `info`), `message`, `line_number`
+  and `suggestion`. `data.dynamic_validation` holds `passed`,
+  `failures`, `errors`, and `inconclusive` or `not_measured` when the
+  run could not be counted. `quality_score` summarizes the rest. The
+  rubric behind it is in `modules/quality-validation.md`.
 
 ## When To Use It
 
@@ -375,7 +344,10 @@ A: The analyzer uses naming conventions:
 - [ ] All new tests include a GIVEN/WHEN/THEN docstring matching
       the BDD pattern from `modules/bdd-patterns.md`
 - [ ] `quality_checker.py --validate <test_file> --output-json`
-      returns `quality_score` ≥ 80 for each updated test file
+      on each updated test file reports no issue with `severity`
+      `error`, `dynamic_validation.failures` and `errors` of 0, and no
+      `inconclusive` or `not_measured` flag. Each remaining `warning`
+      is fixed or named in the report with a reason
 - [ ] If an invariant-encoding test changes, it is flagged for human
       review with the three options (preserve/layer/revise) before
       any assertion is modified

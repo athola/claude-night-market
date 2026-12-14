@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Consolidation Planner - Fast model triage for doc consolidation.
+"""Consolidation Planner: Phase 1 triage for doc consolidation.
 
-Delegates Phase 1 analysis tasks to haiku-class models for efficiency.
-Phase 2 execution remains on the main conversation model.
+Finds untracked report-style markdown, splits it into sections, and
+routes each section to an existing doc, without calling a model. Phase 2,
+the merge, is left to the session.
 
 Usage:
     python consolidation_planner.py scan [--repo-path PATH]
@@ -697,6 +698,9 @@ def _run_scan(args: argparse.Namespace) -> None:
     elif candidates:
         for c in candidates:
             print(f"{c.path} (score={c.score}): {', '.join(c.reasons)}")
+    else:
+        # Silence read as a crash or a wrong --repo-path.
+        print(f"No consolidation candidates among untracked files in {args.repo_path}")
 
 
 def _run_analyze(args: argparse.Namespace) -> None:

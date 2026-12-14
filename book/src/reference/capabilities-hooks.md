@@ -570,7 +570,10 @@ them to the session ledger for later processing.
 ### `post_implementation_policy.py`
 **Type**: SessionStart
 
-Enforces documentation/test update requirements.
+Names the branch's changed-line count, and that no test file changed, when
+the branch is past 500 lines or untested. Points at
+`Skill(imbue:proof-of-work)` with a three-item checklist. Prints nothing on
+a fresh, small and tested, or unreadable branch, and for review agents.
 
 ### `session_complete_notify.py`
 **Type**: Stop, UserPromptSubmit
@@ -590,16 +593,18 @@ Injects security warnings as visible context when risky patterns detected.
 Context-aware: distinguishes actual code from documentation examples.
 
 ### `task_created_tracker.py`
-**Type**: TaskCreated
+**Type**: PostToolUse
+**Matcher**: `TaskCreate`
 
-Tracks task creation for workflow completeness
-monitoring.
+Appends each created task to `.claude/state/tasks_<session>.jsonl`. No
+hook reads the ledger yet.
 
 ### `verify_workflow_complete.py`
 **Type**: Stop
 
-Shows the post-implementation checklist at the end of a turn that edited
-files. Turns that only read or answer show nothing.
+Prints one line when a turn edited code and ran no test command after the
+last edit. Turns that only read, only edit prose, or test their edits show
+nothing. It never blocks.
 
 ---
 

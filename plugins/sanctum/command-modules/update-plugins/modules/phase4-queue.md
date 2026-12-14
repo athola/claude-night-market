@@ -17,10 +17,15 @@ ls -lt "$PALACE"/research-queue/*.yaml 2>/dev/null | head -20
 
 Check for:
 
-- `webfetch-*.md` - Auto-captured web content
-- `websearch-*.md` - Auto-captured search results
+- `staging/webfetch-*.md` - Auto-captured web content
+- `staging/websearch-*.md` - Auto-captured search results
+- `research-queue/*.yaml` - One stub per research session, written at
+  session end, with the session's `topic` in its frontmatter
 - Any file whose frontmatter `status` is `pending_review` (the capture
   hooks write it quoted: `status: "pending_review"`)
+
+`update_plugin_registrations.py` reads both directories and lists each
+pending item as `capture` or `research-session`.
 
 ## Step 2: Report Queue Status
 

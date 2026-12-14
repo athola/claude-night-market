@@ -23,7 +23,7 @@ import subprocess
 import sys as _sys
 import tempfile
 import time
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from enum import Enum
 from pathlib import Path
 from typing import Any, Literal
@@ -60,7 +60,6 @@ FAIR_QUALITY_SCORE = 70
 MIN_DOCUMENTATION_RATIO = 0.1
 MAX_TEST_DURATION = 5
 MAX_TEST_LENGTH = 50
-MIN_ASSERTIONS_PER_TEST = 2
 
 
 class QualityLevel(Enum):
@@ -84,6 +83,33 @@ class QualityIssue:
     # Set when the checker runs on a directory, where a line number alone
     # does not say which file to open.
     file: str | None = None
+
+
+_SUMMARY_COUNT = re.compile(r"(\d+) (passed|failed|errors?|skipped)\b")
+_SUMMARY_LINE = re.compile(r"\d+ (passed|failed)\b.* in [\d.]+s")
+_SUMMARY_KEYS = {
+    "passed": "passed",
+    "failed": "failures",
+    "error": "errors",
+    "errors": "errors",
+    "skipped": "skipped",
+}
+
+
+def _parse_pytest_summary(stdout: str) -> dict[str, int] | None:
+    """Read the counts from pytest's final summary line.
+
+    Without the json-report plugin, a clean run used to report
+    ``passed: 1`` whatever the test count, which also withheld the
+    all-passed bonus from every such run.
+    """
+    lines = [line for line in stdout.splitlines() if _SUMMARY_LINE.search(line)]
+    if not lines:
+        return None
+    counts = {"passed": 0, "failures": 0, "errors": 0, "skipped": 0}
+    for number, word in _SUMMARY_COUNT.findall(lines[-1]):
+        counts[_SUMMARY_KEYS[word]] = int(number)
+    return counts
 
 
 def resolve_project_interpreter(test_path: Path) -> tuple[str, Path | None]:
@@ -440,6 +466,7 @@ class TestQualityChecker:
                         "warning",
                         "bdd",
                         f"Test '{node.name}' missing BDD patterns",
+                        node.lineno,
                         suggestion=f"Add {', '.join(missing)} patterns",
                         file=file,
                     ),
@@ -582,12 +609,15 @@ class TestQualityChecker:
             validation["execution_result"] = result.returncode
 
             parsed = self._parse_test_report(
-                report_path, fallback_returncode=result.returncode
+                report_path, fallback_returncode=result.returncode, stdout=result.stdout
             )
             validation["passed"] = parsed["passed"]
             validation["failures"] = parsed["failures"]
             validation["errors"] = parsed["errors"]
             validation["skipped"] = parsed["skipped"]
+            if parsed.get("inconclusive"):
+                # Dropped here before, so an uncollectable suite scored clean.
+                validation["inconclusive"] = True
 
         except subprocess.TimeoutExpired:
             # A suite longer than the cap was cut off, not failed: no
@@ -599,7 +629,7 @@ class TestQualityChecker:
             validation["errors"].append(f"Test execution failed: {e}")
 
     def _parse_test_report(
-        self, report_path, fallback_returncode: int
+        self, report_path, fallback_returncode: int, stdout: str = ""
     ) -> dict[str, Any]:
         """Parse a pytest JSON report file into a summary dict.
 
@@ -620,6 +650,9 @@ class TestQualityChecker:
                 "skipped": summary.get("skipped", 0),
             }
         except (json.JSONDecodeError, FileNotFoundError, OSError, TypeError):
+            counted = _parse_pytest_summary(stdout)
+            if counted is not None and fallback_returncode in (0, 1):
+                return counted
             if fallback_returncode == 0:
                 return {"passed": 1, "failures": 0, "errors": 0, "skipped": 0}
             if fallback_returncode == 1:
@@ -865,12 +898,6 @@ class TestQualityChecker:
         if metrics["average_test_length"] > MAX_TEST_LENGTH:
             recommendations.append("Break down long tests into smaller, focused tests")
 
-        if (
-            metrics["assertion_count"] / max(metrics["test_count"], 1)
-            < MIN_ASSERTIONS_PER_TEST
-        ):
-            recommendations.append("Add more assertions to thoroughly test behavior")
-
         return recommendations
 
 
@@ -945,10 +972,28 @@ def _write_json_output(payload: str, args: argparse.Namespace) -> None:
         print(payload)
 
 
+def _jsonable(value: Any) -> Any:
+    """Turn issues and levels into JSON a caller can key on.
+
+    ``default=str`` printed each issue as its repr, a string like
+    ``"QualityIssue(severity='warning', ...)"``, so no reader could filter
+    findings by severity, and ``quality_level`` read ``QualityLevel.GOOD``.
+    """
+    if isinstance(value, QualityIssue):
+        return asdict(value)
+    if isinstance(value, Enum):
+        return value.value
+    if isinstance(value, dict):
+        return {k: _jsonable(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_jsonable(v) for v in value]
+    return value
+
+
 def output_result(result: dict, args) -> None:
     """Output result in requested format."""
     _write_json_output(
-        json.dumps(success_envelope(result), indent=2, default=str), args
+        json.dumps(success_envelope(_jsonable(result)), indent=2, default=str), args
     )
 
 

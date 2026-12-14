@@ -375,7 +375,7 @@ A workflow only runs when it is asked for. None starts implicitly.
 | `/update-dependencies` | sanctum | Update project dependencies |
 | `/update-docs` | sanctum | Update documentation |
 | `/update-labels` | minister | Reorganize GitHub issue labels with professional taxonomy |
-| `/update-plugins` | sanctum | Audit plugin registrations + automatic performance analysis and improvement recommendations |
+| `/update-plugins` | sanctum | Audit plugin registrations, with performance analysis and improvement recommendations |
 | `/update-tests` | sanctum | Maintain tests |
 | `/update-tutorial` | sanctum | Update tutorial content |
 | `/update-version` | sanctum | Bump versions |
@@ -479,7 +479,7 @@ A workflow only runs when it is asked for. None starts implicitly.
 | `noqa_guard.py` | leyline | PreToolUse | Block inline lint suppression directives |
 | `permission_denied_logger.py` | conserve | PermissionDenied | Log auto-mode permission denials for observability |
 | `permission_request.py` | conserve | PermissionRequest | Permission automation |
-| `post_implementation_policy.py` | sanctum | SessionStart | Requires docs/tests updates |
+| `post_implementation_policy.py` | sanctum | SessionStart | Names branch size and missing tests when worth saying |
 | `post_learnings_stop.py` | abstract | Stop | Post learnings to GitHub Discussions on session stop |
 | `pr_blast_radius.py` | pensive | PreToolUse | Surface blast radius context on medium- or high-risk PR creation |
 | `pre_compact_preserve.py` | conserve | PreCompact | Preserve critical context before compression |
@@ -507,7 +507,7 @@ A workflow only runs when it is asked for. None starts implicitly.
 | `user-prompt-submit.sh` | imbue | UserPromptSubmit | Scope validation |
 | `user_prompt.py` | memory-palace | UserPromptSubmit | URL detection and `+recall` |
 | `user_prompt_hook.py` | egregore | UserPromptSubmit | Resume orchestration after user interrupts |
-| `verify_workflow_complete.py` | sanctum | Stop | Post-implementation checklist after a turn that edited files |
+| `verify_workflow_complete.py` | sanctum | Stop | Notes code edited with no later test run in the turn |
 | `vow_bounded_reads.py` | imbue | PreToolUse | Warns when discovery read budget (15 reads) is exceeded per session, or a call repeats an identical one |
 | `vow_bounded_reads_reset.py` | imbue | PostToolUse | Reset the bounded-reads counter when implementation starts |
 | `vow_no_ai_attribution.py` | imbue | PreToolUse | Blocks AI attribution strings (Co-authored-by: Claude, etc.) in commits |
