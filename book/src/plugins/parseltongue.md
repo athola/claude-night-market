@@ -75,7 +75,7 @@ performance optimization, async patterns, and modern packaging with uv.
 # Reports, as JSON:
 # - Missing awaits and blocking calls in async code
 # - Error handling and timeouts
-# - Async context managers
+# - Session cleanup in classes that open one
 # - Concurrency patterns and race conditions
 ```
 

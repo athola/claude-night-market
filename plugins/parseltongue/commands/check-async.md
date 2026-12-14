@@ -30,14 +30,14 @@ parse. Each report carries one key per detector:
 
 | Key | What it reports |
 |-----|-----------------|
-| `async_functions` | Every `async def`, with its awaits |
+| `async_functions` | Every `async def`, with its line, parameters and number of awaits |
 | `blocking_patterns` | Blocking calls such as `time.sleep` inside async code, with the replacement |
 | `missing_awaits` | Coroutine calls made without `await`, by function and line |
 | `error_handling` | Per-function `try` coverage and caught exception types |
-| `timeout_analysis` | `asyncio.wait_for` and timeout use |
-| `resource_management` | Async context managers and session cleanup |
-| `concurrency_patterns` | `gather`, `create_task` and semaphore use |
-| `race_conditions` | Shared state mutated across awaits without a lock |
+| `timeout_analysis` | `asyncio.wait_for` use, the timeout value, and whether the timeout error is caught |
+| `resource_management` | Classes that open or close a session, and whether they clean up in a context manager or `finally` |
+| `concurrency_patterns` | `gather` and `create_task` use, and the operations run concurrently |
+| `race_conditions` | Module-level containers written by subscript in async functions, and class attributes with no `asyncio.Lock` |
 
 ## Reading the result
 
