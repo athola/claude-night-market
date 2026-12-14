@@ -150,6 +150,13 @@ defined in `modules/proposal-shape.md`. The citation column is
 mandatory: a finding without a NIST/CWE reference is downgraded
 to "advisory" and not eligible for active proposal.
 
+For Python, start with the built-in detector, which emits findings in
+that schema with their citations attached:
+
+```bash
+PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" python3 -m pensive.harden --path . --json
+```
+
 ### Phase 3: NIST mapping
 
 Group findings by SSDF practice (PW.4, PW.8, RV.1, etc.) and CWE
@@ -296,6 +303,9 @@ the verifier rejects.
 
 - [ ] Discovery output lists every language and build manifest
       detected in the repo.
+- [ ] When Python is present, `python3 -m pensive.harden` ran and
+      exited 0 or 2. Exit 3 (no Python read) is reported, not taken
+      as a clean scan.
 - [ ] Each finding carries a CWE or NIST SSDF citation, and the
       report executive summary lists the SSDF practice coverage.
 - [ ] Each finding above the severity threshold has a concrete

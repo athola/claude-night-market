@@ -147,7 +147,7 @@ def load_topics():
 
 2. **Create Shared Module**
    ```python
-   # plugins/pensive/utils/content_parser.py
+   # plugins/myplugin/src/myplugin/utils/content_parser.py
    def extract_code_snippet(file_path: str, start: int, end: int) -> str:
        """Reusable snippet extraction."""
        # Shared implementation
@@ -160,22 +160,8 @@ def load_topics():
        # 50 lines of code
 
    # After: Import from utils
-   from pensive.utils import extract_code_snippet
+   from myplugin.utils import extract_code_snippet
    ```
-
-### Example: Pensive Review Skills
-
-**Created**:
-- `content_parser.py`: File parsing utilities
-- `severity_mapper.py`: Issue categorization
-- `report_generator.py`: Markdown report formatting
-
-**Enhanced**: `BaseReviewSkill` with shared helper methods
-
-**Results**:
-- ~400 lines of utilities replace ~800 lines of duplicates
-- 4 review skills now share common code
-- Consistent behavior across all reviews
 
 ---
 

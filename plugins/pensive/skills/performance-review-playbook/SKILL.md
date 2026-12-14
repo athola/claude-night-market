@@ -50,15 +50,10 @@ no-op and Tier 1 still produces findings on Python source.
 /performance-review --tier 1         # force Tier 1 only
 ```
 
-Programmatic use:
+The scan itself, outside the command:
 
-```python
-from pensive.skills.performance_review import PerformanceReviewSkill
-
-skill = PerformanceReviewSkill()
-result = skill.analyze(context, "src/module.py")
-for f in result.issues:
-    print(f"[{f.severity}] {f.file}:{f.line} {f.message}")
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/review_prepass.py" performance src/module.py
 ```
 
 ## When To Use
@@ -116,15 +111,19 @@ Alongside the automated scan, load
 manual lenses (unbounded external-source collections, hot-path
 recompute, serial blocking I/O) by reading the target files.
 
-For each Python target file, call:
+Run the scan over the target files:
 
-```python
-from pensive.skills.performance_review import PerformanceReviewSkill
-
-result = PerformanceReviewSkill().analyze(context, path)
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/review_prepass.py" performance \
+  $(git diff --name-only)
 ```
 
-The visitor walks the AST once and emits `ReviewFinding` records.
+It prints JSON with one entry per file: `findings` holds the
+`ReviewFinding` records (file, line, severity, category, message,
+suggestion) and `warnings` holds parse failures. Tiers 2 and 3 run
+only when `tree_sitter_language_pack` and `gauntlet` import under the
+interpreter that runs the script. Each finding is a candidate:
+confirm it against the code before it goes in the report.
 
 ### Step 3: Categorize and rank (`perf-review:findings-categorized`)
 
@@ -291,6 +290,8 @@ the verifier rejects.
 ## Exit Criteria
 
 - [ ] A perf-review report file exists for the requested target.
+- [ ] `review_prepass.py performance` ran on the target files, and each
+      of its findings was confirmed or dismissed in the report.
 - [ ] Every finding carries a severity label and a concrete
       suggestion the caller can act on.
 - [ ] Time-complexity (T1-T6) and space-complexity (S1-S3)

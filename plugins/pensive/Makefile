@@ -355,26 +355,26 @@ demo-pensive-commands: demo-full-review demo-api-review demo-architecture-review
 test-full-review: ## Test full-review command (runs all review tests)
 	$(PYTEST) $(PYTEST_TARGETS) -v --tb=short
 
-test-api-review: ## Test api-review command (runs API review tests)
-	$(PYTEST) tests/skills/test_api_review.py -v
+test-api-review: ## Test api-review command (not applicable: playbook-only, no unit tests)
+	@echo "Not applicable: api-review is a playbook-only command with no unit tests"
 
-test-architecture-review: ## Test architecture-review command (runs architecture review tests)
-	$(PYTEST) tests/skills/test_architecture_review.py -v
+test-architecture-review: ## Test architecture-review command (runs its lens contract tests)
+	$(PYTEST) tests/skills/test_ceremony_audit.py -v
 
-test-bug-review: ## Test bug-review command (runs bug review tests)
-	$(PYTEST) tests/skills/test_bug_review.py -v
+test-bug-review: ## Test bug-review command (runs its lens contract tests)
+	$(PYTEST) tests/skills/test_change_lenses.py -v
 
 test-rust-review: ## Test rust-review command (runs Rust review tests)
 	$(PYTEST) tests/skills/test_rust_review_*.py -v
 
 test-test-review: ## Test test-review command (runs test review tests)
-	$(PYTEST) tests/skills/test_test_review.py tests/skills/test_test_review_content.py -v
+	$(PYTEST) tests/skills/test_test_review_content.py -v
 
-test-math-review: ## Test math-review command (runs math review tests)
-	$(PYTEST) tests/skills/test_math_review.py -v
+test-math-review: ## Test math-review command (not applicable: playbook-only, no unit tests)
+	@echo "Not applicable: math-review is a playbook-only command with no unit tests"
 
-test-makefile-review: ## Test makefile-review command (runs Makefile review tests)
-	$(PYTEST) tests/skills/test_makefile_review.py -v
+test-makefile-review: ## Test makefile-review command (runs its skill contract tests)
+	$(PYTEST) tests/unit/skills/test_makefile_review.py -v
 
 test-shell-review: ## Test shell-review command (not applicable: routes to unified-review, no unit tests)
 	@echo "Not applicable: shell-review routes to unified-review and has no unit tests"

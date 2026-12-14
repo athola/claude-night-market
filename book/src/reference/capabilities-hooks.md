@@ -805,8 +805,9 @@ session end.
 **Type**: PreToolUse
 
 Surfaces blast radius context when creating pull
-requests. Runs graph analysis to show affected
-components and risk scores.
+requests. Runs graph analysis and, when the overall
+risk is medium or high, shows the affected components
+and risk scores. A low-risk PR adds no context.
 
 ---
 

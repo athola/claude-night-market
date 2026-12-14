@@ -1,5 +1,5 @@
 """Pensive reporting module."""
 
-from pensive.reporting.formatters import MarkdownFormatter, SarifFormatter
+from pensive.reporting.formatters import SarifFormatter
 
-__all__ = ["MarkdownFormatter", "SarifFormatter"]
+__all__ = ["SarifFormatter"]

@@ -2,7 +2,8 @@
 """PreToolUse hook: surface blast radius context on PR creation.
 
 When `gh pr create` is run, analyze the blast radius of the
-branch's changes and add risk context as additionalContext.
+branch's changes and, when the overall risk is medium or high, add the
+risk context as additionalContext.
 
 The branch's changes are everything since its merge base with the PR
 base (``--base``/``-B``, else the remote default branch named by
@@ -127,6 +128,11 @@ def _analyze(db_path: Path, base_ref: str, deadline: float) -> dict[str, Any] | 
     return report
 
 
+#: Overall risk levels worth the reader's attention. A low-risk PR adds
+#: no context: the line would be read on every PR and say nothing.
+_RISKY = frozenset({"medium", "high"})
+
+
 def main(hook_input: dict[str, Any]) -> dict[str, Any] | None:
     """Surface blast radius analysis when creating a PR."""
     tool_input = hook_input.get("tool_input", {})
@@ -152,6 +158,8 @@ def main(hook_input: dict[str, Any]) -> dict[str, Any] | None:
         return None
 
     overall = report.get("overall_risk", "none")
+    if overall not in _RISKY:
+        return None
     total = report.get("total_affected", 0)
     untested = report.get("untested_functions", [])
     priorities = report.get("review_priorities", [])[:5]

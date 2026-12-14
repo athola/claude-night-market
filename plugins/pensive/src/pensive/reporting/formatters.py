@@ -8,7 +8,6 @@ from pathlib import Path
 from typing import Any
 
 from pensive import __version__
-from pensive.utils.severity_mapper import count_by_severity, normalize_severity
 
 
 def _tool_version() -> str:
@@ -17,82 +16,6 @@ def _tool_version() -> str:
         return metadata.version("pensive")
     except metadata.PackageNotFoundError:
         return __version__
-
-
-class MarkdownFormatter:
-    """Format results as Markdown."""
-
-    def format(
-        self,
-        findings: list[dict[str, Any]],
-        repo_path: Path | str | None = None,
-    ) -> str:
-        """Format findings as Markdown string.
-
-        Args:
-            findings: List of finding dictionaries
-            repo_path: Optional repository path for context
-
-        Returns:
-            Markdown-formatted string
-        """
-        if not findings:
-            return "# Code Review Results\n\nNo findings."
-
-        lines = ["# Code Review Results", ""]
-
-        # Summary
-        counts = count_by_severity(findings)
-        critical = counts["critical"]
-        high = counts["high"]
-        medium = counts["medium"]
-        low = counts["low"]
-
-        lines.append("## Summary")
-        lines.append("")
-        lines.append(
-            f"Found **{len(findings)}** issues: "
-            f"{critical} critical, {high} high, {medium} medium, {low} low"
-        )
-        lines.append("")
-
-        # Group by severity
-        for severity in ["critical", "high", "medium", "low"]:
-            severity_findings = [
-                f
-                for f in findings
-                if normalize_severity(f.get("severity", "low")) == severity
-            ]
-            if severity_findings:
-                lines.append(f"## {severity.capitalize()} Priority")
-                lines.append("")
-                for finding in severity_findings:
-                    self._format_finding(finding, lines)
-                lines.append("")
-
-        return "\n".join(lines)
-
-    def _format_finding(self, finding: dict[str, Any], lines: list[str]) -> None:
-        """Format a single finding."""
-        finding_id = finding.get("id", "UNKNOWN")
-        title = finding.get("title", "Untitled")
-        location = finding.get("location", "Unknown")
-        issue = finding.get("issue", "No description")
-        fix = finding.get("fix", "")
-
-        lines.append(f"### [{finding_id}] {title}")
-        lines.append("")
-        lines.append(f"**Location:** `{location}`")
-        lines.append("")
-        lines.append(f"**Issue:** {issue}")
-        if fix:
-            lines.append("")
-            lines.append(f"**Fix:** {fix}")
-        lines.append("")
-
-    def format_findings(self, findings: list[dict[str, Any]]) -> str:
-        """Format a list of findings (legacy method)."""
-        return self.format(findings)
 
 
 class SarifFormatter:
