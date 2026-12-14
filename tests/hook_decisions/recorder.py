@@ -69,7 +69,10 @@ TRIGGERS = [
     + chr(0x4E2D)
     + chr(0x6587),
 ]
-_PROBE_FILE = "/tmp/nm_hook_probe/mod.py"
+#: Substituted per run with the isolated project directory, which holds a
+#: pyproject.toml, so the probe reads as a new module in a real project.
+_PROJECT = "@PROJECT@"
+_PROBE_FILE = f"{_PROJECT}/src/probe_mod.py"
 
 
 def _edit(text: str) -> dict:
@@ -159,7 +162,7 @@ def payloads(hook: Hook) -> Iterator[tuple[str, str]]:
     yield "empty-object", "{}"
     base = {
         "session_id": "probe",
-        "cwd": "/tmp/nm_hook_probe",
+        "cwd": _PROJECT,
         "transcript_path": "/dev/null",
         "hook_event_name": hook.event,
     }
@@ -187,7 +190,7 @@ def payloads(hook: Hook) -> Iterator[tuple[str, str]]:
 
 
 def _decision(stdout: str) -> str:
-    """Reduce hook stdout to block, ask, or allow."""
+    """Reduce hook stdout to block, ask, defer, or allow."""
     for line in reversed(stdout.strip().splitlines()):
         try:
             data = json.loads(line)
@@ -207,8 +210,8 @@ def _decision(stdout: str) -> str:
             or data.get("continue") is False
         ):
             return "block"
-        if permission == "ask":
-            return "ask"
+        if permission in ("ask", "defer"):
+            return permission
         return "allow"
     return "allow"
 
@@ -218,6 +221,7 @@ def run_one(hook: Hook, stdin: str, env_extra: dict[str, str]) -> str:
     with tempfile.TemporaryDirectory(prefix="nm_hook_") as home:
         project = Path(home) / "project"
         project.mkdir()
+        (project / "pyproject.toml").write_text('[project]\nname = "probe"\n')
         env = {
             "HOME": home,
             "PATH": "/usr/bin:/bin",
@@ -232,7 +236,7 @@ def run_one(hook: Hook, stdin: str, env_extra: dict[str, str]) -> str:
         try:
             proc = subprocess.run(
                 [interpreter, str(hook.path)],
-                input=stdin,
+                input=stdin.replace(_PROJECT, str(project)),
                 capture_output=True,
                 text=True,
                 cwd=project,
@@ -246,8 +250,13 @@ def run_one(hook: Hook, stdin: str, env_extra: dict[str, str]) -> str:
         return f"{proc.returncode}:{decision}"
 
 
-#: Each hook runs once per variant. Shadow mode off is where vow hooks enforce.
-VARIANTS = {"default": {}, "enforce": {"VOW_SHADOW_MODE": "0"}}
+#: Each hook runs once per variant. Shadow mode off is where vow hooks
+#: enforce; headless is where a gate may defer a ``-p`` run instead.
+VARIANTS = {
+    "default": {},
+    "enforce": {"VOW_SHADOW_MODE": "0"},
+    "headless": {"CLAUDE_CODE_HEADLESS": "1"},
+}
 
 
 def record(hooks: list[Hook] | None = None) -> dict[str, dict[str, dict[str, str]]]:
@@ -271,7 +280,7 @@ def record(hooks: list[Hook] | None = None) -> dict[str, dict[str, dict[str, str
 def blocks_anything(
     decisions: dict[str, dict[str, str]], variant: str = "default"
 ) -> bool:
-    """Whether a hook blocked or asked on any payload in a variant."""
+    """Whether a hook blocked, asked, or deferred on any payload in a variant."""
     return any(not v.endswith(":allow") for v in decisions.get(variant, {}).values())
 
 

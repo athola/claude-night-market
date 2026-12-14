@@ -49,7 +49,7 @@ def test_kept_hooks_decide_as_recorded(current: dict) -> None:
 
 
 def test_removed_hooks_never_blocked(current: dict) -> None:
-    """Given a hook gone from HEAD, then the baseline shows it never blocked or asked."""
+    """Given a hook gone from HEAD, then the baseline shows it never blocked, asked, or deferred."""
     removed = set(BASELINE) - set(current)
     blocking = sorted(
         key
@@ -66,6 +66,7 @@ def test_removed_hooks_never_blocked(current: dict) -> None:
         ("plugins/abstract/hooks/agent_dispatch_guard.py", "default"),
         ("plugins/imbue/hooks/vow_no_ai_attribution.py", "enforce"),
         ("plugins/imbue/hooks/vow_no_emoji_commits.py", "enforce"),
+        ("plugins/imbue/hooks/tdd_bdd_gate.py", "headless"),
     ],
 )
 def test_payloads_make_known_guards_block(hook: str, variant: str) -> None:
@@ -83,6 +84,25 @@ def test_decision_parser_reads_each_block_shape() -> None:
     assert recorder._decision(json.dumps({"continue": False})) == "block"
     ask = {"hookSpecificOutput": {"permissionDecision": "ask"}}
     assert recorder._decision(json.dumps(ask)) == "ask"
+    defer = {"hookSpecificOutput": {"permissionDecision": "defer"}}
+    assert recorder._decision(json.dumps(defer)) == "defer"
     context = {"hookSpecificOutput": {"additionalContext": "x"}}
     assert recorder._decision(json.dumps(context)) == "allow"
     assert recorder._decision("not json\n") == "allow"
+
+
+def test_every_registered_hook_file_exists() -> None:
+    """Given each hooks manifest, then every command it registers names a real file.
+
+    ``blocking_hooks`` skips a registration whose file is gone, so without this
+    a deleted hook left in ``hooks.json`` would read as a clean removal.
+    """
+    missing = []
+    for manifest in sorted(recorder.ROOT.glob("plugins/*/hooks/hooks.json")):
+        data = json.loads(manifest.read_text())
+        for hook in recorder._registrations(
+            data.get("hooks", data), manifest.parent.parent, recorder._HOOK_FILE
+        ):
+            if not hook.path.exists():
+                missing.append(hook.key)
+    assert not missing, missing
