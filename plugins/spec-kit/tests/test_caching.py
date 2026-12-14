@@ -7,11 +7,14 @@ edge cases, and error paths.
 
 from __future__ import annotations
 
+import functools
 import json
 import logging
 import os
 import time
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 from unittest.mock import patch
 
 import pytest
@@ -571,6 +574,38 @@ class TestCachedDecorator:
             assert r1 == "Hi Charlie"
             assert r2 == "Hi Charlie"
             assert call_count == 1
+        finally:
+            speckit.caching._cache_instance = original
+
+    def test_data_arg_from_positional_through_another_decorator(
+        self, tmp_path: Path
+    ) -> None:
+        """A positional data_arg is found under a functools.wraps decorator.
+
+        The lookup read the inner wrapper's code object, whose only
+        parameters are ``*args`` and ``**kwargs``, so the name was never
+        found and every call shared one key: the second name got the
+        first name's result.
+        """
+        original = speckit.caching._cache_instance
+        try:
+            cache = SpecKitCache(cache_dir=tmp_path / "cache")
+            speckit.caching._cache_instance = cache
+
+            def passthrough(func: Callable[..., Any]) -> Callable[..., Any]:
+                @functools.wraps(func)
+                def inner(*args: Any, **kwargs: Any) -> Any:
+                    return func(*args, **kwargs)
+
+                return inner
+
+            @cached(data_arg="name")
+            @passthrough
+            def greet(name: str) -> str:
+                return f"Hi {name}"
+
+            assert greet("Ada") == "Hi Ada"
+            assert greet("Grace") == "Hi Grace"
         finally:
             speckit.caching._cache_instance = original
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import inspect
 import json
 import logging
 import time
@@ -279,10 +280,12 @@ def cached(
             elif data_arg in kwargs:
                 cache_data = kwargs[data_arg]
             else:
-                # Try to get from positional args
-                arg_names = func.__code__.co_varnames
-                if data_arg in arg_names:
-                    arg_index = arg_names.index(data_arg)
+                # Read the positional index from the signature, which follows
+                # ``__wrapped__``. The code object of a wrapped function only
+                # has ``*args`` and ``**kwargs``, so the name was never found.
+                params = list(inspect.signature(func).parameters)
+                if data_arg in params:
+                    arg_index = params.index(data_arg)
                     if arg_index < len(args):
                         cache_data = args[arg_index]
 

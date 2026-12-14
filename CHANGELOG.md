@@ -106,6 +106,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **spec-kit:** `@cached(data_arg=...)` finds a positional argument on a
+  function another `functools.wraps` decorator wraps. It read the wrapper's
+  code object, found no such name, and gave every call one key, so later
+  calls returned the first call's result.
 - **sanctum:** `post_formal_review.py` reads every review thread on a
   GitHub PR before its overlap check. It read the first 100. A PR with
   more threads could then take a second suggestion on a line that already
