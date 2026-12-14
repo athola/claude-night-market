@@ -147,6 +147,22 @@ def _match_case(source: str, replacement: str) -> str:
     return replacement
 
 
+def _scan_setup(
+    text: str,
+    allowlist: Iterable[str] | None,
+) -> tuple[dict[str, str], set[str], list[tuple[int, int]], re.Pattern[str]]:
+    """Return the map, lowercased allowlist, protected spans and regex for ``text``.
+
+    Shared by ``find_british_spellings`` and ``to_american`` so the two scans
+    cannot drift apart in what they skip.
+    """
+    mapping = load_spelling_map()
+    allow = {w.lower() for w in (allowlist or ())}
+    spans = _protected_spans(text)
+    regex = _build_regex()
+    return mapping, allow, spans, regex
+
+
 def find_british_spellings(
     text: str,
     allowlist: Iterable[str] | None = None,
@@ -164,10 +180,7 @@ def find_british_spellings(
         as it appeared), and ``american`` (suggested replacement). Matches
         inside code, inline code, or URLs are skipped.
     """
-    mapping = load_spelling_map()
-    allow = {w.lower() for w in (allowlist or ())}
-    spans = _protected_spans(text)
-    regex = _build_regex()
+    mapping, allow, spans, regex = _scan_setup(text, allowlist)
 
     findings: list[dict[str, Any]] = []
     for match in regex.finditer(text):
@@ -209,10 +222,7 @@ def to_american(text: str, allowlist: Iterable[str] | None = None) -> str:
     Returns:
         The converted text.
     """
-    mapping = load_spelling_map()
-    allow = {w.lower() for w in (allowlist or ())}
-    spans = _protected_spans(text)
-    regex = _build_regex()
+    mapping, allow, spans, regex = _scan_setup(text, allowlist)
 
     def replace(match: re.Match[str]) -> str:
         if _in_protected(match.start(), spans):
