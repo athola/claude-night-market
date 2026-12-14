@@ -903,9 +903,14 @@ _APPLICATION_HINTS: dict[tuple[int, str], str] = {
 # Indexed by principle number so each lookup in suggest_inventive_principles
 # scans only that principle's hints. Insertion order is kept, so the first
 # match is the same one the scan over _APPLICATION_HINTS found.
-_HINTS_BY_PRINCIPLE: dict[int, list[tuple[str, str]]] = {}
-for (_pnum, _imp_frag), _hint in _APPLICATION_HINTS.items():
-    _HINTS_BY_PRINCIPLE.setdefault(_pnum, []).append((_imp_frag, _hint))
+def _index_hints() -> dict[int, list[tuple[str, str]]]:
+    index: dict[int, list[tuple[str, str]]] = {}
+    for (pnum, imp_frag), hint in _APPLICATION_HINTS.items():
+        index.setdefault(pnum, []).append((imp_frag, hint))
+    return index
+
+
+_HINTS_BY_PRINCIPLE = _index_hints()
 
 
 def _default_application(principle_number: int, improving: str) -> str:

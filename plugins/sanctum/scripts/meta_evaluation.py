@@ -513,16 +513,14 @@ class MetaEvaluator:
         if content is None:
             return results
 
-        results["checks"].update(
-            self._run_content_checks(content, skill_path, plugin, skill)
-        )
+        results["checks"].update(self._run_checks(content, skill_path, plugin, skill))
 
         return results
 
-    def _run_content_checks(
+    def _run_checks(
         self, content: str, skill_path: Path, plugin: str, skill: str
     ) -> dict[str, bool]:
-        """Run every content-level check and return their pass/fail flags.
+        """Run every skill check and return their pass/fail flags.
 
         Each check may append to ``self.issues``, so the call order below is
         also the order issues are reported in.

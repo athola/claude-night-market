@@ -45,8 +45,8 @@ Turns tracker data and GitHub board metadata into initiative-level summaries. Pr
 1. Capture work via `tracker.py add` or sync from GitHub Projects.
 2. Review blockers/highlights using the **Blocker Radar** table.
 3. Generate GitHub comment via `tracker.py status --github-comment` or module snippets.
-4. Run `Skill(scribe:slop-detector)` on the comment and fix what it
-   reports before posting it.
+4. When scribe is installed, run `Skill(scribe:slop-detector)` on the
+   comment and fix what it reports before posting it.
 5. Cross-link the weekly Status Template and share with stakeholders.
 
 ## Key Metrics

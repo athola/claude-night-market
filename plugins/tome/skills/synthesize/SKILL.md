@@ -34,8 +34,9 @@ Merge findings from all channels into a ranked report.
    `tome.output.citations.find_ungrounded_urls(text, findings)`.
    Remove each URL it returns, or find a source for it. A URL no
    finding carries was never retrieved.
-6. Before the report leaves this skill as a post or an export, run
-   `Skill(scribe:slop-detector)` on it and fix what it reports.
+6. Before the report leaves this skill as a post or an export, and when
+   scribe is installed, run `Skill(scribe:slop-detector)` on it and fix
+   what it reports.
 
 ## Output Formats
 

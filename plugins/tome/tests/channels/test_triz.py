@@ -1136,3 +1136,9 @@ class TestFieldAdjacencyCoversEveryDomain:
     def test_every_classifier_domain_has_a_row(self) -> None:
         for domain in _DOMAIN_KEYWORDS:
             assert domain in triz.FIELD_ADJACENCY, domain
+
+
+def test_hint_index_leaves_no_loop_variables_in_the_module() -> None:
+    """Building _HINTS_BY_PRINCIPLE must not leak its loop names."""
+    for name in ("_pnum", "_imp_frag", "_hint"):
+        assert not hasattr(triz, name), name
