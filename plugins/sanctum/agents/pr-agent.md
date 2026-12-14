@@ -98,9 +98,10 @@ descriptions share a shape, use theirs and the rules in that module's
 
 ## Process
 
-### Step 0: Complexity Check (MANDATORY)
+### Step 0: Complexity Check
 
-Before any work, assess if this PR justifies subagent overhead:
+A subagent costs a fresh context, so work one command answers is cheaper
+done by the parent. Check that first:
 
 ```bash
 # Count commits in this branch vs main

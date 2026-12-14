@@ -51,9 +51,10 @@ Dispatch this agent for:
 
 ## Agent Workflow
 
-### Step 0: Complexity Check (MANDATORY)
+### Step 0: Complexity Check
 
-Before any work, assess if this task justifies subagent overhead:
+A subagent costs a fresh context, so work one command answers is cheaper
+done by the parent. Check that first:
 
 **Return early if**:
 - Single skill token count → "SIMPLE: `wc -w skill.md` or parent estimates"
