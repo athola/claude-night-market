@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
+import http.client
 import json
 import threading
 from pathlib import Path
-from urllib.error import HTTPError
-from urllib.request import Request, urlopen
 
 import pytest
 
@@ -27,16 +26,15 @@ def live_daemon(tmp_path: Path):
 
 
 def _post(port: int, body: bytes) -> tuple[int, dict]:
-    req = Request(
-        f"http://127.0.0.1:{port}/infer",
-        data=body,
-        headers={"Content-Type": "application/json"},
-    )
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
     try:
-        with urlopen(req, timeout=5) as resp:  # noqa: S310 - fixed http URL to the local test daemon
-            return resp.status, json.loads(resp.read())
-    except HTTPError as exc:
-        return exc.code, json.loads(exc.read())
+        conn.request(
+            "POST", "/infer", body=body, headers={"Content-Type": "application/json"}
+        )
+        resp = conn.getresponse()
+        return resp.status, json.loads(resp.read())
+    finally:
+        conn.close()
 
 
 def test_non_object_json_body_gets_400(live_daemon: InferenceDaemon):

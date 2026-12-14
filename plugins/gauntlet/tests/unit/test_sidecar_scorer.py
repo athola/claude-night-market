@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
+import http.client
 from pathlib import Path
-from unittest.mock import patch
-from urllib.error import HTTPError, URLError
 
 import pytest
 
 from gauntlet.ml.scorer import SidecarScorer
-from tests.conftest import make_urlopen_response
+from tests.conftest import fake_daemon
 
 
 class TestSidecarScorer:
@@ -54,10 +53,7 @@ class TestSidecarScorer:
         port_file = tmp_path / "daemon.port"
         port_file.write_text("12345")
 
-        with patch("gauntlet.ml.scorer.urlopen") as mock_urlopen:
-            mock_urlopen.return_value = make_urlopen_response(
-                b'{"status": "ok", "models": ["quality_v1"]}'
-            )
+        with fake_daemon(b'{"status": "ok", "models": ["quality_v1"]}') as daemon:
             scorer = SidecarScorer(port_file)
             assert scorer.available() is True
 
@@ -72,8 +68,7 @@ class TestSidecarScorer:
         port_file = tmp_path / "daemon.port"
         port_file.write_text("12345")
 
-        with patch("gauntlet.ml.scorer.urlopen") as mock_urlopen:
-            mock_urlopen.return_value = make_urlopen_response(b'{"score": 0.87}')
+        with fake_daemon(b'{"score": 0.87}') as daemon:
             scorer = SidecarScorer(port_file)
             result = scorer.score({"feat_a": 1.0})
             assert result == pytest.approx(0.87)
@@ -99,29 +94,26 @@ class TestSidecarScorer:
         Scenario: Port file is only read once; subsequent calls use the cache
         Given a scorer whose _base_url is already populated
         When available() is called a second time
-        Then urlopen is called with the cached URL, not the port file again
+        Then the daemon is called at the cached URL, not the port file again
         """
         port_file = tmp_path / "daemon.port"
         port_file.write_text("9000")
 
         scorer = SidecarScorer(port_file)
 
-        with patch("gauntlet.ml.scorer.urlopen") as mock_urlopen:
-            mock_urlopen.return_value = make_urlopen_response(b'{"status": "ok"}')
+        with fake_daemon(b'{"status": "ok"}') as daemon:
             # First call reads the port file and caches the URL.
             assert scorer.available() is True
 
         # Remove the port file; a second available() must still work via cache.
         port_file.unlink()
 
-        with patch("gauntlet.ml.scorer.urlopen") as mock_urlopen2:
-            mock_urlopen2.return_value = make_urlopen_response(b'{"status": "ok"}')
+        with fake_daemon(b'{"status": "ok"}') as daemon2:
             result = scorer.available()
 
         assert result is True
-        assert mock_urlopen2.call_count == 1
-        request = mock_urlopen2.call_args.args[0]
-        assert request.full_url == "http://127.0.0.1:9000/health"
+        assert len(daemon2.requests) == 1
+        assert daemon2.requests[0]["url"] == "http://127.0.0.1:9000/health"
 
     # ------------------------------------------------------------------
     # _resolve_url non-integer port file (line 71 - ValueError branch)
@@ -164,7 +156,7 @@ class TestSidecarScorer:
         """
         Scenario: Network error during health check
         Given a valid port file but the daemon is unreachable
-        When available() is called and urlopen raises URLError
+        When available() is called and the connection is refused
         Then it returns False and resets the cached URL
         """
         port_file = tmp_path / "daemon.port"
@@ -172,9 +164,7 @@ class TestSidecarScorer:
 
         scorer = SidecarScorer(port_file)
 
-        with patch(
-            "gauntlet.ml.scorer.urlopen", side_effect=URLError("connection refused")
-        ):
+        with fake_daemon(raises=ConnectionRefusedError("connection refused")):
             result = scorer.available()
 
         assert result is False
@@ -193,8 +183,7 @@ class TestSidecarScorer:
 
         scorer = SidecarScorer(port_file)
 
-        with patch("gauntlet.ml.scorer.urlopen") as mock_urlopen:
-            mock_urlopen.return_value = make_urlopen_response(b"not json {{")
+        with fake_daemon(b"not json {{") as daemon:
             result = scorer.available()
 
         assert result is False
@@ -213,8 +202,7 @@ class TestSidecarScorer:
 
         scorer = SidecarScorer(port_file)
 
-        with patch("gauntlet.ml.scorer.urlopen") as mock_urlopen:
-            mock_urlopen.return_value = make_urlopen_response(b'{"status": "degraded"}')
+        with fake_daemon(b'{"status": "degraded"}') as daemon:
             result = scorer.available()
 
         assert result is False
@@ -240,8 +228,7 @@ class TestSidecarScorer:
 
         scorer = SidecarScorer(port_file)
 
-        with patch("gauntlet.ml.scorer.urlopen") as mock_urlopen:
-            mock_urlopen.return_value = make_urlopen_response(payload)
+        with fake_daemon(payload) as daemon:
             result = scorer.score({"feat_a": 0.5})
 
         assert result == pytest.approx(0.75)
@@ -264,8 +251,7 @@ class TestSidecarScorer:
 
         scorer = SidecarScorer(port_file)
 
-        with patch("gauntlet.ml.scorer.urlopen") as mock_urlopen:
-            mock_urlopen.return_value = make_urlopen_response(payload)
+        with fake_daemon(payload) as daemon:
             scorer.score({"feat_a": 0.5})
 
         # Now access blend_weights without patching: must use the cache (line 192).
@@ -279,7 +265,7 @@ class TestSidecarScorer:
     def test_score_returns_none_on_url_error_during_infer(self, tmp_path: Path):
         """
         Scenario: Network error during /infer call
-        Given a valid port file but urlopen raises URLError on /infer
+        Given a valid port file but the /infer request times out
         When score() is called
         Then it returns None and resets the cached URL
         """
@@ -288,7 +274,7 @@ class TestSidecarScorer:
 
         scorer = SidecarScorer(port_file)
 
-        with patch("gauntlet.ml.scorer.urlopen", side_effect=URLError("timeout")):
+        with fake_daemon(raises=TimeoutError("timed out")):
             result = scorer.score({"feat_a": 1.0})
 
         assert result is None
@@ -307,8 +293,7 @@ class TestSidecarScorer:
 
         scorer = SidecarScorer(port_file)
 
-        with patch("gauntlet.ml.scorer.urlopen") as mock_urlopen:
-            mock_urlopen.return_value = make_urlopen_response(b"{{bad json}}")
+        with fake_daemon(b"{{bad json}}") as daemon:
             result = scorer.score({"feat_a": 1.0})
 
         assert result is None
@@ -327,10 +312,7 @@ class TestSidecarScorer:
 
         scorer = SidecarScorer(port_file)
 
-        with patch("gauntlet.ml.scorer.urlopen") as mock_urlopen:
-            mock_urlopen.return_value = make_urlopen_response(
-                b'{"score": "not-a-float"}'
-            )
+        with fake_daemon(b'{"score": "not-a-float"}') as daemon:
             result = scorer.score({"feat_a": 1.0})
 
         assert result is None
@@ -344,8 +326,7 @@ class TestAnUnusableResponseIsNotAZeroScore:
     def test_a_response_without_a_score_is_none(self, tmp_path: Path) -> None:
         port_file = tmp_path / "daemon.port"
         port_file.write_text("12345")
-        with patch("gauntlet.ml.scorer.urlopen") as mock_urlopen:
-            mock_urlopen.return_value = make_urlopen_response(b'{"blend": {}}')
+        with fake_daemon(b'{"blend": {}}') as daemon:
             assert SidecarScorer(port_file).score({"feat_a": 1.0}) is None
 
     @pytest.mark.unit
@@ -354,7 +335,81 @@ class TestAnUnusableResponseIsNotAZeroScore:
         port_file = tmp_path / "daemon.port"
         port_file.write_text("12345")
         scorer = SidecarScorer(port_file)
-        refused = HTTPError("http://127.0.0.1:12345/infer", 400, "bad", {}, None)
-        with patch("gauntlet.ml.scorer.urlopen", side_effect=refused):
+        with fake_daemon(b'{"error": "bad"}', status=400):
             assert scorer.score({"feat_a": 1.0}) is None
         assert scorer._base_url is not None
+
+
+class TestTheDaemonBoundary:
+    """Status codes and transport errors that http.client leaves to us."""
+
+    @pytest.mark.unit
+    def test_infer_is_a_json_post_to_the_loopback_port(self, tmp_path: Path) -> None:
+        port_file = tmp_path / "daemon.port"
+        port_file.write_text("12345")
+        with fake_daemon(b'{"score": 0.5}') as daemon:
+            SidecarScorer(port_file, timeout=3.5).score({"feat_a": 1.0})
+        (req,) = daemon.requests
+        assert req["method"] == "POST"
+        assert req["url"] == "http://127.0.0.1:12345/infer"
+        assert req["headers"] == {"Content-Type": "application/json"}
+        assert req["body"] == b'{"model": "quality_v1", "features": {"feat_a": 1.0}}'
+        assert req["timeout"] == 3.5
+        assert req["closed"] is True
+
+    @pytest.mark.unit
+    def test_health_is_a_get_and_the_connection_is_closed(self, tmp_path: Path) -> None:
+        port_file = tmp_path / "daemon.port"
+        port_file.write_text("12345")
+        with fake_daemon(b'{"status": "ok"}') as daemon:
+            SidecarScorer(port_file).available()
+        (req,) = daemon.requests
+        assert req["method"] == "GET"
+        assert req["url"] == "http://127.0.0.1:12345/health"
+        assert req["closed"] is True
+
+    @pytest.mark.unit
+    def test_connection_is_closed_when_the_request_fails(self, tmp_path: Path) -> None:
+        port_file = tmp_path / "daemon.port"
+        port_file.write_text("12345")
+        with fake_daemon(raises=ConnectionRefusedError()) as daemon:
+            SidecarScorer(port_file).available()
+        assert daemon.requests[0]["closed"] is True
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize("status", [302, 404, 500, 503])
+    def test_health_error_status_is_unavailable_and_drops_the_address(
+        self, tmp_path: Path, status: int
+    ) -> None:
+        """A body saying ok does not count when the status is an error."""
+        port_file = tmp_path / "daemon.port"
+        port_file.write_text("12345")
+        scorer = SidecarScorer(port_file)
+        with fake_daemon(b'{"status": "ok"}', status=status):
+            assert scorer.available() is False
+        assert scorer._base_url is None
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize("status", [302, 404, 500, 503])
+    def test_infer_error_status_is_none_and_keeps_the_address(
+        self, tmp_path: Path, status: int
+    ) -> None:
+        """A body carrying a score does not count when the status is an error."""
+        port_file = tmp_path / "daemon.port"
+        port_file.write_text("12345")
+        scorer = SidecarScorer(port_file)
+        with fake_daemon(b'{"score": 0.9}', status=status):
+            assert scorer.score({"feat_a": 1.0}) is None
+        assert scorer._base_url is not None
+
+    @pytest.mark.unit
+    def test_a_protocol_error_is_an_outage(self, tmp_path: Path) -> None:
+        port_file = tmp_path / "daemon.port"
+        port_file.write_text("12345")
+        scorer = SidecarScorer(port_file)
+        with fake_daemon(raises=http.client.BadStatusLine("garbage")):
+            assert scorer.available() is False
+        assert scorer._base_url is None
+        with fake_daemon(raises=http.client.IncompleteRead(b"")):
+            assert scorer.score({"feat_a": 1.0}) is None
+        assert scorer._base_url is None

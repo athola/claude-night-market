@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import hashlib
+import http.client
 import json
 import subprocess
 import textwrap
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -146,31 +148,89 @@ def sample_python_file(tmp_path: Path) -> Path:
     return py_path
 
 
-def make_urlopen_response(body: bytes) -> MagicMock:
-    """Return a context-manager mock that yields a response reading *body*.
+class FakeDaemon:
+    """Stand-in for ``http.client.HTTPConnection`` at the sidecar boundary.
 
-    Eliminates the repeated ``__enter__``/``__exit__`` boilerplate in
-    sidecar scorer tests.  Usage::
+    Patching the connection class, not a private helper, keeps the
+    scorer's URL building and status checks real. Each connection made
+    is recorded in ``requests`` as a dict with method, url, body,
+    headers, timeout and whether it was closed.
+    """
 
-        with patch("gauntlet.ml.scorer.urlopen") as mock_urlopen:
-            mock_urlopen.return_value = make_urlopen_response(b'{"status":"ok"}')
+    def __init__(
+        self,
+        body: bytes = b"",
+        status: int = 200,
+        raises: BaseException | None = None,
+    ) -> None:
+        """Answer every request with *status* and *body*, or raise *raises*."""
+        self.body = body
+        self.status = status
+        self.raises = raises
+        self.requests: list[dict[str, Any]] = []
+
+    def connect(
+        self, host: str, port: int | None = None, timeout: float | None = None
+    ) -> _FakeConnection:
+        return _FakeConnection(self, host, port, timeout)
+
+
+class _FakeConnection:
+    def __init__(
+        self, daemon: FakeDaemon, host: str, port: int | None, timeout: float | None
+    ) -> None:
+        self._daemon = daemon
+        self._record: dict[str, Any] = {
+            "host": host,
+            "port": port,
+            "timeout": timeout,
+            "closed": False,
+        }
+        daemon.requests.append(self._record)
+
+    def request(
+        self,
+        method: str,
+        path: str,
+        body: bytes | None = None,
+        headers: dict[str, str] | None = None,
+    ) -> None:
+        self._record.update(
+            method=method,
+            url=f"http://{self._record['host']}:{self._record['port']}{path}",
+            body=body,
+            headers=dict(headers or {}),
+        )
+        if self._daemon.raises is not None:
+            raise self._daemon.raises
+
+    def getresponse(self) -> MagicMock:
+        resp = MagicMock()
+        resp.status = self._daemon.status
+        resp.read.return_value = self._daemon.body
+        return resp
+
+    def close(self) -> None:
+        self._record["closed"] = True
+
+
+@contextmanager
+def fake_daemon(
+    body: bytes = b"",
+    status: int = 200,
+    raises: BaseException | None = None,
+) -> Iterator[FakeDaemon]:
+    """Patch ``http.client.HTTPConnection`` with a :class:`FakeDaemon`.
+
+    Usage::
+
+        with fake_daemon(b'{"status":"ok"}') as daemon:
             ...
+        assert daemon.requests[0]["url"] == "http://127.0.0.1:12345/health"
     """
-    mock_resp = MagicMock()
-    mock_resp.read.return_value = body
-    mock_resp.__enter__ = lambda s: mock_resp
-    mock_resp.__exit__ = MagicMock(return_value=False)
-    return mock_resp
-
-
-@pytest.fixture()
-def mock_urlopen_response():
-    """Build context-manager urlopen mocks.
-
-    Return the ``make_urlopen_response`` helper so tests can call
-    ``mock_urlopen_response(body)`` inline.
-    """
-    return make_urlopen_response
+    daemon = FakeDaemon(body, status, raises)
+    with patch.object(http.client, "HTTPConnection", daemon.connect):
+        yield daemon
 
 
 def fake_git(

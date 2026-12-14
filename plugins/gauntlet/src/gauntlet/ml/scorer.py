@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import http.client
 import json as _json
 import logging
 import math
+from http import HTTPStatus
 from pathlib import Path as _Path
 from typing import Protocol
-from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+from urllib.parse import urlsplit
 
 # Issue #518: PyYAML is declared in pyproject.toml but the gauntlet
 # precommit hook runs under the system Python, which may not have it.
@@ -23,6 +24,8 @@ except ImportError:  # pragma: no cover - exercised only on hosts without PyYAML
     _HAS_YAML = False
 
 _log = logging.getLogger(__name__)
+
+_DAEMON_HOST = "127.0.0.1"
 
 
 class Scorer(Protocol):
@@ -64,13 +67,13 @@ class YamlScorer:
 
     def _load(self, model_path: str) -> None:
         """Load model coefficients from YAML."""
-        if not _HAS_YAML:
+        if not _HAS_YAML or _yaml is None:
             # PyYAML unavailable: stay unloaded so available() returns False
-            # and score() returns None (issue #518).
+            # and score() returns None (issue #518). The None check also
+            # narrows _yaml for the type checker without an assert, which
+            # python -O would strip.
             self._loaded = False
             return
-        # _HAS_YAML implies _yaml is the imported pyyaml module.
-        assert _yaml is not None  # noqa: S101 - narrowing for type-checker; guarded by _HAS_YAML
         try:
             with open(model_path) as f:
                 data = _yaml.safe_load(f)
@@ -152,10 +155,35 @@ class SidecarScorer:
             if not self._port_file.exists():
                 return None
             port = int(self._port_file.read_text().strip())
-            self._base_url = f"http://127.0.0.1:{port}"
+            self._base_url = f"http://{_DAEMON_HOST}:{port}"
             return self._base_url
         except (OSError, ValueError):
             return None
+
+    def _request(
+        self,
+        base: str,
+        method: str,
+        path: str,
+        body: bytes | None = None,
+        headers: dict[str, str] | None = None,
+    ) -> tuple[int, bytes]:
+        """Send one request to the daemon and return (status, body).
+
+        http.client fixes the scheme to plain HTTP on the loopback host,
+        so no file: or custom scheme can reach this call. It does not
+        raise on a 4xx/5xx status and does not follow redirects: callers
+        check the status themselves.
+        """
+        conn = http.client.HTTPConnection(
+            _DAEMON_HOST, urlsplit(base).port, timeout=self._timeout
+        )
+        try:
+            conn.request(method, path, body=body, headers=headers or {})
+            resp = conn.getresponse()
+            return resp.status, resp.read()
+        finally:
+            conn.close()
 
     def available(self) -> bool:
         """Check if the oracle daemon is running."""
@@ -163,11 +191,16 @@ class SidecarScorer:
         if base is None:
             return False
         try:
-            req = Request(f"{base}/health")  # noqa: S310 - host hardcoded to 127.0.0.1, port from state file
-            with urlopen(req, timeout=self._timeout) as resp:  # noqa: S310 - host hardcoded to 127.0.0.1, port from state file
-                data = _json.loads(resp.read())
-                return bool(data.get("status") == "ok")
-        except (URLError, OSError, _json.JSONDecodeError):
+            status, raw = self._request(base, "GET", "/health")
+            if status >= HTTPStatus.MULTIPLE_CHOICES:
+                # A 4xx/5xx (and a redirect, which is not followed) means
+                # no usable daemon at this address, as urlopen's HTTPError
+                # did before.
+                self._base_url = None
+                return False
+            data = _json.loads(raw)
+            return bool(data.get("status") == "ok")
+        except (OSError, http.client.HTTPException, _json.JSONDecodeError):
             self._base_url = None
             return False
 
@@ -189,26 +222,29 @@ class SidecarScorer:
                     "features": features,
                 }
             ).encode()
-            req = Request(  # noqa: S310 - host hardcoded to 127.0.0.1, port from state file
-                f"{base}/infer",
-                data=body,
+            status, raw = self._request(
+                base,
+                "POST",
+                "/infer",
+                body=body,
                 headers={"Content-Type": "application/json"},
             )
-            with urlopen(req, timeout=self._timeout) as resp:  # noqa: S310 - host hardcoded to 127.0.0.1, port from state file
-                data = _json.loads(resp.read())
-                blend = data.get("blend", {})
-                if blend:
-                    self._blend = (
-                        float(blend.get("word_overlap_weight", 0.5)),
-                        float(blend.get("ml_weight", 0.5)),
-                    )
-                if "score" not in data:
-                    return None
-                return float(data["score"])
-        except HTTPError:
-            # The daemon answered; a 400/404 is a bad request, not an outage.
-            return None
-        except (URLError, OSError, _json.JSONDecodeError, ValueError):
+            if status >= HTTPStatus.MULTIPLE_CHOICES:
+                # The daemon answered; a 400/404 is a bad request, not an
+                # outage, so the cached address stays.
+                return None
+            data = _json.loads(raw)
+            blend = data.get("blend", {})
+            if blend:
+                self._blend = (
+                    float(blend.get("word_overlap_weight", 0.5)),
+                    float(blend.get("ml_weight", 0.5)),
+                )
+            if "score" not in data:
+                return None
+            return float(data["score"])
+        except (OSError, http.client.HTTPException, ValueError):
+            # ValueError covers json.JSONDecodeError and a non-numeric score.
             self._base_url = None
             return None
 

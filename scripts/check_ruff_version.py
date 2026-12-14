@@ -24,15 +24,19 @@ Exit codes:
 
 from __future__ import annotations
 
+import http.client
 import json
 import re
 import sys
-import urllib.request
 from pathlib import Path
 
-PYPI_URL = "https://pypi.org/pypi/ruff/json"
+PYPI_HOST = "pypi.org"
+PYPI_PATH = "/pypi/ruff/json"
 UV_LOCK = "uv.lock"
 OUTDATED_IS_BLOCKING = False
+
+# The User-Agent urllib.request sends; http.client adds none by default.
+_USER_AGENT = f"Python-urllib/{sys.version_info.major}.{sys.version_info.minor}"
 
 
 def locked_version() -> str | None:
@@ -50,12 +54,21 @@ def locked_version() -> str | None:
 
 
 def latest_version() -> str | None:
-    """Return the latest ruff version on PyPI, or None (offline/error)."""
+    """Return the latest ruff version on PyPI, or None (offline/error).
+
+    A non-2xx answer, a redirect included, counts as an error.
+    """
+    conn = http.client.HTTPSConnection(PYPI_HOST, timeout=5)
     try:
-        with urllib.request.urlopen(PYPI_URL, timeout=5) as response:
-            return json.load(response)["info"]["version"]
+        conn.request("GET", PYPI_PATH, headers={"User-Agent": _USER_AGENT})
+        response = conn.getresponse()
+        if not 200 <= response.status < 300:
+            return None
+        return json.load(response)["info"]["version"]
     except Exception:
         return None
+    finally:
+        conn.close()
 
 
 def _as_tuple(version: str) -> tuple[int, ...]:

@@ -552,20 +552,46 @@ class TestCollectPinsErrorHandling:
         assert checkout_v4[0][2] == "pre-commit"
 
 
-class _FakeResponse:
-    """Minimal urlopen context manager whose read() yields a JSON body."""
+class _FakeHTTPS:
+    """Stand-in for ``http.client.HTTPSConnection``, the REST boundary.
 
-    def __init__(self, payload: dict):
-        self._payload = payload
+    Records every request and connection close, answers with one canned
+    status and JSON body, or raises ``error`` from ``request``.
+    """
 
-    def __enter__(self) -> _FakeResponse:
+    def __init__(self, payload=None, status=200, error=None):
+        self.status = status
+        self.reason = "OK" if status == 200 else "Not OK"
+        self._body = json.dumps(payload).encode("utf-8")
+        self._error = error
+        self.requests: list[tuple[str, float, str, str, dict]] = []
+        self.closed = 0
+
+    def __call__(self, host: str, timeout: float | None = None) -> _FakeHTTPS:
+        self._host, self._timeout = host, timeout
         return self
 
-    def __exit__(self, *exc: object) -> bool:
-        return False
+    def request(self, method, path, body=None, headers=None):
+        self.requests.append(
+            (self._host, self._timeout, method, path, dict(headers or {}))
+        )
+        if self._error is not None:
+            raise self._error
 
-    def read(self) -> bytes:
-        return json.dumps(self._payload).encode("utf-8")
+    def getresponse(self) -> _FakeHTTPS:
+        return self
+
+    def read(self, *_a) -> bytes:
+        return self._body
+
+    def close(self) -> None:
+        self.closed += 1
+
+
+def _serve(monkeypatch, **kwargs) -> _FakeHTTPS:
+    fake = _FakeHTTPS(**kwargs)
+    monkeypatch.setattr(cpv.http.client, "HTTPSConnection", fake)
+    return fake
 
 
 @pytest.mark.integration
@@ -592,12 +618,10 @@ class TestLatestGithubTagIntegration:
             lambda *_a, **_k: SimpleNamespace(stdout="v5.1.0\n"),
         )
 
-        def _no_rest(*_a, **_k):
-            raise AssertionError("REST fallback must not run when gh succeeds")
-
-        monkeypatch.setattr("urllib.request.urlopen", _no_rest)
+        rest = _serve(monkeypatch, payload={"tag_name": "v0.0.0"})
 
         assert cpv.latest_github_tag("actions/checkout") == "v5.1.0"
+        assert rest.requests == [], "REST fallback must not run when gh succeeds"
 
     def test_falls_back_to_rest_when_gh_absent(self, monkeypatch):
         """
@@ -607,12 +631,18 @@ class TestLatestGithubTagIntegration:
         AND the parsed tag_name is returned
         """
         monkeypatch.setattr(cpv.shutil, "which", lambda _name: None)
-        monkeypatch.setattr(
-            "urllib.request.urlopen",
-            lambda *_a, **_k: _FakeResponse({"tag_name": "v6.1.0"}),
-        )
+        rest = _serve(monkeypatch, payload={"tag_name": "v6.1.0"})
 
         assert cpv.latest_github_tag("pycqa/bandit") == "v6.1.0"
+        ((host, timeout, method, path, headers),) = rest.requests
+        assert (host, method, path) == (
+            "api.github.com",
+            "GET",
+            "/repos/pycqa/bandit/releases/latest",
+        )
+        assert timeout == 5
+        assert headers["User-Agent"].startswith("Python-urllib/")
+        assert rest.closed == 1
 
     def test_gh_empty_result_falls_back_to_rest(self, monkeypatch):
         """
@@ -627,10 +657,7 @@ class TestLatestGithubTagIntegration:
             "run",
             lambda *_a, **_k: SimpleNamespace(stdout="\n"),
         )
-        monkeypatch.setattr(
-            "urllib.request.urlopen",
-            lambda *_a, **_k: _FakeResponse({"tag_name": "v2.0.0"}),
-        )
+        _serve(monkeypatch, payload={"tag_name": "v2.0.0"})
 
         assert cpv.latest_github_tag("owner/repo") == "v2.0.0"
 
@@ -647,10 +674,7 @@ class TestLatestGithubTagIntegration:
             raise OSError("gh not executable")
 
         monkeypatch.setattr(cpv.subprocess, "run", _boom)
-        monkeypatch.setattr(
-            "urllib.request.urlopen",
-            lambda *_a, **_k: _FakeResponse({"tag_name": "v3.3.3"}),
-        )
+        _serve(monkeypatch, payload={"tag_name": "v3.3.3"})
 
         assert cpv.latest_github_tag("owner/repo") == "v3.3.3"
 
@@ -663,12 +687,10 @@ class TestLatestGithubTagIntegration:
         """
         monkeypatch.setattr(cpv.shutil, "which", lambda _name: None)
 
-        def _boom(*_a, **_k):
-            raise OSError("network unreachable")
-
-        monkeypatch.setattr("urllib.request.urlopen", _boom)
+        rest = _serve(monkeypatch, error=OSError("network unreachable"))
 
         assert cpv.latest_github_tag("owner/repo") is None
+        assert rest.closed == 1
 
     def test_rest_null_tag_name_returns_none(self, monkeypatch):
         """
@@ -678,9 +700,21 @@ class TestLatestGithubTagIntegration:
         AND the caller receives no spurious tag
         """
         monkeypatch.setattr(cpv.shutil, "which", lambda _name: None)
-        monkeypatch.setattr(
-            "urllib.request.urlopen",
-            lambda *_a, **_k: _FakeResponse({"tag_name": None}),
-        )
+        _serve(monkeypatch, payload={"tag_name": None})
 
         assert cpv.latest_github_tag("owner/repo") is None
+
+    @pytest.mark.parametrize("status", [302, 403, 404, 500])
+    def test_rest_non_2xx_returns_none(self, monkeypatch, status):
+        """
+        GIVEN gh is absent and the REST API answers a redirect, 4xx or 5xx
+        WHEN latest_github_tag resolves the repo
+        THEN it returns None, the same as offline
+        AND the body is not read as a release even when it looks like one
+        """
+        monkeypatch.setattr(cpv.shutil, "which", lambda _name: None)
+        rest = _serve(monkeypatch, payload={"tag_name": "v9.9.9"}, status=status)
+
+        assert cpv.latest_github_tag("owner/repo") is None
+        assert len(rest.requests) == 1
+        assert rest.closed == 1
