@@ -149,6 +149,7 @@ class LoopResult:
     actions_blocked: int = 0
     stopped_reason: str = ""
     cost_summary: str = ""
+    error: str = ""
 
 
 def build_tools(
@@ -343,7 +344,16 @@ def _process_iteration(
             "budget_tokens": loop_config.thinking_budget,
         }
 
-    response = client_setup.client.beta.messages.create(**kwargs)
+    try:
+        response = client_setup.client.beta.messages.create(**kwargs)
+    except anthropic.APIError as e:
+        # The network boundary. Rate limits, auth failures and dropped
+        # connections all subclass APIError. Stopping here keeps the
+        # messages, action count and cost gathered so far, which a raise
+        # out of run_loop would throw away.
+        result.error = f"{type(e).__name__}: {e}"
+        logger.error("API error in agent loop: %s", result.error)
+        return "api_error"
 
     # input_tokens already counts the screenshots sent in this request,
     # so no screenshot estimate is added on top of reported usage.
@@ -522,6 +532,13 @@ def _execute_tool(
                 "type": "tool_result",
                 "tool_use_id": tool_use_id,
                 "content": "Command timed out after 30s",
+                "is_error": True,
+            }
+        except OSError as e:
+            return {
+                "type": "tool_result",
+                "tool_use_id": tool_use_id,
+                "content": f"Could not run the command: {e}",
                 "is_error": True,
             }
 

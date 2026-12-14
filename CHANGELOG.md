@@ -115,6 +115,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **phantom: an API failure stops the loop instead of losing the run.**
+  A rate limit, auth failure or dropped connection from the Messages API
+  raised out of `run_loop` and discarded the messages, action count and
+  cost gathered so far. It now stops with `api_error`, records the cause
+  in `LoopResult.error`, and the CLI prints it. A bash tool call that
+  cannot start (`OSError`) returns an error tool result instead of
+  crashing the loop.
 - **spec-kit:** `@cached(data_arg=...)` finds a positional argument on a
   function another `functools.wraps` decorator wraps. It read the wrapper's
   code object, found no such name, and gave every call one key, so later

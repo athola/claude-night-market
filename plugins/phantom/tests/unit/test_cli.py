@@ -14,7 +14,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from phantom.cli import _ask_before_acting, build_parser, check_environment, main
-from phantom.loop import LoopConfig
+from phantom.loop import LoopConfig, LoopResult
 
 
 class TestCheckEnvironment:
@@ -237,16 +237,25 @@ class TestSafetyControlsReachTheCli:
         loop.assert_not_called()
 
     @staticmethod
-    def _run_with_loop(monkeypatch, argv: list[str]) -> MagicMock:
+    def _run_with_loop(
+        monkeypatch, argv: list[str], result: LoopResult | None = None
+    ) -> MagicMock:
         monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
         loop = MagicMock(
-            return_value=SimpleNamespace(
-                iterations=1, actions_taken=0, stopped_reason="completed", final_text=""
-            )
+            return_value=result or LoopResult(iterations=1, stopped_reason="completed")
         )
         monkeypatch.setattr("phantom.cli.run_loop", loop)
         main(argv)
         return loop
+
+    def test_api_error_cause_is_printed(self, monkeypatch, capsys) -> None:
+        failed = LoopResult(
+            iterations=2, stopped_reason="api_error", error="RateLimitError: slow down"
+        )
+        self._run_with_loop(monkeypatch, ["go"], failed)
+        out = capsys.readouterr().out
+        assert "Stop reason: api_error" in out
+        assert "Error: RateLimitError: slow down" in out
 
     def test_budget_usd_reaches_the_loop(self, monkeypatch) -> None:
         loop = self._run_with_loop(monkeypatch, ["--budget-usd", "0.50", "go"])
