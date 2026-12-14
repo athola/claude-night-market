@@ -501,13 +501,13 @@ A workflow only runs when it is asked for. None starts implicitly.
 | `skill_execution_logger.py` | abstract | PostToolUse, PostToolUseFailure | Skill metrics logging; the event, not the output text, decides success |
 | `stop_hook.py` | egregore | Stop | Prevent early exit while work items remain |
 | `supply_chain_check.py` | leyline | SessionStart | Warn about known-compromised package versions in lockfiles |
-| `task_created_tracker.py` | sanctum | PostToolUse | Track task creation for workflow completeness monitoring |
+| `task_created_tracker.py` | sanctum | PostToolUse, TaskCreated, TaskCompleted | Session ledger of task creation and completion |
 | `tdd_bdd_gate.py` | imbue | PreToolUse | Iron Law enforcement at write-time |
 | `tool_output_summarizer.py` | conserve | PostToolUse | Monitor and warn about tool output bloat |
 | `user-prompt-submit.sh` | imbue | UserPromptSubmit | Scope validation |
 | `user_prompt.py` | memory-palace | UserPromptSubmit | URL detection and `+recall` |
 | `user_prompt_hook.py` | egregore | UserPromptSubmit | Resume orchestration after user interrupts |
-| `verify_workflow_complete.py` | sanctum | Stop | Notes code edited with no later test run in the turn |
+| `verify_workflow_complete.py` | sanctum | Stop | Notes untested code edits and tasks a turn left open |
 | `vow_bounded_reads.py` | imbue | PreToolUse | Warns when discovery read budget (15 reads) is exceeded per session, or a call repeats an identical one |
 | `vow_bounded_reads_reset.py` | imbue | PostToolUse | Reset the bounded-reads counter when implementation starts |
 | `vow_no_ai_attribution.py` | imbue | PreToolUse | Blocks AI attribution strings (Co-authored-by: Claude, etc.) in commits |

@@ -7,6 +7,11 @@ transcript and speaks only when it edited a non-documentation file and no
 Bash call after the last such edit ran a test command. A turn that only
 read, only edited prose, or tested its edits gets nothing.
 
+It also reads the task ledger that ``task_created_tracker.py`` keeps. When a
+turn ends with tasks still open and made no task tool call, it names them,
+once per distinct set of open tasks, so a list left behind is noticed and an
+unchanged one is not repeated every turn.
+
 It never blocks: the message is a systemMessage, shown to the user, and
 the turn ends as it would have.
 """
@@ -17,6 +22,9 @@ import json
 import re
 import sys
 from pathlib import Path
+
+# Run as a script, this file's directory is first on sys.path.
+import task_created_tracker as ledger
 
 _EDIT_TOOLS = frozenset({"Edit", "Write", "MultiEdit", "NotebookEdit"})
 
@@ -37,6 +45,21 @@ _NAMED_PATHS = 3
 # The hook's timeout in hooks.json is 1s, so only the end of the
 # transcript is read. One turn's rows fit in this many bytes in practice.
 _TAIL_BYTES = 512 * 1024
+
+_TASK_TOOLS = frozenset({"TaskCreate", "TaskUpdate", "TaskList", "TaskGet"})
+
+# Open tasks named in the message before the rest are counted.
+_NAMED_TASKS = 3
+
+
+def _read_tail(transcript_path: str) -> str | None:
+    try:
+        with Path(transcript_path).open("rb") as handle:
+            handle.seek(0, 2)
+            handle.seek(max(0, handle.tell() - _TAIL_BYTES))
+            return handle.read().decode("utf-8", errors="replace")
+    except (OSError, TypeError, ValueError):
+        return None
 
 
 def _content_items(row: dict) -> list:
@@ -91,12 +114,8 @@ def _untested_edits(transcript_path: str) -> list[str]:
     turn's prompt row with no test seen yields nothing: the test run may
     sit in the part that was cut off.
     """
-    try:
-        with Path(transcript_path).open("rb") as handle:
-            handle.seek(0, 2)
-            handle.seek(max(0, handle.tell() - _TAIL_BYTES))
-            tail = handle.read().decode("utf-8", errors="replace")
-    except (OSError, TypeError, ValueError):
+    tail = _read_tail(transcript_path)
+    if tail is None:
         return []
 
     edited: list[str] = []
@@ -120,6 +139,48 @@ def _untested_edits(transcript_path: str) -> list[str]:
     return list(dict.fromkeys(reversed(edited)))
 
 
+def _turn_touched_tasks(transcript_path: str) -> bool:
+    """Return True when the last turn called a task tool, or when unknown."""
+    tail = _read_tail(transcript_path)
+    if tail is None:
+        return True
+    for line in reversed(tail.splitlines()):
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(row, dict):
+            continue
+        if _is_prompt(row):
+            return False
+        if any(use.get("name") in _TASK_TOOLS for use in _tool_uses(row)):
+            return True
+    return True  # the turn's start was cut off, so stay quiet
+
+
+def _open_task_note(session_id: str, transcript_path: str) -> str | None:
+    """Name open tasks once per distinct open set, or return None."""
+    tasks = ledger.open_tasks(session_id, ledger.STATE_DIR)
+    if not tasks or _turn_touched_tasks(transcript_path):
+        return None
+    signature = ",".join(task_id for task_id, _ in tasks)
+    marker = ledger.ledger_path(session_id, ledger.STATE_DIR).with_suffix(".announced")
+    try:
+        if marker.read_text() == signature:
+            return None
+    except OSError:
+        pass  # never announced in this session
+    try:
+        marker.write_text(signature)
+    except OSError:
+        pass  # announcing twice beats staying silent
+    names = ", ".join(f"#{task_id} {desc}" for task_id, desc in tasks[:_NAMED_TASKS])
+    if len(tasks) > _NAMED_TASKS:
+        names += f" and {len(tasks) - _NAMED_TASKS} more"
+    noun = "task is" if len(tasks) == 1 else "tasks are"
+    return f"[sanctum] {len(tasks)} {noun} still open: {names}."
+
+
 def _message(paths: list[str]) -> str:
     names = ", ".join(Path(p).name for p in paths[:_NAMED_PATHS])
     if len(paths) > _NAMED_PATHS:
@@ -132,20 +193,25 @@ def _message(paths: list[str]) -> str:
 
 
 def main() -> None:
-    """Report code edited without a later test run in the same turn."""
+    """Report untested code edits and tasks the turn left open."""
     try:
         payload = json.load(sys.stdin)
     except ValueError:
         sys.exit(0)  # no payload means no transcript to judge
     if not isinstance(payload, dict) or payload.get("stop_hook_active"):
         sys.exit(0)
-    paths = _untested_edits(payload.get("transcript_path", ""))
-    if not paths:
+    transcript_path = payload.get("transcript_path", "")
+    paths = _untested_edits(transcript_path)
+    notes = [_message(paths)] if paths else []
+    task_note = _open_task_note(str(payload.get("session_id") or ""), transcript_path)
+    if task_note:
+        notes.append(task_note)
+    if not notes:
         sys.exit(0)
 
     # Without decision="block" a Stop hook's "reason" is not shown to anyone,
     # so the note goes out as the user-visible systemMessage.
-    print(json.dumps({"systemMessage": _message(paths)}))
+    print(json.dumps({"systemMessage": " ".join(notes)}))
     sys.exit(0)
 
 

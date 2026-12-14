@@ -593,18 +593,21 @@ Injects security warnings as visible context when risky patterns detected.
 Context-aware: distinguishes actual code from documentation examples.
 
 ### `task_created_tracker.py`
-**Type**: PostToolUse
-**Matcher**: `TaskCreate`
+**Type**: PostToolUse, TaskCreated, TaskCompleted
+**Matcher**: `TaskCreate|TaskUpdate`
 
-Appends each created task to `.claude/state/tasks_<session>.jsonl`. No
-hook reads the ledger yet.
+Records each task's creation and completion in
+`.claude/state/tasks_<session>.jsonl`. A `TaskUpdate` to `completed` or
+`deleted` closes a task. `verify_workflow_complete.py` reads the ledger.
 
 ### `verify_workflow_complete.py`
 **Type**: Stop
 
 Prints one line when a turn edited code and ran no test command after the
 last edit. Turns that only read, only edit prose, or test their edits show
-nothing. It never blocks.
+nothing. When a turn ends with tasks still open in the ledger and made no
+task tool call, it names them, once per distinct set of open tasks. It
+never blocks.
 
 ---
 
