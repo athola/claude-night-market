@@ -93,6 +93,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **attune: backup stamps are UTC.** The `.backup/<stamp>` directories
+  and `.bak.<stamp>` files from `attune_init` and `attune_upgrade` were
+  stamped in local time, so two machines could write the same name for
+  different moments. The format is unchanged.
+- **Refactors ported from the June review pass, no behavior change.**
+  sanctum's meta-evaluation, quality checker and registration scripts,
+  hookify's converter and rule suggester, scribe's spelling scan and
+  tape renderer, and tome's academic and TRIZ channels gained shared
+  helpers in place of repeated code. conserve's context-scanner
+  `renderers.py` became a package that re-exports every name it had.
+  `MetaEvaluator` accepts an injected skill inventory.
 - **models and harness:** the ledger records harness 2.1.346 and the
   Opus 4.5 and Sonnet 4.5 deprecations. conjure's MiniMax expert and
   large-context model move to MiniMax-M4. gauntlet disables thinking only
