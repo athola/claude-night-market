@@ -98,22 +98,19 @@ def _extract_arxiv_id(id_url: str) -> str:
 
 
 def _extract_pdf_link(entry_xml: str) -> str:
-    """Extract href from <link title="pdf" ...> within an entry block."""
+    """Extract href from <link title="pdf" ...> within an entry block.
+
+    Either attribute order is accepted: group 1 captures title-before-href,
+    group 2 href-before-title.
+    """
     match = re.search(
-        r'<link[^>]+title=["\']pdf["\'][^>]+href=["\']([^"\']+)["\']',
+        r'<link[^>]+title=["\']pdf["\'][^>]+href=["\']([^"\']+)["\']'
+        r'|<link[^>]+href=["\']([^"\']+)["\'][^>]+title=["\']pdf["\']',
         entry_xml,
         re.DOTALL,
     )
     if match:
-        return match.group(1)
-    # Also handle reversed attribute order: href before title
-    match = re.search(
-        r'<link[^>]+href=["\']([^"\']+)["\'][^>]+title=["\']pdf["\']',
-        entry_xml,
-        re.DOTALL,
-    )
-    if match:
-        return match.group(1)
+        return match.group(1) or match.group(2)
     return ""
 
 

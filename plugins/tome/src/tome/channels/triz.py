@@ -900,6 +900,14 @@ _APPLICATION_HINTS: dict[tuple[int, str], str] = {
 }
 
 
+# Indexed by principle number so each lookup in suggest_inventive_principles
+# scans only that principle's hints. Insertion order is kept, so the first
+# match is the same one the scan over _APPLICATION_HINTS found.
+_HINTS_BY_PRINCIPLE: dict[int, list[tuple[str, str]]] = {}
+for (_pnum, _imp_frag), _hint in _APPLICATION_HINTS.items():
+    _HINTS_BY_PRINCIPLE.setdefault(_pnum, []).append((_imp_frag, _hint))
+
+
 def _default_application(principle_number: int, improving: str) -> str:
     """Generate a generic application hint when no specific hint exists."""
     name, description = INVENTIVE_PRINCIPLES[principle_number]
@@ -944,8 +952,8 @@ def suggest_inventive_principles(
         name, description = INVENTIVE_PRINCIPLES[num]
         # Look up the most specific application hint available
         application: str | None = None
-        for (pnum, imp_frag), hint in _APPLICATION_HINTS.items():
-            if pnum == num and imp_frag in improving_lower:
+        for imp_frag, hint in _HINTS_BY_PRINCIPLE.get(num, ()):
+            if imp_frag in improving_lower:
                 application = hint
                 break
 
