@@ -22,9 +22,13 @@ estimated_tokens: 200
 }
 ```
 
-### Hook Auto-Trigger
+### Suggestion Check
 
-War Room can be auto-suggested via hook when:
-- Keywords detected ("strategic decision", "trade-off", etc.)
-- Complexity score exceeds threshold (0.7)
-- User has opted in via settings
+No hook suggests a War Room. To check whether a message warrants one, run
+the command below, with `CONJURE` set as in `/attune:war-room` step 1a. It
+matches strategic keywords against a complexity threshold of 0.7, which
+`--threshold` overrides.
+
+```bash
+cd "$CONJURE" && python3 -m scripts.war_room suggest "<message>"
+```

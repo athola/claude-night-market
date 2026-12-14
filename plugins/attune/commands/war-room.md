@@ -144,6 +144,13 @@ Or customize at session start when prompted.
 # 1. Invoke war-room skill
 Skill(attune:war-room-playbook)
 
+# 1a. Check which seats can answer, then dispatch the external ones.
+#     CONJURE is the conjure plugin beside this one, in a checkout
+#     (plugins/conjure) or an install (cache/<market>/conjure/<version>).
+CONJURE=$(ls -d "${CLAUDE_PLUGIN_ROOT}/../conjure" "${CLAUDE_PLUGIN_ROOT}"/../../conjure/*/ 2>/dev/null | sort -V | tail -1)
+cd "$CONJURE" && python3 -m scripts.war_room panel --mode <mode>
+cd "$CONJURE" && python3 -m scripts.war_room consult --seat <key> --prompt-file <file>
+
 # 2. Execute deliberation phases:
 #    - Phase 0: Reversibility Assessment (immediate)
 #      ↳ RS ≤ 0.40? → EXPRESS MODE (skip to Phase 7)

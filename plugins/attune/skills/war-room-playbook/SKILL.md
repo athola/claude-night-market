@@ -419,7 +419,10 @@ block the war room workflow.
 - `Skill(attune:project-brainstorming)` - Pre-War Room ideation
 - `Skill(imbue:scope-guard)` - Scope management
 - `Skill(imbue:rigorous-reasoning)` - Reasoning methodology
-- `Skill(conjure:delegation-core)` - Expert dispatch
+- `Skill(conjure:delegation-core)` - Expert dispatch. With `CONJURE` set as
+  in `/attune:war-room` step 1a, `panel --mode <mode>` shows which seats can
+  answer and `consult --seat <key> --prompt-file <file>` runs the external
+  ones, both as `cd "$CONJURE" && python3 -m scripts.war_room <subcommand>`
 - `Skill(conjure:agent-teams)` - Agent teams coordination (Full Council / Delphi)
 
 ## Related Commands
