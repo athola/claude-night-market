@@ -112,7 +112,7 @@ ignore_missing_imports = true
 
 [tool.bandit]
 exclude_dirs = [".venv", ".uv-cache", ".git", "__pycache__"]
-skips = ["B101"]  # Skip assert_used test for test files
+skips = []
 
 [tool.pytest.ini_options]
 minversion = "8.0"

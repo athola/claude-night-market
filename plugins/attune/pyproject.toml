@@ -87,7 +87,6 @@ extend-ignore = [
     "S607",     # Allow partial executable path (git is resolved on PATH)
 ]
 "scripts/**/*.py" = [
-    "S310",     # Allow URL open (validated with _validate_https_url)
     "S603",     # Allow subprocess calls (inputs are validated)
     "S607",     # Allow partial executable path (git/gh are well-known)
     "E501",     # Allow long lines in template strings
@@ -152,10 +151,10 @@ disable_error_code = ["no-redef"]
 
 [tool.bandit]
 exclude_dirs = [".venv", ".uv-cache", ".git", "__pycache__"]
-# B101: assert_used. B404, B603, B607: subprocess for git and tool
+# B404, B603, B607: subprocess for git and tool
 # integration with fixed argv, the same reasons the repository's own
 # [tool.bandit] gives.
-skips = ["B101", "B404", "B603", "B607"]
+skips = ["B404", "B603", "B607"]
 
 [tool.pytest.ini_options]
 minversion = "8.0"

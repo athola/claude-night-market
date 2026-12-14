@@ -215,4 +215,4 @@ exclude = [".venv", ".uv-cache", "**/__pycache__"]
 
 [tool.bandit]
 exclude_dirs = [".venv", ".uv-cache", ".git", "__pycache__"]
-skips = ["B101", "B404", "B603"]
+skips = ["B404", "B603"]

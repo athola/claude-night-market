@@ -13,7 +13,7 @@ Process scaffolding that a frontier model does not need is cut or made
 opt-in, and code that nothing ran is given an entry point or deleted.
 Every hook that blocks still decides as it did in 1.10.6, which
 `tests/test_hook_decisions_unchanged.py` checks against a recorded
-baseline. Across the branch: 32,788 lines removed, 14,387 added.
+baseline. Across the branch: 33,429 lines removed, 15,643 added.
 
 ### Added
 
@@ -60,6 +60,15 @@ baseline. Across the branch: 32,788 lines removed, 14,387 added.
   pressure framing, rationalization tables and acknowledgment rituals are
   replaced by the reason or the gate. Superpowers skills are optional
   everywhere ("if superpowers is installed").
+- **Bandit runs as two profiles with five skips, down from twelve.**
+  `[tool.bandit]` in `pyproject.toml` scans production code and enforces
+  B101, B103, B108, B110, B112, B310 and B608. `bandit-tests.toml` scans
+  `tests/` and also skips B101 (pytest's assert) and B108 (fake `/tmp`
+  paths in payloads). The five left are B105 (matches "token", which here
+  means an LLM token), B311 (seeded or non-security randomness), and
+  B404, B603 and B607, which fire on any subprocess use. pre-commit, `make
+  lint` and `security.yml` run both profiles, and the plugin tables that
+  skipped B101 no longer do.
 - **Generic skills hold only repo facts.** For example
   `leyline:progressive-loading` went from 17,388 words to 730 and
   `leyline:evaluation-framework` from 10,800 to 5,378. The always-on
@@ -91,9 +100,19 @@ baseline. Across the branch: 32,788 lines removed, 14,387 added.
 - conjure war-room GLM seats read a dash-leading prompt as a flag.
 - sanctum test-updates scripts generated files that did not import, and
   the quality checker scored an uncollectable suite as clean.
-- imbue's package-hallucination guard probes registries over an
-  https-only connection, which clears bandit B310 without a suppression.
-  A redirect now reads as unverified, which never blocks.
+- Every `urlopen` call is replaced by `http.client`, which clears bandit
+  B310 without a suppression: imbue's package guard, the oracle and
+  gauntlet daemon clients, attune's version fetcher, and the pinned-version
+  and ruff-version checks. None follows a redirect, so a 3xx reads as a
+  failed lookup, which each caller already handled. The daemon clients
+  now also treat a malformed HTTP reply as an outage instead of raising.
+- Production asserts that narrowed types (abstract config, gauntlet
+  problem bank, citation verifier, memory-palace index codec, tome
+  ideation weights) became explicit errors, so they hold under
+  `python -O`. memory-palace's graph wiring reports a failed link
+  prediction instead of passing silently. SQL that was assembled at run
+  time in gauntlet and memory-palace is now constant, with `json_each(?)`
+  standing in for a `?` per item.
 
 ## [1.10.6] - 2026-12-11
 

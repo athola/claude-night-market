@@ -173,7 +173,7 @@ exclude_lines = [
 # Bandit configuration
 [tool.bandit]
 exclude_dirs = ["tests", "build", "dist"]
-skips = ["B101", "B601"]
+skips = []
 
 [dependency-groups]
 dev = [
