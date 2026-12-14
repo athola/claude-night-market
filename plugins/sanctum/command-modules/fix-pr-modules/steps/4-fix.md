@@ -26,7 +26,7 @@ shared stack branch.
 - **Separate**: One commit per fix category
 - **Manual**: Stage changes, user commits
 
-### Commit message hygiene (MANDATORY)
+### Commit message hygiene
 
 Load `../../shared/output-hygiene.md` before writing the message.
 Inline fallback if that module is absent:

@@ -1,4 +1,4 @@
-# PR/MR Review: Mandatory Outputs Enforcement and Options
+# PR/MR Review: Required Outputs Enforcement and Options
 
 Enforcement checks to verify all required outputs were produced, and
 the full list of command options.
@@ -13,7 +13,7 @@ the full list of command options.
 
 ---
 
-## Mandatory Outputs Enforcement
+## Required outputs enforcement
 
 **CRITICAL: The /pr-review command is NOT complete unless ALL of these outputs exist:**
 
@@ -26,27 +26,27 @@ the full list of command options.
 **Enforcement Check (run at end of review):**
 
 ```bash
-# Validate all mandatory outputs
+# Validate all required outputs
 PR_NUMBER=${1:-$(gh pr view --json number -q '.number')}
 
 REVIEW_EXISTS=$(gh pr view $PR_NUMBER --json comments,reviews --jq '[(.comments[].body, .reviews[].body) | contains("PR Review")] | any')
 TEST_PLAN_EXISTS=$(gh pr view $PR_NUMBER --json comments --jq '[.comments[].body | ascii_downcase | contains("test plan")] | any')
 DESCRIPTION_EXISTS=$(gh pr view $PR_NUMBER --json body --jq '.body | length > 0')
 
-echo "=== Mandatory Output Verification ==="
+echo "=== Required Output Verification ==="
 echo "Review comment:  $( [[ $REVIEW_EXISTS == "true" ]] && echo "✅" || echo "❌ MISSING" )"
 echo "Test plan:       $( [[ $TEST_PLAN_EXISTS == "true" ]] && echo "✅" || echo "❌ MISSING" )"
 echo "PR description:  $( [[ $DESCRIPTION_EXISTS == "true" ]] && echo "✅" || echo "❌ MISSING" )"
 
 if [[ $REVIEW_EXISTS != "true" ]] || [[ $TEST_PLAN_EXISTS != "true" ]] || [[ $DESCRIPTION_EXISTS != "true" ]]; then
   echo ""
-  echo "⚠️  PR review INCOMPLETE - mandatory outputs missing"
+  echo "⚠️  PR review INCOMPLETE - required outputs missing"
   echo "Run /pr-review-enforcer $PR_NUMBER to fix"
   exit 1
 fi
 
 echo ""
-echo "✅ All mandatory outputs verified for PR #$PR_NUMBER"
+echo "✅ All required outputs verified for PR #$PR_NUMBER"
 ```
 
 **If verification fails, the review is INCOMPLETE. Go back and complete missing phases.**
@@ -67,7 +67,7 @@ echo "✅ All mandatory outputs verified for PR #$PR_NUMBER"
 - `--no-line-comments`: Skip individual line comments, only submit summary review
 - `--concise`: Post each diff-line finding as a suggestion block with at
   most one clarifying sentence, plus one short summary review. This is
-  the one flag that narrows the MANDATORY outputs: the test plan comment
+  the one flag that narrows the required outputs: the test plan comment
   and the description update are not posted, and the verification
   checklist in `pr-review.md` checks only for the summary review. Findings with no
   diff line to anchor to go in the summary, one line each.

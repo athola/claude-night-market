@@ -11,7 +11,7 @@ of the review workflow.
 > [Framework](review-framework.md) |
 > [Configuration](review-configuration.md)
 
-### Phase 5: Test Plan Generation (MANDATORY)
+### Phase 5: Test Plan Generation (required)
 
 **⚠️ ENFORCEMENT CHECK: This phase MUST complete with a `gh pr comment` call.**
 **If you skip this phase, the workflow is INCOMPLETE.**
@@ -127,7 +127,7 @@ After documenting review threads, generate a detailed test plan that `/fix-pr` c
     **Ready for merge when all boxes checked.**
     ```
 
-14. **Post Test Plan to PR (MANDATORY)**
+14. **Post Test Plan to PR**
 
     The test plan MUST be posted as a PR comment so `/fix-pr` can reference it:
 
@@ -247,7 +247,7 @@ Before proceeding, verify ALL items are complete:
 
 **If any item above is unchecked, GO BACK and complete Phase 5.**
 
-### Phase 6: PR Description Update (MANDATORY)
+### Phase 6: PR Description Update (required)
 
 **⚠️ ENFORCEMENT CHECK: This phase MUST complete with a `gh api` call to update PR body.**
 **If you skip this phase, the workflow is INCOMPLETE.**
@@ -602,4 +602,4 @@ Before completing the review, verify ALL items are complete:
 **If any item above is unchecked, GO BACK and complete Phase 6.**
 
 
-> **Next**: [Enforcement](review-workflow-enforcement.md): mandatory output verification and options.
+> **Next**: [Enforcement](review-workflow-enforcement.md): required output verification and options.

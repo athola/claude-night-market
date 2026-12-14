@@ -6,7 +6,7 @@
 
 ---
 
-## 6.5 Post Summary Comment (MANDATORY)
+## 6.5 Post Summary Comment (required)
 
 ### Issue Linkage Summary
 
@@ -27,7 +27,7 @@ Include this table in the summary:
 
 ---
 
-### Output hygiene (MANDATORY before posting)
+### Output hygiene
 
 The summary comment, thread replies, and any issue body posted in
 Step 6 are emitted text and MUST pass
@@ -112,7 +112,7 @@ EOF
 
 ---
 
-## 6.5b Ensure PR Description Has Test Plan (MANDATORY)
+## 6.5b Ensure PR Description Has Test Plan (required)
 
 > **Module**: [test-plan-injection](../../../shared/test-plan-injection.md)
 

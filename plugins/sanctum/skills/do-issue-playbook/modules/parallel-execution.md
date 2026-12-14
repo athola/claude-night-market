@@ -294,7 +294,7 @@ git worktree, providing filesystem-level isolation.
 - If `worktreePath` is NOT in the agent result, changes
   either landed in the main workdir or were lost
 
-### Post-Dispatch Verification (MANDATORY)
+### Post-Dispatch Verification
 
 After ALL parallel agents complete, verify before
 proceeding:

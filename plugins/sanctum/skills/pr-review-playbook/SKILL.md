@@ -174,7 +174,7 @@ Before detailed code review, check scope coverage:
 - [ ] No requirements are missing
 - [ ] Implementation doesn't exceed requirements (overengineering signal)
 
-### Phase 1.5: Version Validation (MANDATORY)
+### Phase 1.5: Version Validation
 
 **Run version validation checks BEFORE code review.**
 

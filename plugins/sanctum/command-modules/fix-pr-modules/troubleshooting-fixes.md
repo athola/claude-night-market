@@ -22,7 +22,7 @@ Error handling, troubleshooting guide, and known issues.
 1. Push changes to remote
 2. **VERIFY all threads have replies** - each addressed comment must have a response
 3. **Threads auto-resolved via Phase 7** - `/resolve-threads` runs automatically
-4. **POST SUMMARY COMMENT (MANDATORY)** - See Phase 6. This step is NOT optional.
+4. **Post the summary comment** - See Phase 6. Gate 3 fails without it.
 5. Check CI pipeline status
 6. Notify reviewers of updates
 7. If any threads couldn't be resolved, document them in a PR comment
@@ -227,7 +227,7 @@ gh api graphql -f query='...' | jq '.data.repository.pullRequest.reviewThreads.n
 **Solution:** Always verify repository info BEFORE running GraphQL queries:
 
 ```bash
-# MANDATORY: Get correct repo info first
+# Get the repo info first: every later call needs owner and name
 gh repo view --json nameWithOwner -q .nameWithOwner
 # Returns actual owner/repo (e.g., "athola/repo" not "assumed-owner/repo")
 
@@ -269,7 +269,7 @@ gh api graphql ... repository(owner: "athola", ...)  # Returns 7 threads
 - Maintains full backward compatibility
 - Preserves all original Sanctum GitHub integrations
 - Adds intelligent fix generation and contextual understanding
-- **Thread resolution is MANDATORY** - every addressed comment MUST receive a reply and be resolved
+- **Thread resolution is Gate 1** - every addressed comment gets a reply and is resolved
 - If thread resolution fails, document the failure and attempt manual resolution
 - **Issue linkage** automatically analyzes open issues and closes/comments on addressed ones
 - Use `--skip-issue-linkage` for faster execution when issue analysis is not needed

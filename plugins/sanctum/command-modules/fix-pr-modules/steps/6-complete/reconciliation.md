@@ -6,7 +6,7 @@
 
 ---
 
-## 6.0 Reconcile ALL Unworked Items (MANDATORY)
+## 6.0 Reconcile ALL Unworked Items (required)
 
 **Before creating issues, reconcile ALL items from the review.** This captures items identified DURING review but not formally triaged (test gaps, doc suggestions, security concerns, performance hints, etc.).
 
@@ -15,7 +15,7 @@
 - [ ] Re-read ALL review comments - find suggestions not captured at triage time.
 - [ ] Ensure EVERY non-worked-on item has a GitHub issue created in 6.1/6.2.
 
-**MANDATORY OUTPUT FORMAT (Machine-Checkable):**
+**Output format (machine-checkable, so Gate 2 can verify it):**
 
 You MUST produce this reconciliation table. Empty tables or missing rows = workflow failure.
 

@@ -283,7 +283,7 @@ If context usage approaches 50%:
 3. Document remaining phases in a PR comment
 4. Use `/clear` and `/fix-pr --continue` to resume
 
-**Mandatory phases that MUST NOT be skipped:**
+**Phases that step-skipping never removes:**
 - **Phase 3.5**: Create backlog issues (deferred items must be tracked)
 - **Phase 4**: Thread resolution (reviewer expects responses)
 - **Phase 6**: Summary comment (documents what was done)

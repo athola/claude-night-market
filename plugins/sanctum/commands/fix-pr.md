@@ -159,7 +159,7 @@ receives a consolidated stack-level summary.
    base-to-tip order. Scope detection is per-PR, so
    one stack can mix minor and major scopes across
    its members.
-4. Both mandatory exit gates (thread resolution and
+4. Both exit gates (thread resolution and
    issue tracking) run per-PR, unchanged.
 5. After successful iteration, a single stack summary
    comment lands on the root PR listing each PR, its
@@ -332,7 +332,7 @@ for step in ["analyze", "triage", "plan", "fix", "validate", "complete"]:
 - **Troubleshooting**: See
   [Troubleshooting](../command-modules/fix-pr-modules/troubleshooting-fixes.md)
 
-## Mandatory Exit Gate
+## Exit gate
 
 **The workflow is not complete until both gates pass.**
 

@@ -196,7 +196,7 @@ EOF
 **CRITICAL: First get the correct repository info before any GraphQL queries.**
 
 ```bash
-# Step 1: Get repository owner and name (MANDATORY FIRST STEP)
+# Step 1: Get repository owner and name
 gh repo view --json nameWithOwner -q .nameWithOwner
 # Returns: owner/repo (e.g., "athola/claude-night-market")
 

@@ -185,11 +185,11 @@ stack-level summary.
 3. With `--stack`, the main review workflow runs once
    per PR in base-to-tip order. Per-PR outputs (review
    comment, test plan, description update) remain
-   mandatory and unchanged.
+   required and unchanged.
 4. After successful iteration, one stack summary comment
    is posted on the root PR listing each PR, its status,
    and a link to its per-PR review comment.
-5. If any PR fails its mandatory outputs, iteration
+5. If any PR fails its required outputs, iteration
    halts. Downstream PRs are left untouched because
    their review context may now be stale.
 
@@ -201,18 +201,19 @@ format used by both `/pr-review --stack` and
 ## Workflow Summary
 
 1. **Scope Establishment** - Discover requirements from plan/spec/tasks
-2. **Version Validation** - Ensure version consistency (mandatory unless bypassed)
-3. **Slop Detection** - AI content markers in docs, commits, PR description (MANDATORY)
-4. **PR Hygiene** - Atomicity, self-review signals, agent curation (MANDATORY)
+2. **Version Validation** - Ensure version consistency (runs unless `--skip-version-check`)
+3. **Slop Detection** - AI content markers in docs, commits, PR description
+4. **PR Hygiene** - Atomicity, self-review signals, agent curation
 5. **Code Analysis** - Deep technical review
 6. **Code Quality** - Duplication, redundancy, test quality analysis
-7. **Formal Review** - Post one review with a verdict via `plugins/sanctum/scripts/post_formal_review.py` on GitHub or GitLab (MANDATORY, or write to local file with `--local`)
-8. **Test Plan** - Post verification checklist to PR (MANDATORY, or include in local file with `--local`)
-9. **PR Description** - Update PR body OR create from commits/scope if empty (MANDATORY, skipped with `--local`)
+7. **Formal Review** - Post one review with a verdict via `plugins/sanctum/scripts/post_formal_review.py` on GitHub or GitLab (or write to a local file with `--local`)
+8. **Test Plan** - Post verification checklist to PR (or include it in the local file with `--local`)
+9. **PR Description** - Update PR body, or create it from commits and scope if empty (skipped with `--local`)
 10. **Discussion Insights** - Post review findings as Insights to GitHub Discussions (DEFAULT, opt-out with `--no-insights`)
 11. **Comprehension Loop** - Socratic probe of the changed code, recorded to gauntlet (OPT-IN with `--interactive`)
 
-**MANDATORY OUTPUTS:** Review comment, Test plan comment, PR description update.
+**Required outputs**, checked by the verification below: review comment,
+test plan comment, PR description update.
 If any are missing, the review is INCOMPLETE. With `--concise`, only the
 review comment applies: the test plan and description update are not
 posted by design.
@@ -281,7 +282,7 @@ $NEW_BODY
 
 ### Verification Checklist
 
-After completing `/pr-review`, verify all mandatory outputs:
+After completing `/pr-review`, verify all required outputs:
 
 ```bash
 # Set PR number
@@ -441,11 +442,10 @@ This command integrates with:
 - **Agent Teams** (2.1.32+): Optional parallel review for large PRs
 - **sanctum:stack-mode**: Multi-PR stack iteration contract (used by `--stack`)
 
-### Code Quality Analysis (MANDATORY - NON-NEGOTIABLE)
+### Code Quality Analysis
 
-**This analysis is REQUIRED and cannot be bypassed.**
-
-Every PR review automatically invokes `pensive:code-refinement` patterns for:
+It runs on every review, because a tested, passing diff can still duplicate
+code or carry tests that pass with the fix reverted. Every PR review invokes `pensive:code-refinement` patterns for:
 - **Duplication detection**: Near-identical blocks, similar functions
 - **Redundancy analysis**: Repeated patterns, copy-paste indicators
 - **Clean code checks**: Complexity, naming, magic values

@@ -128,11 +128,11 @@ class TestConciseCarveOut:
         """The command file calls a review INCOMPLETE without three outputs.
 
         Under --concise two of them are absent by design, so both the
-        MANDATORY OUTPUTS line and the verification checklist must say so
+        required-outputs line and the verification checklist must say so
         or the file contradicts the flag it documents.
         """
         text = COMMAND.read_text(encoding="utf-8")
-        summary = text.split("**MANDATORY OUTPUTS:**", 1)[1].split("\n\n", 1)[0]
+        summary = text.split("**Required outputs**", 1)[1].split("\n\n", 1)[0]
         checklist = text.split("### Verification Checklist", 1)[1].split("\n## ", 1)[0]
         assert "--concise" in summary
         assert "--concise" in checklist

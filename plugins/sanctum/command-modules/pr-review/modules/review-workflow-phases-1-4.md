@@ -67,9 +67,10 @@ equivalents.
    Each one missing is an IN-SCOPE finding. Rule:
    `Skill(sanctum:pr-review-playbook)` module `modules/pr-bar.md`.
 
-### Phase 1.5: Version Validation (MANDATORY)
+### Phase 1.5: Version Validation
 
-**CRITICAL: This phase is MANDATORY for all PR reviews unless explicitly bypassed.**
+This phase runs on every review unless `--skip-version-check` is passed,
+because a version mismatch ships a release nobody can install cleanly.
 
 Before proceeding to code analysis, validate version consistency across all version-bearing files.
 
@@ -295,7 +296,7 @@ A version validation section that will be included in the final PR review:
 
 **This section is PREPENDED to the review summary** so version issues are the first thing reviewers see.
 
-### Phase 1.7: Slop Detection (MANDATORY)
+### Phase 1.7: Slop Detection
 
 **Run AI slop detection on documentation and commit messages BEFORE code review.**
 
@@ -383,7 +384,7 @@ This phase uses `Skill(scribe:slop-detector)` to identify AI-generated content m
 - Consider rewording commit message for clarity
 ```
 
-5. **Sanitize the review's own output (MANDATORY before posting)**
+5. **Sanitize the review's own output before posting**
 
    The text this command posts (test plan, review summary, PR
    description, line comments) is held to the same bar as the code
@@ -424,9 +425,10 @@ This phase uses `Skill(scribe:slop-detector)` to identify AI-generated content m
    - Maintainability concerns
    - Test coverage gaps
 
-### Phase 2.5: Code Quality Analysis (MANDATORY)
+### Phase 2.5: Code Quality Analysis
 
-**CRITICAL: This phase is MANDATORY for all PR reviews. There is NO bypass mechanism.**
+This phase runs on every review. Duplication and tests that pass on revert
+are the defects a reviewer reading only the diff misses most often.
 
 **⚠️ ENFORCEMENT CHECK: This phase MUST complete with duplication and redundancy findings documented.**
 **If you skip this phase, the workflow is INCOMPLETE.**
@@ -477,7 +479,7 @@ Before proceeding to Phase 3, verify ALL items are complete:
 
 **If any item above is unchecked, GO BACK and complete Phase 2.5.**
 
-**This phase is NON-NEGOTIABLE. Skipping code quality analysis = incomplete review.**
+A review without this phase is reported as incomplete.
 
 ### Phase 3: Synthesis & Validation
 
@@ -545,7 +547,7 @@ Before proceeding to Phase 3, verify ALL items are complete:
 
    **To skip**: Use `--no-auto-issues` flag
 
-### Phase 4: Review Output (MANDATORY)
+### Phase 4: Review Output (required)
 
 After generating findings, output the review. By default this posts
 to the PR via GitHub/GitLab API. With `--local`, write the full
