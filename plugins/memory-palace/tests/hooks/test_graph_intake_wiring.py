@@ -324,6 +324,27 @@ class TestOneGraphRegistration:
 
         assert "probe: link predictions: [('a', 'b', 0.9)]" in capsys.readouterr().err
 
+    def test_a_failed_link_prediction_is_reported_not_swallowed(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """GIVEN an analyzer whose prediction raises ValueError
+        WHEN an entity is registered
+        THEN the failure reaches stderr under the caller's label
+        AND the call returns normally.
+
+        The handler used to be ``except Exception: pass``, so a broken
+        analyzer left no trace at all.
+        """
+        from shared.graph_entity import try_register_graph_entity
+
+        analyzer = MagicMock()
+        analyzer.return_value.predict_links.side_effect = ValueError("no edges")
+        stand_in = MagicMock(PalaceGraphAnalyzer=analyzer)
+        with patch.dict(sys.modules, {"memory_palace.graph_analyzer": stand_in}):
+            try_register_graph_entity(tmp_path, "e1", "Name", "doc", source="probe")
+
+        assert "probe: link prediction skipped: no edges" in capsys.readouterr().err
+
 
 class TestPartialReadsAreNotIndexed:
     """A Read with offset or limit holds a slice, not the document."""

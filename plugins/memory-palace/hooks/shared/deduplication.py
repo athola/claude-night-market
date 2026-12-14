@@ -30,15 +30,22 @@ if TYPE_CHECKING:
 # pure-Python loader and dumper took about 1.2 s a cycle on a 1443-entry
 # index, so parallel captures timed out and were dropped. libyaml's take
 # about 0.1 s. Callers reach these only once yaml imported.
+def _require_yaml() -> Any:
+    if yaml is None:
+        msg = "PyYAML is required to read or write the capture index"
+        raise RuntimeError(msg)
+    return yaml
+
+
 def _parse_index(stream: Any) -> Any:
-    assert yaml is not None
+    yaml = _require_yaml()
     if yaml.__with_libyaml__:
         return yaml.load(stream, Loader=yaml.CSafeLoader)
     return yaml.safe_load(stream)
 
 
 def _dump_index(index: dict[str, Any]) -> str:
-    assert yaml is not None
+    yaml = _require_yaml()
     dumper = yaml.CSafeDumper if yaml.__with_libyaml__ else yaml.SafeDumper
     text: str = yaml.dump(
         index, Dumper=dumper, default_flow_style=False, sort_keys=False

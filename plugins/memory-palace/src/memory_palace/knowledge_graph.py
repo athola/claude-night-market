@@ -190,9 +190,11 @@ class KnowledgeGraph(SqliteGraphBase):
         """
         if not entity_ids:
             return {}
-        placeholders = ",".join("?" * len(entity_ids))
-        query = f"SELECT * FROM entities WHERE entity_id IN ({placeholders})"  # noqa: S608 - parameterized IN clause, placeholders are "?" repetitions not user data  # nosec B608
-        rows = self._conn.execute(query, entity_ids).fetchall()
+        rows = self._conn.execute(
+            "SELECT * FROM entities"
+            " WHERE entity_id IN (SELECT value FROM json_each(?))",
+            (json.dumps(entity_ids),),
+        ).fetchall()
         return {row["entity_id"]: dict(row) for row in rows}
 
     def get_entities_by_type(self, entity_type: str) -> list[dict[str, Any]]:
@@ -299,14 +301,15 @@ class KnowledgeGraph(SqliteGraphBase):
         """Fetch triples valid at *at_time* whose subject or object is in *entity_ids*."""
         if not entity_ids:
             return []
-        placeholders = ",".join("?" * len(entity_ids))
-        query = (
-            f"SELECT * FROM triples"  # noqa: S608 - parameterized IN clause, placeholders are "?" repetitions not user data  # nosec B608
-            f" WHERE (valid_from = '' OR valid_from IS NULL OR valid_from <= ?)"
-            f"   AND (valid_to = '' OR valid_to IS NULL OR valid_to > ?)"
-            f"   AND (subject_id IN ({placeholders}) OR object_id IN ({placeholders}))"
+        ids = json.dumps(entity_ids)
+        return self._rows(
+            "SELECT * FROM triples"
+            " WHERE (valid_from = '' OR valid_from IS NULL OR valid_from <= ?)"
+            "   AND (valid_to = '' OR valid_to IS NULL OR valid_to > ?)"
+            "   AND (subject_id IN (SELECT value FROM json_each(?))"
+            "        OR object_id IN (SELECT value FROM json_each(?)))",
+            (at_time, at_time, ids, ids),
         )
-        return self._rows(query, (at_time, at_time, *entity_ids, *entity_ids))
 
     def create_synapse(
         self,

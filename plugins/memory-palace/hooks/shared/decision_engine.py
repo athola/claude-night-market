@@ -151,7 +151,6 @@ def finalize_decision(
             global_level=fallback_level, domain_controls={}
         )
 
-    assert autonomy_profile is not None  # guaranteed by fallback above
     effective_level = autonomy_profile.effective_level_for(effective_domains)
 
     should_flag = decision.should_flag_for_intake

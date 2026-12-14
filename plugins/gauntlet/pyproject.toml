@@ -62,10 +62,6 @@ extend-ignore = ["S101", "E203", "D203", "D213", "UP017", "E501"]
 # PATH-resolved invocation used throughout this repo's tooling.
 "src/gauntlet/blast_radius.py" = ["S603", "S607"]
 "src/gauntlet/incremental.py" = ["S603", "S607"]
-# Both queries below interpolate only a `?, ?, ...` placeholder string
-# built from a chunk length; the actual values are always bound as
-# parameters, never concatenated into the SQL text.
-"src/gauntlet/graph.py" = ["S608"]
 # random.choices() here weights which challenge/knowledge entry to show
 # next for spaced repetition; it is gameplay selection, not a security
 # or cryptographic use of randomness.

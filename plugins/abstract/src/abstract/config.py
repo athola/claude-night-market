@@ -412,11 +412,14 @@ class AbstractConfig:
 
     def get_summary(self) -> str:
         """Get configuration summary."""
-        # __post_init__ guarantees these are never None, so assert for mypy
-        assert self.skill_validation is not None
-        assert self.skill_analyzer is not None
-        assert self.skills_eval is not None
-        assert self.context_optimizer is not None
+        if (
+            self.skill_validation is None
+            or self.skill_analyzer is None
+            or self.skills_eval is None
+            or self.context_optimizer is None
+        ):
+            msg = "AbstractConfig.__post_init__ left a sub-config unset"
+            raise RuntimeError(msg)
 
         # Get exception count safely
         exception_count = (

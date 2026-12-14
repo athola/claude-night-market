@@ -46,9 +46,8 @@ IDEATION_CRITERIA: Mapping[str, float] = MappingProxyType(
 )
 # The weighted_total contract depends on the weights summing to 1.0; guard
 # the invariant at import so an edit that breaks it fails loudly at import.
-assert abs(sum(IDEATION_CRITERIA.values()) - 1.0) < 1e-9, (
-    "criteria weights must sum to 1.0"
-)
+if abs(sum(IDEATION_CRITERIA.values()) - 1.0) >= 1e-9:
+    raise ValueError("criteria weights must sum to 1.0")
 
 # Anti-inflation: a novelty score at or above this is capped to the cap
 # value unless the caller supplies evidence the idea is genuinely novel
