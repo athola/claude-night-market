@@ -58,22 +58,31 @@ integration runs or runtime-only skills when debugging specific agent behaviors.
 
 ### Implementation with SessionStart Hook
 
-Define a `SessionStart` hook in `.claude/hooks/hooks.json` to execute a scoping
-script:
+Register a `SessionStart` hook under the `hooks` key of
+`.claude/settings.json`, where Claude Code reads project hooks. The
+script itself can live in `.claude/hooks/`, as this repository's
+`slop_scan_before_post.py` does:
 
 ```json
 {
   "hooks": {
     "SessionStart": [
       {
-        "matcher": ".*",
-        "command": "python .claude/hooks/scope_skills.py",
-        "timeout": 5000
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/scope_skills.py\"",
+            "timeout": 5
+          }
+        ]
       }
     ]
   }
 }
 ```
+
+`timeout` is in seconds.
 
 The scoping script (`.claude/hooks/scope_skills.py`) reads the `CLAUDE_MODE`
 environment variable to determine which skill directory to load

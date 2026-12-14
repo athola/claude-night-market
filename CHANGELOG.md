@@ -133,6 +133,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **docs: the skill-scoping guide registers its hook where Claude Code
+  reads it.** The example put a flat entry with a 5000 timeout in
+  `.claude/hooks/hooks.json`, which is not read for a project. It now
+  goes under `hooks` in `.claude/settings.json` with the nested
+  `type: command` shape and a timeout in seconds.
 - **phantom: an API failure stops the loop instead of losing the run.**
   A rate limit, auth failure or dropped connection from the Messages API
   raised out of `run_loop` and discarded the messages, action count and

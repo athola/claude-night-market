@@ -24,6 +24,7 @@ Two caveats from the research behind ADR-0032
   is weak and can backfire.
 
 The slop catalog is enforced after drafting by
-`scripts/slop_score.py --audit` and the rules in `.claude/rules/`. This
+`scripts/slop_score.py --audit` and the rules in `.claude/rules/`, and
+for `gh` posts by `.claude/hooks/slop_scan_before_post.py`. This
 block is the maintainer's choice and the first thing to remove if long
 replies turn thin.
