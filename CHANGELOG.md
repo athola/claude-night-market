@@ -13,7 +13,7 @@ Process scaffolding that a frontier model does not need is cut or made
 opt-in, and code that nothing ran is given an entry point or deleted.
 Every hook that blocks still decides as it did in 1.10.6, which
 `tests/test_hook_decisions_unchanged.py` checks against a recorded
-baseline. Across the branch: 33,429 lines removed, 15,643 added.
+baseline. Across the branch: 34,061 lines removed, 16,289 added.
 
 ### Added
 
@@ -113,6 +113,22 @@ baseline. Across the branch: 33,429 lines removed, 15,643 added.
   prediction instead of passing silently. SQL that was assembled at run
   time in gauntlet and memory-palace is now constant, with `json_each(?)`
   standing in for a `?` per item.
+- memory-palace `+recall` matched nothing because no unit was ever
+  recorded. The session-handoff skill named a staging path relative to the
+  project, and the Stop hook reads one under the plugin's data root. The
+  skill now stages through `memory_palace_cli.py handoff stage`, which
+  writes where the hook reads and refuses an invalid unit with exit 1.
+- conjure war-room `convene()` sealed a placeholder string as the native
+  seats' answers and reported it as the decision. It now takes a
+  `native_responder`, and `convene()` and `convene_delphi()` refuse to run
+  without one.
+- parseltongue `analyze-async` listed async functions and nothing else.
+  It now merges all eight async detectors, and `/check-async` documents
+  that output in place of six flags and two tools that never existed.
+- tome no longer declares memory-palace, which it stopped importing.
+- egregore's orchestrator states its loop contract and the incident behind
+  the one-line rule, in place of a rationalization list and an output
+  "gate".
 
 ## [1.10.6] - 2026-12-11
 
