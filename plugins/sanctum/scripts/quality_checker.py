@@ -523,44 +523,21 @@ class TestQualityChecker:
                     report_path = tmp_file.name
                 json_args = ["--json-report", f"--json-report-file={report_path}"]
 
+            cmd = [
+                python_path,
+                "-m",
+                "pytest",
+                # Absolute: the run happens from the project root, so a
+                # path relative to the caller's directory would resolve
+                # against the wrong tree and exit as a usage error.
+                str(Path(self.test_path).resolve()),
+                *json_args,
+                "-q",
+            ]
             try:
-                result = subprocess.run(
-                    [
-                        python_path,
-                        "-m",
-                        "pytest",
-                        # Absolute: the run happens from the project root, so a
-                        # path relative to the caller's directory would resolve
-                        # against the wrong tree and exit as a usage error.
-                        str(Path(self.test_path).resolve()),
-                        *json_args,
-                        "-q",
-                    ],
-                    check=False,
-                    capture_output=True,
-                    text=True,
-                    timeout=30,
-                    cwd=str(project_root) if project_root else None,
+                self._run_pytest_subprocess(
+                    cmd, project_root, report_path, start_time, validation
                 )
-                validation["test_duration"] = time.time() - start_time
-                validation["execution_result"] = result.returncode
-
-                parsed = self._parse_test_report(
-                    report_path, fallback_returncode=result.returncode
-                )
-                validation["passed"] = parsed["passed"]
-                validation["failures"] = parsed["failures"]
-                validation["errors"] = parsed["errors"]
-                validation["skipped"] = parsed["skipped"]
-
-            except subprocess.TimeoutExpired:
-                # A suite longer than the cap was cut off, not failed: no
-                # test result exists to score, so the run is reported as
-                # unmeasured and costs no execution points.
-                validation["not_measured"] = "test run exceeded 30s"
-                validation["test_duration"] = 30
-            except Exception as e:
-                validation["errors"].append(f"Test execution failed: {e}")
             finally:
                 # Clean up temp file when one was created
                 if report_path is not None:
@@ -573,6 +550,49 @@ class TestQualityChecker:
             validation["errors"].append(f"Test setup failed: {e}")
 
         return validation
+
+    def _run_pytest_subprocess(
+        self,
+        cmd: list[str],
+        project_root: Path | None,
+        report_path: str | None,
+        start_time: float,
+        validation: dict[str, Any],
+    ) -> None:
+        """Run pytest on the target and record its outcome in ``validation``.
+
+        ``start_time`` is taken by the caller before interpreter resolution,
+        so ``test_duration`` keeps covering that setup as well as the run.
+        A timeout or a failure to launch is recorded rather than raised.
+        """
+        try:
+            result = subprocess.run(
+                cmd,
+                check=False,
+                capture_output=True,
+                text=True,
+                timeout=30,
+                cwd=str(project_root) if project_root else None,
+            )
+            validation["test_duration"] = time.time() - start_time
+            validation["execution_result"] = result.returncode
+
+            parsed = self._parse_test_report(
+                report_path, fallback_returncode=result.returncode
+            )
+            validation["passed"] = parsed["passed"]
+            validation["failures"] = parsed["failures"]
+            validation["errors"] = parsed["errors"]
+            validation["skipped"] = parsed["skipped"]
+
+        except subprocess.TimeoutExpired:
+            # A suite longer than the cap was cut off, not failed: no
+            # test result exists to score, so the run is reported as
+            # unmeasured and costs no execution points.
+            validation["not_measured"] = "test run exceeded 30s"
+            validation["test_duration"] = 30
+        except Exception as e:
+            validation["errors"].append(f"Test execution failed: {e}")
 
     def _parse_test_report(
         self, report_path, fallback_returncode: int
@@ -912,24 +932,25 @@ def main() -> None:
         raise SystemExit(1) from e
 
 
-def output_result(result: dict, args) -> None:
-    """Output result in requested format."""
-    output = json.dumps(success_envelope(result), indent=2, default=str)
+def _write_json_output(payload: str, args: argparse.Namespace) -> None:
+    """Write a serialized JSON payload to ``args.output`` or stdout."""
     if args.output:
         with open(args.output, "w") as f:
-            f.write(output)
+            f.write(payload)
     else:
-        print(output)
+        print(payload)
+
+
+def output_result(result: dict, args) -> None:
+    """Output result in requested format."""
+    _write_json_output(
+        json.dumps(success_envelope(result), indent=2, default=str), args
+    )
 
 
 def output_error(message: str, args) -> None:
     """Output error in requested format."""
-    error_output = json.dumps(error_envelope(message), indent=2)
-    if args.output:
-        with open(args.output, "w") as f:
-            f.write(error_output)
-    else:
-        print(error_output)
+    _write_json_output(json.dumps(error_envelope(message), indent=2), args)
 
 
 def format_report(results: dict) -> str:
