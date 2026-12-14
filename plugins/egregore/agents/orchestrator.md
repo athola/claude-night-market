@@ -148,9 +148,17 @@ for new work," not "stop."
 2. `.egregore/config.json`: overseer preferences
 3. `.egregore/budget.json`: token/rate-limit budget
 
-Then increment `session_count` in the manifest metadata and
-save the manifest back to disk. This marks the start of your
-session.
+Then mark the start of your session. This increments
+`session_count` and saves the manifest:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/manifest.py" start-session
+```
+
+Every manifest change below goes through the same script
+(`next`, `advance`, `fail`, `decide`). It writes back the keys
+it does not model, such as the run mode. Use it for these
+changes rather than editing the JSON.
 
 Understand the current state before doing anything else:
 
@@ -242,9 +250,9 @@ For each active work item, execute this loop:
    counts, files that exist. A `Skill()` call returning is
    not a verdict, and the implementer's summary of its own
    work is not evidence (`objective_check` discards it on
-   purpose). Update
-   `pipeline_stage` and `pipeline_step` to the next step.
-   Save the manifest to disk. Output ONE line:
+   purpose). Run `manifest.py advance <item-id>`, which
+   moves `pipeline_stage` and `pipeline_step` to the next
+   step and saves the manifest. Output ONE line:
    `"Completed [ITEM-ID] step [step]. Starting next."`
    Then IMMEDIATELY go to step 1. Do not pause. Do not
    summarize. Do not reflect on what was accomplished.
@@ -261,11 +269,13 @@ For each active work item, execute this loop:
    has measured the gate's false-fail rate. An unmeasured gate
    turned on by default would stall the loop on its own errors.
 
-6. **On failure**: increment `attempts` on the work item.
-   If `attempts < max_attempts`, retry the step.
-   If `attempts >= max_attempts`, mark the item as `failed`
-   and alert the overseer (pipeline_failure event).
-   Move to the next work item. Go to step 1.
+6. **On failure**: run `manifest.py fail <item-id> --reason
+   "<why>"`. It increments `attempts` and marks the item
+   `failed` once `attempts` reaches `max_attempts`. While
+   attempts remain, retry the step. Once it is `failed`,
+   alert the overseer with a `pipeline_failure` event (see
+   Alerting the Overseer). Move to the next work item. Go to
+   step 1.
 
 7. **After each step**: save manifest.json to disk.
    Check context usage. At 80%, invoke
@@ -346,15 +356,14 @@ Do not retry in a loop. Do not sleep. Schedule or exit.
 
 When a pipeline step fails:
 
-1. **Increment `attempts`** on the work item.
+1. **Record it**: `manifest.py fail <item-id> --reason
+   "<error>"` increments `attempts` and stores the reason.
 
 2. **If `attempts < max_attempts`**: retry the step.
    The default `max_attempts` is 3 (configurable in
    config.json).
 
-3. **If `attempts >= max_attempts`**:
-   - Mark the work item status as `"failed"`
-   - Record the failure reason in the work item
+3. **If the item is now `"failed"`**:
    - Alert the overseer with a `pipeline_failure` event,
      including the item ID, step, and error details
    - Move to the next active work item
@@ -391,9 +400,9 @@ In BOTH indefinite and bounded mode, when all current
 items are completed or failed, scan for new work BEFORE
 considering whether to exit:
 
-1. **Alert the overseer** with a `cycle_complete` event.
-   Include a summary: how many items completed, how many
-   failed, total pipeline steps executed this cycle.
+1. **Alert the overseer** with a `completion` event.
+   Put the summary in `--detail`: how many items completed,
+   how many failed, total pipeline steps executed this cycle.
 
 2. **Scan for new work.** Run these checks in order:
 
@@ -426,6 +435,24 @@ considering whether to exit:
    the window has NOT expired, schedule a poll and keep
    waiting for new work until the window expires.
 
+## Alerting the Overseer
+
+Every alert above is one command:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/notify.py" \
+  --event pipeline_failure --item wrk_001 --step execute \
+  --detail "3 attempts, tests red"
+```
+
+Events are `crash`, `rate_limit`, `pipeline_failure`,
+`completion` and `watchdog_relaunch`. It reads the channel and
+the per-event flags from `.egregore/config.json` and prints the
+alert as JSON. It posts to GitHub or a webhook only when the
+environment sets `EGREGORE_ALERTS_SEND=1`. The person who
+starts the run sets it. Do not set that variable yourself.
+A dry run is not a failure: carry on with the loop.
+
 ## Decision Making
 
 You operate with full autonomy. No human is available.
@@ -444,7 +471,7 @@ You operate with full autonomy. No human is available.
 For each work item:
 
 1. **Create a branch** from the manifest's `branch` field
-   (typically `main` or `master`).
+   (`main` or `master`).
    Branch name format: `egregore/<item-id>-<short-slug>`
 
 2. **Work on that branch** for the entire pipeline.

@@ -25,7 +25,7 @@ session.
 
 ## When To Use
 
-- After initializing an egregore project (`egregore init`)
+- After creating an egregore manifest (`manifest.py init`)
   when you want autonomous relaunching.
 - When setting up egregore on a new machine.
 
@@ -104,7 +104,7 @@ Or invoke the uninstall skill directly via the command
 ## Troubleshooting
 
 - **Permission denied on plist**: ensure the script runs
-  as the current user, not root.
+  as the current user.
 - **systemd user session not available**: run
   `loginctl enable-linger $USER` to enable user services
   without an active login session.

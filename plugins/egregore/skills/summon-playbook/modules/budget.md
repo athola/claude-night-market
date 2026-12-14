@@ -69,9 +69,10 @@ When a rate limit is detected:
    the budget state.
 3. **Save budget**: write `.egregore/budget.json` with the
    updated cooldown timestamp.
-4. **Alert overseer**: send a notification via the configured
-   channel (see `notify.py`) with the rate limit details and
-   expected resume time.
+4. **Alert overseer**: run `scripts/notify.py --event
+   rate_limit --detail "<expected resume time>"`. It posts
+   through the configured channel only when
+   `EGREGORE_ALERTS_SEND=1` is set.
 
 ### In-Session Recovery (attended sessions only)
 
@@ -192,7 +193,7 @@ orchestrator can maintain longer conversation context
 before compaction interrupts the pipeline loop.
 
 Combined with the 1M context default for Max/Team/
-Enterprise (2.1.75+), egregore sessions benefit from
-significantly longer uninterrupted orchestration runs.
+Enterprise (2.1.75+), egregore sessions run longer without
+interruption.
 Rate limit errors are the authoritative signal for budget
 exhaustion.
