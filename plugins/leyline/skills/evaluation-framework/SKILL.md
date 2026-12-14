@@ -88,6 +88,11 @@ total = sum(scores[c] * weights[c] for c in weights)
 # (85 * 0.40) + (92 * 0.25) + (78 * 0.20) + (70 * 0.15) = 83.1
 ```
 
+**Verification:** check that the weights sum to 1.0
+(`assert abs(sum(weights.values()) - 1.0) < 1e-9`) before applying a
+threshold. Weights that do not sum to 1.0 put the total off the 0-100 scale
+the thresholds assume.
+
 ### 4. Apply Decision Thresholds
 
 ```yaml
