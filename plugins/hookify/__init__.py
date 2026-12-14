@@ -1,3 +1,3 @@
 """Hookify plugin - create custom behavioral rules through markdown configuration."""
 
-__version__ = "1.10.6"
+__version__ = "1.11.0"

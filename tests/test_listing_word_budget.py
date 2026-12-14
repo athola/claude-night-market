@@ -13,7 +13,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CEILING_WORDS = 7678
+CEILING_WORDS = 7661
 _FRONTMATTER = re.compile(r"\A---\n(.*?)\n---", re.S)
 _DESCRIPTION = re.compile(r"^description:\s*(.*?)(?=^[\w-]+:|\Z)", re.S | re.M)
 

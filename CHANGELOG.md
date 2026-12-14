@@ -7,6 +7,94 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-14
+
+Process scaffolding that a frontier model does not need is cut or made
+opt-in, and code that nothing ran is given an entry point or deleted.
+Every hook that blocks still decides as it did in 1.10.6, which
+`tests/test_hook_decisions_unchanged.py` checks against a recorded
+baseline. Across the branch: 32,788 lines removed, 14,382 added.
+
+### Added
+
+- **Superpowers replication package.** `benchmarks/superpowers_replication/`
+  recomputes the rhiever/superpowers-benchmark results from its own
+  `scores.csv` with clustered bootstrap intervals, exact sign tests and
+  Holm correction. Only one model's drop clears noise before correction,
+  and none after it. `benchmarks/live_ab/PREREG.md` preregisters a
+  non-inferiority run of this release against 1.10.6.
+- **Hook decision baseline.** `tests/hook_decisions/` replays every hook
+  with a deny path under default, enforce and headless settings and pins
+  each decision.
+- **Entry points for code only tests reached:**
+  - conjure `python3 -m scripts.war_room` (`panel`, `consult`, `tally`,
+    `suggest`), and the attune war-room docs now call it;
+  - egregore `manifest.py`, `notify.py` and `conventions.py` CLIs;
+  - tome `triz --depth`, `ideation` and `research_planner` CLIs;
+  - sanctum `python -m sanctum.validators` and `make validate-structure`;
+  - imbue `scripts/iron_law_audit.sh`, which finds the merge base and
+    runs `iron_law.py --git-log` for `/justify`.
+- **sanctum: the task ledger tracks completion.** `TaskCompleted` and a
+  `TaskUpdate` to `completed` or `deleted` close a task, and the Stop
+  hook names tasks a turn left open, once per distinct set.
+
+### Changed
+
+- **Network side effects are opt-in.** abstract posts to GitHub only with
+  `ABSTRACT_GITHUB_POSTING=1` and injects skill advice only with
+  `ABSTRACT_SKILL_ADVICE=1`. egregore alerts send only with
+  `EGREGORE_ALERTS_SEND=1`.
+- **Injected text speaks on a signal.** The imbue scope banner announces a
+  threshold once per session instead of every prompt. conserve context
+  bands announce once per crossing. Session-start text: imbue 992 to 617
+  characters, conserve 951 to 726, sanctum 926 to 466, and nothing on a
+  quiet branch. The sanctum Stop hook prints one line in place of a
+  22-line checklist, and only when code changed with no test run after.
+- **memory-palace.** The research interceptor reads `data/staging`,
+  serves reviewed captures only, and is quiet on a miss. The research
+  queue writes under the plugin's user data directory rather than into
+  other repositories. The capture-index drain gate reads installed
+  palaces as well as the checkout, reports without blocking, and blocks
+  with `--strict`.
+- **Pressure prose retired.** MANDATORY, NON-NEGOTIABLE and Iron Law
+  pressure framing, rationalization tables and acknowledgment rituals are
+  replaced by the reason or the gate. Superpowers skills are optional
+  everywhere ("if superpowers is installed").
+- **Generic skills hold only repo facts.** For example
+  `leyline:progressive-loading` went from 17,388 words to 730 and
+  `leyline:evaluation-framework` from 10,800 to 5,378. The always-on
+  skill listing is 7,661 words, down from 7,699.
+
+### Removed
+
+- pensive review analyzers, their workflow framework and the `psutil`
+  dependency, none of which any command ran.
+- abstract `wrapper_base`, memory-palace `counter_reinforcement`, conserve
+  `growth_analyzer` and `growth_controller`, egregore `parallel` and
+  `stage_parallel`, and tome `retrieval.semantic`, `graph.palace_adapter`
+  and `metrics.impact`, each with no importer outside its tests.
+- `.github/workflows/tome-integration.yml`, whose tests went with the
+  removed tome modules.
+- 45 skill modules restating general practice, with no reference outside
+  their own skill.
+
+### Fixed
+
+- parseltongue `check-compat` reported Python 3.0 for code the running
+  interpreter could not parse. It now reports a floor above the running
+  version and reads PEP 695 syntax as 3.12.
+- memory-palace cached-knowledge context escaped neither nested role tags
+  nor its own delimiter, so captured text could close the wrapper early.
+- egregore manifest saves dropped every key the dataclasses did not
+  model, including the run mode, and `next` disagreed with the Stop hook
+  about remaining work.
+- conjure war-room GLM seats read a dash-leading prompt as a flag.
+- sanctum test-updates scripts generated files that did not import, and
+  the quality checker scored an uncollectable suite as clean.
+- imbue's package-hallucination guard probes registries over an
+  https-only connection, which clears bandit B310 without a suppression.
+  A redirect now reads as unverified, which never blocks.
+
 ## [1.10.6] - 2026-12-11
 
 ### Added

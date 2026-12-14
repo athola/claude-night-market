@@ -17,33 +17,33 @@ with public APIs. We also maintain 58 executable hooks.
 
 | Plugin | Version | Commands | Skills | Agents | Python Package | CLI Entry |
 |--------|---------|----------|--------|--------|----------------|-----------|
-| abstract | 1.10.6 | 17 | 14 | 6 | Yes | abstract-skills |
-| archetypes | 1.10.6 | 0 | 15 | 0 | No | - |
-| attune | 1.10.6 | 11 | 14 | 2 | No | - |
-| cartograph | 1.10.6 | 1 | 7 | 1 | No | - |
-| conjure | 1.10.6 | 0 | 11 | 0 | No | quota-tracker, usage-logger, delegator |
-| conserve | 1.10.6 | 6 | 12 | 5 | No | - |
-| egregore | 1.10.6 | 5 | 4 | 2 | No | - |
-| gauntlet | 1.10.6 | 6 | 7 | 1 | Yes | - |
-| herald | 1.10.6 | 0 | 0 | 0 | No | - |
-| hookify | 1.10.6 | 6 | 2 | 0 | No | - |
-| imbue | 1.10.6 | 5 | 16 | 1 | No | - |
-| leyline | 1.10.6 | 3 | 19 | 0 | Yes | - |
-| memory-palace | 1.10.6 | 5 | 10 | 4 | Yes | - |
-| minister | 1.10.6 | 3 | 3 | 0 | Yes | - |
-| oracle | 1.10.6 | 1 | 1 | 0 | Yes | - |
-| parseltongue | 1.10.6 | 3 | 4 | 4 | Yes | parseltongue |
-| pensive | 1.10.6 | 15 | 14 | 6 | Yes | - |
-| phantom | 1.10.6 | 1 | 1 | 1 | Yes | - |
-| sanctum | 1.10.6 | 21 | 18 | 9 | Yes | - |
-| scribe | 1.10.6 | 9 | 11 | 5 | Yes | - |
-| scry | 1.10.6 | 2 | 4 | 1 | No | - |
-| spec-kit | 1.10.6 | 11 | 3 | 3 | Yes | - |
-| tome | 1.10.6 | 4 | 10 | 6 | Yes | - |
+| abstract | 1.11.0 | 17 | 14 | 6 | Yes | abstract-skills |
+| archetypes | 1.11.0 | 0 | 15 | 0 | No | - |
+| attune | 1.11.0 | 11 | 14 | 2 | No | - |
+| cartograph | 1.11.0 | 1 | 7 | 1 | No | - |
+| conjure | 1.11.0 | 0 | 11 | 0 | No | quota-tracker, usage-logger, delegator |
+| conserve | 1.11.0 | 6 | 12 | 5 | No | - |
+| egregore | 1.11.0 | 5 | 4 | 2 | No | - |
+| gauntlet | 1.11.0 | 6 | 7 | 1 | Yes | - |
+| herald | 1.11.0 | 0 | 0 | 0 | No | - |
+| hookify | 1.11.0 | 6 | 2 | 0 | No | - |
+| imbue | 1.11.0 | 5 | 16 | 1 | No | - |
+| leyline | 1.11.0 | 3 | 19 | 0 | Yes | - |
+| memory-palace | 1.11.0 | 5 | 10 | 4 | Yes | - |
+| minister | 1.11.0 | 3 | 3 | 0 | Yes | - |
+| oracle | 1.11.0 | 1 | 1 | 0 | Yes | - |
+| parseltongue | 1.11.0 | 3 | 4 | 4 | Yes | parseltongue |
+| pensive | 1.11.0 | 15 | 14 | 6 | Yes | - |
+| phantom | 1.11.0 | 1 | 1 | 1 | Yes | - |
+| sanctum | 1.11.0 | 21 | 18 | 9 | Yes | - |
+| scribe | 1.11.0 | 9 | 11 | 5 | Yes | - |
+| scry | 1.11.0 | 2 | 4 | 1 | No | - |
+| spec-kit | 1.11.0 | 11 | 3 | 3 | Yes | - |
+| tome | 1.11.0 | 4 | 10 | 6 | Yes | - |
 
 ## Plugin Details
 
-### Abstract (v1.10.6)
+### Abstract (v1.11.0)
 Validation and analysis framework for the ecosystem.
 Includes commands for creating and validating skills, hooks,
 and plugins (`validate-plugin`, `create-skill`).
@@ -53,12 +53,12 @@ Skills focus on governance, authoring, and evaluation, including
 A daily learning aggregation hook generates LEARNINGS.md
 and promotes findings to GitHub Issues or Discussions based on severity.
 
-### Archetypes (v1.10.6)
+### Archetypes (v1.11.0)
 Reference library for architecture paradigms.
 Contains 15 skills covering patterns like hexagonal architecture,
 microservices, and event-driven design.
 
-### Attune (v1.10.6)
+### Attune (v1.11.0)
 Project initialization, architecture templates, and strategic decision-making.
 Commands include `arch-init`, `init`,
 `war-room` (multi-expert deliberation with optional agent teams execution for
@@ -66,28 +66,28 @@ Full Council and Delphi modes),
 and `mission` (unified lifecycle orchestrator with state detection
 and session recovery).
 
-### Cartograph (v1.10.6)
+### Cartograph (v1.11.0)
 Codebase visualization through Mermaid Chart MCP.
 Seven diagram skills (architecture, data-flow,
 dependency-graph, workflow, class-diagram, call-chain,
 code-communities), one `/visualize` command, and a
 codebase-explorer agent.
 
-### Conjure (v1.10.6)
+### Conjure (v1.11.0)
 Cross-model delegation and multi-agent coordination.
 Skills like `gemini-delegation`
 and `qwen-delegation` route tasks to specific models,
 while `agent-teams` coordinates parallel Claude Code agents through a
 filesystem-based protocol.
 
-### Conserve (v1.10.6)
+### Conserve (v1.11.0)
 Context window usage and resource management.
 Commands like `bloat-scan`
 and `optimize-context` help developers understand token consumption.
 Skills include `context-optimization`, `clear-context`,
 and `cpu-gpu-performance`.
 
-### Gauntlet (v1.10.6)
+### Gauntlet (v1.11.0)
 Developer reintegration through active recall and spaced
 repetition. Extracts knowledge from codebases, generates
 six challenge types (multiple choice, explain why, trace,
@@ -98,25 +98,25 @@ ML-enhanced answer scoring via a config-as-model pattern
 (YAML coefficients, pure-Python dot product) with optional
 ONNX Runtime inference through the oracle sidecar.
 
-### Herald (v1.10.6)
+### Herald (v1.11.0)
 Standalone notification system for Claude Code plugins.
 Provides GitHub issue alerts and webhook support for
 Slack, Discord, and generic endpoints.
 
-### Hookify (v1.10.6)
+### Hookify (v1.11.0)
 Behavioral rules engine with markdown-based configuration.
 Commands convert Python hooks to declarative rules (`from-hook`),
 manage rule catalogs (`install`, `list`),
 and configure rule activation (`configure`).
 
-### Imbue (v1.10.6)
+### Imbue (v1.11.0)
 Review workflows. Offers commands for catchups,
 reviews, and stewardship health checks
 (`catchup`, `structured-review`, `stewardship-health`).
 Skills include `proof-of-work`, `scope-guard`,
 `rigorous-reasoning`, and `latent-space-engineering`.
 
-### Leyline (v1.10.6)
+### Leyline (v1.11.0)
 Shared patterns and utilities library.
 Allows for bulk plugin updates via `reinstall-all-plugins`.
 Skills cover authentication,
@@ -132,7 +132,7 @@ helper centralizes cross-plugin `sys.path` setup so plugin
 scripts can import shared modules without ad-hoc path
 manipulation.
 
-### Memory-Palace (v1.10.6)
+### Memory-Palace (v1.11.0)
 Knowledge management organization. Commands include
 `garden` (digital garden curation), `palace` (spatial
 palace construction), `navigate` (cross-palace
@@ -140,12 +140,12 @@ lookup), `review-room` (PR-review capture), and
 `skill-logs` (per-skill execution history). Skills
 focus on knowledge intake and retrieval.
 
-### Minister (v1.10.6)
+### Minister (v1.11.0)
 GitHub issue management and initiative tracking.
 Commands include `create-issue`, `close-issue`, and `update-labels`.
 Skills provide release health gates and initiative pulse dashboards.
 
-### Oracle (v1.10.6)
+### Oracle (v1.11.0)
 ONNX Runtime inference sidecar for the plugin ecosystem.
 Runs an HTTP daemon in an isolated Python 3.11+ venv
 provisioned by uv, serving model inference on localhost.
@@ -156,12 +156,12 @@ installing the plugin does nothing until the user runs
 `/oracle:setup`. Provides the `setup` command and a
 `sidecar-status` skill.
 
-### Parseltongue (v1.10.6)
+### Parseltongue (v1.11.0)
 Python development utilities. Includes tools for analyzing tests
 and profiling performance (`analyze-tests`, `run-profiler`).
 Skills support async programming and packaging.
 
-### Pensive (v1.10.6)
+### Pensive (v1.11.0)
 Code review and analysis framework.
 Provides specific review commands for various languages
 and domains, such as `api-review`, `rust-review`, and
@@ -169,20 +169,20 @@ and domains, such as `api-review`, `rust-review`, and
 NASA Power of 10 rules and `tiered-audit` for
 three-tier escalation analysis.
 
-### Phantom (v1.10.6)
+### Phantom (v1.11.0)
 Computer use toolkit for driving desktop environments
 through Claude's vision and action API. Provides
 screenshot capture, mouse/keyboard control, and an
 autonomous agent loop via the `desktop-pilot` agent.
 
-### Sanctum (v1.10.6)
+### Sanctum (v1.11.0)
 Git workflow automation.
 Handles tasks from commit message generation to PR reviews with mandatory code
 quality analysis. Commands include `fix-pr`, `merge-docs`,
 and `update-dependencies`. Hooks include a PostToolUse deferred-item watcher
 and a Stop hook that sweeps the session ledger to file GitHub issues.
 
-### Scribe (v1.10.6)
+### Scribe (v1.11.0)
 Documentation quality enforcement.
 Commands include `doc-polish` (interactive editing),
 `doc-generate` (documentation generation), `style-learn` (style profiling),
@@ -204,17 +204,17 @@ empirical baseline calibration, and a
 cleanup-workflow walkthrough. The `anti-goals`
 module guards against over-correction.
 
-### Scry (v1.10.6)
+### Scry (v1.11.0)
 Terminal and browser session recording.
 Supports creating media assets with commands like `record-browser`
 and `record-terminal`.
 
-### Spec-Kit (v1.10.6)
+### Spec-Kit (v1.11.0)
 Specification-driven development.
 Offers a suite of commands for planning, specifying,
 and implementing features based on strict requirements.
 
-### Egregore (v1.10.6)
+### Egregore (v1.11.0)
 Autonomous agent orchestrator for development lifecycles.
 Commands include `summon` (spawn sessions), `dismiss`
 (terminate), `status` (check progress),
@@ -223,7 +223,7 @@ recovery). Skills cover session spawning with budget
 management (`summon`), pre-merge validation
 (`quality-gate`), and watchdog lifecycle management.
 
-### Tome (v1.10.6)
+### Tome (v1.11.0)
 Multi-source research plugin for code archaeology,
 community discourse, academic literature, and TRIZ
 cross-domain analysis.
