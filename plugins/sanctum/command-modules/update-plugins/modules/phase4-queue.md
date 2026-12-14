@@ -5,9 +5,15 @@ evaluation.
 
 ## Step 1: Scan Queue for Pending Items
 
+Captures are written to the palace's data directory, not the checkout:
+
 ```bash
-ls -lt plugins/memory-palace/docs/knowledge-corpus/queue/*.md 2>/dev/null | head -20
+PALACE=$(ls -d ~/.claude/plugins/data/memory-palace-*/data 2>/dev/null | head -1)
+ls -lt "$PALACE"/staging/*.md 2>/dev/null | head -20
+ls -lt "$PALACE"/research-queue/*.yaml 2>/dev/null | head -20
 ```
+
+`MEMORY_PALACE_DATA_DIR` relocates that directory when it is set.
 
 Check for:
 
@@ -40,9 +46,8 @@ For each pending item older than 3 days:
 
 1. Display summary (topic, source, content preview)
 2. Request decision:
-   - Promote: Move to `knowledge-corpus/` (outside queue),
-     update index
-   - Archive: Move to `queue/archive/` with rejection
+   - Promote: mark it reviewed in place (Step 4)
+   - Archive: move to `staging/archive/` with a rejection
      rationale
    - Defer: Keep in queue, optionally adjust priority
 3. Execute decision (move file, update frontmatter)
@@ -56,7 +61,7 @@ Source: https://docs.anthropic.com/plugins/guide
 Content: 2,340 chars
 
 Decision options:
-  [P]romote to knowledge-corpus/
+  [P]romote (mark reviewed)
   [A]rchive (not valuable)
   [D]efer (review later)
   [S]kip (next item)
@@ -66,17 +71,18 @@ Decision options:
 
 For items marked for promotion:
 
-```bash
-# 1. Move from queue to corpus
-mv plugins/memory-palace/docs/knowledge-corpus/queue/webfetch-*.md \
-   plugins/memory-palace/docs/knowledge-corpus/
+Edit the capture's frontmatter in place, after a person has read it:
 
-# 2. Update frontmatter status
-# Change: status: "pending_review" -> status: "processed"
-
-# 3. Rename to permanent filename (remove webfetch- prefix, timestamp)
-# webfetch-article-name-2026-01-15.md -> article-name.md
+```yaml
+status: processed        # was: pending_review
+auto_generated: false    # was: true
 ```
+
+Both edits are needed. The research interceptor serves a capture as
+cached knowledge only when neither marks it unread, so this review is
+what lets a capture reach a later session. `index promote --apply`
+changes only the capture index, never these fields, and cannot replace
+the review.
 
 ## Step 5: Track Decisions
 
