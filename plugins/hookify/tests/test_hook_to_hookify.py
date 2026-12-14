@@ -1,5 +1,6 @@
 """Tests for hook_to_hookify conversion tool."""
 
+import argparse
 import ast
 import subprocess
 import sys
@@ -17,6 +18,8 @@ try:
         HookAnalysis,
         HookAnalyzer,
         _detect_tool_event,
+        _parse_and_analyze,
+        _write_output,
         analyze_hook,
         generate_hookify_rule,
     )
@@ -31,6 +34,8 @@ except ImportError:
         HookAnalysis,
         HookAnalyzer,
         _detect_tool_event,
+        _parse_and_analyze,
+        _write_output,
         analyze_hook,
         generate_hookify_rule,
     )
@@ -1297,3 +1302,80 @@ class TestMainCommandLine:
 
         assert code == 1
         assert "No extractable patterns found" in err
+
+
+def _analyze_args(
+    path: Path, *, scan: bool = False, verbose: bool = False
+) -> argparse.Namespace:
+    return argparse.Namespace(
+        path=path,
+        scan=scan,
+        verbose=verbose,
+        max_complexity=DEFAULT_MAX_COMPLEXITY,
+        min_confidence=DEFAULT_MIN_CONFIDENCE,
+    )
+
+
+class TestParseAndAnalyze:
+    """Tests for the _parse_and_analyze helper."""
+
+    def test_returns_analysis_for_single_file(self, tmp_path):
+        """Single hook file produces one HookAnalysis result."""
+        hook = tmp_path / "pre_tool_use_guard.py"
+        hook.write_text(
+            "def hook(context):\n"
+            '    if "rm -rf" in context.get("command", ""):\n'
+            '        return {"action": "block"}\n'
+        )
+
+        results = _parse_and_analyze(_analyze_args(hook))
+
+        assert len(results) == 1
+        assert results[0].file_path == hook
+
+    def test_skips_test_files(self, tmp_path):
+        """Files whose names start with test_ are excluded from a scan."""
+        (tmp_path / "pre_tool_hook.py").write_text("# hook")
+        (tmp_path / "test_pre_tool_hook.py").write_text("# test")
+
+        results = _parse_and_analyze(_analyze_args(tmp_path, scan=True))
+
+        names = [r.file_path.name for r in results]
+        assert names == ["pre_tool_hook.py"]
+
+    def test_verbose_prints_status(self, tmp_path, capsys):
+        """Verbose mode prints a status line per file."""
+        hook = tmp_path / "pre_tool_use_noop.py"
+        hook.write_text('x = "nothing"')
+
+        _parse_and_analyze(_analyze_args(hook, verbose=True))
+
+        assert hook.name in capsys.readouterr().out
+
+    def test_quiet_prints_nothing(self, tmp_path, capsys):
+        """Without --verbose the helper writes nothing to stdout."""
+        hook = tmp_path / "pre_tool_use_noop.py"
+        hook.write_text('x = "nothing"')
+
+        _parse_and_analyze(_analyze_args(hook))
+
+        assert capsys.readouterr().out == ""
+
+
+class TestWriteOutput:
+    """Tests for the _write_output helper."""
+
+    def test_prints_to_stdout_when_no_output_arg(self, capsys):
+        """Without --output, rule text is printed to stdout."""
+        _write_output("rule content here", argparse.Namespace(output=None), 1)
+
+        assert "rule content here" in capsys.readouterr().out
+
+    def test_writes_to_file_when_output_set(self, tmp_path, capsys):
+        """With --output, rule text goes to the file and a confirmation prints."""
+        out_file = tmp_path / "rules.md"
+
+        _write_output("# Rules\nrule body", argparse.Namespace(output=out_file), 2)
+
+        assert out_file.read_text() == "# Rules\nrule body"
+        assert f"Wrote 2 rules to {out_file}" in capsys.readouterr().out
