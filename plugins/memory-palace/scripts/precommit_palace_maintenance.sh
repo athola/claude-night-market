@@ -18,10 +18,11 @@
 # persists on real change (vitality), so this hook is recoverable and
 # sub-second when there is nothing to do.
 #
-# The drain then has to have worked, so the hook ends on a gate: zero
-# pending entries in the local index, or the commit is blocked. The
-# index is gitignored state (#1067), so pre-commit leaves it in place
-# and the drain sees every capture. It is not re-staged.
+# The hook ends by reporting what the drain held back, in this index and
+# in each installed palace's. It reports and does not block: the
+# installed index is personal capture state a commit should not wait on.
+# The index is gitignored state (#1067), so pre-commit leaves it in
+# place and the drain sees every capture. It is not re-staged.
 
 set -euo pipefail
 
@@ -151,9 +152,8 @@ main() {
     1) log "[memory-palace] maintenance applied; curated artifacts re-staged." ;;
   esac
 
-  # The drain above resolves everything it can. This asserts the result
-  # and blocks the commit on whatever it held back. Exits nonzero under `set -e`, which is the
-  # block.
+  # The drain above resolves everything it can. This reports what it
+  # held back and exits 0. Pass --strict to make a backlog fail the hook.
   (
     cd "${PLUGIN_DIR}"
     uv run --quiet python scripts/check_capture_index_drained.py
