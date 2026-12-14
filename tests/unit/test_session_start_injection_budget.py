@@ -33,7 +33,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 # turning this red.
 BUDGETS = {
     "conserve/hooks/session-start.sh": 800,
-    "imbue/hooks/session-start.sh": 1400,
+    "imbue/hooks/session-start.sh": 850,
 }
 
 HOOK_INPUT = json.dumps({"session_id": "budget-probe", "source": "startup"})

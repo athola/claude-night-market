@@ -57,59 +57,59 @@ backed by actual command output captured in the current environment.
 
 ## The Iron Law
 
-**NO IMPLEMENTATION WITHOUT A FAILING TEST FIRST**
-**NO COMPLETION CLAIM WITHOUT EVIDENCE FIRST**
-**NO CODE WITHOUT UNDERSTANDING FIRST**
+The Iron Law is this repository's name for three ordering rules:
 
-The Iron Law prevents testing from becoming a perfunctory exercise. If
-an implementation is planned before tests are written, the RED phase
-fails to drive the design. Understand the technical rationale for an
-approach and its limitations before declaring it done. Before writing
-code, document evidence of the failure being addressed and confirm
-that tests are driving the implementation.
+- **No implementation without a failing test first.**
+- **No completion claim without evidence first.**
+- **No code without understanding first.** You can say why each line is
+  there and where the approach stops working.
 
-### Verification and TDD Workflow
-
-Verify the fundamentals of the implementation and the reasons for
-choosing it over alternatives. Identify where a solution might fail
-rather than stating it should always work. The TDD cycle follows these
-mandatory steps:
-
-1. **RED**: Write a failing test before implementation.
-2. **GREEN**: Create a minimal implementation that passes the test.
-3. **REFACTOR**: Improve the code without changing its behavior.
+The first rule exists because a test written after the code tends to
+check the code that was written, not the behavior that was asked for. A
+RED phase that comes first is what lets the test drive the design.
 
 ### Iron Law Self-Check
 
-| Self-Check Question | If Answer Is Wrong | Action |
-|---------------------|-------------------|--------|
-| Do I have documented evidence of failure/need? | No | STOP, document failure first |
-| Am I testing pre-conceived implementation? | Yes | STOP, let test DRIVE design |
-| Am I feeling design uncertainty? | No | STOP - uncertainty is GOOD |
-| Did test drive implementation? | No | STOP - doing it backwards |
+Before writing implementation code, each of these is true, and the
+progress item that records it can point at the evidence:
 
-### Iron Law Progress Tracking
+1. Documented evidence of the failure or need exists: the failing test
+   output, or the reproduced bug, captured in this session.
+2. The test was written from the requirement, not from a pre-conceived
+   implementation. Design uncertainty at this point is expected: it is
+   the sign that the test is choosing the interface.
+3. The implementation that follows is the minimal change that turns the
+   test green.
 
-- `proof:iron-law-red`: Failing test written before implementation.
-- `proof:iron-law-green`: Minimal implementation passes test.
-- `proof:iron-law-refactor`: Code improved without behavior change.
-- `proof:iron-law-coverage`: Coverage gates passed (line, branch, and mutation).
+When one of these is false, the next step is to produce it (run the
+test, reproduce the bug), not to start the implementation.
 
-Confirm that work passes all line, branch, and mutation coverage
-gates. For detailed enforcement patterns, see
-[iron-law-enforcement.md](modules/iron-law-enforcement.md).
+### TDD Cycle and Progress Items
+
+1. **RED** (`proof:iron-law-red`): a failing test exists before the
+   implementation, and its failure output is captured.
+2. **GREEN** (`proof:iron-law-green`): the minimal implementation passes
+   the test.
+3. **REFACTOR** (`proof:iron-law-refactor`): the code is improved with
+   the tests still green and no behavior change.
+4. **Coverage** (`proof:iron-law-coverage`): line, branch, and mutation
+   coverage gates pass.
+
+The git history audit, the coverage pillars, and the recovery protocol
+for an implementation that came first are in
+[iron-law-enforcement.md](modules/iron-law-enforcement.md). On a branch,
+`validators/iron_law.py --git-log`, fed `git log` for the branch, reports
+any implementation file committed before its test.
 
 ## Usage Standards
 
 Apply this skill before stating that work is "done," "finished," or
-"ready." Use it before recommending solutions or stating that a
-configuration "should work." Stop if you find yourself assuming a
-configuration is correct without testing it or recommending a fix
-without first reproducing the problem. Red flags include thinking
-"this looks correct" without actual verification. If you cannot
-explain each line of a configuration or why a specific practice
-applies to the current context, the necessary validation steps have
-been skipped.
+"ready," and before recommending a solution or saying a configuration
+"should work." The check is whether command output from this session
+backs the claim. A fix recommended without reproducing the problem, or a
+configuration you cannot explain line by line, has skipped a validation
+step. [red-flags.md](modules/red-flags.md) lists the patterns that
+usually mean this has happened.
 
 ### An agent's report is a claim, not evidence
 
@@ -121,7 +121,7 @@ and it carries the same weight, which is none.
 
 So a workflow may find, rank, structure and propose. The run that
 produces evidence happens where its output can be pasted. A workflow's
-return value feeds a gate. It is not one.
+return value feeds a gate and does not replace one.
 
 ## Validation Protocol
 
@@ -173,13 +173,6 @@ confirm that all acceptance criteria are met. The completion statement
 must detail the specific tests run and their results, citing evidence
 for each claim.
 
-## Red Flag Self-Check
-
-Before sending a completion message, confirm that you have run the
-recommended commands and captured their output. Verify that you have
-researched known issues and that the validation steps are reproducible
-by the user. Ensure you are proving rather than assuming.
-
 ## Supporting Modules
 
 - [Progress item naming patterns](modules/todowrite-patterns.md): naming
@@ -189,6 +182,9 @@ by the user. Ensure you are proving rather than assuming.
 - [Independent verification](modules/independent-verification.md): for
   high-stakes changes, why the producing agent may not be its own
   sole verifier, and what counts as an independent check
+- [Red flags](modules/red-flags.md) and
+  [anti-cargo-cult](modules/anti-cargo-cult.md): patterns that signal a
+  claim or a copied practice has not been verified
 - [Verifier integrity](modules/verifier-integrity.md): whether the
   check is real at all: validate the spec separately, prove the check
   fails when behavior breaks (mutation/revert), prefer executable and
