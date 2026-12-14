@@ -78,6 +78,8 @@ starts with `y` or `Y`. Any other reply, or a closed stdin, rejects it.
 estimated API cost passes that many dollars. `--no-bash` and
 `--no-editor` withhold the shell and file editor tools, which are on by
 default.
+A failed API call stops the run with `api_error`, prints the cause, and
+exits 1. In Python the cause is on `LoopResult.error`.
 
 ### Use in Python
 

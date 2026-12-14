@@ -94,6 +94,8 @@ def run_task(args: argparse.Namespace) -> None:
         print()
         print("Response:")
         print(result.final_text)
+    if result.stopped_reason == "api_error":
+        sys.exit(1)
 
 
 _PROMPT_FIELD_LIMIT = 200

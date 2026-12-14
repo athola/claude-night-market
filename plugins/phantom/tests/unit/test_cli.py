@@ -252,7 +252,12 @@ class TestSafetyControlsReachTheCli:
         failed = LoopResult(
             iterations=2, stopped_reason="api_error", error="RateLimitError: slow down"
         )
-        self._run_with_loop(monkeypatch, ["go"], failed)
+        with pytest.raises(SystemExit) as exc:
+            self._run_with_loop(monkeypatch, ["go"], failed)
+        # Before the loop caught API errors they raised out of main, so a
+        # scripted caller saw a nonzero exit. Printing the cause must not
+        # turn a failed run into exit 0.
+        assert exc.value.code == 1
         out = capsys.readouterr().out
         assert "Stop reason: api_error" in out
         assert "Error: RateLimitError: slow down" in out
