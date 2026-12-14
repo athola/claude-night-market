@@ -259,6 +259,11 @@ def cached(
     """
 
     def decorator(func: F) -> F:
+        # Read once: the signature follows ``__wrapped__``, which the code
+        # object of a wrapped function does not, and rebuilding it on every
+        # call cost most of a cache hit.
+        params = list(inspect.signature(func).parameters)
+
         @wraps(func)
         def wrapper(*args: Any, **kwargs: Any) -> Any:
             cache = get_cache()
@@ -280,10 +285,6 @@ def cached(
             elif data_arg in kwargs:
                 cache_data = kwargs[data_arg]
             else:
-                # Read the positional index from the signature, which follows
-                # ``__wrapped__``. The code object of a wrapped function only
-                # has ``*args`` and ``**kwargs``, so the name was never found.
-                params = list(inspect.signature(func).parameters)
                 if data_arg in params:
                     arg_index = params.index(data_arg)
                     if arg_index < len(args):

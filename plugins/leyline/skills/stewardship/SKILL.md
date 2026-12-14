@@ -158,8 +158,8 @@ a brief self-assessment grounded in the five virtues. See
   breaking changes, and domain plugins include examples alongside
   references
 - [ ] Reflection checklist from `modules/reflection.md` completed
-  at the pre-commit boundary. The output is a brief
-  self-assessment against the five virtues (Care, Curiosity, Humility, Diligence,
+  at the pre-commit boundary. The output is a brief self-assessment
+  against the five virtues (Care, Curiosity, Humility, Diligence,
   Foresight)
 - [ ] No clever abstraction accepted without the "seven iterations"
   test: the design must hold up after seven major changes

@@ -609,6 +609,26 @@ class TestCachedDecorator:
         finally:
             speckit.caching._cache_instance = original
 
+    def test_signature_is_read_once_at_decoration(self, tmp_path: Path) -> None:
+        """Calls do not rebuild the signature: it cost ~60% of a cache hit."""
+        original = speckit.caching._cache_instance
+        try:
+            speckit.caching._cache_instance = SpecKitCache(cache_dir=tmp_path / "c")
+
+            @cached(data_arg="name")
+            def greet(name: str) -> str:
+                return f"Hi {name}"
+
+            with patch(
+                "speckit.caching.inspect.signature",
+                side_effect=AssertionError("signature read on a call"),
+            ):
+                assert greet("Ada") == "Hi Ada"
+                assert greet("Ada") == "Hi Ada"
+                assert greet("Grace") == "Hi Grace"
+        finally:
+            speckit.caching._cache_instance = original
+
     def test_preserves_function_metadata(self, tmp_path: Path) -> None:
         """Should preserve the wrapped function name and docstring."""
         original = speckit.caching._cache_instance
