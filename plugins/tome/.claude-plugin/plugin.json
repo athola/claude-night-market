@@ -49,7 +49,6 @@
   "homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/tome",
   "repository": "https://github.com/athola/claude-night-market",
   "dependencies": [
-    "leyline",
-    "memory-palace"
+    "leyline"
   ]
 }

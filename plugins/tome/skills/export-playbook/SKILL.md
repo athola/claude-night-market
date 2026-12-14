@@ -71,9 +71,11 @@ read as a successful export of nothing.
 
 ## Handoff
 
-The output is an external resource, not a corpus entry. Feed it to
+The output is an external resource, not a corpus entry. When
+memory-palace is installed, feed it to
 `Skill(memory-palace:knowledge-intake)`, which owns evaluation, routing,
-and storage. This skill does no scoring.
+and storage. Otherwise report the file's path for later intake. This
+skill does no scoring.
 
 ## Exit Criteria
 

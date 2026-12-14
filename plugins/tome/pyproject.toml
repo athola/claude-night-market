@@ -27,22 +27,7 @@ dev = [
     "types-pyyaml>=6.0.12.20250915",
     "pytest>=8.0",
     "pytest-cov>=7.1.0",
-    # No tome module imports memory-palace since the unwired graph and
-    # retrieval seams were removed (2026-12-14). tome's export writes
-    # the format memory-palace's knowledge-intake reads, as a file. The
-    # backend stays in the dev group pending a decision on the
-    # plugin.json dependency (issue #643 covered the removed seams).
-    "memory-palace",
 ]
-# The tome-integration CI job that installed this group was removed with
-# the seams it tested. The group stays until the dependency decision above,
-# so uv.lock does not churn twice.
-integration = [
-    "memory-palace",
-]
-
-[tool.uv.sources]
-memory-palace = { path = "../memory-palace" }
 
 [tool.ruff]
 extend = "../../pyproject.toml"

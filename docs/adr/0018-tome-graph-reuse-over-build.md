@@ -45,7 +45,9 @@ one module that imported a memory-palace surface. Nothing outside its
 tests called it, and without `sentence_transformers` it ranked by
 hashed word overlap. It was removed on 2026-12-14 with
 `tome/graph/palace_adapter.py`. tome imports no memory-palace
-surface today.
+surface today, so amendment 2 has nothing to cover: the plugin.json
+dependency and the Python dev dependency were dropped the same day.
+Both return with the graph layer.
 
 The citation-graph writer (`CitationGraphWriter` in
 `tome/graph/palace_adapter.py`, over `KnowledgeGraph`) and the thread
@@ -172,9 +174,11 @@ ideal.
 
 ## Status of implementation
 
-Shipped in `plugins/tome/src/tome/` as `graph/`, `retrieval/`, and
-`metrics/`. The five-dimension metric vector and its composite index
-are specified in `docs/metrics/tome-research-quality.md`.
+`plugins/tome/src/tome/metrics/` ships the evaluation harness. The
+`graph/` and `retrieval/` packages were removed unwired, as the context
+above records, so no graph layer runs today. The five-dimension metric
+vector and its composite index are specified in
+`docs/metrics/tome-research-quality.md`.
 
 [gr]: https://arxiv.org/abs/2404.16130
 [lr]: https://arxiv.org/abs/2410.05779
