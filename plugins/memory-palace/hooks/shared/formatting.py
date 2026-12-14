@@ -6,22 +6,26 @@ import re
 import unicodedata
 from typing import Any
 
-# Role and instruction tags a page can carry to address the model.
-_ROLE_TAGS = re.compile(
-    r"</?\s*(system|assistant|human|user|important|instructions?)\b[^>]*>",
-    re.IGNORECASE,
-)
+# Runs of hyphens long enough to imitate the wrapper's delimiter lines.
+_DELIMITER_RUN = re.compile(r"-{3,}")
 
 
 def _clean(text: str) -> str:
-    """Drop invisible format characters and role tags from external text.
+    """Neutralize external text before it sits inside the wrapper.
 
     Follows Skill(leyline:content-sanitization): a cached entry began as a
     web page, so its title and excerpt are external content even after a
-    person reviewed the capture.
+    person reviewed the capture. Angle brackets are escaped, so no tag
+    survives in any form, nested ones included. Each field collapses to one
+    line and hyphen runs shrink, so the text cannot forge a delimiter line.
     """
-    visible = "".join(ch for ch in text if unicodedata.category(ch) != "Cf")
-    return _ROLE_TAGS.sub("", visible)
+    visible = "".join(
+        " " if unicodedata.category(ch) in ("Zl", "Zp", "Cc") else ch
+        for ch in text
+        if unicodedata.category(ch) != "Cf"
+    )
+    escaped = visible.replace("<", "&lt;").replace(">", "&gt;")
+    return " ".join(_DELIMITER_RUN.sub("-", escaped).split())
 
 
 def format_cached_entry_context(entry: dict[str, Any]) -> str:
