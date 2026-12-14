@@ -515,28 +515,15 @@ class TestQualityChecker:
             # Only request it when installed, otherwise a missing plugin makes
             # pytest exit with a usage error that looks like a failing run.
             report_path = None
-            json_args = []
             if _has_json_report(python_path):
                 with tempfile.NamedTemporaryFile(
                     mode="w", suffix=".json", delete=False
                 ) as tmp_file:
                     report_path = tmp_file.name
-                json_args = ["--json-report", f"--json-report-file={report_path}"]
 
-            cmd = [
-                python_path,
-                "-m",
-                "pytest",
-                # Absolute: the run happens from the project root, so a
-                # path relative to the caller's directory would resolve
-                # against the wrong tree and exit as a usage error.
-                str(Path(self.test_path).resolve()),
-                *json_args,
-                "-q",
-            ]
             try:
                 self._run_pytest_subprocess(
-                    cmd, project_root, report_path, start_time, validation
+                    python_path, project_root, report_path, start_time, validation
                 )
             finally:
                 # Clean up temp file when one was created
@@ -553,7 +540,7 @@ class TestQualityChecker:
 
     def _run_pytest_subprocess(
         self,
-        cmd: list[str],
+        python_path: str,
         project_root: Path | None,
         report_path: str | None,
         start_time: float,
@@ -561,13 +548,30 @@ class TestQualityChecker:
     ) -> None:
         """Run pytest on the target and record its outcome in ``validation``.
 
-        ``start_time`` is taken by the caller before interpreter resolution,
-        so ``test_duration`` keeps covering that setup as well as the run.
-        A timeout or a failure to launch is recorded rather than raised.
+        The JSON report flags are passed only when the caller created
+        ``report_path``. ``start_time`` is taken by the caller before
+        interpreter resolution, so ``test_duration`` keeps covering that setup
+        as well as the run. A timeout or a failure to launch is recorded
+        rather than raised.
         """
         try:
+            json_args = (
+                ["--json-report", f"--json-report-file={report_path}"]
+                if report_path is not None
+                else []
+            )
             result = subprocess.run(
-                cmd,
+                [
+                    python_path,
+                    "-m",
+                    "pytest",
+                    # Absolute: the run happens from the project root, so a
+                    # path relative to the caller's directory would resolve
+                    # against the wrong tree and exit as a usage error.
+                    str(Path(self.test_path).resolve()),
+                    *json_args,
+                    "-q",
+                ],
                 check=False,
                 capture_output=True,
                 text=True,
