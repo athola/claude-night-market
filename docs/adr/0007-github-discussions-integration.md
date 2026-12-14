@@ -4,6 +4,10 @@
 
 Accepted - 2026-02-19
 
+Amended 2026-12-14: automatic posting is opt-in. The Stop hook and
+`post_review_insights.py` call GitHub only with
+`ABSTRACT_GITHUB_POSTING=1` set.
+
 ## Context
 
 The claude-night-market codebase has sophisticated decision machinery (war

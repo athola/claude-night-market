@@ -39,11 +39,14 @@ _LEGACY_ENV = (
 )
 
 
-def _run_hook(name: str, payload: dict, home: Path) -> subprocess.CompletedProcess:
+def _run_hook(
+    name: str, payload: dict, home: Path, extra_env: dict[str, str] | None = None
+) -> subprocess.CompletedProcess:
     env = dict(os.environ)
     env["CLAUDE_HOME"] = str(home)
-    for key in _LEGACY_ENV:
+    for key in (*_LEGACY_ENV, "ABSTRACT_SKILL_ADVICE"):
         env.pop(key, None)
+    env.update(extra_env or {})
     return subprocess.run(
         [sys.executable, str(_HOOKS_DIR / name)],
         input=json.dumps(payload),
@@ -129,24 +132,47 @@ class TestLoggerStoresExperience:
 
 
 class TestPreHookInjectsExperience:
-    """The PreToolUse hook puts recent experiences in additionalContext."""
+    """With ABSTRACT_SKILL_ADVICE=1 the PreToolUse hook injects experiences."""
 
     @staticmethod
-    def _context(home: Path, cwd: Path | None = None) -> str:
+    def _context(home: Path, cwd: Path | None = None, *, opt_in: bool = True) -> str:
         payload = {
             "tool_name": "Skill",
             "tool_input": {"skill": SKILL},
             "session_id": "sess-1",
             "cwd": str(cwd or Path.cwd()),
         }
-        result = _run_hook("pre_skill_execution.py", payload, home)
+        result = _run_hook(
+            "pre_skill_execution.py",
+            payload,
+            home,
+            extra_env={"ABSTRACT_SKILL_ADVICE": "1"} if opt_in else None,
+        )
         assert result.returncode == 0, result.stderr
+        if not result.stdout.strip():
+            return ""
         output = json.loads(result.stdout)
         return str(output["hookSpecificOutput"]["additionalContext"])
 
     @pytest.mark.unit
-    def test_no_library_leaves_the_base_context(self, tmp_path: Path) -> None:
-        assert self._context(tmp_path) == f"[Skill Invocation] Executing {SKILL}"
+    def test_no_library_injects_nothing(self, tmp_path: Path) -> None:
+        assert self._context(tmp_path) == ""
+
+    @pytest.mark.unit
+    def test_stored_entries_stay_out_of_context_without_opt_in(
+        self, tmp_path: Path
+    ) -> None:
+        _library(tmp_path).store(
+            project=project_key(Path.cwd()),
+            skill_ref=SKILL,
+            task_description="remembered task",
+            approach_taken="",
+            outcome="success",
+            duration_ms=10,
+        )
+
+        assert "remembered task" in self._context(tmp_path)
+        assert self._context(tmp_path, opt_in=False) == ""
 
     @pytest.mark.unit
     def test_injects_at_most_three_most_recent_entries(self, tmp_path: Path) -> None:
@@ -285,16 +311,15 @@ class TestPreHookInjectsExperience:
         assert context.rstrip().endswith("</recalled-data>")
 
     @pytest.mark.unit
-    def test_non_object_entry_does_not_drop_the_hook_output(
-        self, tmp_path: Path
-    ) -> None:
+    def test_non_object_entry_does_not_break_the_hook(self, tmp_path: Path) -> None:
         skill_dir = (
             tmp_path / "skills" / "experience-library" / "abstract_skill-auditor"
         )
         skill_dir.mkdir(parents=True)
         (skill_dir / "bad.json").write_text("null")
 
-        assert self._context(tmp_path).startswith("[Skill Invocation] Executing")
+        # _context asserts exit 0; the unreadable entry is skipped.
+        assert self._context(tmp_path) == ""
 
 
 # Worst five-run window rates: 0.8 healthy (gap 0.2), 0.4 critical (gap 0.6).

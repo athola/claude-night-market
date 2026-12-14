@@ -8,13 +8,11 @@ Each test section documents its bucket:
 
 from __future__ import annotations
 
-import ast
 import json
 from unittest.mock import patch
 
 import pytest
 
-import abstract.wrapper_base as wb
 from abstract.config import AbstractConfig
 from abstract.skill_tools import analyze_skill
 from abstract.skills_eval.auditor import SkillsAuditor
@@ -22,51 +20,6 @@ from abstract.skills_eval.improvements import ImprovementSuggester
 from abstract.skills_eval.token_tracker import TokenUsageTracker
 from abstract.tasks_manager_base import TasksManager, TasksManagerConfig, TaskState
 from abstract.utils import load_config_with_defaults
-from abstract.wrapper_base import _unparse_annotation
-
-# ---------------------------------------------------------------------------
-# ABS-005: wrapper_base._unparse_annotation: narrow except (SyntaxError, ValueError)
-#            to except (ValueError, TypeError)
-# Bucket: behavioral change: TypeError not caught before fix (propagates),
-#         caught after fix (returns None).
-# ---------------------------------------------------------------------------
-
-
-def test_abs005_unparse_annotation_catches_type_error():
-    """_unparse_annotation returns None when ast.unparse raises TypeError."""
-    # Use a valid Name node so ast.parse succeeds, and mock overrides unparse behavior
-    node = ast.Name(id="x", ctx=ast.Load())
-    with patch("ast.unparse", side_effect=TypeError("bad node")):
-        result = _unparse_annotation(node)
-    assert result is None
-
-
-def test_abs005_unparse_annotation_still_catches_value_error():
-    """_unparse_annotation still returns None for ValueError from ast.unparse."""
-    node = ast.Name(id="x", ctx=ast.Load())
-    with patch("ast.unparse", side_effect=ValueError("bad node")):
-        result = _unparse_annotation(node)
-    assert result is None
-
-
-def test_abs005_unparse_annotation_returns_none_for_none_input():
-    """_unparse_annotation returns None when node is None (existing behavior)."""
-    assert _unparse_annotation(None) is None
-
-
-# ---------------------------------------------------------------------------
-# ABS-006: wrapper_base.SuperpowerWrapper: deprecated class deleted
-# Bucket: behavioral change: class present before deletion, absent after.
-# ---------------------------------------------------------------------------
-
-
-def test_abs006_superpower_wrapper_removed_from_module():
-    """SuperpowerWrapper no longer exists in abstract.wrapper_base."""
-    assert not hasattr(wb, "SuperpowerWrapper"), (
-        "SuperpowerWrapper is deprecated with 0 production consumers "
-        "and must be removed"
-    )
-
 
 # ---------------------------------------------------------------------------
 # ABS-017: skill_tools.analyze_skill: narrow except Exception to

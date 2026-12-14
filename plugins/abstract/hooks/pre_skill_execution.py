@@ -2,8 +2,10 @@
 """PreToolUse hook for Skill calls.
 
 Writes the invocation state that skill_execution_logger.py reads to time
-the call, and adds the skill's most recent experience-library exemplars
-for the current project to additionalContext (ADR-0006).
+the call. With ABSTRACT_SKILL_ADVICE=1 it also adds the skill's most
+recent experience-library exemplars for the current project to
+additionalContext (ADR-0006). Unset, it prints nothing, so a Skill call
+costs the session no context.
 
 Zero external dependencies - uses only Python standard library.
 """
@@ -26,6 +28,7 @@ from shared.skill_utils import parse_skill_name, state_file_stem
 # By name, after shared.dir_utils has put src/ on sys.path; a plain
 # import would sort ahead of it and fail under the operator's python3.
 _experience = importlib.import_module("abstract.experience_library")
+_helpers = importlib.import_module("abstract.stdlib_helpers")
 
 # ADR-0006: at most 3 exemplars of ~500 tokens, at ~4 characters a token.
 MAX_EXEMPLARS = 3
@@ -113,17 +116,18 @@ def main() -> None:
         with open(state_file, "w") as f:
             json.dump(state, f, indent=2)
 
-        # Output hook data with additionalContext (Claude Code 2.1.9+)
-        # Inject skill execution context visible to Claude
-        additional_context = f"[Skill Invocation] Executing {skill_ref}"
-        additional_context += experience_context(skill_ref, payload.get("cwd"))
+        # Injection is opt-in: on every Skill call it cost context and
+        # carried nothing the session asked for.
+        if not _helpers.env_flag(_helpers.SKILL_ADVICE_ENV):
+            sys.exit(0)
+        additional_context = experience_context(skill_ref, payload.get("cwd"))
+        if not additional_context:
+            sys.exit(0)
 
         output = {
             "hookSpecificOutput": {
                 "hookEventName": "PreToolUse",
-                "invocation_id": invocation_id,
-                "skill": skill_ref,
-                "additionalContext": additional_context,
+                "additionalContext": additional_context.lstrip("\n"),
             }
         }
 

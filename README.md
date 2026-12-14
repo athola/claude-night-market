@@ -168,13 +168,16 @@ network is unavailable.
   repository's recent Decisions and Insights discussions to the context,
   passed through the same sanitizer as fetched web content. On a public
   repository anyone can write a discussion.
-- **Learnings posting** (`abstract`, `hooks/post_learnings_stop.py`).
-  On session stop, when `~/.claude/skills/LEARNINGS.md` has content, it
-  posts a skill-usage discussion through `gh` and may promote
-  high-severity items to issues. The target is `target_repo` in
+- **Learnings posting** (`abstract`, `hooks/post_learnings_stop.py`,
+  off by default). With `ABSTRACT_GITHUB_POSTING=1` set, on session stop,
+  when `~/.claude/skills/LEARNINGS.md` has content, it posts a
+  skill-usage discussion through `gh`, may promote high-severity items
+  to issues, and posts insight-lens findings. The same variable lets
+  `scripts/post_review_insights.py` post review findings, which it
+  otherwise only prints. The target is `target_repo` in
   `~/.claude/skills/discussions/config.json`, else the current repo.
-  It is on by default. `auto_post_learnings: false` in that file
-  disables it.
+  With the variable set, `auto_post_learnings: false` in that file
+  still turns off the learnings post.
 - **Package lookups** (`imbue`, `hooks/guard_package_hallucination.py`).
   Before a `pip`, `uv`, `npm`, `pnpm`, `yarn`, `cargo`, `poetry` or
   `pdm` install runs, each package name that is not a known popular

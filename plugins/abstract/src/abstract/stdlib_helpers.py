@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -45,3 +46,16 @@ def emit_warn(module: str, message: str) -> None:
     those modules' tests assert on via ``capsys``.
     """
     sys.stderr.write(f"{module}: {message}\n")
+
+
+SKILL_ADVICE_ENV = "ABSTRACT_SKILL_ADVICE"
+GITHUB_POSTING_ENV = "ABSTRACT_GITHUB_POSTING"
+
+
+def env_flag(name: str) -> bool:
+    """Return True only when the environment variable is set to ``1``.
+
+    The Skill hooks and the GitHub posting paths are opt-in through
+    these flags. Every other value, including unset, reads as off.
+    """
+    return os.environ.get(name) == "1"
