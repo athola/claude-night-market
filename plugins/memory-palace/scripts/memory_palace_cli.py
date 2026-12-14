@@ -12,6 +12,7 @@ import argparse
 import json
 import os
 import shutil
+import sys
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -40,6 +41,7 @@ from memory_palace.garden_metrics import (
 from memory_palace.migration import PalaceMigrator, migrate_sensory_to_computational
 from memory_palace.palace_manager import MemoryPalaceManager
 from memory_palace.paths import persistent_root
+from memory_palace.session_history import SessionUnit
 
 
 @dataclass
@@ -1004,7 +1006,69 @@ class _PalaceMixin(_CLIBase):
             self.print_error(f"Import failed: corrupt JSON in source: {e}")
 
 
-class MemoryPalaceCLI(_LifecycleMixin, _GardenMixin, _IndexMixin, _PalaceMixin):
+class _HandoffMixin(_CLIBase):
+    """Stage session-handoff units for the Stop hook to record."""
+
+    def handoff_staging_path(self) -> Path:
+        """Return the staging file the Stop hook drains.
+
+        Under the persistent root, not the caller's working directory: a
+        relative ``data/state/`` written from a project tree is a file the
+        hook never reads.
+        """
+        return self._data_root() / "data" / "state" / "handoff_units.json"
+
+    def handoff_stage(self, text: str) -> None:
+        """Validate ``{"units": [...]}`` and add it to the staging file.
+
+        Every unit is checked against ``SessionUnit`` here, where a refusal
+        is seen. The Stop hook drops an invalid unit with a log line.
+        Nothing is written unless every unit is valid.
+        """
+        try:
+            document = json.loads(text)
+        except json.JSONDecodeError as e:
+            self.print_error(f"Handoff units are not JSON: {e}")
+            return
+        units = document.get("units") if isinstance(document, dict) else None
+        if not isinstance(units, list) or not units:
+            self.print_error('Expected {"units": [...]} with at least one unit')
+            return
+        problems = []
+        for index, unit in enumerate(units):
+            try:
+                if not isinstance(unit, dict):
+                    raise TypeError("a unit must be a JSON object")
+                SessionUnit.from_dict(unit)
+            except TypeError as e:
+                problems.append(f"unit {index}: {e}")
+        if problems:
+            for problem in problems:
+                self.print_error(problem)
+            return
+
+        path = self.handoff_staging_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        staged: list[Any] = []
+        if path.exists():
+            try:
+                existing = json.loads(path.read_text(encoding="utf-8"))
+            except json.JSONDecodeError as e:
+                self.print_error(f"Refusing to overwrite unparsable {path}: {e}")
+                return
+            staged = list(existing.get("units") or [])
+        staged.extend(units)
+        # Replaced whole, never rewritten in place: the Stop hook claims the
+        # file by renaming it, and a rename only ever sees a complete file.
+        tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
+        tmp.write_text(json.dumps({"units": staged}, indent=2), encoding="utf-8")
+        os.replace(tmp, path)
+        self.print_success(f"Staged {len(units)} unit(s) in {path}")
+
+
+class MemoryPalaceCLI(
+    _LifecycleMixin, _GardenMixin, _IndexMixin, _PalaceMixin, _HandoffMixin
+):
     """Provide the main entrypoint for all command-line operations."""
 
     def __init__(self) -> None:
@@ -1357,6 +1421,24 @@ def _add_manager_command(subparsers: Any) -> None:
     )
 
 
+def _add_handoff_command(subparsers: Any) -> None:
+    """Register ``handoff stage`` for the session-handoff skill."""
+    handoff_parser = subparsers.add_parser(
+        "handoff", help="Stage session-handoff units for +recall"
+    )
+    handoff_sub = handoff_parser.add_subparsers(
+        dest="handoff_cmd", help="Handoff commands"
+    )
+    stage = handoff_sub.add_parser(
+        "stage", help='Stage {"units": [...]} for the Stop hook to record'
+    )
+    stage.add_argument(
+        "--file",
+        default="-",
+        help="JSON file holding the units, or - for stdin (default)",
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Construct and return the CLI argument parser.
 
@@ -1386,6 +1468,7 @@ Examples:
     _add_search_command(subparsers)
     _add_migrate_command(subparsers)
     _add_manager_command(subparsers)
+    _add_handoff_command(subparsers)
     return parser
 
 
@@ -1440,6 +1523,18 @@ def main() -> None:
         else:
             parser.print_help()
 
+    def handle_handoff() -> None:
+        if args.handoff_cmd == "stage":
+            source = args.file
+            text = (
+                sys.stdin.read()
+                if source == "-"
+                else Path(source).read_text(encoding="utf-8")
+            )
+            cli.handoff_stage(text)
+        else:
+            parser.print_help()
+
     handlers = {
         "enable": cli.enable_plugin,
         "disable": cli.disable_plugin,
@@ -1461,6 +1556,7 @@ def main() -> None:
         "garden": handle_garden,
         "index": handle_index,
         "migrate": handle_migrate,
+        "handoff": handle_handoff,
         "export": lambda: cli.export_palaces(args.destination, args.palaces_dir),
         "import": lambda: cli.import_palaces(
             args.source,

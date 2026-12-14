@@ -95,13 +95,24 @@ replaced.
 2. Optionally gate the rendered units through
    `Skill(memory-palace:memory-clarity-probe)`. If the composite reads
    Unclear, expand the units before staging them.
-3. Write them to `data/state/handoff_units.json` in this shape:
+3. Stage them with the plugin's CLI. It writes where the `Stop` hook
+   reads, under the plugin's data root:
 
-```json
+```bash
+uv run --project "${CLAUDE_PLUGIN_ROOT}" python \
+  "${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py" handoff stage <<'UNITS'
 {"units": [{"thread": "...", "type": "decision", "date": "2026-08-13",
             "state": "...", "why": "...", "open": "", "ref": "...",
             "files": ["src/thing.py"]}]}
+UNITS
 ```
+
+Do not write the staging file by hand. A relative `data/state/` path
+resolves against the project you are working in, and the hook never reads
+it there. The command refuses a unit with an unknown `type` or a missing
+field and exits 1, so a rejected unit shows up now and is not dropped
+silently at `Stop`. A second call before the next `Stop` adds to the
+first.
 
 Declare `files` when the claim would stop being true if those paths
 changed. The capture path fingerprints them, and recall flags the unit
@@ -182,8 +193,8 @@ staging exists rather than direct record writes.
 - [ ] Every unit carries all seven fields and a `Type` from the four
 - [ ] A thread holding a durable result and the transient action that
       produced it is emitted as two units with different types
-- [ ] Units land in `data/state/handoff_units.json` and it parses as
-      JSON with a top-level `units` array
+- [ ] `memory_palace_cli.py handoff stage` printed `[OK] Staged N
+      unit(s)` and exited 0
 - [ ] On resume, elapsed time since the prior session is stated before
       any `state` unit is acted on
 - [ ] Open threads carry a non-empty `Open` field
