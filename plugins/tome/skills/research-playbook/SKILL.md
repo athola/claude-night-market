@@ -34,42 +34,49 @@ and output a formatted report.
 
 ### Step 1: Classify Domain
 
-Run the domain classifier on the topic:
+One command classifies the topic and plans the channels:
 
-```python
-from tome.scripts.domain_classifier import classify
-
-result = classify(topic)
-# result.domain, result.triz_depth, result.channel_weights
+```bash
+PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" python3 -m tome.scripts.research_planner --topic "<topic>"
 ```
 
+It prints `classification` (domain, triz_depth, channel_weights,
+confidence, candidates) and `plan` (channels, weights, triz_depth,
+estimated_budget). The classifier is a keyword matcher. Read the
+topic yourself and check its pick.
+
 If confidence < 0.6 the classifier abstains and **refines**
-rather than rejecting: `result.candidates` lists the domains
-that had keyword support, `triz_depth` becomes the deepest
-of those candidates, and `channel_weights` is a
-support-weighted blend. Coverage widens on ambiguity instead
-of narrowing, because a topic spanning several vocabularies
-is exactly what the cross-domain channel is for.
+rather than rejecting: `candidates` lists the domains that had
+keyword support, `triz_depth` becomes the deepest of those
+candidates, and `channel_weights` is a support-weighted blend.
+Coverage widens on ambiguity instead of narrowing, because a
+topic spanning several vocabularies is exactly what the
+cross-domain channel is for.
 
-Report the abstention to the user with the candidate list and
-let them override the domain. Do not treat a refined plan as
-a failure. It is the classifier declining to guess.
+When the user passed `--domain`, or when reading the topic shows
+it belongs to a domain the keywords missed (raft consensus reads
+as `general`, though it is distributed-systems architecture),
+rerun with the domain named:
 
-When `candidates` is empty the topic produced no keyword hits
-at all. That stays on the cheap two-channel plan, since there
-is nothing to refine toward and escalating noise wastes
-budget. If the topic is genuinely researchable, the
-vocabulary in `_DOMAIN_KEYWORDS` is missing it: say so rather
-than forcing a domain.
+```bash
+PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" python3 -m tome.scripts.research_planner --topic "<topic>" --domain <domain>
+```
+
+The override takes that domain's depth, weights and channels.
+`override` is true in the output and `confidence` stays the
+keyword reading. The record then shows whose pick it was. An
+unknown domain is refused with the list of known ones. Report
+an abstention or an override to the user with the reason.
+
+When `candidates` is empty and no override applies, the topic
+stays on the cheap two-channel plan. If the topic is genuinely
+researchable, the vocabulary in `_DOMAIN_KEYWORDS` is missing
+it: say so, and name the domain you would pick.
 
 ### Step 2: Plan Research
 
-```python
-from tome.scripts.research_planner import plan
-
-research_plan = plan(result)
-# research_plan.channels, research_plan.weights, research_plan.triz_depth
-```
+The `plan` in the same output is the research plan. Its
+`channels` are what Step 4 dispatches.
 
 ### Step 3: Create Session
 
@@ -77,7 +84,8 @@ research_plan = plan(result)
 from tome.session import SessionManager
 
 mgr = SessionManager(Path.cwd())
-session = mgr.create(topic, result.domain, result.triz_depth, research_plan.channels)
+session = mgr.create(topic, domain, triz_depth, channels)
+# domain and triz_depth from classification, channels from plan
 ```
 
 ### Step 4: Dispatch Agents
@@ -95,7 +103,7 @@ Use this mapping:
 | triz | `tome:triz-analyst` | topic, domain, triz_depth |
 
 **Rules:**
-- Dispatch every channel in `research_plan.channels`, which the
+- Dispatch every channel in `plan.channels`, which the
   planner derives from each card's `min_depth`: code and discourse
   at every depth, academic and web from medium, triz from deep
 - Dispatch all eligible agents in a SINGLE message
@@ -114,7 +122,7 @@ Each agent prompt must include:
 2. The domain classification
 3. Any channel-specific context (subreddits for discourse,
    triz_depth for triz). For triz, also run
-   `PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" python3 -m tome.channels.triz analyze --topic "<topic>" --domain <domain>`
+   `PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" python3 -m tome.channels.triz analyze --topic "<topic>" --domain <domain> --depth <triz_depth>`
    and include its JSON: the agent has no shell. When the
    workflow runs the channels, pass that JSON as the
    `trizAnalysis` arg
@@ -301,7 +309,7 @@ Then offer interactive refinement:
 
 - [ ] Domain classified before agents are dispatched. If confidence
       < 0.6, user confirmation is requested before proceeding
-- [ ] Every channel in `research_plan.channels` was dispatched, none
+- [ ] Every channel in `plan.channels` was dispatched, none
       outside it, all in a single parallel message, or the user chose
       the workflow, a plan-mode roster, or named channels to drop
 - [ ] Every dispatch prompt embeds `render_card` output for its

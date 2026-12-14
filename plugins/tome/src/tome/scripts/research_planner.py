@@ -16,8 +16,12 @@ Budget (estimated token usage):
 
 from __future__ import annotations
 
+import argparse
+import json
+
 from tome.channels.cards import CHANNEL_CARDS, DEPTH_ORDER
 from tome.models import DomainClassification, Finding, ResearchPlan
+from tome.scripts.domain_classifier import classify, known_domains
 from tome.synthesis.quality import OUTCOME_EMPTY, OUTCOME_OK
 
 _BUDGET: dict[str, int] = {
@@ -129,3 +133,27 @@ def replan(
         triz_depth=original.triz_depth,
         estimated_budget=original.estimated_budget,
     )
+
+
+def main(argv: list[str] | None = None) -> int:
+    """``python -m tome.scripts.research_planner --topic T [--domain D]``.
+
+    Prints the classification and the plan built from it as JSON.
+    """
+    parser = argparse.ArgumentParser(prog="python -m tome.scripts.research_planner")
+    parser.add_argument("--topic", required=True)
+    parser.add_argument("--domain", choices=known_domains())
+    args = parser.parse_args(argv)
+    classification = classify(args.topic, args.domain)
+    report = {
+        "topic": args.topic,
+        "override": args.domain is not None,
+        "classification": classification.to_dict(),
+        "plan": plan(classification).to_dict(),
+    }
+    print(json.dumps(report, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

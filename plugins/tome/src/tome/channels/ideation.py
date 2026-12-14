@@ -21,6 +21,8 @@ output collapses the diversity the method is meant to create.
 
 from __future__ import annotations
 
+import argparse
+import json
 from collections.abc import Mapping
 from importlib import resources
 from types import MappingProxyType
@@ -225,3 +227,63 @@ def score_idea(
         "adjusted_scores": adjusted,
         "capped": capped,
     }
+
+
+def _parse_exclude(value: str) -> list[str]:
+    """Split a comma list of method ids, refusing ids not in the catalogue."""
+    ids = [part.strip() for part in value.split(",") if part.strip()]
+    unknown = [i for i in ids if get_method(i) is None]
+    if unknown:
+        raise argparse.ArgumentTypeError(f"unknown method ids: {', '.join(unknown)}")
+    return ids
+
+
+def _parse_scores(value: str) -> dict[str, float]:
+    """Parse a JSON object of criterion scores, refusing unknown criteria."""
+    try:
+        scores = json.loads(value)
+    except json.JSONDecodeError as exc:
+        raise argparse.ArgumentTypeError(
+            f"scores must be a JSON object: {exc}"
+        ) from exc
+    if not isinstance(scores, dict):
+        raise argparse.ArgumentTypeError("scores must be a JSON object")
+    unknown = sorted(set(scores) - set(IDEATION_CRITERIA))
+    if unknown:
+        raise argparse.ArgumentTypeError(
+            f"unknown criteria {unknown}; expected {sorted(IDEATION_CRITERIA)}"
+        )
+    return {k: float(v) for k, v in scores.items()}
+
+
+def main(argv: list[str] | None = None) -> int:
+    """``python -m tome.channels.ideation select|plan|score``; prints JSON."""
+    parser = argparse.ArgumentParser(prog="python -m tome.channels.ideation")
+    sub = parser.add_subparsers(dest="command", required=True)
+    select = sub.add_parser("select", help="methods spanning distinct categories")
+    select.add_argument("--n", type=int, required=True)
+    select.add_argument("--exclude", type=_parse_exclude, default=[])
+    plan = sub.add_parser("plan", help="a rotation across passes")
+    plan.add_argument("--passes", type=int, required=True)
+    plan.add_argument("--n", type=int, required=True)
+    score = sub.add_parser("score", help="weighted score with the novelty cap")
+    score.add_argument("--scores", type=_parse_scores, required=True)
+    score.add_argument("--novelty-evidence", action="store_true")
+    args = parser.parse_args(argv)
+
+    result: Any
+    if args.command == "select":
+        result = select_methods(args.n, exclude=args.exclude)
+    elif args.command == "plan":
+        result = [
+            [get_method(method_id) for method_id in pass_ids]
+            for pass_ids in rotation_plan(args.passes, args.n)
+        ]
+    else:
+        result = score_idea(args.scores, novelty_evidence=args.novelty_evidence)
+    print(json.dumps(result, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -206,9 +206,9 @@ def test_novelty_not_capped_with_evidence() -> None:
 # Evidence-backed additions from the TRIZ-adjacent framework survey
 # ---------------------------------------------------------------------------
 
-_IDEATE_SKILL = (
-    __import__("pathlib").Path(__file__).parents[2] / "skills" / "ideate" / "SKILL.md"
-)
+_IDEATE_DIR = __import__("pathlib").Path(__file__).parents[2] / "skills" / "ideate"
+_IDEATE_SKILL = _IDEATE_DIR / "SKILL.md"
+_IDEATE_EVIDENCE = _IDEATE_DIR / "modules" / "evidence.md"
 
 
 @_pytest.mark.parametrize(
@@ -243,9 +243,14 @@ def test_competing_hypotheses_prompt_stays_light() -> None:
 
 def test_ideate_skill_lists_every_catalogued_method() -> None:
     """
-    Given the ideate skill shows the catalogue as a table
+    Given the ideate skill keeps the catalogue table in its evidence module
     Then every method name in methods.yaml appears in that table
+    And the skill declares the module and tells the session when to load it
     """
-    text = _IDEATE_SKILL.read_text(encoding="utf-8")
+    text = _IDEATE_EVIDENCE.read_text(encoding="utf-8")
     for method in load_methods():
-        assert f"| {method['name']} |" in text, method["name"]
+        row = f"| {method['name']} | {method['category']} | {method['evidence']} |"
+        assert row in text, method["name"]
+    skill = _IDEATE_SKILL.read_text(encoding="utf-8")
+    # Once in the frontmatter list, once where the body says when to load it.
+    assert skill.count("modules/evidence.md") >= 2

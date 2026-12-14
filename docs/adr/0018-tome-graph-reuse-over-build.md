@@ -40,9 +40,12 @@ Two amendments came out of the war-room review and are binding:
    capability-unavailable signal. Base research is unaffected because
    the graph layer is additive.
 
-Coupling is in `tome/retrieval/semantic.py` (`EmbeddingIndex`), the
-one module that imports a memory-palace surface. A change to that API
-is checked against it.
+Coupling was in `tome/retrieval/semantic.py` (`EmbeddingIndex`), the
+one module that imported a memory-palace surface. Nothing outside its
+tests called it, and without `sentence_transformers` it ranked by
+hashed word overlap. It was removed on 2026-12-14 with
+`tome/graph/palace_adapter.py`. tome imports no memory-palace
+surface today.
 
 The citation-graph writer (`CitationGraphWriter` in
 `tome/graph/palace_adapter.py`, over `KnowledgeGraph`) and the thread
@@ -50,9 +53,8 @@ finder (`tome/graph/threads.py`, over `PalaceGraphAnalyzer`) were
 built and tested but never wired into a research run, so nothing
 executed them. They were removed on 2026-11-07, together with the
 citation-chaining helpers in `tome/channels/academic.py` that would
-have fed them. `palace_adapter.py` keeps `GraphBackendUnavailable`,
-which `semantic.py` raises. The decision stands: when the graph layer
-is wired, it reuses memory-palace's graph rather than building one.
+have fed them. The decision stands: when the graph layer is wired, it
+reuses memory-palace's graph rather than building one.
 
 ## Evidence
 

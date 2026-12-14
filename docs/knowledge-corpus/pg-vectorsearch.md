@@ -23,7 +23,6 @@ sources:
 related_artifacts:
   - plugins/gauntlet/src/gauntlet/search.py
   - plugins/memory-palace/src/memory_palace/corpus/embedding_index.py
-  - plugins/tome/src/tome/retrieval/semantic.py
 ---
 
 # pg_vectorsearch and Vector Indexes for Night Market Retrieval
@@ -74,11 +73,11 @@ Three independent reasons, any one of which is sufficient.
 with BM25 (`plugins/gauntlet/src/gauntlet/search.py`) and stores no
 embeddings. memory-palace's `data/indexes/embeddings.yaml` has been
 empty since 1.5.0, and its default provider is `none`. tome's
-`retrieval/semantic.py` ranks one session's findings, tens of items,
-and nothing outside its tests calls it. Without
-`sentence_transformers`, absent on this machine, it embeds by hashing
-each word into one of 16 buckets. That keeps a weak word-overlap
-signal and no meaning beyond it.
+`retrieval/semantic.py` ranked one session's findings, tens of items,
+and nothing outside its tests called it. It was removed on
+2026-12-14. Without `sentence_transformers`, absent on this machine,
+it embedded by hashing each word into one of 16 buckets. That kept a
+weak word-overlap signal and no meaning beyond it.
 
 **The largest corpus is small enough for exact search.** This
 repository's gauntlet graph holds 30,980 nodes. Exact top-10 search over
