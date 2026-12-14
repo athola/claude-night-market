@@ -12,8 +12,9 @@ dash in prose, `+` as a conjunction, or a tier-1 word from
 `.claude/rules/slop-scan-for-docs.md`.
 
 It reads the body from `--body`, `--body-file`, `gh api -f body=...`,
-`gh api -F body=@file` and `gh api --input file.json`, including each
-line comment in a review payload. Code spans and fenced blocks are
+`gh api -F body=@file`, every variable of a `gh api graphql` call, and
+`gh api --input file.json`, including each line comment in a review
+payload. Code spans and fenced blocks are
 removed first, so a quoted shell command does not trip it.
 
 A body piped on stdin (`--body-file -`) or written in an editor cannot

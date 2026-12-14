@@ -10,7 +10,8 @@ go through one command line: `gh`. This hook reads that command, isolates
 the body, and blocks the call when the body carries a marker.
 
 Bodies are found in `--body`, `--body-file`, `gh api -f body=...`,
-`gh api -F body=@file` and `gh api --input file.json`. Code spans and
+`gh api -F body=@file`, `gh api --input file.json`, and any variable of
+a `gh api graphql` call. Code spans and
 fenced blocks are removed before scanning, because a shell command quoted
 in a comment legitimately holds `--` and `->`.
 
@@ -136,9 +137,13 @@ def extract_body(command: str, root: Path) -> str | None:
     except ValueError:
         return None  # unbalanced quotes or a heredoc
 
+    # A GraphQL mutation names its body variable freely (`-f b=...`), so
+    # every field but the query itself is treated as prose.
+    graphql = "graphql" in tokens
     parts: list[str] = []
-    pairs = zip(tokens, [*tokens[1:], None], strict=True)
-    for tok, nxt in pairs:
+    # Plain zip: hooks run under the system python3, which may be 3.9,
+    # and a crash there exits 1, which never blocks.
+    for tok, nxt in zip(tokens, [*tokens[1:], None]):
         if tok.startswith(("--body=", "--notes=", "--comment=")):
             parts.append(tok.split("=", 1)[1])
         elif nxt is None:
@@ -151,7 +156,8 @@ def extract_body(command: str, root: Path) -> str | None:
                 parts.append(text)
         elif tok in _API_FIELD_FLAGS:
             key, _, val = nxt.partition("=")
-            if key not in _BODY_KEYS or not val:
+            is_body = key != "query" if graphql else key in _BODY_KEYS
+            if not is_body or not val:
                 continue
             if tok == "-F" and val.startswith("@"):
                 text = _read(val[1:], root)

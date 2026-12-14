@@ -60,6 +60,14 @@ class TestMarkersInProseBlock:
         command = "gh api repos/o/r/issues/1/comments -f body='A seamless fix.'"
         assert hook.scan_command(command, REPO_ROOT) == ["tier-1 slop word"]
 
+    def test_graphql_variable_under_any_name_is_scanned(self) -> None:
+        command = (
+            "gh api graphql -f query='mutation($b:String!){addDiscussionComment("
+            'input:{discussionId:"D",body:$b}){comment{id}}}\' '
+            "-f b='A robust answer.' -f id=D_kwDO"
+        )
+        assert hook.scan_command(command, REPO_ROOT) == ["tier-1 slop word"]
+
     def test_body_file_is_read(self, tmp_path: Path) -> None:
         (tmp_path / "b.md").write_text("Results — all green.\n")
         command = "gh issue create --title T --body-file b.md"
