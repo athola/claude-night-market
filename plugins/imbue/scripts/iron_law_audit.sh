@@ -17,36 +17,41 @@
 
 set -euo pipefail
 
-here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-validator="${here}/../validators/iron_law.py"
+main() {
+  local here validator base ref log
+  here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  validator="${here}/../validators/iron_law.py"
 
-refs=(master main)
-if [[ "${1:-}" == "--base" ]]; then
-  if [[ -z "${2:-}" ]]; then
-    echo "[iron-law] --base needs a ref" >&2
+  local -a refs=(master main)
+  if [[ "${1:-}" == "--base" ]]; then
+    if [[ -z "${2:-}" ]]; then
+      echo "[iron-law] --base needs a ref" >&2
+      exit 2
+    fi
+    refs=("$2")
+  elif [[ $# -gt 0 ]]; then
+    echo "usage: iron_law_audit.sh [--base REF]" >&2
     exit 2
   fi
-  refs=("$2")
-elif [[ $# -gt 0 ]]; then
-  echo "usage: iron_law_audit.sh [--base REF]" >&2
-  exit 2
-fi
 
-base=""
-for ref in "${refs[@]}"; do
-  if base="$(git merge-base "${ref}" HEAD 2>/dev/null)"; then
-    break
-  fi
   base=""
-done
-if [[ -z "${base}" ]]; then
-  echo "[iron-law] cannot resolve a base from ${refs[*]}" >&2
-  exit 2
-fi
+  for ref in "${refs[@]}"; do
+    if base="$(git merge-base "${ref}" HEAD 2>/dev/null)"; then
+      break
+    fi
+    base=""
+  done
+  if [[ -z "${base}" ]]; then
+    echo "[iron-law] cannot resolve a base from ${refs[*]}" >&2
+    exit 2
+  fi
 
-if ! log="$(git log --reverse --no-renames --format='%x1e%H %ct' --name-only "${base}..HEAD")"; then
-  echo "[iron-law] git log failed" >&2
-  exit 2
-fi
+  if ! log="$(git log --reverse --no-renames --format='%x1e%H %ct' --name-only "${base}..HEAD")"; then
+    echo "[iron-law] git log failed" >&2
+    exit 2
+  fi
 
-printf '%s\n' "${log}" | python3 "${validator}" --git-log
+  printf '%s\n' "${log}" | python3 "${validator}" --git-log
+}
+
+main "$@"
