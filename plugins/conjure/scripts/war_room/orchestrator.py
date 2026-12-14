@@ -150,6 +150,7 @@ class WarRoomOrchestrator:
             Completed WarRoomSession with decision
 
         """
+        self._require_native_responder()
         # Clear availability cache for fresh session
         clear_availability_cache()
 
@@ -199,6 +200,21 @@ class WarRoomOrchestrator:
             self._persist_session(session)
 
         return session
+
+    def _require_native_responder(self) -> None:
+        """Refuse a full panel run that cannot produce a decision.
+
+        The Supreme Commander and the Chief Strategist are native seats.
+        Without a responder neither answers, yet every phase would still
+        pay for the external seats and the session would read as
+        completed with no decision.
+        """
+        if self.native_responder is None:
+            raise ValueError(
+                "convene needs a native_responder to answer the native seats; "
+                "to consult external seats alone, use `python3 -m "
+                "scripts.war_room consult`"
+            )
 
     def _initialize_session(self, problem: str, mode: str) -> WarRoomSession:
         """Create new session with unique ID."""

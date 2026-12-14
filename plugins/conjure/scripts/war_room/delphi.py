@@ -50,6 +50,7 @@ async def convene_delphi(
         Completed WarRoomSession with Delphi convergence data
 
     """
+    orch._require_native_responder()
     # Clear availability cache for fresh session
     clear_availability_cache()
 
