@@ -62,7 +62,7 @@ def test_iron_law_checks_survive_the_rewrite() -> None:
         "Three-Pillar Coverage",
         "--cov-branch --cov-fail-under=80",
         "mutmut run",
-        'validators/iron_law.py" --git-log',
+        'scripts/iron_law_audit.sh"',
         "Retrofit and Record",
     ):
         assert kept in text, kept

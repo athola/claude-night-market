@@ -120,8 +120,7 @@ Commit order. The validator pairs each implementation file with its test
 and reports one committed before the other:
 
 ```bash
-git log --reverse --no-renames --format='%x1e%H %ct' --name-only "$base"..HEAD \
-  | python3 "${CLAUDE_PLUGIN_ROOT}/validators/iron_law.py" --git-log
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/iron_law_audit.sh" --base "$base"
 ```
 
 Exit 0 is pass, 1 is a violation (the evidence names each file and both

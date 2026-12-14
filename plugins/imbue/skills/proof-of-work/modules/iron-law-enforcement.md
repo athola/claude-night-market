@@ -285,10 +285,7 @@ reports one committed before it. Exit 0 is pass, 1 is a violation, 2 is
 inconclusive (no matching test in the range):
 
 ```bash
-base=$(git merge-base master HEAD 2>/dev/null \
-  || git merge-base main HEAD 2>/dev/null)
-git log --reverse --no-renames --format='%x1e%H %ct' --name-only "$base"..HEAD \
-  | python3 "${CLAUDE_PLUGIN_ROOT}/validators/iron_law.py" --git-log
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/iron_law_audit.sh"  # base: merge-base with master, then main
 ```
 
 For other languages, or a quick look at recent commits:

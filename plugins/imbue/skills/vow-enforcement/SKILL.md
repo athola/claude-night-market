@@ -117,10 +117,7 @@ reads piped `git log` output. The others read JSON on stdin:
 
 ```bash
 # Iron Law audit on the current branch
-base=$(git merge-base master HEAD 2>/dev/null \
-  || git merge-base main HEAD 2>/dev/null)
-git log --reverse --no-renames --format='%x1e%H %ct' --name-only "$base"..HEAD \
-  | python3 "${CLAUDE_PLUGIN_ROOT}/validators/iron_law.py" --git-log
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/iron_law_audit.sh"  # base: merge-base with master, then main
 
 # Markdown wrap audit on a list of files
 echo '{"files": ["README.md"]}' \

@@ -3,8 +3,8 @@
 The three validators were documented with repo-relative paths that do not
 exist in the plugin cache, and the Iron Law one needed hand-built commit
 JSON, so nothing ran any of them. These tests pin the two fixes: `/justify`
-pipes the branch's git log into the Iron Law audit, and every command in
-the vow-enforcement invocation block runs as written.
+runs the Iron Law audit on the branch, and every command in the
+vow-enforcement invocation block runs as written.
 """
 
 from __future__ import annotations
@@ -40,8 +40,7 @@ def _invocation_commands() -> list[str]:
 @pytest.mark.unit
 def test_justify_runs_the_iron_law_audit() -> None:
     text = JUSTIFY.read_text(encoding="utf-8")
-    assert '${CLAUDE_PLUGIN_ROOT}/validators/iron_law.py" --git-log' in text
-    assert "--format='%x1e%H %ct' --name-only" in text
+    assert '${CLAUDE_PLUGIN_ROOT}/scripts/iron_law_audit.sh"' in text
 
 
 @pytest.mark.unit
@@ -74,5 +73,5 @@ def test_every_documented_invocation_runs(tmp_path: Path, default_branch: str) -
         )
         assert result.returncode in (0, 1, 2), (command, result.stderr)
         assert '"verdict"' in result.stdout, (command, result.stderr)
-        if "iron_law.py" in command:
+        if "iron_law_audit.sh" in command:
             assert result.returncode == 1, result.stdout

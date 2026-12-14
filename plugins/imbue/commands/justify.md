@@ -33,7 +33,7 @@ tampering, and unnecessary complexity.
 2. Gathers the change delta (git diff from base branch)
 3. Computes an additive bias score
 4. Checks Iron Law compliance: commit order with
-   `validators/iron_law.py --git-log`, then test logic tampering
+   `scripts/iron_law_audit.sh`, then test logic tampering
 5. Runs minimal intervention analysis per file
 6. Generates a justification report with risk assessment
 

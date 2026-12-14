@@ -98,8 +98,8 @@ test, reproduce the bug), not to start the implementation.
 The git history audit, the coverage pillars, and the recovery protocol
 for an implementation that came first are in
 [iron-law-enforcement.md](modules/iron-law-enforcement.md). On a branch,
-`validators/iron_law.py --git-log`, fed `git log` for the branch, reports
-any implementation file committed before its test.
+`scripts/iron_law_audit.sh` runs git log for the branch through the
+validator and reports any implementation file committed before its test.
 
 ## Usage Standards
 
