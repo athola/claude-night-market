@@ -17,7 +17,7 @@ class ReportingMixin:
         self,
         makefile_analysis: dict[str, Any],
     ) -> list[dict[str, Any]]:
-        """Generate actionable recommendations from analysis."""
+        """Generate concrete recommendations from analysis."""
         recommendations = []
 
         if makefile_analysis.get("structure_issues", 0) > 0:

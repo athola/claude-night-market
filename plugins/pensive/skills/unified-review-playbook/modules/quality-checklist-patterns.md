@@ -9,7 +9,7 @@ estimated_tokens: 300
 
 # Quality Checklist Patterns
 
-Standard quality assurance checklists for review deliverables.
+Standard quality assurance checklists for review output.
 
 ## Pre-Review Checklist
 
@@ -55,7 +55,7 @@ Execute before finalizing output:
   - [ ] Issue described
   - [ ] Evidence provided
   - [ ] Impact explained
-  - [ ] Recommendation actionable
+  - [ ] Recommendation is concrete
 - [ ] Action items prioritized by severity
 - [ ] Evidence appendix complete
 - [ ] Summary statistics included
@@ -65,7 +65,7 @@ Execute before finalizing output:
 
 Execute for each recommendation:
 
-- [ ] Specific and actionable
+- [ ] Specific and concrete
 - [ ] Addresses the root cause
 - [ ] Feasible within project constraints
 - [ ] Prioritized appropriately

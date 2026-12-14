@@ -129,7 +129,8 @@ schedule_skill("bug-review")
 
 ### 3. Execute Reviews
 
-Dispatch selected skills concurrently via the Agent tool.
+Dispatch selected skills concurrently via the Agent tool, or the
+harness's own subagent tool.
 Use this mapping to resolve skill names to agent types:
 
 | Skill Name | Agent Type | Notes |
@@ -157,6 +158,10 @@ Prefer the workflow when the dimension list is known before the work
 and each finding should face an adversarial check. Prefer the Agent
 tool when the roster has to adapt to what the first lens finds, or when
 no workflow was requested: a workflow never starts unasked.
+
+In a harness with no subagent tool, run the lenses one at a time in
+this session. Write each lens's findings before you read the next lens,
+and label the result "sequential, not isolated".
 
 Its subagents take the session's permission mode, so in an accept-edits
 or auto session their edits land unreviewed. The shipped script scopes
@@ -197,6 +202,10 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/deferred_capture.py" \
   --context "Review dimension: <dimension>. <finding description>"
 ```
 
+If `CLAUDE_PLUGIN_ROOT` is unset (Cursor sets `CURSOR_PLUGIN_ROOT`), the
+plugin root is the directory above this skill's `skills/` folder. If the
+script is absent, file the item with `gh issue create`.
+
 The `<dimension>` value should match the review skill that
 surfaced the finding (e.g. `bug-review`, `api-review`,
 `architecture-review`).
@@ -210,17 +219,17 @@ Automatically selects skills based on codebase analysis.
 
 ### Focused Mode
 Run specific review domains:
-- `/full-review api` → api-review only
-- `/full-review architecture` → architecture-review only
-- `/full-review bugs` → bug-review only
-- `/full-review tests` → test-review only
-- `/full-review shell` → the shell-review module only (also `/shell-review`)
-- `/full-review makefile` → the makefile-review module only (also
+- `/full-review api`: api-review only
+- `/full-review architecture`: architecture-review only
+- `/full-review bugs`: bug-review only
+- `/full-review tests`: test-review only
+- `/full-review shell`: the shell-review module only (also `/shell-review`)
+- `/full-review makefile`: the makefile-review module only (also
   `/makefile-review`)
 
 ### Full Review Mode
 Run all applicable review skills:
-- `/full-review all` → Execute all detected skills
+- `/full-review all`: Execute all detected skills
 
 ## Quality Gates
 
@@ -231,7 +240,7 @@ Each review must:
 4. Prioritize recommendations by impact
 5. Create action plan with owners
 
-## Deliverables
+## Outputs
 
 ### Executive Summary
 - Overall codebase health assessment

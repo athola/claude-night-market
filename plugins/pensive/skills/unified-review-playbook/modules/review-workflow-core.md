@@ -63,50 +63,24 @@ Integration with `imbue:proof-of-work`:
 
 Actions:
 1. Structure findings by severity and category
-2. Format recommendations with actionable steps
+2. Format recommendations with concrete steps
 3. Create prioritized action items
 4. Validate completeness against exit criteria
 5. Generate final output using templates
 
 **Output**: Complete review deliverable
 
-## TodoWrite Integration
+## Progress Items
 
-Create tasks at workflow start:
+Record these at workflow start with TaskCreate or TodoWrite when the
+session offers them. Otherwise list them with their status in the
+progress update:
 
-```python
-TodoWrite(
-    {
-        "todos": [
-            {
-                "content": "Establish review context",
-                "status": "pending",
-                "activeForm": "Establishing review context",
-            },
-            {
-                "content": "Create scope inventory",
-                "status": "pending",
-                "activeForm": "Creating scope inventory",
-            },
-            {
-                "content": "Perform deep analysis",
-                "status": "pending",
-                "activeForm": "Performing deep analysis",
-            },
-            {
-                "content": "Capture evidence",
-                "status": "pending",
-                "activeForm": "Capturing evidence",
-            },
-            {
-                "content": "Assemble final deliverable",
-                "status": "pending",
-                "activeForm": "Assembling final deliverable",
-            },
-        ]
-    }
-)
-```
+1. Establish review context
+2. Create scope inventory
+3. Perform deep analysis
+4. Capture evidence
+5. Assemble final deliverable
 
 Mark each as `in_progress` when starting, `completed` when finished.
 
@@ -115,6 +89,6 @@ Mark each as `in_progress` when starting, `completed` when finished.
 Before marking workflow complete:
 - [ ] All scope items analyzed
 - [ ] Evidence captured for each finding
-- [ ] Recommendations are actionable
+- [ ] Recommendations are concrete
 - [ ] Output follows format templates
 - [ ] Quality checklist satisfied

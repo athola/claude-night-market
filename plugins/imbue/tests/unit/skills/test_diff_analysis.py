@@ -101,7 +101,7 @@ class TestDiffAnalysisSkill:
         levels = _section(risk, "Risk Levels")
         assert "**Low**: Internal refactors, documentation updates" in levels
         assert "security modifications, schema migrations" in levels
-        assert "(when in doubt, elevate risk)" in _section(
+        assert "(when in doubt, raise the risk level)" in _section(
             risk, "Risk Scoring Methodology"
         )
 

@@ -307,7 +307,9 @@ claude --fork-session --session-id "contract-test-strategy" --resume
 
 ### Overview
 
-The LSP (Language Server Protocol) tool provides **semantic** code intelligence, fundamentally different from syntactic pattern matching with grep/rg.
+The LSP (Language Server Protocol) tool provides **semantic** code
+intelligence, which differs from syntactic pattern matching with
+grep/rg.
 
 **Key Difference**:
 - **Grep/Ripgrep**: Text pattern matching - fast but syntactic
@@ -331,12 +333,12 @@ This provides the best of both worlds:
 
 | Task | Strategy | Implementation |
 |------|----------|----------------|
-| Find function/class definition | LSP → Grep fallback | Try LSP first; if "No LSP server available", use Grep |
-| Find all references to symbol | LSP → Grep fallback | LSP for semantic accuracy; Grep if LSP times out |
-| Get type information | LSP → Grep fallback | LSP for type system; read files with Grep if unavailable |
-| Unused code detection | LSP → Grep fallback | LSP semantic analysis; Grep pattern search on failure |
-| API usage patterns | LSP → Grep fallback | LSP call hierarchies; Grep pattern matching as backup |
-| Code navigation | LSP → Grep fallback | LSP 50ms when working; Grep 100-500ms fallback |
+| Find function/class definition | LSP → Grep fallback | Try LSP first. If "No LSP server available", use Grep |
+| Find all references to symbol | LSP → Grep fallback | LSP for semantic accuracy. Grep if LSP times out |
+| Get type information | LSP → Grep fallback | LSP for type system. Read files with Grep if unavailable |
+| Unused code detection | LSP → Grep fallback | LSP semantic analysis. Grep pattern search on failure |
+| API usage patterns | LSP → Grep fallback | LSP call hierarchies. Grep pattern matching as backup |
+| Code navigation | LSP → Grep fallback | LSP 50ms when working. Grep 100-500ms fallback |
 | Search for text pattern | **Grep only** | Grep is better for plain text search |
 | Cross-language search | **Grep only** | LSP is language-specific |
 
@@ -609,7 +611,7 @@ Savings: ~90% token reduction for reference finding
 - **Default to LSP**: Use LSP for all code navigation and analysis
 - **Fallback to grep**: Only when LSP unavailable or for text-in-comments searches
 - **Enable globally**: Add `export ENABLE_LSP_TOOL=1` to your shell rc
-- **Combine when needed**: LSP for precision + grep for broad text searches
+- **Combine when needed**: LSP for precision and grep for broad text searches
 
 ### LSP Tool Usage Examples
 

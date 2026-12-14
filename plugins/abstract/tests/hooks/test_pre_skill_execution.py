@@ -58,3 +58,17 @@ def test_non_skill_payload_writes_no_state(tmp_path):
     assert result.returncode == 0, result.stderr
     state_dir = tmp_path / "skills" / "observability"
     assert not (state_dir.exists() and list(state_dir.glob("*.json")))
+
+
+def test_state_filename_is_legal_on_windows(tmp_path):
+    """Windows rejects a colon in a filename, so no state was ever saved there."""
+    payload = {
+        "tool_name": "Skill",
+        "tool_input": {"skill": "abstract:skill-auditor"},
+        "tool_use_id": "toolu_01",
+    }
+    result = _run(payload, tmp_path)
+    assert result.returncode == 0, result.stderr
+
+    (state,) = (tmp_path / "skills" / "observability").glob("*.json")
+    assert not set(state.name) & set('<>:"/\\|?*')

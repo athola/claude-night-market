@@ -195,14 +195,14 @@ description: Analyzes Python code quality using type hints, async patterns, and 
 
 ### Optimization Strategy
 
-**Under 200 chars**: Too brief, missing context
-→ Add specific use cases or key features
+**Under 200 chars**: Too brief, missing context. Add specific
+use cases or key features.
 
-**200-400 chars**: Ideal range
-→ Balance specificity with readability
+**200-400 chars**: Ideal range. Balance specificity with
+readability.
 
-**Over 600 chars**: Too verbose
-→ Move details to SKILL.md body, keep description focused
+**Over 600 chars**: Too verbose. Move details to SKILL.md body,
+keep description focused.
 
 ### Example Progression
 

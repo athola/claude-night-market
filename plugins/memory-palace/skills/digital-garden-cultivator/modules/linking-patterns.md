@@ -17,7 +17,7 @@ Effective linking creates a navigable knowledge network that supports both focus
 ### Direct Links
 Explicit connections between related content.
 - **Use when**: Clear topical relationship exists
-- **Example**: "OAuth" → "Authentication Methods"
+- **Example**: "OAuth" to "Authentication Methods"
 
 ### Contextual Links
 Links embedded within explanatory sentences.
@@ -30,9 +30,9 @@ Central nodes that connect many related topics.
 - **Example**: "API Design" as hub for REST, GraphQL, RPC topics
 
 ### Bridge Links
-Connections between seemingly unrelated domains.
+Connections between domains that do not obviously relate.
 - **Use when**: Cross-domain insight exists
-- **Example**: "Memory Palace techniques" → "Software Architecture"
+- **Example**: "Memory Palace techniques" to "Software Architecture"
 
 ## Linking Guidelines
 

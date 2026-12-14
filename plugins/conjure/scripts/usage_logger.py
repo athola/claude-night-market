@@ -96,6 +96,10 @@ class GeminiUsageLogger:
                     last_activity = datetime.fromisoformat(
                         session_data.get("last_activity", ""),
                     )
+                    # A file written without a zone holds UTC; comparing it
+                    # as naive with an aware now raises TypeError.
+                    if last_activity.tzinfo is None:
+                        last_activity = last_activity.replace(tzinfo=timezone.utc)
                     # total_seconds(), not .seconds: the latter is the
                     # sub-day remainder, so a file 24h30m old measured as
                     # 1800 and resurrected a dead session id.

@@ -12,6 +12,9 @@ import subprocess
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
+import anthropic
+import pytest
+
 from phantom.cost import PRICING, CostTracker
 from phantom.display import ActionResult, DisplayConfig, DisplayToolkit
 from phantom.loop import (
@@ -941,6 +944,24 @@ class TestExecuteToolErrorPaths:
         assert result["is_error"] is True
         assert result["content"] == "Command timed out after 30s"
 
+    def test_bash_that_cannot_start_is_flagged_as_an_error(self, monkeypatch):
+        """
+        Scenario: bash itself cannot be launched
+        Given subprocess.run raises OSError (no bash on PATH, fd exhaustion)
+        When _execute_tool runs the command
+        Then the loop gets an error tool result instead of a crash
+        """
+
+        def no_bash(cmd, **kwargs):
+            raise FileNotFoundError(2, "No such file or directory", "bash")
+
+        monkeypatch.setattr("phantom.loop.subprocess.run", no_bash)
+        result = _execute_tool(
+            "bash", {"command": "ls"}, "id", MagicMock(spec=DisplayToolkit)
+        )
+        assert result["is_error"] is True
+        assert "No such file or directory" in result["content"]
+
     def test_failed_computer_action_skips_the_follow_up_screenshot(self):
         display = MagicMock(spec=DisplayToolkit)
         display.execute.return_value = ActionResult(success=False, error="no X")
@@ -1034,6 +1055,30 @@ class TestRunLoop:
             {"action": "left_click", "coordinate": [1, 2]}
         )
         assert result.messages[2]["content"][0]["tool_use_id"] == "t1"
+
+    def test_api_error_stops_the_loop_and_keeps_progress(self, monkeypatch):
+        """
+        Scenario: the Messages API fails partway through a run
+        Given one successful action, then a connection failure
+        When run_loop reaches the failing call
+        Then it stops with "api_error", names the cause, and keeps the
+        messages and action count gathered before the failure
+        """
+        # The request is only stored on the exception. A stub avoids
+        # pinning the HTTP library anthropic happens to vendor.
+        request = MagicMock()
+        result, _client, _display = self._run(
+            monkeypatch,
+            [
+                _response(_tool_block("t1", {"action": "key", "text": "a"})),
+                anthropic.APIConnectionError(request=request),
+            ],
+        )
+        assert result.stopped_reason == "api_error"
+        assert "APIConnectionError" in result.error
+        assert result.actions_taken == 1
+        assert result.iterations == 2
+        assert result.cost_summary
 
     def test_loop_stops_at_max_iterations(self, monkeypatch):
         clicks = [
@@ -1191,3 +1236,40 @@ def test_tool_result_carries_action_text() -> None:
     result = ActionResult(success=True, metadata={"text": "X=10, Y=20"})
     formatted = _format_tool_result("id-1", result)
     assert formatted["content"] == [{"type": "text", "text": "X=10, Y=20"}]
+
+
+class TestToolsetOnlyModelsAreRefused:
+    """Feature: A model this loop cannot drive fails before the first call.
+
+    As an automation developer
+    I want a clear error when I pick a model that needs the toolset
+    So that I learn which model to use instead of reading an API 400
+
+    Fable 5.2, Mythos 5.2, Opus 5.5, Sonnet 5.5 and Haiku 5.5 accept
+    computer use on the Claude API only through
+    computer_toolset_20260801. The unknown-model fallback would hand
+    them computer_20251124, which they reject. Their IDs also start with
+    the IDs of models that do accept it ("claude-opus-5-5" begins with
+    "claude-opus-5"), so a prefix entry for the older model would
+    resolve the newer one wrongly.
+    """
+
+    def test_each_toolset_only_model_is_refused(self):
+        for model in (
+            "claude-fable-5-2",
+            "claude-mythos-5-2",
+            "claude-opus-5-5",
+            "claude-sonnet-5-5",
+            "claude-haiku-5-5",
+        ):
+            with pytest.raises(ValueError, match="computer_toolset_20260801"):
+                resolve_tool_version(model)
+
+    def test_previous_generation_still_resolves(self):
+        for model in (
+            "claude-fable-5-1",
+            "claude-fable-5",
+            "claude-opus-5",
+            "claude-sonnet-5",
+        ):
+            assert resolve_tool_version(model) == "20251124"

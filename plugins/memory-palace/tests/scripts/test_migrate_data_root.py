@@ -8,7 +8,7 @@ each one is an item in somebody's curation queue.
 That is why this tool exists instead of a startup migration. Merging one
 review queue into another changes what a person is going to be asked to
 read. It reports by default, copies only when told to, and never deletes
-the tree it read from -- if the merge is wrong, the original is still
+the tree it read from: if the merge is wrong, the original is still
 there.
 
 Feature: stranded version-scoped data can be found, reported, and merged
@@ -225,7 +225,7 @@ class TestCollisions:
 
 
 class TestCaptureIndexTravels:
-    """The capture index moves; it is not rebuilt, because nothing rebuilds it."""
+    """The capture index moves. It is not rebuilt, because nothing rebuilds it."""
 
     @staticmethod
     def _with_index(root: Path, version: str, body: str) -> Path:
@@ -316,8 +316,8 @@ class TestRerunAfterApply:
         Re-running the dry run is how an operator checks the recovery
         worked. If every recovered file came back as a conflict, the
         check would say the opposite of what happened, and the one
-        output that matters -- the handful of files that genuinely need
-        a person -- would be buried under thousands that do not.
+        output that matters (the handful of files that genuinely need
+        a person) would be buried under thousands that do not.
         """
         _install(tmp_path, "1.9.17", {"staging/a.md": "alpha"})
         _install(tmp_path, "1.9.18", {"staging/b.md": "beta"})

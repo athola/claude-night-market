@@ -170,7 +170,7 @@ If a named session isn't appearing in `/resume`:
 
 If you see duplicate session entries when resuming in VS Code:
 - **Claude Code 2.1.38+**: Fixed: resume now correctly reuses the existing session without creating duplicates
-- **Older versions**: Ignore the duplicate entries; they point to the same underlying session
+- **Older versions**: Ignore the duplicate entries. They point to the same underlying session
 
 ### Lost Context After Resume
 
@@ -198,7 +198,7 @@ ps aux | grep -i claude | grep -v grep
 Claude now automatically records and recalls memories as it works. Session summaries, key results, and work logs are captured implicitly and recalled in future sessions. This provides passive cross-session continuity without manual checkpoint management.
 
 - **No action required**: Memory recording is automatic on first-party Anthropic API
-- **Complements named sessions**: Automatic memory handles implicit continuity; named sessions provide explicit organization
+- **Complements named sessions**: Automatic memory handles implicit continuity. Named sessions provide explicit organization
 - **Token overhead**: Recalled memories add to baseline context, factor this into MECW budgets
 
 ### 8. Agent Persistence on Resume (Claude Code 2.1.32+)

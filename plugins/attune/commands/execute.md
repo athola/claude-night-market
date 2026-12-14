@@ -418,7 +418,7 @@ This is the **final phase** of the attune workflow. No auto-continuation occurs 
 
 Before marking task complete, verify:
 - ✅ All acceptance criteria met
-- ✅ All tests passing (unit + integration)
+- ✅ All tests passing (unit and integration)
 - ✅ Code linted and type-checked
 - ✅ Documentation updated
 - ✅ No regression in other components

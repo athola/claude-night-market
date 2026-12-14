@@ -13,6 +13,7 @@ from __future__ import annotations
 import importlib
 import io
 import json
+import os
 import subprocess
 import sys
 import time
@@ -727,3 +728,87 @@ class TestConcurrentInvocations:
         hook_module.run_daily_pipeline()
 
         assert hook_module.should_aggregate()
+
+
+def test_hook_runs_where_fcntl_does_not_exist(tmp_path: Path) -> None:
+    """Windows has no fcntl, and the hook must still answer the prompt.
+
+    Given: an interpreter where fcntl cannot be imported
+    When: the hook runs as Claude Code runs it
+    Then: it exits 0 and prints the UserPromptSubmit response
+    """
+    hook = Path(_hook_path) / "aggregate_learnings_daily.py"
+    script = (
+        "import runpy, sys; sys.modules['fcntl'] = None; "
+        f"runpy.run_path({str(hook)!r}, run_name='__main__')"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", script],
+        input="{}",
+        capture_output=True,
+        text=True,
+        check=False,
+        env={**os.environ, "CLAUDE_HOME": str(tmp_path)},
+    )
+    assert result.returncode == 0, result.stderr
+    output = json.loads(result.stdout)
+    assert output["hookSpecificOutput"]["hookEventName"] == "UserPromptSubmit"
+
+
+class TestLockClaim:
+    """Feature: only acquiring the run lock maps a timeout to "skip".
+
+    The pipeline claims the run with a non-blocking lock. A held lock means
+    another prompt's run is underway, so this one returns. A timeout from
+    anything inside the claimed run is a failure, and was being read as a
+    held lock and dropped without a trace.
+    """
+
+    def test_a_held_lock_skips_the_run(
+        self, hook_module, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Given: another run holds the lock
+        When: run_daily_pipeline() is called
+        Then: it returns without aggregating
+        """
+        mock_agg = MagicMock(return_value=True)
+        monkeypatch.setattr(hook_module, "run_aggregation", mock_agg)
+        monkeypatch.setattr(
+            hook_module, "should_aggregate", MagicMock(return_value=True)
+        )
+        monkeypatch.setattr(
+            hook_module, "has_logs_to_aggregate", MagicMock(return_value=True)
+        )
+        path = hook_module.get_timestamp_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+
+        with hook_module.file_lock(path, timeout=0):
+            hook_module.run_daily_pipeline()
+
+        mock_agg.assert_not_called()
+
+    def test_a_timeout_inside_the_claimed_run_is_not_swallowed(
+        self, hook_module, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Given: the lock is free and recording the run times out
+        When: run_daily_pipeline() is called
+        Then: the TimeoutError reaches the caller, which reports it
+        """
+        monkeypatch.setattr(
+            hook_module, "should_aggregate", MagicMock(return_value=True)
+        )
+        monkeypatch.setattr(
+            hook_module, "has_logs_to_aggregate", MagicMock(return_value=True)
+        )
+        monkeypatch.setattr(
+            hook_module, "run_aggregation", MagicMock(return_value=True)
+        )
+        monkeypatch.setattr(
+            hook_module,
+            "update_timestamp",
+            MagicMock(side_effect=TimeoutError("disk stalled")),
+        )
+        hook_module.get_timestamp_path().parent.mkdir(parents=True, exist_ok=True)
+
+        with pytest.raises(TimeoutError, match="disk stalled"):
+            hook_module.run_daily_pipeline()

@@ -85,7 +85,7 @@ TaskUpdate(id: "pr-prep:quality-gates", delete: true)
 ```
 
 ### Recommended Approach
-Create → Complete → (optionally) Delete stale items after workflow success. Keep proof-of-work and audit items intact.
+Create, then complete, then (optionally) delete stale items after workflow success. Keep proof-of-work and audit items intact.
 
 ## Best Practices
 

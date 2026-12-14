@@ -17,7 +17,8 @@ Generate LEARNINGS.md from skill execution logs.
 
 ## Purpose
 
-Part of Issue #69 Phase 3, this command processes skill execution logs to generate actionable insights for skill improvement.
+Part of Issue #69 Phase 3, this command processes skill execution logs
+to generate specific insights for skill improvement.
 
 ## What It Does
 
@@ -177,7 +178,7 @@ cat ~/.claude/skills/LEARNINGS.md
 
 - **Runtime**: ~1-2s for 30 days of data (hundreds of executions)
 - **Memory**: Loads one skill's logs at a time (streaming)
-- **Disk**: LEARNINGS.md typically <50KB
+- **Disk**: LEARNINGS.md stays under 50KB in practice
 
 ## Related
 

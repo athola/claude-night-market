@@ -154,7 +154,7 @@ def check_content(file_path: str, content: str) -> tuple:
     is_docs = is_documentation_file(file_path)
     patterns = _get_compiled_patterns()
 
-    # Find first match; patterns are ordered by severity (highest first)
+    # Find first match. Patterns are ordered by severity (highest first)
     best_match = (None, None)
     for pattern_config in patterns:
         # Skip if pattern doesn't apply to this file type
@@ -188,7 +188,7 @@ def check_content(file_path: str, content: str) -> tuple:
             # Stop checking further matches for this pattern
             break
 
-        # Already found highest-severity match; skip remaining patterns
+        # Already found highest-severity match. Skip remaining patterns
         if best_match[0] is not None:
             break
 

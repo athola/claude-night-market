@@ -157,7 +157,7 @@ the wrapped block raises.
 
 1. **Mutable default arguments**: `def f(items=[]):` shares the
    list across calls. The dataclass module documents the
-   `field(default_factory=...)` fix; for plain functions, use
+   `field(default_factory=...)` fix. For plain functions, use
    `items=None` and assign inside the body.
 2. **String paths everywhere**: `os.path.join` produces strings
    that lose type information. Use `Path` and convert to

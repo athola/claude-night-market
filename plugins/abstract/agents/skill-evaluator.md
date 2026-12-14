@@ -41,7 +41,7 @@ Part of the skill observability infrastructure (Issue #69 Phase 2), this agent h
 
 For each unevaluated execution, show:
 - Timestamp (human-readable)
-- Duration (ms → seconds conversion)
+- Duration (ms to seconds conversion)
 - Outcome (success/failure/partial)
 - Context preview (first 200 chars of output)
 - Session information
@@ -230,7 +230,7 @@ Please enter a number between 1 and 5.
 
 ## Performance Considerations
 
-- **Log File Size**: JSONL files grow daily; Phase 3 aggregation will archive old entries
+- **Log File Size**: JSONL files grow daily. Phase 3 aggregation will archive old entries
 - **Memory Usage**: Load one log file at a time, not entire log directory
 - **I/O**: Batch updates to minimize file writes
 

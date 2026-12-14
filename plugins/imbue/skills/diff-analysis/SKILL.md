@@ -57,7 +57,7 @@ Load modules based on workflow stage:
 ### Integration
 - Use `sanctum:git-workspace-review` for git data gathering
 - Use `imbue:proof-of-work` for capturing analysis evidence
-- Use `imbue:structured-output` for formatting final deliverables
+- Use `imbue:structured-output` for formatting the final report
 
 ## Required Progress Items
 1. `diff-analysis:baseline-established`

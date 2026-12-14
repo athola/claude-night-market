@@ -1,8 +1,10 @@
 """Tests for InsightRegistry content-hash deduplication."""
 
+import io
 import json
 import sys
 import threading
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -146,12 +148,34 @@ def test_a_write_that_fails_midway_leaves_the_registry_readable(tmp_path, monkey
     kept = _make_finding()
     registry.record_posted(kept, "https://example.com/1")
 
-    def partial_write(self, text, *args, **kwargs):
-        with open(self, "w", encoding="utf-8") as handle:
-            handle.write(text[: len(text) // 2])
-        raise OSError("disk full")
+    real_open = io.open
 
-    monkeypatch.setattr(Path, "write_text", partial_write)
+    class _DiesMidway:
+        """A write handle that lands half its bytes, then fails."""
+
+        def __init__(self, handle):
+            self._handle = handle
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            self._handle.close()
+
+        def write(self, data):
+            self._handle.write(data[: len(data) // 2])
+            raise OSError("disk full")
+
+        def __getattr__(self, name):
+            return getattr(self._handle, name)
+
+    def open_dies_midway(file, mode="r", *args, **kwargs):
+        handle = real_open(file, mode, *args, **kwargs)
+        return _DiesMidway(handle) if "w" in mode else handle
+
+    # Every Python file write goes through io.open, whichever helper the
+    # registry uses to save, so the failure lands inside the write itself.
+    monkeypatch.setattr(io, "open", open_dies_midway)
     with pytest.raises(OSError):
         registry.record_posted(_make_finding(skill="b:other"), "https://example.com/2")
     monkeypatch.undo()
@@ -255,3 +279,127 @@ def test_a_snapshot_saved_by_another_session_is_read(tmp_path):
     first.save_snapshot({"a:b": {"total": 1}})
 
     assert second.load_snapshot() == {"a:b": {"total": 1}}
+
+
+def test_the_default_registry_follows_a_relocated_config_dir(tmp_path, monkeypatch):
+    """GIVEN CLAUDE_CONFIG_DIR set, as Claude Code relocates its home
+    WHEN a registry is built without a path and records a post
+    THEN the record lands under that dir, beside posted.json and config.json
+    """
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+
+    InsightRegistry().record_posted(_make_finding(), "https://example.com/1")
+
+    assert (tmp_path / "skills" / "discussions" / "insights_posted.json").exists()
+    assert not (tmp_path / "home" / ".claude").exists()
+
+
+def test_a_registry_that_is_not_an_object_reads_as_empty(tmp_path, capsys):
+    """GIVEN a registry file holding valid JSON that is not an object
+    WHEN it is read
+    THEN it reads as empty with a warning, instead of raising and turning
+    the insight engine off until someone deletes the file
+    """
+    path = tmp_path / "insights_posted.json"
+    path.write_text("[]")
+
+    assert InsightRegistry(state_path=path).check_local(_make_finding()) == "create"
+    assert str(path) in capsys.readouterr().err
+
+
+def test_a_stalled_session_cannot_release_a_claim_it_lost(tmp_path):
+    """GIVEN a claim that expired and was taken over by another session
+    WHEN the first session's post fails and it releases
+    THEN the second session's claim stands, so a third cannot post again
+    """
+    path = tmp_path / "insights_posted.json"
+    finding = _make_finding()
+    stalled = InsightRegistry(state_path=path)
+    assert stalled.claim(finding)
+    state = json.loads(path.read_text())
+    for entry in state["posted_hashes"].values():
+        entry["claimed_at"] = "2000-01-01T00:00:00+00:00"
+    path.write_text(json.dumps(state))
+    assert InsightRegistry(state_path=path).claim(finding)
+
+    stalled.release(finding)
+
+    assert not InsightRegistry(state_path=path).claim(finding)
+
+
+def test_a_session_that_never_claimed_cannot_release_an_older_claim(tmp_path):
+    """A claim written before claim ids has none, and None == None is no proof."""
+    path = tmp_path / "insights_posted.json"
+    finding = _make_finding()
+    now = datetime.now(timezone.utc).isoformat()
+    path.write_text(
+        json.dumps(
+            {
+                "posted_hashes": {
+                    finding_hash(finding): {"pending": True, "claimed_at": now}
+                }
+            }
+        )
+    )
+
+    InsightRegistry(state_path=path).release(finding)
+
+    assert finding_hash(finding) in json.loads(path.read_text())["posted_hashes"]
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"posted_hashes": []},
+        {"posted_hashes": "x"},
+        {"posted_hashes": 3},
+        {"posted_hashes": {"h": "x"}},
+        {"last_snapshot": [1]},
+    ],
+    ids=["list", "str", "int", "entry-not-object", "snapshot-not-object"],
+)
+def test_a_registry_with_a_part_of_the_wrong_type_reads_as_empty(tmp_path, bad):
+    path = tmp_path / "insights_posted.json"
+    path.write_text(json.dumps(bad))
+    registry = InsightRegistry(state_path=path)
+
+    assert registry.check_local(_make_finding()) == "create"
+    assert registry.load_snapshot() == {}
+
+    assert InsightRegistry(state_path=path).check_local(_make_finding()) == "create"
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [
+        {"pending": True, "claimed_at": 5},
+        {"pending": True, "claimed_at": None},
+        {"posted_at": 20260101, "url": "u"},
+    ],
+    ids=["claimed-int", "claimed-null", "posted-int"],
+)
+def test_an_entry_with_an_unreadable_time_counts_as_stale(tmp_path, entry):
+    """A hand-edited time reads as expired, never as a crash."""
+    path = tmp_path / "insights_posted.json"
+    finding = _make_finding()
+    path.write_text(json.dumps({"posted_hashes": {finding_hash(finding): entry}}))
+
+    assert InsightRegistry(state_path=path).check_local(finding) == "create"
+
+
+def test_a_claim_with_a_naive_time_is_read_as_utc(tmp_path):
+    path = tmp_path / "insights_posted.json"
+    finding = _make_finding()
+    naive_now = datetime.now(timezone.utc).replace(tzinfo=None).isoformat()
+    path.write_text(
+        json.dumps(
+            {
+                "posted_hashes": {
+                    finding_hash(finding): {"pending": True, "claimed_at": naive_now}
+                }
+            }
+        )
+    )
+
+    assert not InsightRegistry(state_path=path).claim(finding)

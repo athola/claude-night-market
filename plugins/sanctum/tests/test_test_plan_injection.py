@@ -2,7 +2,7 @@
 """BDD-style tests for shared test-plan-injection module.
 
 Tests cover:
-- Detection logic (heading patterns + checkbox threshold)
+- Detection logic (heading patterns and checkbox threshold)
 - Generation template structure
 - Injection point selection
 - Shared module structure and cross-references
@@ -19,10 +19,10 @@ import pytest
 
 # Base paths
 SANCTUM_ROOT = Path(__file__).parent.parent
-COMMANDS_DIR = SANCTUM_ROOT / "commands"
-SHARED_DIR = COMMANDS_DIR / "shared"
-FIX_PR_MODULES = COMMANDS_DIR / "fix-pr-modules"
-PR_REVIEW_MODULES = COMMANDS_DIR / "pr-review" / "modules"
+MODULES_DIR = SANCTUM_ROOT / "command-modules"
+SHARED_DIR = MODULES_DIR / "shared"
+FIX_PR_MODULES = MODULES_DIR / "fix-pr-modules"
+PR_REVIEW_MODULES = MODULES_DIR / "pr-review" / "modules"
 
 
 # ==============================================================================
@@ -342,10 +342,10 @@ class TestSharedModuleStructure:
 
     @pytest.mark.unit
     def test_shared_directory_exists(self) -> None:
-        """Scenario: shared/ directory exists under commands/.
+        """Scenario: shared/ directory exists under command-modules/.
 
         Given the sanctum plugin
-        When checking for commands/shared/
+        When checking for command-modules/shared/
         Then the directory should exist
         """
         assert SHARED_DIR.exists(), f"Shared directory not found: {SHARED_DIR}"
@@ -540,7 +540,7 @@ class TestPRReviewTestPlanInjection:
     def review_workflow_content(self) -> str:
         """Load the pr-review phases-5-6 module content.
 
-        Step 17.5 lives in review-workflow-phases-5-6.md after the
+        Step 17.5 is in review-workflow-phases-5-6.md after the
         review-workflow.md file was split into per-phase modules.
         """
         workflow_path = PR_REVIEW_MODULES / "review-workflow-phases-5-6.md"

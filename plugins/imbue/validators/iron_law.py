@@ -7,12 +7,12 @@ versus their corresponding test files within a commit range.
 
 Verdict rules:
 
-- ``pass``         -- every implementation file has a matching test
-                      committed first (or in the same commit).
-- ``violation``    -- at least one implementation file was committed
-                      strictly before its test.
-- ``inconclusive`` -- one or more implementation files have no
-                      matching test in the audited range.
+- ``pass``: every implementation file has a matching test
+  committed first (or in the same commit).
+- ``violation``: at least one implementation file was committed
+  strictly before its test.
+- ``inconclusive``: one or more implementation files have no
+  matching test in the audited range.
 
 Contract:
 

@@ -180,7 +180,7 @@ class TestSessionManagementContent:
     """Feature: Validate session-management skill content.
 
     As a user
-    I want comprehensive documentation
+    I want thorough documentation
     So that I can use session management effectively
     """
 

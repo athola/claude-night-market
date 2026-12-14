@@ -5,7 +5,7 @@ Owns the single source of truth for two append-only, in-repo logs:
 - ``docs/tradeoffs.md``: decisions and the alternatives sacrificed.
 - ``docs/lessons-learned.md``: insights, failed approaches, rework.
 
-Discipline (grounded in ADR/MADR + PMI/SRE practice):
+Discipline (grounded in ADR/MADR and PMI/SRE practice):
 
 - Append-only. Accepted entries are never edited or deleted. Only ``Status``
   changes.
@@ -491,7 +491,7 @@ def append_entry(
         new_content, entry_id, fields["status"], fields["title"], fields["date"]
     )
 
-    # Supersession: flip the old entry's status + index row.
+    # Supersession: flip the old entry's status and index row.
     if supersedes is not None:
         new_content = _supersede(new_content, supersedes, entry_id)
 

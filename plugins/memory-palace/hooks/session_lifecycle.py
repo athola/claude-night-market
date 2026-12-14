@@ -112,7 +112,7 @@ def _try_record_journey_completion(
                 )
         finally:
             graph.close()
-    except Exception as exc:  # noqa: BLE001 - hooks must never crash; log and continue
+    except Exception as exc:  # noqa: BLE001 - hooks must never crash. Log and continue
         logger.debug("session_lifecycle: graph wiring skipped: %s", exc)
 
 
@@ -349,7 +349,7 @@ def _build_record(payload: dict) -> SessionRecord:
     else:
         outcome = stop_reason or "completed"
 
-    # Context usage as a fraction 0.0–1.0
+    # Context usage as a fraction from 0.0 to 1.0
     context_tokens = _safe_float(stats.get("context_tokens_used", 0))
     context_limit = _safe_float(stats.get("context_window_size", 0))
     context_peak = (

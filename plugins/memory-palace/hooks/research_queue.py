@@ -30,11 +30,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from shared.frontmatter import render_frontmatter
+from shared.web_tools import is_web_tool
 
 MIN_WEB_SEARCHES = 3
 QUEUE_DIR = Path("docs") / "knowledge-corpus" / "queue"
 MAX_ENTRY_BYTES = 100_000
-WEB_TOOLS = {"WebSearch", "WebFetch"}
+
 
 RESEARCH_CUES = (
     "research",
@@ -73,7 +74,7 @@ def _session_token(session_id: str) -> str:
     """Reduce a session id to the filename-safe prefix used for dedupe.
 
     The value arrives from the SessionEnd payload, so it is the harness's
-    to shape and not an attacker's today. It was nonetheless the only
+    to shape and not an attacker's today. It was still the only
     component of the filename that went through unsanitized while the
     sibling topic was reduced to ``[a-z0-9-]``, and eight characters is
     enough to spell ``../../..``. Restricting it costs nothing and removes
@@ -161,7 +162,7 @@ def _transcript_signal(transcript_path: str) -> tuple[int, str]:
                         for block in content
                         if isinstance(block, dict)
                         and block.get("type") == "tool_use"
-                        and block.get("name") in WEB_TOOLS
+                        and is_web_tool(block.get("name"))
                     )
     except OSError:
         return 0, ""

@@ -1,9 +1,9 @@
 # Claude Night Market
 
-[![Version](https://img.shields.io/badge/version-1.10.5-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.10.6-blue)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Plugins](https://img.shields.io/badge/plugins-23-orange)](book/src/plugins/)
-[![Skills](https://img.shields.io/badge/skills-199-teal)](book/src/reference/capabilities-reference.md)
+[![Skills](https://img.shields.io/badge/skills-200-teal)](book/src/reference/capabilities-reference.md)
 [![Claude Code](https://img.shields.io/badge/Claude_Code-2.1.16%2B-purple)](https://code.claude.com/docs/en/overview)
 
 **A plugin marketplace for Claude Code.** Install only the
@@ -56,7 +56,7 @@ A typical feature runs end to end on a handful of commands:
 2. **Write the code.** `imbue` enforces a failing test before
    the implementation is written.
 3. **Review before you push.** `/full-review` runs a
-   multi-discipline pass; `/refine-code` cleans up duplication
+   multi-discipline pass. `/refine-code` cleans up duplication
    and dead code.
 4. **Ship it.** `/prepare-pr` runs quality gates and drafts a
    description that says who the change is for, where it lands
@@ -227,7 +227,7 @@ Per-plugin pages are in `book/src/plugins/`.
 
 Every plugin is entrusted to the community: steward rather than
 own, and think several iterations ahead. Each plugin maintains
-its own tests and docs; run `make test` at the repo root to
+its own tests and docs. Run `make test` at the repo root to
 execute every suite, and `/stewardship-health` to view per-plugin
 health. Contribution guidelines are in the
 [Plugin Development Guide][dev-guide].

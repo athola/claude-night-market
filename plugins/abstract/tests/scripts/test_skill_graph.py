@@ -127,11 +127,11 @@ class TestFrontmatterDependencies:
     """Feature: Frontmatter `dependencies:` and `modules:` arrays count as
     skill references.
 
-    Background: The 2026-04-25 orphan audit had a measurement bug -- it only
+    Background: The 2026-04-25 orphan audit had a measurement bug: it only
     saw inline `Skill(plugin:name)` calls and missed skills loaded via
     frontmatter dependency arrays. This produced ~85 false-positive orphans.
     The taxonomy in docs/skill-integration-guide.md formalises the entry
-    paths a skill can have; the audit must recognise all of them.
+    paths a skill can have. The audit must recognise all of them.
     """
 
     @pytest.mark.unit
@@ -294,7 +294,7 @@ class TestFrontmatterDependencies:
         """Scenario: `modules: [other-plugin:helper]` is a fully-qualified
         cross-plugin reference and SHOULD produce an edge.
 
-        The bare-name suppression only applies to ambiguous entries; an
+        The bare-name suppression only applies to ambiguous entries. An
         explicit `plugin:name` form is unambiguous and authoritative.
         """
         (tmp_path / "plugins" / "src" / "skills" / "main").mkdir(parents=True)
@@ -356,8 +356,8 @@ class TestFrontmatterDependencies:
     @pytest.mark.unit
     def test_dep_to_unknown_plugin_classified_external(self, tmp_path: Path) -> None:
         """Scenario: Frontmatter dep to a known-external plugin is treated
-        the same as an inline Skill() ref to that plugin -- external,
-        not a bug.
+        the same as an inline Skill() ref to that plugin, which is the
+        expected, external case.
         """
         (tmp_path / "plugins" / "src" / "skills" / "main").mkdir(parents=True)
         (tmp_path / "plugins" / "src" / "skills" / "main" / "SKILL.md").write_text(
@@ -451,23 +451,23 @@ class TestBuildGraph:
         """
         skill_dir = tmp_path / "plugins" / "imbue" / "skills" / "scope-guard"
         skill_dir.mkdir(parents=True)
-        # Real skill — should appear.
+        # Real skill: should appear.
         (skill_dir / "SKILL.md").write_text(
             "---\nname: scope-guard\ndescription: x\n---\nbody"
         )
-        # Modular sibling with Skill() refs — must NOT become a node.
+        # Modular sibling with Skill() refs: must NOT become a node.
         (skill_dir / "modules").mkdir()
         (skill_dir / "modules" / "extra.md").write_text(
             "---\nname: extra\ndescription: shared module\n---\n"
             "Mentions `Skill(scribe:slop-detector)` but is not itself a skill."
         )
-        # Stray SKILL.md inside docs/ — wrong depth, must NOT become a node.
+        # Stray SKILL.md inside docs/: wrong depth, must NOT become a node.
         docs_skill = tmp_path / "plugins" / "abstract" / "docs" / "examples" / "ignored"
         docs_skill.mkdir(parents=True)
         (docs_skill / "SKILL.md").write_text(
             "---\nname: ignored\ndescription: example only\n---\nbody"
         )
-        # SKILL.md under plugins/<plugin>/scripts/ — wrong second segment.
+        # SKILL.md under plugins/<plugin>/scripts/: wrong second segment.
         scripts_dir = tmp_path / "plugins" / "abstract" / "scripts" / "leak"
         scripts_dir.mkdir(parents=True)
         (scripts_dir / "SKILL.md").write_text(
@@ -480,7 +480,7 @@ class TestBuildGraph:
         assert "abstract:ignored" not in graph.nodes
         assert "abstract:leak" not in graph.nodes
         assert "imbue:extra" not in graph.nodes
-        # Modular .md must not contribute edges either — extra.md mentions
+        # Modular .md must not contribute edges either: extra.md mentions
         # scribe:slop-detector but slop-detector isn't even a defined node
         # here, and the edge must not exist regardless.
         assert ("imbue:extra", "scribe:slop-detector") not in graph.edges
@@ -765,10 +765,10 @@ class TestRoleAwareClassification:
     docs/skill-integration-guide.md#skill-role-taxonomy.
 
     Each role has different expectations:
-    - `entrypoint` skills are user-invoked; zero inbound is normal.
-    - `library` skills exist to be loaded; zero inbound is a smell
+    - `entrypoint` skills are user-invoked. Zero inbound is normal.
+    - `library` skills exist to be loaded. Zero inbound is a smell
       (genuinely uncalled).
-    - `hook-target` skills are invoked by hooks; the audit cannot see
+    - `hook-target` skills are invoked by hooks. The audit cannot see
       that path, so zero inbound is normal.
     - Unset roles fall back to legacy isolate detection.
     """
@@ -804,7 +804,7 @@ class TestRoleAwareClassification:
     def test_invalid_role_value_silently_dropped(self, tmp_path: Path) -> None:
         """Scenario: An unknown role: value is treated as unset rather than error.
 
-        The audit must remain robust to typos and to future role additions
+        The audit must tolerate typos and future role additions
         that haven't reached the validator yet.
         """
         (tmp_path / "plugins" / "x" / "skills" / "y").mkdir(parents=True)
@@ -830,8 +830,8 @@ class TestRoleAwareClassification:
 
         The original audit's measurement bug flagged genuine libraries as
         orphans. With role: declared, the audit can place them in a
-        dedicated bin that signals "potentially dead library" without
-        conflating with truly-dangling skills.
+        dedicated bin that flags a library as unused without
+        conflating it with truly-dangling skills.
         """
         (tmp_path / "plugins" / "lib" / "skills" / "uncalled").mkdir(parents=True)
         (tmp_path / "plugins" / "lib" / "skills" / "uncalled" / "SKILL.md").write_text(
@@ -856,7 +856,7 @@ class TestRoleAwareClassification:
     def test_entrypoint_with_zero_inbound_is_neither_isolate_nor_uncalled(
         self, tmp_path: Path
     ) -> None:
-        """Scenario: role: entrypoint skills are user-invoked; zero inbound
+        """Scenario: role: entrypoint skills are user-invoked. Zero inbound
         is the normal case, not a defect.
         """
         (tmp_path / "plugins" / "p" / "skills" / "user-facing").mkdir(parents=True)
@@ -877,7 +877,7 @@ class TestRoleAwareClassification:
 
     @pytest.mark.unit
     def test_hook_target_with_zero_inbound_is_neither(self, tmp_path: Path) -> None:
-        """Scenario: role: hook-target skills are invoked by hooks; the
+        """Scenario: role: hook-target skills are invoked by hooks. The
         audit cannot see that path, so zero inbound is normal.
         """
         (tmp_path / "plugins" / "p" / "skills" / "hookable").mkdir(parents=True)

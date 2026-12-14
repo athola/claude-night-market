@@ -200,7 +200,7 @@ class CoverageMixin:
         }
 
     def detect_test_flakiness(self, context: Any) -> dict[str, Any]:
-        """Detect potentially flaky tests."""
+        """Detect flaky tests."""
         history = context.get_test_history()
 
         flaky_tests = []

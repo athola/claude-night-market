@@ -4,8 +4,8 @@ Issue #661, defect 2. When WebFetch returns 2xx but cannot decode the
 body (linearized or encoded PDFs are the usual case), the model writes
 a short refusal narrative and that narrative is stored as research. Two
 such captures landed in one session, one of them titled "Analysis:
-Radio Equipment Specifications", which reads like real work in the
-index. Their ``content_length`` was 1339 and 1199 against source
+Radio Equipment Specifications", which reads like genuine research in
+the index. Their ``content_length`` was 1339 and 1199 against source
 documents of 455 KB and 249 KB.
 
 The existing guards do not reach this case: ``detect_failed_fetch_

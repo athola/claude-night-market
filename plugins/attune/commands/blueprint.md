@@ -224,7 +224,7 @@ section means the check ran and found none.
 - `--output <path>` - Output plan (default: docs/implementation-plan.md)
 - `--component <name>` - Focus on specific component
 - `--detailed` - Generate detailed task breakdown with code examples
-- `--standalone` - Run only this phase; do not auto-proceed to execution
+- `--standalone` - Run only this phase. Do not auto-proceed to execution
 
 ## Examples
 

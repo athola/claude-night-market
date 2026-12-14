@@ -29,6 +29,12 @@ if not result["compliant"]:
     print(f"Action: {result['action']}")
 ```
 
+Called without `max_tokens`, `check_mecw_compliance` and `MECWMonitor`
+take the window from `LEYLINE_CONTEXT_WINDOW`, else 1,000,000. Set it
+when the session runs on a model with a smaller window, such as a 200K
+model reached through conjure delegation. Otherwise usage past half of
+that window still reads as compliant.
+
 ### Continuous Monitoring
 
 ```python
@@ -116,10 +122,14 @@ This complements our MECW thresholds:
 - **Status line** shows accurate current usage %
 - **/context command** shows detailed breakdown by plugin (2.0.74+)
 
-### 1M Context Window (GA, March 2025)
+### 1M Context Window
 
-1M tokens is generally available for Opus 4.6 and
-Sonnet 4.6 at standard pricing (no long-context premium).
+Every current Claude model takes 1M tokens of context:
+Fable 5.2, Opus 5.5, Sonnet 5.5, and Haiku 5.5. Haiku 5.5
+is the one that charges more on long prompts, $0.50
+rather than $0.10 per million input tokens above 100K.
+Opus 4.6 and Sonnet 4.6 reached 1M at standard pricing
+first.
 
 **Default on Max/Team/Enterprise (2.1.75+)**: Opus 4.6
 now defaults to 1M context on Max, Team, and Enterprise
@@ -397,7 +407,7 @@ hooks benefit most from this fix.
 
 ```python
 class MECWMonitor:
-    """max_context defaults to 1M (Opus 4.6 GA default)."""
+    """max_context defaults to 1M, the window of every current model."""
 
     def __init__(self, max_context=1_000_000):
         self.max_context = max_context

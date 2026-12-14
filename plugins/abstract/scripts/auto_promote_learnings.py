@@ -40,6 +40,7 @@ from post_learnings_to_discussions import (  # noqa: E402 - sibling script
     PostedRecord,
     create_discussion,
     detect_target_repo,
+    get_config_dir,
     get_repo_node_id,
     resolve_category_id,
 )
@@ -148,7 +149,7 @@ def stale_skip_reason(
 
 def get_promoted_record_path() -> Path:
     """Get path to promoted_issues.json deduplication file."""
-    return Path.home() / ".claude" / "skills" / "discussions" / "promoted_issues.json"
+    return get_config_dir() / "promoted_issues.json"
 
 
 # ---------------------------------------------------------------------------
@@ -171,7 +172,7 @@ class PromotedIssueRecord:
                 data = json.loads(record_path.read_text())
                 return cls(promoted=data.get("promoted", {}))
             except (json.JSONDecodeError, OSError) as exc:
-                # A reset re-promotes everything; the gate now hangs more
+                # A reset re-promotes everything. The gate now hangs more
                 # decisions off this record, so make corruption visible
                 # instead of silently starting from an empty record.
                 print(

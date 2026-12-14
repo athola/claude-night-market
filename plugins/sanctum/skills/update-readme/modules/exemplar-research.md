@@ -35,7 +35,7 @@ Detailed patterns for finding, evaluating, and documenting high-quality README e
 Assess each candidate README using these dimensions:
 
 ### Structure & Organization
-- **Section order**: Does it follow a logical progression (value → quickstart → details)?
+- **Section order**: Does it follow a logical progression (value, then quickstart, then details)?
 - **Progressive disclosure**: Are complex topics deferred until after basics?
 - **Table of contents**: Is it present and well-structured?
 - **Visual hierarchy**: Clear heading levels, spacing, readability?

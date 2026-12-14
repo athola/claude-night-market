@@ -6,7 +6,9 @@ usage: /context-report [directory-path]
 
 # Context Optimization Report
 
-Generates a detailed context window optimization report for all skills in a directory. Identifies large files, categorizes by size, and provides actionable optimization recommendations.
+Generates a detailed context window optimization report for all skills
+in a directory. Identifies large files, categorizes by size, and
+provides concrete optimization recommendations.
 
 ## When To Use
 

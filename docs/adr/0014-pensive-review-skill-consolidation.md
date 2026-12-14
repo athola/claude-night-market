@@ -28,7 +28,7 @@ Adopt the consolidation plan with **separate PRs per skill** and
 ### Sequence
 
 1. **PR-A: shell-review**: move content into
-   ``pensive:unified-review/modules/shell-review.md``; replace
+   ``pensive:unified-review/modules/shell-review.md``. Replace
    the public ``/shell-review`` slash command with a thin alias
    that invokes unified-review with the shell selector. Migrate
    tests.
@@ -78,7 +78,7 @@ Any remaining external references convert to
 - [x] PR-B: makefile-review folded into
   ``unified-review/modules/makefile-review.md``, alias stub in place,
   CHANGELOG entry under deprecations (#616)
-- [x] One release elapses; skill stubs removed in 1.10.3
+- [x] One release elapses, and skill stubs removed in 1.10.3
 
 ## Source
 

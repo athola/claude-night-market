@@ -4,8 +4,8 @@ Twenty-five+ scripts and hooks open-code their own
 ``Path(__file__).resolve().parents[N] / "<plugin>" / "src"``
 discovery before importing from a sibling plugin. This module
 collapses that pattern to one tested helper. Rollout is incremental:
-``plugins/imbue/scripts/imbue_validator.py`` is the first adopter;
-remaining sites migrate as they are touched (see
+``plugins/imbue/scripts/imbue_validator.py`` is the first adopter.
+Remaining sites migrate as they are touched (see
 ``docs/refinement/2026-05-02/04-architecture.md``).
 
 Note: this module cannot bootstrap leyline itself: callers

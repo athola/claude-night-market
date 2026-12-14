@@ -76,7 +76,7 @@ class TestNativeTypeModelingDetector:
 
     def test_empty_string_comparison_not_flagged(self, mock_skill_context) -> None:
         """Comparison to "" is an emptiness check, not a stringly-typed
-        enum candidate; it must not be flagged here.
+        enum candidate. It must not be flagged here.
         """
         code = 'fn f(s: &str) -> bool { s == "" }\n'
         mock_skill_context.get_file_content.return_value = code
@@ -161,8 +161,8 @@ class TestNativeTypeModelingDetector:
         assert all(i["type"] != "magic_number_state_constant" for i in issues)
 
     def test_bitflag_shift_constant_not_flagged(self, mock_skill_context) -> None:
-        """A bitmask using a shift is a `bitflags` candidate, not an enum;
-        it must not be flagged as a magic-number state constant.
+        """A bitmask using a shift is a `bitflags` candidate, not an enum.
+        It must not be flagged as a magic-number state constant.
         """
         code = "const STATE_MASK: u32 = 1 << 2;\n"
         mock_skill_context.get_file_content.return_value = code

@@ -221,7 +221,7 @@ class QueryTemplateManager:
             relative_str = relative.as_posix()
             entry_id = relative_str.removesuffix(".md").replace("/", "-")
 
-            # Read file once; pass content to both query extraction and
+            # Read the file once. Pass content to both query extraction and
             # frontmatter parsing to avoid a second disk read.
             file_content = md_file.read_text()
             queries = self.extract_queries(md_file, content=file_content)

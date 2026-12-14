@@ -4,10 +4,15 @@ The citation verifier re-reads each review finding's file:line and
 confirms a verbatim anchor snippet matches the source. This is the
 semantic complement to contract_validator (which checks structure).
 
-Covers: VERIFIED on a resolving citation, FAILED on a bogus path, a
-line out of range, an anchor mismatch, a path escaping the repo root,
-a missing anchor; whitespace normalization; near-line window matching;
-strictness modes; JSON and markdown finding inputs; CLI exit codes.
+Covers:
+- VERIFIED on a resolving citation
+- FAILED on a bogus path, a line out of range, an anchor mismatch, a
+  path escaping the repo root, a missing anchor
+- whitespace normalization
+- near-line window matching
+- strictness modes
+- JSON and markdown finding inputs
+- CLI exit codes
 """
 
 from __future__ import annotations
@@ -59,7 +64,7 @@ def source_repo(tmp_path: Path) -> Path:
 
 
 def _finding(**overrides: object) -> dict:
-    """A grounded finding dict aligned with conftest sample schema + anchor."""
+    """A grounded finding dict aligned with conftest sample schema and anchor."""
     base = {
         "id": "F1",
         "title": "Division by zero unguarded",
@@ -187,7 +192,7 @@ class TestFailedFindings:
         assert "repo" in result.reason.lower() or "outside" in result.reason.lower()
 
     def test_report_fails_when_any_finding_fails(self, source_repo: Path) -> None:
-        """One true + one false finding => report fails, statuses correct."""
+        """One true and one false finding => report fails, statuses correct."""
         true_f = _finding(id="F1")
         false_f = _finding(id="F2", anchor="this text is not in the file")
         report = verify_findings([true_f, false_f], source_repo)
@@ -442,12 +447,12 @@ class TestFindingsFromJson:
 
     def test_non_list_findings_value_raises(self) -> None:
         """A 'findings' key that is not a list is a malformed document."""
-        with pytest.raises(json.JSONDecodeError):
+        with pytest.raises(ValueError, match="must be"):
             _findings_from_json({"findings": {"id": "F1"}})
 
     def test_scalar_json_raises(self) -> None:
         """A bare scalar (neither list nor dict) is an unexpected shape."""
-        with pytest.raises(json.JSONDecodeError):
+        with pytest.raises(ValueError, match="must be"):
             _findings_from_json(42)
 
 
@@ -498,3 +503,24 @@ def test_non_dict_entries_exit_with_parse_error_code(tmp_path: Path) -> None:
     findings = tmp_path / "f.json"
     findings.write_text(json.dumps(["not a finding"]))
     assert main(["--findings", str(findings), "--repo-root", str(tmp_path)]) == 2
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [{"findings": {"id": "F1"}}, ["not a finding"]],
+    ids=["findings-not-a-list", "entry-not-an-object"],
+)
+def test_a_wrong_shape_is_reported_without_a_parse_position(
+    tmp_path: Path, payload: object, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Valid JSON of the wrong shape names the shape, not a parse position.
+
+    The loader raised a hand-built JSONDecodeError, which prints
+    "line 1 column 1 (char 0)" for a file that parsed without error.
+    """
+    findings = tmp_path / "f.json"
+    findings.write_text(json.dumps(payload))
+    assert main(["--findings", str(findings), "--repo-root", str(tmp_path)]) == 2
+    err = capsys.readouterr().err
+    assert "must be" in err
+    assert "line 1 column" not in err

@@ -73,9 +73,9 @@ The analyzer evaluates several complexity dimensions:
 
 This command is the first step in the modular-skills workflow:
 
-1. **Analyze** → Use this command to assess complexity
-2. **Design** → Plan module structure based on recommendations
-3. **Estimate** → Use `/context-report` for token budgeting
+1. **Analyze**: Use this command to assess complexity
+2. **Design**: Plan module structure based on recommendations
+3. **Estimate**: Use `/context-report` for token budgeting
 4. **Validate** → Use `/skills-eval` for quality checks
 
 ## Implementation

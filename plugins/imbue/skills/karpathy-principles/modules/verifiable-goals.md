@@ -57,7 +57,7 @@ Reformulated:
     docstrings, refactoring quote style.
 ```
 
-This pattern is the heart of `Skill(imbue:proof-of-work)`
+This pattern is central to `Skill(imbue:proof-of-work)`
 and the Iron Law: write the failing test first.
 
 ### Example 3: "Refactor X"

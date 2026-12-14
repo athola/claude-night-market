@@ -5,7 +5,7 @@ every review. These checks run during scope establishment
 (Phase 1) and code quality analysis (Phase 2.5).
 
 > **See Also**: [Main Skill](../SKILL.md) |
-> [Review Framework](../../../commands/pr-review/modules/review-framework.md)
+> [Review Framework](../../../command-modules/pr-review/modules/review-framework.md)
 
 ## Principle 1: Self-Review Before Sending
 
@@ -108,6 +108,18 @@ fi
   commit bundled with a feature).
 - **SUGGESTION**: When the PR is large but logically
   coherent, note the size for awareness.
+
+### Split Rule
+
+A second job is a second request (`pr-bar.md`, One Job). Split when
+the diff holds two asks, or a fix riding with an unrelated change.
+That split is IN-SCOPE and goes first, on the report's `Split:` line.
+Stack the later request only when it needs the earlier one. Size alone
+is not a second job: a large, coherent PR stays a SUGGESTION.
+
+This rule overrides the Atomicity Signals table for a second job. A
+refactor or formatting change the feature needs stays a SUGGESTION. One
+the feature does not need is a second job, and IN-SCOPE.
 
 ### Recommendation Template
 
@@ -232,7 +244,7 @@ manually check for:
   prefix patterns)?
 - **Comment density spike**: Agent-generated code
   often has more comments per line than human code.
-  If the PR's comment density is notably higher than
+  If the PR's comment density is much higher than
   the surrounding code, flag it.
 
 ### Agent Code Curation Signals
@@ -277,8 +289,8 @@ Agent curation overlaps with slop detection but targets
 - **Agent curation** (Phase 2.5): AI patterns in code
   structure, architecture, and implementation choices
 
-Both should run. Slop detection catches the writing;
-agent curation catches the engineering.
+Both should run. Slop detection catches the writing.
+Agent curation catches the engineering.
 
 ## Principle 4: Tests Should Test Your Code
 

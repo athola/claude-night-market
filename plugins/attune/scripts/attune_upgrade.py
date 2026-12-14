@@ -4,7 +4,7 @@
 import argparse
 import re
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -21,7 +21,7 @@ def _unused_backup_path(path: Path) -> Path:
     backup = path.with_name(path.name + ".bak")
     if not backup.exists():
         return backup
-    stamp = datetime.now().strftime("%Y%m%dT%H%M%S%f")
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%f")
     return path.with_name(f"{path.name}.bak.{stamp}")
 
 
@@ -123,13 +123,8 @@ class ProjectUpgrader:
 
         return outdated
 
-    def show_status(self, verbose: bool = False) -> None:  # noqa: PLR0912 - status display checks many config components
-        """Show upgrade status for the project.
-
-        Args:
-            verbose: Show detailed information
-
-        """
+    def show_status(self) -> None:  # noqa: PLR0912 - status display checks many config components
+        """Show upgrade status for the project."""
         print(f"\n{'=' * 60}")
         print("Attune Upgrade Status")
         print(f"{'=' * 60}")
@@ -426,7 +421,7 @@ def main() -> None:
 
     # Show status only
     if args.status:
-        upgrader.show_status(verbose=True)
+        upgrader.show_status()
         sys.exit(0)
 
     # Show status first

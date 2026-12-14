@@ -93,6 +93,24 @@ def test_membership_against_set_algebra_or_an_empty_hashed_fallback_is_not_repor
 
 
 @pytest.mark.unit
+@pytest.mark.parametrize("other_binding", ["remaining = x - y", "remaining = {1}"])
+def test_a_name_bound_to_a_list_elsewhere_is_still_reported(other_binding: str) -> None:
+    """Names are classified module-wide, so a set or int bound in one
+    function must not hide a real list scan under the same name in another.
+    """
+    code = (
+        "def a(x, y):\n"
+        f"    {other_binding}\n"
+        "def b(items, wanted):\n"
+        "    remaining = []\n"
+        "    for w in wanted:\n"
+        "        if w in remaining:\n"
+        "            pass\n"
+    )
+    assert len(_membership_findings(code)) == 1
+
+
+@pytest.mark.unit
 def test_membership_against_a_list_fallback_is_still_reported() -> None:
     code = (
         "def pick(names, loaded):\n"
@@ -546,3 +564,86 @@ def test_a_set_param_still_covers_a_closure_inside_its_function() -> None:
     )
 
     assert _membership_findings(code) == []
+
+
+@pytest.mark.unit
+def test_a_module_set_is_not_undone_by_a_local_list_of_the_same_name() -> None:
+    """A module constant is visible in every function; a local list in
+    another function shadows it only there.
+    """
+    code = (
+        "S = {1, 2}\n"
+        "def a(xs):\n"
+        "    for x in xs:\n"
+        "        if x in S:\n"
+        "            pass\n"
+        "def b(r):\n"
+        "    S = list(r)\n"
+    )
+    assert _membership_findings(code) == []
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "code",
+    [
+        # A module list stays a list though a function binds a set to it.
+        "S = []\ndef g():\n    S = set()\n"
+        "def h(xs):\n    for x in xs:\n        if x in S:\n            pass\n",
+        # A local list shadows the module set inside its own function.
+        "S = {1, 2}\ndef a(xs):\n    S = list(xs)\n"
+        "    for x in xs:\n        if x in S:\n            pass\n",
+        # A module name rebound to a list is no longer only a set.
+        "S = {1}\nS = [1]\ndef h(xs):\n    for x in xs:\n        if x in S:\n            pass\n",
+    ],
+    ids=["module-list", "local-list-shadow", "module-rebound-to-list"],
+)
+def test_a_list_binding_that_reaches_the_scan_is_reported(code: str) -> None:
+    assert len(_membership_findings(code)) == 1
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("code", "expected"),
+    [
+        # A nested function's list does not shadow its outer function.
+        (
+            "S = {1}\ndef a(xs):\n    for x in xs:\n        if x in S:\n            pass\n"
+            "    def b(ys):\n        S = list(ys)\n",
+            0,
+        ),
+        # A closure reads its outer function's list.
+        (
+            "def a(xs):\n    S = list(xs)\n    def b():\n"
+            "        for x in xs:\n            if x in S:\n                pass\n",
+            1,
+        ),
+        # A module rebinding inside an if is still a module rebinding.
+        (
+            "S = {1}\nif True:\n    S = [1]\n"
+            "def h(xs):\n    for x in xs:\n        if x in S:\n            pass\n",
+            1,
+        ),
+        # A local list turned into a set in the same function is a set.
+        (
+            "def f(xs):\n    seen = []\n    seen = set(seen)\n"
+            "    for x in xs:\n        if x in seen:\n            pass\n",
+            0,
+        ),
+        # An annotated module set is a module constant like an assigned one.
+        (
+            "S: set[int] = {1}\ndef a(xs):\n    for x in xs:\n        if x in S:\n"
+            "            pass\ndef b(r):\n    S = list(r)\n",
+            0,
+        ),
+    ],
+    ids=[
+        "nested-does-not-shadow-outer",
+        "closure-sees-outer-list",
+        "module-if-rebind",
+        "local-list-then-set",
+        "annotated-module-set",
+    ],
+)
+def test_list_bindings_follow_python_scopes(code: str, expected: int) -> None:
+    assert len(_membership_findings(code)) == expected

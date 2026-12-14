@@ -93,6 +93,38 @@ class TestExternalInvocation:
         assert len(session.merkle_dag.nodes) == 1
 
     @pytest.mark.asyncio
+    async def test_native_expert_is_recorded_as_native_by_default(
+        self, orchestrator: WarRoomOrchestrator, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The script cannot know which model the orchestrating session runs.
+
+        Under Cursor, Codex or a non-Claude model, recording claude-opus
+        would seal a false attribution into the DAG.
+        """
+        monkeypatch.delenv("WAR_ROOM_NATIVE_MODEL", raising=False)
+        session = WarRoomSession(session_id="n1", problem_statement="x")
+
+        await orchestrator._invoke_expert(
+            "supreme_commander", "p", session, "synthesis"
+        )
+
+        (node,) = session.merkle_dag.nodes.values()
+        assert node.expert_model == "native"
+
+    @pytest.mark.asyncio
+    async def test_native_expert_records_the_session_supplied_model(
+        self, orchestrator: WarRoomOrchestrator, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """A session that knows its own model can say so."""
+        monkeypatch.setenv("WAR_ROOM_NATIVE_MODEL", "gpt-5.5")
+        session = WarRoomSession(session_id="n2", problem_statement="x")
+
+        await orchestrator._invoke_expert("chief_strategist", "p", session, "coa")
+
+        (node,) = session.merkle_dag.nodes.values()
+        assert node.expert_model == "gpt-5.5"
+
+    @pytest.mark.asyncio
     async def test_invoke_external_nonzero_return(
         self, orchestrator: WarRoomOrchestrator
     ) -> None:

@@ -18,7 +18,7 @@ export const meta = {
   description:
     'Fan out one research question across tome channels and merge the findings into a ranked, per-channel report',
   whenToUse:
-    'Run from /tome:research-session once the topic is classified and the channel plan exists. Requires an explicit request: a workflow never starts unasked. args carry topic, channels (code|discourse|academic|triz), domain, trizDepth, trizAnalysis (the JSON of tome.channels.triz analyze) and entities (the products, projects or methods the question names). Returns findings for the skill to rank, cite and store. It writes nothing.',
+    'Run from /tome:research-session once the topic is classified and the channel plan exists. Requires an explicit request: a workflow never starts unasked. args carry topic, channels (code|discourse|academic|web|triz), domain, trizDepth, trizAnalysis (the JSON of tome.channels.triz analyze) and entities (the products, projects or methods the question names). Returns findings for the skill to rank, cite and store. It writes nothing.',
   phases: [
     { title: 'Channels', detail: 'one agent per selected channel' },
     { title: 'Gap fill', detail: 'search each named entity no channel covered' },
@@ -57,9 +57,25 @@ if (skipped.length) log(`not searching: ${skipped.join(', ')}`)
 
 const FINDINGS = {
   type: 'object',
-  required: ['searched', 'findings'],
+  required: ['searched', 'queries', 'findings'],
   properties: {
     searched: { type: 'string' },
+    // parse_envelope builds the canary record only from this list. Free
+    // text in `searched` once left four controlled channels reading as
+    // uncontrolled (session 50259bc3).
+    queries: {
+      type: 'array',
+      items: {
+        type: 'object',
+        required: ['query', 'source', 'result_count'],
+        properties: {
+          query: { type: 'string' },
+          source: { type: 'string' },
+          result_count: { type: 'integer' },
+          error: { type: 'string' },
+        },
+      },
+    },
     findings: {
       type: 'array',
       items: {
@@ -90,7 +106,7 @@ const trizAnalysis = (c) =>
 // retrieval agent file must carry its own positive-control procedure.
 const returned = await parallel(
   selected.map((c) => () =>
-    agent(`${c.brief}\n\nTopic: ${input.topic}.${domain}${depth}${trizAnalysis(c)}\n\nRecord what you searched for, even when you find nothing. An empty channel and a broken channel must not look alike.`, {
+    agent(`${c.brief}\n\nTopic: ${input.topic}.${domain}${depth}${trizAnalysis(c)}\n\nRecord what you searched for, even when you find nothing. An empty channel and a broken channel must not look alike. Put each query in queries with its source and result count. Put your positive control first, with source canary.`, {
       label: `channel:${c.key}`,
       phase: 'Channels',
       agentType: c.agentType,
@@ -160,9 +176,19 @@ const channelsAnswered = answered.filter((r) => r.channel !== 'gap-fill').length
 const gapNote = channelsAnswered < answered.length ? ', plus a gap fill' : ''
 log(`${findings.length} findings from ${channelsAnswered} of ${selected.length} channels${gapNote}`)
 
+// One envelope per answering agent, in the shape parse_envelope reads.
+// Findings are reduced to URLs: the parser needs their count, and the full
+// records are already in `findings` above.
+const envelopes = answered.map(({ channel, result }) => ({
+  channel,
+  queries: Array.isArray(result.queries) ? result.queries : [],
+  findings: result.findings.map((f) => ({ url: f.url })),
+}))
+
 return {
   topic: input.topic,
   findings,
+  envelopes,
   coverage: {
     searched: answered.map((r) => ({ channel: r.channel, query: r.result.searched })),
     empty,

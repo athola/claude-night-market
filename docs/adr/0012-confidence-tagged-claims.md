@@ -34,8 +34,8 @@ epistemic status.
 
 | Form | What it does | Tradeoff |
 |------|--------------|----------|
-| Hook scanning agent output for unmarked factual claims | Hard regex; high false-positive rate | Low precision, hard to specify |
-| Skill that retrains output style for one tag per claim | Forces typed output | Large prose-style change; conversational tone disruption |
+| Hook scanning agent output for unmarked factual claims | Hard regex, high false-positive rate | Low precision, hard to specify |
+| Skill that retrains output style for one tag per claim | Forces typed output | Large prose-style change, conversational tone disruption |
 | Style guide encouraging tags for ambiguous statements | Lightweight, opt-in | Easily ignored, no enforcement |
 | Per-domain pilot inside one skill family (e.g. imbue introspection output) | Bounded scope | Cannot test cross-skill effects |
 
@@ -71,7 +71,7 @@ remains the framework's canonical defense.
 
 ### If we drop
 
-- AP-1 still requires assumption listing; we lose only the
+- AP-1 still requires assumption listing. We lose only the
   per-claim granularity, not the overall defense.
 
 ## Acceptance criteria

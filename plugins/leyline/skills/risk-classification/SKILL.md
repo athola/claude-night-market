@@ -167,5 +167,5 @@ if task.risk_tier in ["RED", "CRITICAL"]:
 - [ ] RED/CRITICAL tasks have war-room-checkpoint RS scores
 - [ ] Verification gates passed for the assigned tier
 - [ ] No parallel execution of prohibited tier combinations
-- [ ] Each task carries an automation tier; downgrades are recorded
+- [ ] Each task carries an automation tier, and downgrades are recorded
   with a reason when a trigger fires

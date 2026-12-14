@@ -11,7 +11,7 @@ predictable /tmp path and redirect a hook's truncating write onto a
 victim file (CWE-59).
 
 These primitives are consumed by guard_scope_ramp, vow_bounded_reads,
-and vow_bounded_reads_reset so the symlink defense lives in one place.
+and vow_bounded_reads_reset so the symlink defense is in one place.
 """
 
 from __future__ import annotations

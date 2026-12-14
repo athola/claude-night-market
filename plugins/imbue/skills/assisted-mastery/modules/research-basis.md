@@ -2,7 +2,7 @@
 
 The evidence base behind this skill and its sibling
 `imbue:graduated-implementation`. The SKILL.md Overview summarizes the
-load-bearing findings; this module preserves the full tables,
+load-bearing findings. This module preserves the full tables,
 cross-domain mechanism, and citations for auditing the claims. It also
 records the six workflow principles this research recommended, four of
 which this skill and its siblings now implement.
@@ -14,8 +14,8 @@ of the tool's output. Experienced developers catch the flaws (bad
 architecture, hallucinated APIs, over-abstraction, outdated syntax);
 novices cannot, because you cannot verify what you do not understand.
 The historical fix for the analogous problem (novices copy-pasting
-from Stack Overflow) was not to ban the source: it was to force
-learners through implementation, trial-and-error, and explicit
+from Stack Overflow) left the source available and forced learners
+through implementation, trial-and-error, and explicit
 tradeoff reasoning until they understood the ramifications of design
 decisions. The design question for any coding-agent workflow is
 therefore: does it force understanding and verification, or does it
@@ -26,19 +26,19 @@ enable blind acceptance?
 | Claim | Evidence | Number |
 |-------|----------|--------|
 | APIs/packages hallucinated | Spracklen 2024, 576k samples | 5.2% (commercial) to 21.7% (open) of packages do not exist |
-| Hallucinations are predictable attack targets | Socket / Lasso | 58% recur across reruns; `huggingface-cli` PoC drew 30k+ downloads |
+| Hallucinations are predictable attack targets | Socket / Lasso | 58% recur across reruns, and a `huggingface-cli` PoC drew 30k+ downloads |
 | Better benchmarks do not fix it | Krishna 2025 | hallucination rate inversely correlated with HumanEval score |
 | AI code is less secure, felt more secure | Perry 2023 (Stanford RCT) | assisted users wrote less secure code yet believed it more secure |
 | Self-refinement makes it worse | Shukla 2025 | +37.6% critical vulnerabilities after 5 refine rounds |
-| Speedup is partly illusory | METR 2025 (RCT, 16 experienced devs) | 19% slower with AI; believed they were 20% faster |
-| Quality pressure at scale | GitClear 2024, 153M lines | churn projected to double vs pre-AI baseline; reuse falling |
+| Speedup is partly illusory | METR 2025 (RCT, 16 experienced devs) | 19% slower with AI, but believed they were 20% faster |
+| Quality pressure at scale | GitClear 2024, 153M lines | churn projected to double vs pre-AI baseline, and reuse falling |
 | Offloading erodes thinking | Gerlich 2025, n=666 | cognitive offloading vs critical thinking r = -0.75 |
 
 The expert-vs-novice gap is itself documented. A study of LLM-assisted
 debugging (arXiv 2505.08063) found novices fall into "rabbitholes of
 over-reliance" because they cannot verify output they do not
 understand. Simon Willison's position is the same from the other side:
-LLMs amplify existing expertise, because experts can spec precisely
+LLMs increase existing expertise, because experts can spec precisely
 and judge viability. The contrarian view (Ptacek, "My AI Skeptic
 Friends Are All Nuts") argues skepticism is often craft gatekeeping:
 included for tension, but the controlled studies (Perry, METR) weigh
@@ -49,8 +49,8 @@ against the strong form of it.
 The learning-science literature explains why blind acceptance fails to
 build skill, and what does:
 
-- **Productive failure** (Kapur 2008; meta-analysis Sinha & Kapur
-  2019): struggling with a problem before instruction produces deeper
+- **Productive failure** (Kapur 2008, and the Sinha & Kapur 2019
+  meta-analysis): struggling with a problem before instruction produces deeper
   understanding and transfer than being handed the answer.
 - **Deliberate practice** (Ericsson 1993): expertise comes from
   effortful practice at the edge of ability with feedback, not from
@@ -59,7 +59,7 @@ build skill, and what does:
   apparent performance (reduced feedback, effortful retrieval) improve
   long-term retention.
 - **Cognitive Load Theory and the expertise reversal effect** (Sweller
-  & Cooper 1985; Kalyuga 2003): scaffolding that helps a novice
+  & Cooper 1985, Kalyuga 2003): scaffolding that helps a novice
   actively harms an expert. Support must **fade** as competence grows.
   This is the assistance dilemma.
 - **Google effect** (Sparrow 2011): when a tool will hold the answer,
@@ -103,12 +103,12 @@ the agent is most confident.
 | Project | Mechanism | Maps to |
 |---------|-----------|---------|
 | nizos/tdd-guard | hook blocks impl without a failing test | Iron Law / intermediary gate |
-| obra/superpowers | TDD + verification-before-completion skills | proof-of-work |
+| obra/superpowers | TDD and verification-before-completion skills | proof-of-work |
 | zl190/agent-gates | 5 gates (spec, diagnosis, test, QC, evidence) | layered verification |
 | brennhill/sloppy-joe | dependency firewall: blocks hallucinated/typosquatted packages | package-hallucination defense |
-| rsionnach/sloppylint | AST lint for hallucinated imports + over-abstraction | over-abstraction guard |
+| rsionnach/sloppylint | AST lint for hallucinated imports and over-abstraction | over-abstraction guard |
 | cs-wangchong/LLM-Deprecated-API | detects deprecated APIs, 145 mappings | outdated-syntax detection |
-| github/spec-kit | spec-first, tests must fail before code | think-first + Iron Law |
+| github/spec-kit | spec-first, tests must fail before code | think-first and Iron Law |
 | npryce/adr-tools | architecture decision records | decision journal |
 | andrewvaughan/agent-council | multi-persona vote with recorded tradeoffs | war-room |
 
@@ -138,7 +138,7 @@ The gaps this research exposed, now closed on this branch:
 ## The six recommended principles
 
 1. Verification effort must rise with agent confidence and blast
-   radius, not fall.
+   radius.
 2. For high-stakes changes, the producing agent may not be the sole
    verifier.
 3. The agent's reasoning (assumptions, alternatives, why rejected)
@@ -154,7 +154,7 @@ The gaps this research exposed, now closed on this branch:
 
 ## Provenance
 
-Originally captured as research session 19c28f3c (2026-06-01;
+Originally captured as research session 19c28f3c (2026-06-01,
 channels: code, discourse, academic, triz). Session 3dfdba53 (see
 `graduated-implementation` `modules/research-basis.md`) extended it
 with the graduated-practice advancement criterion.

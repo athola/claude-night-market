@@ -139,7 +139,7 @@ assert result.success, f"Expected success, got error: {result.error}"
 
 ### 5. Remove Brittle Patterns
 
-**Dead waits** → **Explicit conditions**:
+From **Dead waits** to **Explicit conditions**:
 ```python
 # Before
 time.sleep(3)
@@ -149,7 +149,7 @@ assert element.visible
 wait_for(element.to_be_visible, timeout=5)
 ```
 
-**Mocking internals** → **Mock boundaries**:
+From **Mocking internals** to **Mock boundaries**:
 ```python
 # Before: mocking private implementation
 @patch("service._internal_helper")

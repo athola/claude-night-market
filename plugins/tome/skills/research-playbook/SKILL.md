@@ -82,7 +82,8 @@ session = mgr.create(topic, result.domain, result.triz_depth, research_plan.chan
 
 ### Step 4: Dispatch Agents
 
-Launch research agents in parallel using the Agent tool.
+Launch research agents in parallel using the Agent tool, or the
+harness's own subagent tool. With none, run each channel inline in turn.
 Use this mapping:
 
 | Channel | Agent Type | Prompt Includes |
@@ -99,6 +100,14 @@ Use this mapping:
   at every depth, academic and web from medium, triz from deep
 - Dispatch all eligible agents in a SINGLE message
   (parallel, not sequential)
+- The host may cap how many agents a session dispatches
+  directly, for example a project rule asking for plan mode
+  at four or more. When the plan exceeds
+  the cap, ask the user to choose: run the `tome:research`
+  workflow, approve the roster in plan mode, or drop named
+  channels. Record a dropped channel as a coverage gap. Do
+  not run a channel inline in place of its agent, because an
+  inline search records no control
 
 Each agent prompt must include:
 1. The topic string
@@ -158,6 +167,18 @@ After all agents return:
    the same thing: no findings. Skip this and every
    channel in the report reads `unknown`.
 
+   When the `tome:research` workflow ran the channels, its
+   result carries `envelopes` in this shape already. Parse
+   those and never rebuild one from `coverage.searched`,
+   whose free text holds no canary record. File the
+   `gap-fill` envelope under `web`, the agent that ran it.
+   Each workflow finding names the channels that returned its
+   URL in a `channels` list. Build its `Finding` with the
+   first as `channel` and the whole list as
+   `metadata["channels"]`, which `finding_channels` reads.
+   Drop the list and a channel whose only results another
+   channel also returned reads as empty.
+
 3. Merge using `tome.synthesis.merger.merge_findings()`
 4. Rank using `tome.synthesis.ranker.rank_findings()`
 
@@ -197,6 +218,12 @@ output = format_report(session)
 # Save to docs/research/
 output_path = f"docs/research/{session.id}-{slug}.md"
 ```
+
+Check the path with `git check-ignore`. A repository may
+ignore `docs/research/`. The report is then
+a local working file. Put conclusions that must outlast the
+session in a tracked document, or hand them to memory-palace
+with `/tome:export`.
 
 Save the session state:
 ```python
@@ -275,7 +302,8 @@ Then offer interactive refinement:
 - [ ] Domain classified before agents are dispatched. If confidence
       < 0.6, user confirmation is requested before proceeding
 - [ ] Every channel in `research_plan.channels` was dispatched, none
-      outside it, all in a single parallel message
+      outside it, all in a single parallel message, or the user chose
+      the workflow, a plan-mode roster, or named channels to drop
 - [ ] Every dispatch prompt embeds `render_card` output for its
       channel and dictates no return shape of its own
 - [ ] `verify_context` ran after every pass; the report was written

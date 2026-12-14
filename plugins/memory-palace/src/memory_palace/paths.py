@@ -9,7 +9,7 @@ hooks execute from ``~/.claude/plugins/cache/<marketplace>/<plugin>/
 nobody reads again.
 
 The cost has been measured twice. Issue #661 reported 200 staged
-captures stranded under 1.9.16 on the machine that filed it; the
+captures stranded under 1.9.16 on the machine that filed it. The
 machine this was implemented on held 1,470 under 1.9.17 and 2,491
 under 1.9.18. Every one carried ``status: pending_review``, so each was
 an item in somebody's curation queue. Meanwhile
@@ -26,7 +26,7 @@ change.
 
 Nothing here moves data. Recovering an already-stranded tree merges
 someone's pending review queue into their live one, which is a curation
-decision for the operator; ``scripts/migrate_data_root.py`` makes it an
+decision for the operator, and ``scripts/migrate_data_root.py`` makes it an
 explicit step.
 """
 
@@ -82,7 +82,7 @@ def _load_shared_resolver() -> Any | None:
 
     The rule is shared because the audit behind issue #661 found the same
     write shape in minister and oracle, and five false positives
-    elsewhere. Stating the distinction once is the point; the local copy
+    elsewhere. Stating the distinction once is the point. The local copy
     below exists only so a host without leyline still resolves, and
     ``TestFallbackMatchesLeyline`` asserts the two agree.
     """
@@ -127,7 +127,7 @@ def persistent_root(plugin_root: Path) -> Path:
 
     ``plugin_root`` is the versioned root a hook derives from
     ``__file__``. When it sits inside an install tree the result is the
-    version-independent sibling; otherwise it is ``plugin_root``
+    version-independent sibling. Otherwise it is ``plugin_root``
     unchanged, so a source checkout and its tests keep reading their own
     fixtures instead of the operator's real palace.
 

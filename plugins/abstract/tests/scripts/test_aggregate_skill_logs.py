@@ -16,6 +16,7 @@ from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
+import yaml
 
 # Add scripts directory to path
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "scripts"))
@@ -1009,6 +1010,29 @@ class TestGenerateLearningsMd:
         assert "My pinned note." in content
 
     @pytest.mark.unit
+    def test_output_opens_with_frontmatter_carrying_a_description(self) -> None:
+        """LEARNINGS.md lives in ~/.claude/skills, and skill sync copies it
+        to Cursor and Codex, which reject a skill without a description.
+        """
+        result = AggregationResult(
+            timestamp=datetime.now(timezone.utc),
+            skills_analyzed=0,
+            total_executions=0,
+            high_impact_issues=[],
+            slow_skills=[],
+            low_rated_skills=[],
+            metrics_by_skill={},
+        )
+        content = generate_learnings_md(result)
+
+        assert content.startswith("---\n")
+        frontmatter, body = content[4:].split("\n---\n", 1)
+        description = yaml.safe_load(frontmatter)["description"]
+        assert isinstance(description, str)
+        assert 0 < len(description) <= 1024
+        assert body.lstrip().startswith("# Skill Performance Learnings")
+
+    @pytest.mark.unit
     def test_with_high_impact_issues_includes_section(self) -> None:
         """Issues in result cause High-Impact Issues section."""
         result = AggregationResult(
@@ -1624,7 +1648,7 @@ class TestSkillSummaryTableSeparatesAbsentSignalFromMeasurement:
 
 
 class TestCoverageSeparatesUnrunInstrumentsFromWrongOnes:
-    """Naming an absence is not enough; the report must say whether to act.
+    """Naming an absence is not enough. The report must say whether to act.
 
     Reported at #656 by the repository owner: a meta-learning system
     settles into local minima, so a section that only labels signal as
@@ -1635,7 +1659,7 @@ class TestCoverageSeparatesUnrunInstrumentsFromWrongOnes:
     are absent because the measurement point brackets loading SKILL.md
     rather than the work, so no command closes it and the gap holds until
     the instrumentation moves. The first absence must not be carried
-    forward as a standing condition; the second may be.
+    forward as a standing condition. The second may be.
     """
 
     @pytest.mark.unit

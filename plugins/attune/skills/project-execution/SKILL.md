@@ -220,7 +220,7 @@ def authenticate(email: str, password: str) -> Optional[User]:
 **Quality Gates**:
 ```markdown
 - [ ] All acceptance criteria met
-- [ ] All tests passing (unit + integration)
+- [ ] All tests passing (unit and integration)
 - [ ] Code linted (no warnings)
 - [ ] Type checking passes (if applicable)
 - [ ] Documentation updated

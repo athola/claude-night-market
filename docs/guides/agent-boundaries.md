@@ -45,7 +45,7 @@ while lower layers operate independently of higher-level context.
 | Agent | When To Use | Boundary |
 |-------|-------------|----------|
 | `sanctum:pr-agent` | Prepare pull requests and commit messages | Git workflows. No code quality or logic review. |
-| `imbue:review-analyst` | Structured reviews with an evidence trail | Findings with evidence. No code implementation. |
+| `imbue:review-analyst` | Reviews with an evidence trail | Findings with evidence. No code implementation. |
 
 ### Utility Layer (Optimization & Generation)
 

@@ -1,6 +1,6 @@
 # Scope Guard Integration with Superpowers
 
-This document explains how to integrate scope-guard with the superpowers brainstorm→plan→execute workflow.
+This document explains how to integrate scope-guard with the superpowers brainstorm-plan-execute workflow.
 
 ## Automatic Integration (Default)
 

@@ -17,7 +17,7 @@ effort: high
 
 # Review Analyst Agent
 
-Autonomous agent specialized in conducting structured reviews using imbue's methodology. Gathers evidence, categorizes findings, and produces formatted deliverables.
+Autonomous agent specialized in conducting structured reviews using imbue's methodology. Gathers evidence, categorizes findings, and produces formatted reports.
 
 ## Capabilities
 
@@ -90,5 +90,5 @@ Uses imbue skills:
 - Every finding carries a `Location` (file:line) and a verbatim
   `Anchor` (exact source text at that line)
 - Severity levels justified with specific criteria
-- Recommendations are actionable and specific
+- Recommendations are specific and concrete
 - Report follows consistent template structure

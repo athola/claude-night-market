@@ -3,7 +3,7 @@
 Detects time-complexity and space-complexity hotspots via Python
 AST (Tier 1). Optionally enriches via gauntlet's tree-sitter parser
 (Tier 2) and code knowledge graph (Tier 3) when those are
-importable; falls back gracefully otherwise.
+importable. It falls back gracefully otherwise.
 
 Iron Law: these tests are written BEFORE the implementation. They
 should fail with ImportError until performance_review.py exists.

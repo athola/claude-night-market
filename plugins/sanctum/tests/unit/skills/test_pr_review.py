@@ -144,7 +144,7 @@ class TestEducationalInsightsModule:
     As a PR reviewer
     I want the educational insights module to define
     the three-pillar enrichment format
-    So that every finding teaches, not just corrects
+    So that every finding both teaches and corrects
     """
 
     @pytest.fixture()
@@ -414,7 +414,7 @@ class TestInvariantConflictDetection:
 
         Given the pr-review SKILL.md
         When discussing invariant conflict resolution
-        Then it should state this is a judgment problem, not context
+        Then it should state this is a judgment problem
         """
         assert "judgment problem" in skill_content.lower()
 

@@ -7,7 +7,7 @@ updated: 2026-08-23
 # Tradeoffs
 
 Decisions made over this project's lifetime, and the alternatives
-we deliberately gave up. Records the *why*, not just the *what*.
+we deliberately gave up. Records what was chosen and why.
 
 ## Active index
 
@@ -18,6 +18,8 @@ we deliberately gave up. Records the *why*, not just the *what*.
 | TR-003 | accepted | Pinning mypy below 2 for as long as a plugin targets Python 3.9 | 2026-09-09 |
 | TR-004 | accepted | Measure skill activation with the native eval runner and an offline confusability guard | 2026-10-30 |
 | TR-005 | accepted | Measure activation from kept traces in a copied run host | 2026-11-03 |
+| TR-006 | accepted | Keep exact search and FTS5 instead of pg_vectorsearch or an ANN index | 2026-12-04 |
+| TR-007 | proposed | Guard suggestions: remove a guess before adding a branch | 2026-12-11 |
 
 ## Decisions
 
@@ -50,8 +52,8 @@ deliberate invariants.
 
 | Option | Pros | Cons / what it sacrifices |
 |--------|------|---------------------------|
-| Existence-only vagueness plus proportional budgets (chosen) | Flags assertions that state no expectation (bare name, comparison against None); charges each category by the share of tests it touches | Loses the naming smell the old rule caught by accident: `assert result == 5` no longer prompts a better variable name |
-| Keep the name-based rule, cap the deductions only | Smaller change; the four false positives on any file using `result` stay, but capped | Still charges points for specific, correct assertions, and the category cap hides that rather than fixing it |
+| Existence-only vagueness plus proportional budgets (chosen) | Flags assertions that state no expectation (bare name, comparison against None) and charges each category by the share of tests it touches | Loses the naming smell the old rule caught by accident: `assert result == 5` no longer prompts a better variable name |
+| Keep the name-based rule, cap the deductions only | Smaller change. The four false positives on any file using `result` stay, but capped | Still charges points for specific, correct assertions, and the category cap hides that rather than fixing it |
 | Drop the assertion-quality category entirely | No false positives at all | Loses the genuine catch: a test whose only assertion is `assert result` proves nothing about the value |
 
 ### Decision
@@ -106,7 +108,7 @@ exactly the situations the author never saw.
   byte-identical copies. Whatever is wrong with 209 skills, it is not that they
   are each other.
 - Overlap with `superpowers` is also small. On bodies with frontmatter and code
-  blocks stripped, no pair exceeds 0.22 Jaccard similarity; the highest is 0.17.
+  blocks stripped, no pair exceeds 0.22 Jaccard similarity. The highest is 0.17.
   The repository already defers to superpowers in 14 skills and 172 references.
 
 ### Options considered
@@ -151,7 +153,7 @@ a discrete step.
   preference with one caller. `abstract:friction-detector` is 220 lines with one
   caller. `sanctum:tutorial-updates` is 626 lines, and its "one caller" came
   from the qualified count, which undercounts. Revisit these when the reference
-  measurement is trustworthy; the failure modes of both counting methods are
+  measurement is trustworthy. The failure modes of both counting methods are
   recorded in
   `plugins/abstract/skills/skill-graph-audit/modules/interpretation.md`
 
@@ -319,13 +321,113 @@ kept host and a dependency on --keep-temp.
   has no input. A plugin that grows a large tracked directory grows every host;
   revisit if a host passes 100 MB.
 
+## TR-006: Keep exact search and FTS5 instead of pg_vectorsearch or an ANN index
+
+- Status: accepted
+- Date: 2026-12-04
+- Phase: review
+- Deciders: maintainer, claude
+- Links: docs/knowledge-corpus/pg-vectorsearch.md,
+  plugins/gauntlet/src/gauntlet/search.py, tome session 6cee37a1
+<!-- key: d2af1cfbbc10 -->
+
+### Context & problem
+
+HN 50086165 announced pg_vectorsearch, a Timescale PostgreSQL extension whose
+PRISM index (IVF routing plus RaBitQ quantization) beats pgvector HNSW at 1M to
+100M vectors in the vendor's benchmarks. The question was whether gauntlet or
+another plugin should adopt it or a vector index like it.
+
+### Decision drivers
+
+- Largest local corpus: 30,980 gauntlet graph nodes
+- Hooks are stdlib-only on Python 3.9 and no plugin runs a database server
+- Exact numpy search over 31k x 384 measured 0.62 ms per query with recall 1.0
+- pg_vectorsearch is alpha, PostgreSQL 18+, with vendor-only benchmarks
+
+### Options considered
+
+| Option | Pros | Cons / what it sacrifices |
+|--------|------|---------------------------|
+| Keep FTS5 and exact search, add no ANN index (chosen) | No server, no new dependency, recall 1.0, sub-millisecond at current scale | Memory grows linearly: about 1.5 GB at a million 384-dimension vectors |
+| Adopt pg_vectorsearch | Fast at 1M to 100M vectors, small index | Needs a PostgreSQL 18 server and a C extension. Alpha with on-disk format churn, incomplete filtered search, and a scale we lack |
+| Add sqlite-vec now | Embedded, sits beside the SQLite graph | Pre-v1. No embeddings exist to index yet, and whether dense beats BM25 here is unproven |
+
+### Decision
+
+Add no vector index to any plugin. If semantic code search is wanted later,
+first measure dense against tuned BM25 on this repository's queries, then use
+exact numpy search or sqlite-vec. Revisit an ANN index only past about a million
+vectors.
+
+### Y-statement
+
+In the context of choosing retrieval for gauntlet, memory-palace and tome,
+facing an announced faster Postgres vector index, we decided for FTS5 and exact
+search and against pg_vectorsearch or sqlite-vec, to keep plugins serverless and
+recall exact, accepting linear memory growth that becomes a problem near a
+million vectors.
+
+### Consequences
+
+- Positive: No server or C extension enters the install path. Retrieval stays
+  exact.
+- Negative / debt accepted: If gauntlet indexes much larger monorepos, or
+  memory-palace gains a large embedded corpus, this decision needs revisiting.
+  The trigger is a vector count near one million or a measured dense-retrieval
+  win.
+
+## TR-007: Guard suggestions: remove a guess before adding a branch
+
+- Status: proposed
+- Date: 2026-12-11
+- Phase: review
+- Deciders: -
+- Links:
+  plugins/sanctum/command-modules/fix-pr-modules/addressing-suggestions.md
+<!-- key: a8a5ce06753b -->
+
+### Context & problem
+
+Review suggestions on the same code asked both to decline guards for unreachable
+internal states and to replace silent defaults with explicit outcomes. Applied
+naively the two rules conflict.
+
+### Decision drivers
+
+- Keep diffs minimal
+- No hidden implicit choices
+- Boundaries take untrusted input even when today's producer is well behaved
+
+### Options considered
+
+| Option | Pros | Cons / what it sacrifices |
+|--------|------|---------------------------|
+| Decline every guard on a state no current caller produces | Smallest diffs | Keeps silent defaults that guess |
+| Apply every suggested guard | No judgment needed | Defensive branches for impossible states |
+| Removing a guess wins over adding a branch; values from another process, runtime or library are boundaries (chosen) | Explicit outcomes without dead branches | Needs a call on what counts as a boundary |
+
+### Decision
+
+Replace a defaulting guess with an explicit unknown outcome even for a rare
+state; decline a new branch no caller reaches; treat values read from another
+process, runtime or library as a boundary.
+
+### Consequences
+
+- Positive: Fixes stay small and explicit; the rule is written where authors
+  decide (fix-pr addressing-suggestions.md).
+- Negative / debt accepted: A boundary call is still judgment; the reply must
+  name the callers or the producer.
+
 ## Archive
 
-Superseded or deprecated entries sink here; nothing is deleted (git keeps history).
+Superseded or deprecated entries sink here, and nothing is deleted
+(git keeps history).
 
 <!-- ENTRY TEMPLATE: copy a block into the Decisions section above the
 Archive heading, assign the next TR-NNN id, and fill it in. The journal_append
-helper does this automatically; this block is the fallback for hand-editing.
+helper does this automatically. This block is the fallback for hand-editing.
 
 ## TR-NNN: <short decision title>
 
@@ -362,5 +464,5 @@ to achieve <quality>, accepting <the sacrifice / road not taken>.
 ### Consequences
 
 - Positive: <what gets easier>
-- Negative / debt accepted: <what gets harder; revisit trigger>
+- Negative / debt accepted: <what gets harder, revisit trigger>
 -->

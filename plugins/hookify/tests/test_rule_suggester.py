@@ -14,6 +14,7 @@ try:
         RULE_TEMPLATES,
         ProjectContext,
         RuleSuggestion,
+        _format_rule_entry,
         detect_context,
         format_suggestions,
         suggest_rules,
@@ -26,6 +27,7 @@ except ImportError:
         RULE_TEMPLATES,
         ProjectContext,
         RuleSuggestion,
+        _format_rule_entry,
         detect_context,
         format_suggestions,
         suggest_rules,
@@ -458,3 +460,48 @@ def test_suggested_typescript_any_rule_fires_on_a_ts_write(tmp_path: Path) -> No
 
     assert [r.action for r in hits] == ["block"]
     assert misses == []
+
+
+class TestFormatRuleEntry:
+    """Tests for the _format_rule_entry helper."""
+
+    def _make_suggestion(self) -> RuleSuggestion:
+        return RuleSuggestion(
+            name="test-rule",
+            description="A test rule",
+            relevance=0.75,
+            reason="Test project detected",
+            category="quality",
+            rule_template="---\nname: test-rule\nevent: bash\n---",
+        )
+
+    def test_name_heading(self):
+        lines = _format_rule_entry(self._make_suggestion())
+        assert lines[0] == "### test-rule"
+
+    def test_relevance_percentage(self):
+        lines = _format_rule_entry(self._make_suggestion())
+        assert "75%" in lines[1]
+
+    def test_category(self):
+        lines = _format_rule_entry(self._make_suggestion())
+        assert "quality" in lines[1]
+
+    def test_reason(self):
+        lines = _format_rule_entry(self._make_suggestion())
+        assert "Test project detected" in lines[2]
+
+    def test_yaml_fence(self):
+        lines = _format_rule_entry(self._make_suggestion())
+        fence_start = lines.index("```yaml")
+        fence_end = lines.index("```", fence_start + 1)
+        template = "\n".join(lines[fence_start + 1 : fence_end])
+        assert template == "---\nname: test-rule\nevent: bash\n---"
+        assert lines[-1] == ""
+
+    def test_format_uses_helper(self):
+        """format_suggestions renders each entry exactly as the helper does."""
+        s = self._make_suggestion()
+        ctx = ProjectContext(languages=[], has_git=True, project_type="app")
+        output = format_suggestions([s], ctx, "text")
+        assert output.endswith("\n".join(_format_rule_entry(s)))

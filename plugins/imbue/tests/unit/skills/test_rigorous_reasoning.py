@@ -445,7 +445,7 @@ class TestSessionStartHookIntegration:
         Then it should route to the skill that lists those patterns.
 
         The list itself was a rationalization table, which
-        `.claude/rules/bounded-autonomy.md` retires by name. It lives in
+        `.claude/rules/bounded-autonomy.md` retires by name. It is in
         the skill body, and this pins it there.
         """
         assert "Skill(imbue:rigorous-reasoning)" in session_hook_content

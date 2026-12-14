@@ -97,7 +97,7 @@ class TestSkillDescriptionBestPractices:
         Then at least one should contain trigger/usage information
 
         Note: Skills can specify triggers in:
-        - description field (still supported; predates dedicated fields)
+        - description field (still supported, predating dedicated fields)
         - triggers field (introduced alongside Claude Code 2.1.0 skill
           frontmatter expansion)
         - use_when field (introduced alongside Claude Code 2.1.0 skill

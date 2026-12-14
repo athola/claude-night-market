@@ -108,9 +108,9 @@ git rev-list --count main..HEAD
 ```
 
 **Return early if**:
-- Single commit with <50 lines changed → "SIMPLE PR: Parent runs `gh pr create --fill`"
-- Obvious fix (typo, version bump) → "SIMPLE PR: Suggest title and exit"
-- No quality gates needed → "SIMPLE PR: Parent creates directly"
+- Single commit with <50 lines changed: "SIMPLE PR: Parent runs `gh pr create --fill`"
+- Obvious fix (typo, version bump): "SIMPLE PR: Suggest title and exit"
+- No quality gates needed: "SIMPLE PR: Parent creates directly"
 
 **Continue if**:
 - Multiple commits to summarize
@@ -152,7 +152,7 @@ This agent is appropriate because PR preparation involves **substantial reasonin
 - Testing evidence documentation (~400 tokens)
 - Template completion with context (~300 tokens)
 
-**Total reasoning: ~2,000+ tokens** → Justifies the ~8k base overhead (20%+ efficiency).
+**Total reasoning: ~2,000+ tokens**: justifies the ~8k base overhead (20%+ efficiency).
 
 ### When to Use vs. Skip
 

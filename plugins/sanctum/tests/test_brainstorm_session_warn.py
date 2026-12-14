@@ -168,7 +168,7 @@ class TestMainHook:
     @pytest.mark.bdd
     @pytest.mark.unit
     def test_exits_zero_even_on_error(self, tmp_path) -> None:
-        """The hook is non-critical; failures must never block sessions."""
+        """The hook is non-critical. Failures must never block sessions."""
         captured_stdout = StringIO()
         with (
             patch("sys.stdin", StringIO("{}")),

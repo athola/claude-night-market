@@ -213,8 +213,8 @@ translation.
 
 | Dependency | Required? | Effect when missing |
 |------------|-----------|---------------------|
-| `tree_sitter_language_pack` | Optional (`tiers` extra) | Tier 2 returns []; Python coverage unchanged |
-| `gauntlet.graph.GraphStore` | Optional (gauntlet plugin, not on PyPI) | Tier 3 returns []; severities are not upgraded |
+| `tree_sitter_language_pack` | Optional (`tiers` extra) | Tier 2 returns [], Python coverage unchanged |
+| `gauntlet.graph.GraphStore` | Optional (gauntlet plugin, not on PyPI) | Tier 3 returns [], severities are not upgraded |
 
 The optional-import contract follows the precedent in
 `plugins/leyline/src/leyline/tokens.py:34-42`: try-import to a

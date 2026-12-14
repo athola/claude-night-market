@@ -332,7 +332,7 @@ class TestModularSkillsDocumentationQuality:
         When reviewing content quality
         Then it should have concrete commands, not abstract descriptions
         """
-        # Assert - Quick Start has actual commands, not just descriptions
+        # Assert - Quick Start has actual commands
         assert "## Quick Start" in modular_skills_content
         # Contains actual executable commands
         assert "python scripts/" in modular_skills_content

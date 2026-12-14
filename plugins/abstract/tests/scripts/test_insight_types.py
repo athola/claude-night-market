@@ -59,7 +59,7 @@ def test_finding_hash_differs_by_type():
 
 
 def test_finding_hash_ignores_evidence():
-    """Hash is based on type:skill:summary, not evidence."""
+    """Hash is based on type, skill, and summary. It excludes evidence."""
     base = {
         "type": "Trend",
         "severity": "medium",

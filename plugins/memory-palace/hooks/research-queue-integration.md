@@ -217,5 +217,5 @@ export MEMORY_PALACE_AUTO_QUEUE=false
 Track hook effectiveness:
 - Queue entries created
 - Approval rate (approved / total)
-- Time to review (queue creation → processing)
+- Time to review (queue creation to processing)
 - Corpus growth from queued research

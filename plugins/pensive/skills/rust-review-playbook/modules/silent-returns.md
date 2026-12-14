@@ -58,6 +58,22 @@ match result {
 }
 ```
 
+## Defaults That Fail Open
+
+`unwrap_or(0)`, `unwrap_or_default()` or `.ok()` on a fallible read
+turns an error into a value. When that value means "nothing found" or
+"not allowed", a database error now reads as an empty table, and a
+check that should refuse lets the request through. The read fails open.
+Propagate the error, or map it to the refusal explicitly:
+
+```rust
+// Bad: a locked database reads as "no pins", so nothing is protected
+let pins = count_pins(&db, cid).unwrap_or(0);
+
+// Good: the caller decides what an unreadable count means
+let pins = count_pins(&db, cid)?;
+```
+
 ## Output Section
 
 ```markdown

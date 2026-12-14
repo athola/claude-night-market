@@ -134,8 +134,8 @@ not per-feature.
 
 **Current examples:**
 
-- Hookify rules: each rule is an individual hook;
-  bundling all of them ON would block legitimate
+- Hookify rules: each rule is an individual hook,
+  and bundling all of them ON would block legitimate
   commands. The `safe-defaults` bundle (1.9.3) bundles
   only `action: warn` rules.
 
@@ -147,8 +147,8 @@ tier and require explicit escalation.
 
 **Current examples:**
 
-- `pensive:tiered-audit` Tier 3: full-codebase scan;
-  Tier 1 (git history) is the inclusive default,
+- `pensive:tiered-audit` Tier 3: full-codebase scan.
+  Tier 1 (git history) is the inclusive default, and
   Tier 3 requires explicit user approval
 - `.claude/rules/plan-before-large-dispatch.md`: 4+
   parallel agents requires plan mode
@@ -215,8 +215,8 @@ all 23 plugins on the `inclusive-default-1.9.3` branch
 - **DOC entries** folded into per-plugin READMEs and
   command docs as part of the 1.9.3 release commits.
 - **FLIP entries** that shipped: hookify `safe-defaults`
-  rule bundle (default-ON warn-only set); spec-kit TDD
-  task generation under reconsideration for a future
+  rule bundle (default-ON warn-only set). Spec-kit TDD
+  task generation is under reconsideration for a future
   release.
 - **KEEP entries** are codified in the nine TRUE-exception
   categories above. Each remains opt-in by design.

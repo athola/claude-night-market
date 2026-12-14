@@ -60,7 +60,7 @@ When new information arrives that affects prior reasoning:
 **Correct pattern:**
 > Prior output assumed X.
 > User: "Actually, it's Y."
-> Response: "Y changes the approach fundamentally. Starting fresh with Y as a constraint: [new analysis]"
+> Response: "Y changes the approach. Starting fresh with Y as a constraint: [new analysis]"
 
 ---
 
@@ -135,7 +135,7 @@ When new information contradicts prior information:
 **Example:**
 > Turn 1: "The system handles 100 users."
 > Turn 3: "It needs to scale to 10,000 users."
-> Response: "Earlier you mentioned 100 users, now 10,000. Which is the target? The architecture differs significantly between these scales."
+> Response: "Earlier you mentioned 100 users, now 10,000. Which is the target? These scales call for different architectures."
 
 ---
 

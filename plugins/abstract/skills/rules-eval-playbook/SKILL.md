@@ -59,7 +59,7 @@ Key validations: YAML syntax errors, unquoted glob patterns, Cursor-specific fie
 1. Scan `.claude/rules/` for all `.md` files (including subdirectories)
 2. Validate YAML frontmatter syntax and fields
 3. Analyze glob patterns for correctness and specificity
-4. Assess content quality (actionable, concise, non-conflicting)
+4. Assess content quality (concrete, concise, non-conflicting)
 5. Check organization (naming, structure, symlinks)
 6. Measure token efficiency and redundancy
 

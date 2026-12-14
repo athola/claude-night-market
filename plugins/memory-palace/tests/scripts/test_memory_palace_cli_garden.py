@@ -95,7 +95,7 @@ class TestGardenMetrics:
             output_format="json",
         )
         out = capsys.readouterr().out
-        # Should not crash; output includes metrics
+        # Should not crash. Output includes metrics
         assert "plots" in out
 
 

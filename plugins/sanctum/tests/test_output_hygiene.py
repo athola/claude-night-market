@@ -26,23 +26,32 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SANCTUM = REPO_ROOT / "plugins" / "sanctum"
 
-SHARED_MODULE = SANCTUM / "commands" / "shared" / "output-hygiene.md"
+SHARED_MODULE = SANCTUM / "command-modules" / "shared" / "output-hygiene.md"
 
 # Consumers that must reference the shared module AND carry an inline
 # fallback for the character-level markers.
 CONSUMERS = [
     SANCTUM / "commands" / "commit-msg.md",
     SANCTUM / "skills" / "commit-messages" / "SKILL.md",
-    SANCTUM / "commands" / "pr-review" / "modules" / "review-workflow-phases-1-4.md",
-    SANCTUM / "commands" / "fix-pr-modules" / "steps" / "4-fix.md",
-    SANCTUM / "commands" / "fix-pr-modules" / "steps" / "6-complete" / "summary.md",
+    SANCTUM
+    / "command-modules"
+    / "pr-review"
+    / "modules"
+    / "review-workflow-phases-1-4.md",
+    SANCTUM / "command-modules" / "fix-pr-modules" / "steps" / "4-fix.md",
+    SANCTUM
+    / "command-modules"
+    / "fix-pr-modules"
+    / "steps"
+    / "6-complete"
+    / "summary.md",
 ]
 
 # Consumers whose commit messages must also carry the no-AI-mention rule.
 COMMIT_CONSUMERS = [
     SANCTUM / "commands" / "commit-msg.md",
     SANCTUM / "skills" / "commit-messages" / "SKILL.md",
-    SANCTUM / "commands" / "fix-pr-modules" / "steps" / "4-fix.md",
+    SANCTUM / "command-modules" / "fix-pr-modules" / "steps" / "4-fix.md",
 ]
 
 

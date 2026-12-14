@@ -105,7 +105,7 @@ Hold the knowledge in your mind. Read a summary. Then feel:
 | Obligation, guilt, "should" | Does not spark joy | Release |
 | Neutral, no response | Test again | Revisit with aspirational lens |
 
-**"I might need this someday"** is not joy. It's fear. Release with gratitude.
+**"I might need this someday"** is fear. Release with gratitude.
 
 ## Releasing with Gratitude
 
@@ -139,14 +139,14 @@ alignment_check:
 
 Some knowledge resists tidying for good reason:
 
-- **Hard-won lessons from failure** - Pain teaches; don't repeat it
+- **Hard-won lessons from failure** - Pain teaches, so don't repeat it
 - **Foundational principles** - Timeless truths outlast trends
 - **Counter-intuitive insights** - Easy to forget, hard to relearn
 - **Context for decisions** - "Why we DON'T do X" has value
 
 Ask: "If I release this and need it later, can I easily reacquire it?"
-- Yes → Safe to release
-- No → Consider keeping despite low current relevance
+- Yes: Safe to release
+- No: Consider keeping despite low current relevance
 
 ## The Tidying Prompt
 

@@ -4,7 +4,7 @@ Feature: Rust Review Flags `#[repr(packed)]`
   As a Rust code reviewer
   I want the skill to flag `#[repr(packed)]` struct attributes
   So that authors know a borrow of a packed field produces an unaligned
-    reference, which is undefined behavior; the field must be copied out
+    reference, which is undefined behavior. The field must be copied out
     first (or the `packed` layout reconsidered).
 
 Research basis: the Rust Reference type-layout chapter

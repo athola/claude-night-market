@@ -68,7 +68,7 @@ that all expected outputs exist and are committed:
 |---|---|---|---|
 | T042 | src/auth/token.py | yes | yes |
 | T051 | tests/test_token.py | yes | NO |
-| T063 | docs/api.md | NO | — |
+| T063 | docs/api.md | NO | n/a |
 
 Any row with a "NO" is a disagreement requiring reconciliation.
 

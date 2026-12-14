@@ -365,7 +365,7 @@ class TestStateFileSecurity:
 
         hook._save_state(state_path, {"rung": 999})
 
-        # The victim file is untouched; the symlink was not followed.
+        # The victim file is untouched. The symlink was not followed.
         assert victim.read_text() == "precious"
 
     @pytest.mark.unit

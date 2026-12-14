@@ -69,8 +69,8 @@ leave these alone:
   `try_reserve`, `extend_from_slice`, `pop`, or other length-changing
   methods, the owned-type reference is required (rust-clippy #8463,
   #9067, #9542). The `&mut` form is not matched.
-- **`&Box<T>`**: `clippy::ptr_arg` deliberately does not flag `&Box<T>`;
-  neither does this detector.
+- **`&Box<T>`**: `clippy::ptr_arg` deliberately does not flag `&Box<T>`,
+  and neither does this detector.
 - **Owned-only method use**: a `&Vec<T>` whose value is `.clone()`d to
   obtain an owned `Vec`, or that uses `Vec`/`String`-specific API
   (`capacity`, `as_mut_vec`), genuinely needs the owned type. This is
@@ -83,7 +83,7 @@ leave these alone:
   generic type parameter. A value flowing into `T` of `fn f<T:
   Bound>(x: T)` is not coerced. Do not narrow there.
 - **Macro-hidden use, FFI, and `extern` ABI**: a `Vec`-only method may
-  live inside a macro the line scan cannot see; `extern "C"` signatures
+  live inside a macro the line scan cannot see, and `extern "C"` signatures
   fix the concrete type. `clippy::ptr_arg` skips non-Rust ABI.
 - **Comments**: a signature shown in a `//` comment is not code.
 

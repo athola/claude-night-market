@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock, patch
 
-from anthropic.types import TextBlock
+import anthropic
+from anthropic.types import TextBlock, ThinkingBlock
 
 from gauntlet.challenges import (
     _generate_problem_variation,
@@ -120,7 +121,8 @@ class TestGenerateProblemVariation:
         assert result.hints == problem.hints
         assert result.solution_outline == problem.solution_outline
 
-    def test_calls_correct_model(self):
+    def test_calls_correct_model(self, monkeypatch):
+        monkeypatch.delenv("GAUNTLET_VARIATION_MODEL", raising=False)
         problem = _make_problem()
         varied_text = "Given a list, return the maximum element."
 
@@ -135,6 +137,55 @@ class TestGenerateProblemVariation:
 
         call_kwargs = mock_client.messages.create.call_args
         assert call_kwargs.kwargs["model"] == "claude-haiku-5-5"
+
+    def test_env_overrides_the_variation_model(self, monkeypatch):
+        """GAUNTLET_VARIATION_MODEL picks the model, read at call time.
+
+        The default is a Claude model id. A key or gateway serving other
+        models needs another id without a code change.
+        """
+        monkeypatch.setenv("GAUNTLET_VARIATION_MODEL", "glm-5.1")
+        mock_response = _make_anthropic_response("Return the largest element.")
+
+        with patch("anthropic.Anthropic") as mock_cls:
+            mock_client = MagicMock()
+            mock_cls.return_value = mock_client
+            mock_client.messages.create.return_value = mock_response
+
+            _generate_problem_variation(_make_problem())
+
+        sent = mock_client.messages.create.call_args.kwargs
+        assert sent["model"] == "glm-5.1"
+        assert sent["thinking"] is anthropic.omit
+
+    def test_empty_env_keeps_the_default_model(self, monkeypatch):
+        monkeypatch.setenv("GAUNTLET_VARIATION_MODEL", "")
+        mock_response = _make_anthropic_response("Return the largest element.")
+
+        with patch("anthropic.Anthropic") as mock_cls:
+            mock_client = MagicMock()
+            mock_cls.return_value = mock_client
+            mock_client.messages.create.return_value = mock_response
+
+            _generate_problem_variation(_make_problem())
+
+        sent = mock_client.messages.create.call_args.kwargs["model"]
+        assert sent == "claude-haiku-5-5"
+
+    def test_fallback_to_the_original_is_logged(self, caplog):
+        """A failed variation says so instead of serving the seed silently."""
+        problem = _make_problem()
+
+        with patch("anthropic.Anthropic") as mock_cls:
+            mock_client = MagicMock()
+            mock_cls.return_value = mock_client
+            mock_client.messages.create.side_effect = RuntimeError("no such model")
+
+            with caplog.at_level("WARNING", logger="gauntlet.challenges"):
+                result = _generate_problem_variation(problem)
+
+        assert result is problem
+        assert "using original" in caplog.text
 
     def test_request_never_sends_sampling_parameters(self):
         """Given a variation request, it carries no temperature, top_p or top_k.
@@ -153,6 +204,50 @@ class TestGenerateProblemVariation:
 
         sent = mock_client.messages.create.call_args.kwargs
         assert not {"temperature", "top_p", "top_k"} & sent.keys()
+
+    def test_turns_thinking_off_for_the_rewrite(self):
+        """Keep the whole output budget for the rewritten prompt.
+
+        Haiku 5.5 thinks by default, and thinking counts toward
+        max_tokens. A one-paragraph rewrite gains nothing from it, and at
+        1024 tokens a long think can leave no room for the answer.
+        """
+        problem = _make_problem()
+        mock_response = _make_anthropic_response("Given a list, return its maximum.")
+
+        with patch("anthropic.Anthropic") as mock_cls:
+            mock_client = MagicMock()
+            mock_cls.return_value = mock_client
+            mock_client.messages.create.return_value = mock_response
+
+            _generate_problem_variation(problem)
+
+        call_kwargs = mock_client.messages.create.call_args
+        assert call_kwargs.kwargs["thinking"] == {"type": "disabled"}
+
+    def test_reads_the_text_block_after_a_thinking_block(self):
+        """A thinking block ahead of the text is not a missing answer.
+
+        Models from Haiku 5.5 on can open a response with a thinking
+        block. Reading only content[0] treated every such response as
+        no text and fell back to the seed problem without saying so.
+        """
+        problem = _make_problem()
+        varied_text = "Given a sequence of numbers, return the largest one."
+        response = MagicMock()
+        response.content = [
+            ThinkingBlock(type="thinking", thinking="Rephrase it.", signature="sig"),
+            TextBlock(type="text", text=varied_text),
+        ]
+
+        with patch("anthropic.Anthropic") as mock_cls:
+            mock_client = MagicMock()
+            mock_cls.return_value = mock_client
+            mock_client.messages.create.return_value = response
+
+            result = _generate_problem_variation(problem)
+
+        assert result.prompt == varied_text
 
     def test_falls_back_on_api_exception(self):
         problem = _make_problem()

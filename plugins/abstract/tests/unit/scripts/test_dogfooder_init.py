@@ -35,7 +35,7 @@ class TestDogfooderPackageExports:
     As a developer
     I want to import every public name from the dogfooder package
     So that 'from dogfooder import X' always works without knowing
-    which sub-module X lives in
+    which sub-module defines X
     """
 
     @pytest.mark.unit

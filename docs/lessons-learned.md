@@ -29,6 +29,8 @@ so the team replicates what worked and avoids what did not.
 | LL-014 | open | Split a large working tree into commits from a clean worktree | 2026-10-15 |
 | LL-015 | open | A review fix shipped a regression its own test could not see | 2026-10-29 |
 | LL-016 | open | A script's default output path is a write to a committed file | 2026-11-16 |
+| LL-017 | open | Review suggestions on stacked MRs went out unverified or stale | 2026-12-11 |
+| LL-018 | open | A posted review finding and a mutation check both trusted a stale read | 2026-12-13 |
 
 ## Lessons
 
@@ -52,7 +54,7 @@ Retrying git commit with longer timeouts and repairing the index between attempt
 
 ### Root cause
 
-git commit from a linked worktree exports GIT_DIR/GIT_INDEX_FILE to hook subprocesses. Test suites run by scripts/run-plugin-tests.sh spawn git in temp directories; with the leaked env their git add calls rewrote the real worktree index. Compounded by fresh plugin venvs diverging from the primary checkout (leyline tests import yaml but pyyaml is undeclared).
+git commit from a linked worktree exports GIT_DIR/GIT_INDEX_FILE to hook subprocesses. Test suites run by scripts/run-plugin-tests.sh spawn git in temp directories. With the leaked env, their git add calls rewrote the real worktree index. Compounded by fresh plugin venvs diverging from the primary checkout (leyline tests import yaml but pyyaml is undeclared).
 
 ### Recommendation / action item
 
@@ -62,7 +64,7 @@ a linked worktree is safe again.
 
 The prescription this entry originally carried was to unset GIT_DIR,
 GIT_INDEX_FILE and GIT_WORK_TREE by name, and that is the part worth keeping in
-mind. A commit from a linked worktree exports eight GIT_* variables; naming
+mind. A commit from a linked worktree exports eight GIT_* variables. Naming
 three of them left GIT_PREFIX, GIT_EDITOR, GIT_EXEC_PATH and the GIT_AUTHOR_*
 trio reaching the test. When the leak is a category the tool populates at will,
 scrub the category, not the three names you happened to think of. Declare pyyaml
@@ -286,7 +288,7 @@ implement the simpler thing and watch what fails.
 
 - Action: when a mechanism is justified by being better than a simpler
   alternative, revert-test by substituting the simpler alternative, not only by
-  deleting the code. Owner: night-market maintainers. Due: ongoing --
+  deleting the code. Owner: night-market maintainers. Due: ongoing.
   Status: open
 - Action: check that a dataclass's fields are independent in test fixtures
   before trusting assertions that depend on their difference. Owner:
@@ -850,13 +852,105 @@ not forbid default-path runs. The S2 brief named `cat /dev/zero` but not `cat
 Tests of asset scripts always pass explicit temp input and output paths. Fix
 briefs for an anchored regex list the redirect form alongside the operand form.
 
+## LL-017: Review suggestions on stacked MRs went out unverified or stale
+
+- Status: open
+- Date: 2026-12-11
+- Phase: review
+- Category: review-process
+- Owner: sanctum
+- Links:
+  plugins/sanctum/skills/pr-review-playbook/modules/pre-post-checks.md,
+  plugins/sanctum/command-modules/fix-pr-modules/addressing-suggestions.md
+<!-- key: 64b294e6edc8 -->
+
+### What happened
+
+Reviews of two sets of stacked, agent-written merge requests posted suggestions
+that called a helper the code did not have, a fix that did not clear its
+symptom, claims checked against a target branch that had moved, and suggestions
+on merge requests that had merged minutes earlier. A second session on the same
+account posted overlapping suggestions on the same lines. Authors addressing the
+threads met UI-applied suggestions with no tests and read a CI timeout as a
+regression.
+
+### What went well / where we got lucky
+
+Failing-first tests on each applied suggestion caught the wrong fixes before
+merge. Declining guards on unreachable internal states kept diffs small. Trial
+merges of sibling merge requests found compile breaks that per-MR pipelines
+passed.
+
+### What did not work
+
+The review workflow checked claims at the merge base only, never read the merge
+request state or existing threads before posting, and treated a 200 response as
+proof a suggestion anchored. The address workflow had no rule for overlapping
+suggestions, merged targets, or flake triage.
+
+### Root cause
+
+Posting was treated as the end of the review. Nothing re-read the target, the
+threads, or the posted note, and a suggestion block was trusted as a verified
+fix without being applied.
+
+### Recommendation / action item
+
+post_formal_review.py refuses merged or closed targets (exit 4) and findings on
+lines with an unresolved thread (exit 5). New modules: pr-review-playbook
+pre-post-checks.md and fix-pr addressing-suggestions.md. Bug-review lenses for
+silent defaults and sibling paths, runtime-specific dependency checks,
+revert-result labelling in test-review, and two Rust checks.
+
+## LL-018: A posted review finding and a mutation check both trusted a stale read
+
+- Status: open
+- Date: 2026-12-13
+- Phase: review
+- Category: review-process
+- Owner: sanctum
+- Links: PR #1337, commit b9b190699, discussion #1346
+<!-- key: 9ce77493f5d6 -->
+
+### What happened
+
+The review of PR #1337 posted IS5 as a confirmed defect: a second session could
+claim a finding the first had already claimed. It was false, and the retraction
+went to discussion #1346 after the finding was public. Separately, six root
+tests failed after a mutation check on a sanctum hook.
+
+### What went well / where we got lucky
+
+Reading the tests before changing code found that
+`test_only_one_of_two_overlapping_sessions_claims_a_finding` already covered
+the case, so the false positive cost a retraction and no code.
+
+### What did not work
+
+The IS5 spot-check read `claim()` but not the `check_local()` it calls, which
+reloads the registry from disk. The mutation check made a same-length edit, and
+`git checkout` restored the file within the same second.
+
+### Root cause
+
+A conclusion was drawn from one function without following its callees. Python
+validates a cached `.pyc` by source mtime, to the second, and size. Neither
+changed, so the interpreter kept running the mutated bytecode.
+
+### Recommendation / action item
+
+Follow every call a function makes before posting a finding about it, and write
+the failing test before the finding goes out. After a mutation check, delete the
+matching `__pycache__` entries before rerunning the suite.
+
 ## Archive
 
-Superseded or deprecated entries sink here; nothing is deleted (git keeps history).
+Superseded or deprecated entries sink here, and nothing is deleted
+(git keeps history).
 
 <!-- ENTRY TEMPLATE: copy a block into the Lessons section above the Archive
 heading, assign the next LL-NNN id, and fill it in. The journal_append helper
-does this automatically; this block is the fallback for hand-editing.
+does this automatically. This block is the fallback for hand-editing.
 
 ## LL-NNN: <short lesson title>
 

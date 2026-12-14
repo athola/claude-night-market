@@ -54,9 +54,9 @@ action is expected.
 
 | Hook | Reason |
 |------|--------|
-| `abstract/hooks/skill_execution_logger.py` | Logs to JSON for daily aggregation; no action expected per invocation |
-| `abstract/hooks/aggregate_learnings_daily.py` | Daily batch run; output is a report, not a prompt |
-| `abstract/hooks/post_learnings_stop.py` | Writes session summary; no per-hook action |
+| `abstract/hooks/skill_execution_logger.py` | Logs to JSON for daily aggregation. No action expected per invocation |
+| `abstract/hooks/aggregate_learnings_daily.py` | Daily batch run. Output is a report, not a prompt |
+| `abstract/hooks/post_learnings_stop.py` | Writes session summary. No per-hook action |
 
 ### Skip pattern: needs-triage
 
@@ -66,9 +66,9 @@ hide the per-item judgment the hook surfaced.
 
 | Hook | Reason |
 |------|--------|
-| `leyline/hooks/fetch-recent-discussions.sh` | Lists discussions; users decide which to read or skip |
+| `leyline/hooks/fetch-recent-discussions.sh` | Lists discussions. Users decide which to read or skip |
 | `conserve/hooks/context_warning.py` | Suggests one of several actions (clear, compact, summarize) based on context state |
-| `leyline/hooks/supply_chain_check.py` | Lists dependency advisories; resolution depends on each one |
+| `leyline/hooks/supply_chain_check.py` | Lists dependency advisories. Resolution depends on each one |
 
 ## Counter-examples (when NOT to apply)
 

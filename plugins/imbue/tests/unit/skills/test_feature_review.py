@@ -469,7 +469,7 @@ class TestKanoClassification:
         Then both say satisfaction scales linearly.
         """
         assert "### Performance (Linear)" in FRAMEWORK
-        assert "More is better; satisfaction scales with quality" in FRAMEWORK
+        assert "More is better. Satisfaction scales with quality" in FRAMEWORK
         assert (
             "| Performance | Linear satisfaction | Linear dissatisfaction |"
             in METHODOLOGY

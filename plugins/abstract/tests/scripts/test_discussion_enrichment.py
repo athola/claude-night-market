@@ -4,7 +4,7 @@ Feature: Enriched Phase 6a Collective Intelligence posts
     As a maintainer reading auto-generated Learning posts
     I want surfaced Detail/Recent Errors, lens-driven recommendations,
     failure-mode names, trends, and action items
-    So that posts deliver actionable insight rather than just symptoms
+    So that posts deliver concrete insight rather than just symptoms
 """
 
 from __future__ import annotations
@@ -98,7 +98,7 @@ Skills with significant problems requiring immediate attention.
 
 
 class TestParseEnrichedIssues:
-    """Feature: Parse High-Impact Issues with Detail + Recent Errors
+    """Feature: Parse High-Impact Issues with Detail and Recent Errors
 
     As a poster
     I want every field LEARNINGS.md exposes per issue
@@ -414,7 +414,7 @@ class TestComputeTrendDeltas:
 
 
 # ---------------------------------------------------------------------------
-# Action items + persistence
+# Action items and persistence
 # ---------------------------------------------------------------------------
 
 
@@ -529,7 +529,7 @@ class TestTrackIssuePersistence:
 
 
 class TestSectionFormatters:
-    """Feature: Format each section with the correct heading + content"""
+    """Feature: Format each section with the correct heading and content"""
 
     @pytest.mark.unit
     def test_format_enriched_issues_includes_detail_and_errors(self) -> None:
@@ -676,8 +676,8 @@ class TestDefaultOnFilterInvariant:
         assert format_perf_summary([]) == ""
         assert format_failure_modes([]) == ""
         assert format_lens_findings([]) == ""
-        # format_trends accepts a dict; empty dict or dict with empty lists
-        # must both yield "".
+        # format_trends accepts a dict. An empty dict and a dict with
+        # empty lists must both yield "".
         assert format_trends({}) == ""
         assert (
             format_trends(
@@ -742,7 +742,7 @@ class TestTrendDeltaBoundary:
 
     @pytest.mark.unit
     def test_exactly_5pp_change_is_recorded(self) -> None:
-        """Exactly 5pp is the inclusive boundary — it's interesting enough to show."""
+        """Exactly 5pp is the inclusive boundary: it's interesting enough to show."""
         prev = {"a": {"success_rate": 70, "total_executions": 100}}
         cur = {"a": {"success_rate": 75, "total_executions": 100}}
         deltas = compute_trend_deltas(cur, prev)
@@ -752,7 +752,7 @@ class TestTrendDeltaBoundary:
 
     @pytest.mark.unit
     def test_just_below_5pp_filtered_as_noise(self) -> None:
-        """4.9pp is noise; don't clutter the post."""
+        """4.9pp is noise, so don't clutter the post."""
         prev = {"a": {"success_rate": 70, "total_executions": 100}}
         cur = {"a": {"success_rate": 74.9, "total_executions": 100}}
         deltas = compute_trend_deltas(cur, prev)

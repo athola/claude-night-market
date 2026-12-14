@@ -29,7 +29,7 @@ whether the framework intends to adopt them. We make the call now.
 
 Both patterns extend the Karpathy principles already encoded in
 ``plugins/imbue/skills/karpathy-principles/``. Pattern 1 hardens
-AP-1 (Think Before Coding); Pattern 2 covers a layer the four
+AP-1 (Think Before Coding). Pattern 2 covers a layer the four
 principles do not: human comprehension after the diff lands.
 
 ## Decision

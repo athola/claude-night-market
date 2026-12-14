@@ -10,7 +10,7 @@ low-false-positive ports are flagged:
   take two-variant enums
 
 Newtype and type-state are intentionally documentation-only (see
-modules/native-type-modeling.md); reliable static detection of them
+modules/native-type-modeling.md) because reliable static detection of them
 produces too many false positives at I/O and storage boundaries.
 """
 

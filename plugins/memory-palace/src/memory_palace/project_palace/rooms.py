@@ -9,8 +9,8 @@ on a subroom) at construction time instead of at runtime.
 
 Both enums inherit from ``str``, so ``REVIEW_CHAMBER_ROOMS["decisions"]``
 and ``REVIEW_CHAMBER_ROOMS[ReviewSubroom.DECISIONS]`` resolve to the
-same value. Existing call sites that index by string continue to work;
-new sites should index by enum for static-checker coverage.
+same value. Existing call sites that index by string continue to work.
+New sites should index by enum for static-checker coverage.
 """
 
 from __future__ import annotations
@@ -54,7 +54,7 @@ class RoomMetadata:
         icon: Single-glyph identifier rendered next to the room name.
         retention: Lifecycle policy (``"permanent"`` / ``"evergreen"``
             / ``"growing"``). Only meaningful for review-chamber
-            subrooms; ``None`` on top-level rooms.
+            subrooms, and ``None`` on top-level rooms.
         subrooms: For ``RoomType.REVIEW_CHAMBER`` only, the registry
             of nested subrooms. ``None`` for every other room.
 

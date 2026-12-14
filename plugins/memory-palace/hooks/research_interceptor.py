@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Research interceptor hook for PreToolUse (WebSearch/WebFetch)."""
+"""Research interceptor hook for PreToolUse web tools (native and MCP)."""
 
 # pyright: reportPossiblyUnboundVariable=false, reportOptionalMemberAccess=false, reportMissingImports=false
 from __future__ import annotations
@@ -29,6 +29,7 @@ from shared.query_classifier import (
     needs_freshness,  # noqa: F401 - re-export
 )
 from shared.telemetry import emit_telemetry_event
+from shared.web_tools import is_web_tool
 
 logger = logging.getLogger(__name__)
 PLUGIN_ROOT = Path(__file__).resolve().parent.parent
@@ -241,7 +242,7 @@ def main() -> None:
 
     tool_name = payload.get("tool_name", "")
     tool_input = payload.get("tool_input", {})
-    if tool_name not in ("WebFetch", "WebSearch"):
+    if not is_web_tool(tool_name):
         sys.exit(0)
     if not _HAS_MEMORY_PALACE:
         _report_missing_pyyaml_once()

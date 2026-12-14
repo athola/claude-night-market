@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import re
 import sys
+from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
@@ -76,11 +77,23 @@ class MetaEvaluator:
     PASS_RATE_WARNING_THRESHOLD = 50
     PASS_RATE_CAUTION_THRESHOLD = 80
 
-    def __init__(self, plugins_root: Path, verbose: bool = False):
-        """Initialize evaluator with path to plugins root directory."""
+    def __init__(
+        self,
+        plugins_root: Path,
+        verbose: bool = False,
+        evaluation_skills: dict[str, list[str]] | None = None,
+    ):
+        """Initialize evaluator with path to plugins root directory.
+
+        ``evaluation_skills`` replaces the class-level skill inventory so a
+        caller can scope evaluation without editing the constant. When it is
+        omitted the class default ``EVALUATION_SKILLS`` is used.
+        """
         self.plugins_root = plugins_root
         self.verbose = verbose
         self.issues: list[dict[str, Any]] = []
+        if evaluation_skills is not None:
+            self.EVALUATION_SKILLS = evaluation_skills
 
     def check_file_exists(self, skill_path: Path) -> bool:
         """Check if skill SKILL.md exists."""
@@ -500,32 +513,45 @@ class MetaEvaluator:
         if content is None:
             return results
 
-        # Parse frontmatter for module-reference check
-        frontmatter = self._parse_frontmatter(content)
-
-        # Run checks. Most take (content, skill_name). The three below take
-        # something else: two need a path or the parsed frontmatter, and
-        # check_tests_exist works from the plugin and skill names alone.
-        skill_name = f"{plugin}:{skill}"
-        content_checks = [
-            ("verification", self.check_verification_steps),
-            ("concrete_quick_start", self.check_concrete_quick_start),
-            ("quality_criteria", self.check_quality_criteria_defined),
-            ("anti_cargo_cult", self.check_anti_cargo_cult),
-            ("code_examples", self.check_code_examples),
-        ]
-        for key, check in content_checks:
-            results["checks"][key] = check(content, skill_name)
-
-        results["checks"]["tests_exist"] = self.check_tests_exist(plugin, skill)
-        results["checks"]["module_references"] = self.check_module_references(
-            skill_path, frontmatter, skill_name
-        )
-        results["checks"]["cross_references"] = self.check_cross_references(
-            skill_path, content, skill_name
-        )
+        results["checks"].update(self._run_checks(content, skill_path, plugin, skill))
 
         return results
+
+    def _run_checks(
+        self, content: str, skill_path: Path, plugin: str, skill: str
+    ) -> dict[str, bool]:
+        """Run every skill check and return their pass/fail flags.
+
+        Each check may append to ``self.issues``, so the call order below is
+        also the order issues are reported in.
+        """
+        skill_name = f"{plugin}:{skill}"
+        frontmatter = self._parse_frontmatter(content)
+        return {
+            "verification": self.check_verification_steps(content, skill_name),
+            "concrete_quick_start": self.check_concrete_quick_start(
+                content, skill_name
+            ),
+            "quality_criteria": self.check_quality_criteria_defined(
+                content, skill_name
+            ),
+            "anti_cargo_cult": self.check_anti_cargo_cult(content, skill_name),
+            "code_examples": self.check_code_examples(content, skill_name),
+            "tests_exist": self.check_tests_exist(plugin, skill),
+            "module_references": self.check_module_references(
+                skill_path, frontmatter, skill_name
+            ),
+            "cross_references": self.check_cross_references(
+                skill_path, content, skill_name
+            ),
+        }
+
+    def _issues_by_skill(self) -> dict[str, list[dict[str, Any]]]:
+        """Group ``self.issues`` by their ``skill`` key in one pass."""
+        grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
+        for issue in self.issues:
+            grouped[issue["skill"]].append(issue)
+        return grouped
 
     def evaluate_all(self) -> dict[str, Any]:
         """Evaluate all evaluation skills."""
@@ -538,24 +564,25 @@ class MetaEvaluator:
             "results": [],
         }
 
+        evaluated_names: list[str] = []
         for plugin, skills in self.EVALUATION_SKILLS.items():
             for skill in skills:
                 result = self.evaluate_skill(plugin, skill)
                 all_results["results"].append(result)
                 all_results["skills_evaluated"] += 1
+                evaluated_names.append(f"{plugin}:{skill}")
 
-                # Count issues for this skill
-                skill_issues = [
-                    i for i in self.issues if i["skill"] == f"{plugin}:{skill}"
-                ]
-                if skill_issues:
-                    all_results["skills_with_issues"] += 1
-                    all_results["total_issues"] += len(skill_issues)
-                    for issue in skill_issues:
-                        severity = issue.get("severity", "low")
-                        all_results["by_severity"][severity] += 1
-                else:
-                    all_results["skills_passed"] += 1
+        issues_by_skill = self._issues_by_skill()
+        for skill_name in evaluated_names:
+            skill_issues = issues_by_skill.get(skill_name, [])
+            if skill_issues:
+                all_results["skills_with_issues"] += 1
+                all_results["total_issues"] += len(skill_issues)
+                for issue in skill_issues:
+                    severity = issue.get("severity", "low")
+                    all_results["by_severity"][severity] += 1
+            else:
+                all_results["skills_passed"] += 1
 
         return all_results
 
@@ -587,9 +614,10 @@ class MetaEvaluator:
             print("DETAILED RESULTS")
             print("=" * 60)
 
+            issues_by_skill = self._issues_by_skill()
             for result in results["results"]:
                 skill_name = f"{result['plugin']}:{result['skill']}"
-                skill_issues = [i for i in self.issues if i["skill"] == skill_name]
+                skill_issues = issues_by_skill.get(skill_name, [])
 
                 if skill_issues:
                     print(f"\n{skill_name}:")
@@ -687,17 +715,21 @@ def main() -> None:
         print(f"[ERROR] Plugins root not found: {args.plugins_root}")
         sys.exit(1)
 
-    # Create evaluator
-    evaluator = MetaEvaluator(args.plugins_root, verbose=args.verbose)
-
-    # If specific plugin requested, filter skills
+    # If specific plugin requested, scope the inventory to it
+    inventory = MetaEvaluator.EVALUATION_SKILLS
+    evaluation_skills: dict[str, list[str]] | None = None
     if args.plugin:
-        if args.plugin in evaluator.EVALUATION_SKILLS:
-            skills = {args.plugin: evaluator.EVALUATION_SKILLS[args.plugin]}
-            evaluator.EVALUATION_SKILLS = skills
+        if args.plugin in inventory:
+            evaluation_skills = {args.plugin: inventory[args.plugin]}
         else:
             print(f"[WARN] Plugin {args.plugin} not in evaluation skills inventory")
-            print(f"Available plugins: {list(evaluator.EVALUATION_SKILLS.keys())}")
+            print(f"Available plugins: {list(inventory.keys())}")
+
+    evaluator = MetaEvaluator(
+        args.plugins_root,
+        verbose=args.verbose,
+        evaluation_skills=evaluation_skills,
+    )
 
     # Run evaluation
     results = evaluator.evaluate_all()

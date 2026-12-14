@@ -127,3 +127,126 @@ def test_malformed_stdin_is_logged_and_fails_open():
     assert result.returncode == 0, result.stderr
     assert out_is_empty(result.stdout)
     assert "malformed stdin payload" in result.stderr
+
+
+def _decision(payload: dict) -> str | None:
+    result = _run_stdin(payload)
+    assert result.returncode == 0, result.stderr
+    return (
+        json.loads(result.stdout)
+        .get("hookSpecificOutput", {})
+        .get("permissionDecision")
+    )
+
+
+_EXISTING = "#![allow(dead_code)]\nmod pb;\n"
+
+
+def test_edit_keeping_an_existing_suppression_is_allowed():
+    """GIVEN an Edit whose old_string already carries a suppression
+    WHEN new_string keeps it and adds an ordinary line
+    THEN the hook allows the edit: it added no suppression.
+
+    The guard used to scan new_string alone, so any edit touching a line
+    near a pre-existing #![allow] was refused.
+    """
+    payload = {
+        "tool_name": "Edit",
+        "tool_input": {
+            "old_string": _EXISTING,
+            "new_string": _EXISTING + "pub use protocol::MAX;\n",
+        },
+    }
+    assert _decision(payload) is None
+
+
+def test_edit_adding_a_second_suppression_is_denied():
+    """GIVEN an Edit that keeps one suppression and adds another
+    THEN the added one is still refused.
+    """
+    payload = {
+        "tool_name": "Edit",
+        "tool_input": {
+            "old_string": _EXISTING,
+            "new_string": _EXISTING + "#![allow(unreachable_pub)]\n",
+        },
+    }
+    assert _decision(payload) == "deny"
+
+
+def test_write_over_a_file_that_already_has_the_suppression_is_allowed(tmp_path):
+    """GIVEN a file on disk that already carries a suppression
+    WHEN a Write replaces it with the same suppression plus new code
+    THEN the hook allows it.
+
+    A harness that sends whole-file content for an edit would otherwise
+    be refused for every edit to such a file.
+    """
+    target = tmp_path / "lib.rs"
+    target.write_text(_EXISTING)
+    payload = {
+        "tool_name": "Write",
+        "tool_input": {
+            "file_path": str(target),
+            "content": _EXISTING + "pub use protocol::MAX;\n",
+        },
+    }
+    assert _decision(payload) is None
+
+
+def test_write_adding_a_suppression_to_an_existing_file_is_denied(tmp_path):
+    target = tmp_path / "lib.rs"
+    target.write_text("mod pb;\n")
+    payload = {
+        "tool_name": "Write",
+        "tool_input": {"file_path": str(target), "content": _EXISTING},
+    }
+    assert _decision(payload) == "deny"
+
+
+def test_write_creating_a_file_with_a_suppression_is_denied(tmp_path):
+    payload = {
+        "tool_name": "Write",
+        "tool_input": {
+            "file_path": str(tmp_path / "new.rs"),
+            "content": _EXISTING,
+        },
+    }
+    assert _decision(payload) == "deny"
+
+
+def test_a_string_replacement_sent_under_write_compares_old_and_new(tmp_path):
+    """GIVEN a Write payload carrying old_string/new_string and `path`
+
+    Cursor's agent edits with StrReplace (`path`, `old_string`,
+    `new_string`, seen in a 2026-12-04 transcript) and maps an Edit
+    matcher to Write. The hook payload it sends was not captured, so the
+    guard reads whichever fields are present rather than trusting the
+    tool name.
+    """
+    target = tmp_path / "lib.rs"
+    target.write_text(_EXISTING)
+    payload = {
+        "tool_name": "Write",
+        "tool_input": {
+            "path": str(target),
+            "old_string": _EXISTING,
+            "new_string": _EXISTING + "pub use protocol::MAX;\n",
+        },
+    }
+    assert _decision(payload) is None
+    payload["tool_input"]["new_string"] = _EXISTING + "#[allow(unused)]\n"
+    assert _decision(payload) == "deny"
+
+
+def test_write_content_with_a_path_key_reads_the_existing_file(tmp_path):
+    target = tmp_path / "lib.rs"
+    target.write_text(_EXISTING)
+    payload = {
+        "tool_name": "Write",
+        "tool_input": {
+            "path": str(target),
+            "content": _EXISTING + "pub use protocol::MAX;\n",
+        },
+    }
+    assert _decision(payload) is None

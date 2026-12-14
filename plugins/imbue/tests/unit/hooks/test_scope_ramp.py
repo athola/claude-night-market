@@ -10,13 +10,13 @@ ramps a notch after the prior increment's understanding has been
 demonstrated and recorded (the magenta hand-fly guard), instead of
 one-shotting a large unreviewable change.
 
-The pure logic lives in hooks/shared/scope_ramp.py so it can be
+The pure logic is in hooks/shared/scope_ramp.py so it can be
 tested without filesystem or hook plumbing. State is passed in and
 the new state returned, so these tests never touch disk.
 
 Research: graduated-implementation skill, modules/research-basis.md
-(Wilson 2019 85% band; Platanios 2019 competence gate; GDL clean
-record; children-of-the-magenta hand-fly guard).
+(Wilson 2019 85% band, Platanios 2019 competence gate, GDL clean
+record, children-of-the-magenta hand-fly guard).
 """
 
 from __future__ import annotations

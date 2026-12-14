@@ -49,8 +49,8 @@ name: needs-improvement-skill
 This skill needs work on structure and completeness.
 """,
             # Repeat enough that the body clears the ``token_acceptable``
-            # threshold (2500) under any estimator -- the char-ratio
-            # heuristic AND leyline's tiktoken-backed estimator, which
+            # threshold (2500) under any estimator: the char-ratio
+            # heuristic and leyline's tiktoken-backed estimator, which
             # compresses repeated text.  A borderline size made this test
             # depend on which estimator happened to be installed.
             "large-skill": """---
@@ -156,7 +156,7 @@ category: detailed
         needs_improvement = auditor.audit_skill("needs-improvement-skill")
         assert len(needs_improvement["recommendations"]) > 0
 
-        # Recommendations should be actionable
+        # Recommendations should be specific
         for rec in needs_improvement["recommendations"]:
             assert "action" in rec
             assert "priority" in rec

@@ -77,7 +77,8 @@ Format as a "Related Links" section:
 When `--template` flag is used, guide the user through structured prompts:
 
 ```
-Use the AskUserQuestion tool for each section:
+Use the AskUserQuestion tool for each section, or ask in plain text and
+wait for the reply when the harness lacks it:
 
 1. **Issue Type**
    Options: "Bug", "Feature", "Enhancement", "Documentation", "Question"
@@ -111,6 +112,9 @@ Use the AskUserQuestion tool for each section:
 The template mode builds the full `gh issue create` command from responses.
 
 ### Phase 4: Create Issue
+
+When scribe is installed, run `Skill(scribe:slop-detector)` on the title
+and body first and fix what it reports. The issue is public.
 
 Execute the GitHub CLI command to create the issue:
 

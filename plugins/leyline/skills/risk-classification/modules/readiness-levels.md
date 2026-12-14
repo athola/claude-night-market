@@ -39,7 +39,7 @@ Do NOT apply when:
 2. Find the matching level in Level Definitions below
 3. Check all required controls listed for that level
 4. Document any additional controls you choose to add
-5. Never skip required controls; you may add optional ones
+5. Never skip required controls. You may add optional ones
 
 ## Why Four Levels
 

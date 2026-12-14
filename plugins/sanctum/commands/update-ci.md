@@ -91,7 +91,7 @@ For each workflow in `.github/workflows/`:
 
 1. **Verify referenced paths**: Ensure all paths in `paths:`, `paths-ignore:`, and script steps exist
 2. **Update test commands**: If Makefile targets changed, update workflow steps
-3. **Check action versions**: Flag outdated `uses:` action versions (e.g., `actions/checkout@v3` → `@v4`)
+3. **Check action versions**: Flag outdated `uses:` action versions (e.g., `actions/checkout@v3` to `@v4`)
 4. **Sync trigger branches**: Verify branch names in `on.push.branches` match actual branches
 5. **Update matrix strategies**: If new plugins were added, update any matrix-based test jobs
 6. **Validate secrets/permissions**: Ensure `permissions:` blocks match what steps actually need

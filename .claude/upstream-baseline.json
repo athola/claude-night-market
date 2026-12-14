@@ -2,8 +2,8 @@
   "schema_version": 1,
   "harness": {
     "product": "claude-code",
-    "version": "2.1.323",
-    "recorded_at": "2026-11-13"
+    "version": "2.1.346",
+    "recorded_at": "2026-12-13"
   },
   "models": {
     "tiers": [
@@ -30,13 +30,13 @@
     ]
   },
   "ratchets": {
-    "dated_ids_backlog": 72
+    "dated_ids_backlog": 84
   },
   "last_migration": {
-    "id": "2026-11-13-harness-2-1-323-fable-5-2",
+    "id": "2026-12-13-harness-2-1-346",
     "trigger": "harness-update",
     "from": {
-      "harness": "2.1.291",
+      "harness": "2.1.335",
       "model_tiers": [
         "haiku",
         "sonnet",
@@ -45,7 +45,7 @@
       ]
     },
     "to": {
-      "harness": "2.1.323",
+      "harness": "2.1.346",
       "model_tiers": [
         "haiku",
         "sonnet",
@@ -53,8 +53,8 @@
         "fable"
       ]
     },
-    "assets_changed": 10,
-    "report": "docs/migrations/2026-11-13-harness-2-1-323-fable-5-2.md"
+    "assets_changed": 0,
+    "report": "docs/migrations/2026-12-13-harness-2-1-346.md"
   },
   "history": [
     {
@@ -195,16 +195,72 @@
       },
       "assets_changed": 35,
       "report": "docs/migrations/2026-10-26-model-refresh.md"
+    },
+    {
+      "id": "2026-11-13-harness-2-1-323-fable-5-2",
+      "trigger": "harness-update",
+      "from": {
+        "harness": "2.1.291",
+        "model_tiers": [
+          "haiku",
+          "sonnet",
+          "opus",
+          "fable"
+        ]
+      },
+      "to": {
+        "harness": "2.1.323",
+        "model_tiers": [
+          "haiku",
+          "sonnet",
+          "opus",
+          "fable"
+        ]
+      },
+      "assets_changed": 10,
+      "report": "docs/migrations/2026-11-13-harness-2-1-323-fable-5-2.md"
+    },
+    {
+      "id": "2026-12-02-harness-2-1-335-tools-reference",
+      "trigger": "harness-update",
+      "from": {
+        "harness": "2.1.323",
+        "model_tiers": [
+          "haiku",
+          "sonnet",
+          "opus",
+          "fable"
+        ]
+      },
+      "to": {
+        "harness": "2.1.335",
+        "model_tiers": [
+          "haiku",
+          "sonnet",
+          "opus",
+          "fable"
+        ]
+      },
+      "assets_changed": 11,
+      "report": "docs/migrations/2026-12-02-harness-2-1-335-tools-reference.md"
     }
   ],
   "deprecations": {
     "claude-opus-4-1-20250805": {
       "retires": "2026-08-05",
-      "live_pins": 0
+      "live_pins": 3
+    },
+    "claude-sonnet-4-5-20250929": {
+      "retires": "2026-11-30",
+      "live_pins": 4
+    },
+    "claude-opus-4-5-20251101": {
+      "retires": "2027-01-22",
+      "live_pins": 5
     }
   },
   "notes": {
-    "excluded_tiers": "claude-mythos-5 is invitation-only (Project Glasswing) and not a Claude Code tier",
+    "excluded_tiers": "Claude Mythos 5.2 is limited availability through Anthropic verification programs and has no Claude Code alias",
     "haiku_retirement_floor": "claude-haiku-4-5-20251001 retires not sooner than 2026-10-15 (model card); 11 plugin agents pin model: haiku"
   }
 }

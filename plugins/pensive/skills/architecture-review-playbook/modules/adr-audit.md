@@ -103,15 +103,15 @@ Superseded-by: [ADR-XXX] (if applicable)
 ## Status Flow Verification
 
 ### Valid Transitions
-- Proposed → Reviewed
-- Reviewed → Accepted
-- Reviewed → Rejected
-- Accepted → Superseded (via new ADR only)
+- Proposed to Reviewed
+- Reviewed to Accepted
+- Reviewed to Rejected
+- Accepted to Superseded (via new ADR only)
 
 ### Invalid Transitions
-- Proposed -> Accepted (skip review)
-- Accepted -> Rejected (use Superseded)
-- Superseded -> Accepted (immutable)
+- Proposed to Accepted (skip review)
+- Accepted to Rejected (use Superseded)
+- Superseded to Accepted (immutable)
 
 ## Immutability Rules
 
@@ -177,7 +177,7 @@ Flag need for new ADR when:
 2. Set status: Proposed
 3. Request review
 4. Update to Reviewed
-5. Gain approval → Accepted
+5. Gain approval, then mark Accepted
 6. Then proceed with implementation
 
 ## Integration with Architecture Review

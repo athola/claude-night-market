@@ -424,6 +424,60 @@ def generate_hookify_rule(analysis: HookAnalysis) -> str:
     return "\n".join(lines)
 
 
+def _parse_and_analyze(args: argparse.Namespace) -> list[HookAnalysis]:
+    """Collect hook files and run analysis on each.
+
+    Skips files whose names start with ``test_`` and any path containing
+    ``/__pycache__/``.
+
+    Args:
+        args: Parsed CLI namespace (uses path, scan, verbose,
+            max_complexity, min_confidence).
+
+    Returns:
+        List of HookAnalysis results, one per processed file.
+    """
+    if args.scan or args.path.is_dir():
+        files = list(args.path.rglob("*.py"))
+    else:
+        files = [args.path]
+
+    results = []
+    for f in files:
+        if f.name.startswith("test_") or "/__pycache__/" in str(f):
+            continue
+
+        analysis = analyze_hook(
+            f,
+            max_complexity=args.max_complexity,
+            min_confidence=args.min_confidence,
+        )
+        results.append(analysis)
+
+        if args.verbose:
+            status = "✓" if analysis.convertible else "✗"
+            print(f"{status} {f.name}: {len(analysis.patterns)} patterns")
+
+    return results
+
+
+def _write_output(rule_text: str, args: argparse.Namespace, converted: int) -> None:
+    """Write the generated rule text to ``args.output``, or print it.
+
+    Prints a confirmation line when writing to a file.
+
+    Args:
+        rule_text: Full rule text to output.
+        args: Parsed CLI namespace (uses output).
+        converted: Number of converted hooks, for the confirmation line.
+    """
+    if args.output:
+        args.output.write_text(rule_text)
+        print(f"Wrote {converted} rules to {args.output}")
+    else:
+        print(rule_text)
+
+
 def main() -> int:
     """Main entry point."""
     parser = argparse.ArgumentParser(
@@ -471,27 +525,7 @@ def main() -> int:
 
     args = parser.parse_args()
 
-    # Collect files to analyze
-    if args.scan or args.path.is_dir():
-        files = list(args.path.rglob("*.py"))
-    else:
-        files = [args.path]
-
-    results = []
-    for f in files:
-        if f.name.startswith("test_") or "/__pycache__/" in str(f):
-            continue
-
-        analysis = analyze_hook(
-            f,
-            max_complexity=args.max_complexity,
-            min_confidence=args.min_confidence,
-        )
-        results.append(analysis)
-
-        if args.verbose:
-            status = "✓" if analysis.convertible else "✗"
-            print(f"{status} {f.name}: {len(analysis.patterns)} patterns")
+    results = _parse_and_analyze(args)
 
     # Generate output
     output_lines = ["# Converted Hookify Rules\n"]
@@ -510,13 +544,7 @@ def main() -> int:
         reason = analysis.reason or "no rule could be generated"
         print(f"Not converted: {analysis.file_path}: {reason}", file=sys.stderr)
 
-    output = "\n".join(output_lines)
-
-    if args.output:
-        args.output.write_text(output)
-        print(f"Wrote {converted} rules to {args.output}")
-    else:
-        print(output)
+    _write_output("\n".join(output_lines), args, converted)
 
     print(f"\nSummary: {converted}/{len(results)} hooks convertible")
     return 0 if converted else 1

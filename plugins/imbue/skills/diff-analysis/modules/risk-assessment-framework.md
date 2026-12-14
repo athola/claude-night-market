@@ -67,8 +67,8 @@ Identify changes requiring additional testing attention:
 1. **Identify Indicators**: Note which risk dimensions apply to each change
 2. **Count High-Risk Indicators**: Breaking, security, data integrity take precedence
 3. **Assess Test Coverage**: Reduce risk level if detailed tests present
-4. **Consider Scope**: Smaller, isolated changes generally lower risk than widespread modifications
-5. **Assign Level**: Use conservative assessment (when in doubt, elevate risk)
+4. **Consider Scope**: Smaller, isolated changes carry lower risk than widespread modifications
+5. **Assign Level**: Use conservative assessment (when in doubt, raise the risk level)
 
 ## Output Format
 

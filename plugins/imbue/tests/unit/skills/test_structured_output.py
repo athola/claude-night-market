@@ -233,5 +233,5 @@ class TestStructuredOutputSkill:
         step = _section(
             body, "Step 4: Attach Appendix (`structured-output:appendix-attached`)"
         )
-        assert "Keep main report concise; details in appendix." in step
+        assert "Keep main report concise. Put details in the appendix." in step
         assert "[Large outputs, full diffs, or data exports]" in step

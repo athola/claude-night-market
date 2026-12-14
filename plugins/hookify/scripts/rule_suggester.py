@@ -432,6 +432,27 @@ def suggest_rules(ctx: ProjectContext) -> list[RuleSuggestion]:
     return suggestions
 
 
+def _format_rule_entry(s: RuleSuggestion) -> list[str]:
+    """Format one rule suggestion as markdown lines.
+
+    Args:
+        s: Rule suggestion to format
+
+    Returns:
+        Markdown lines for this suggestion, ending with a blank line
+    """
+    return [
+        f"### {s.name}",
+        f"**Relevance**: {s.relevance:.0%} | **Category**: {s.category}",
+        f"**Reason**: {s.reason}",
+        "",
+        "```yaml",
+        s.rule_template,
+        "```",
+        "",
+    ]
+
+
 def format_suggestions(
     suggestions: list[RuleSuggestion], ctx: ProjectContext, fmt: str = "text"
 ) -> str:
@@ -481,18 +502,7 @@ def format_suggestions(
     ]
 
     for s in suggestions:
-        lines.extend(
-            [
-                f"### {s.name}",
-                f"**Relevance**: {s.relevance:.0%} | **Category**: {s.category}",
-                f"**Reason**: {s.reason}",
-                "",
-                "```yaml",
-                s.rule_template,
-                "```",
-                "",
-            ]
-        )
+        lines.extend(_format_rule_entry(s))
 
     return "\n".join(lines)
 

@@ -102,7 +102,7 @@ When `ENABLE_LSP_TOOL=1` is set:
 - Locate all references to show usage patterns
 - Cross-reference documentation with actual code structure
 
-Warnings are non-blocking; user decides whether to fix.
+Warnings are non-blocking. The user decides whether to fix.
 
 ## Examples
 
@@ -290,7 +290,7 @@ Phase 4.25 scans for AI-generated content markers:
 
 ## README Update Mode
 
-When invoked with `--readme` or targeting a README file, this command applies README-specific handling (formerly the standalone `/update-readme` command).
+When invoked with `--readme` or targeting a README file, this command applies README-specific handling via `Skill(sanctum:update-readme)`.
 
 ### README Usage
 

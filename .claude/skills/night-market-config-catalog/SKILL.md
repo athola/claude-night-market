@@ -194,8 +194,8 @@ Checklist for any new flag, threshold, or env var:
 ## Provenance and maintenance
 
 Compiled 2026-07-02 against repo v1.9.15 (branch
-discussions-fix-1.9.14). Line numbers and counts are volatile;
-re-verify before quoting.
+discussions-fix-1.9.14). Line numbers and counts are volatile.
+Re-verify before quoting.
 
 Re-verification one-liners per axis:
 

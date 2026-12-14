@@ -164,7 +164,7 @@ class TestSessionIdResolution:
 
         Issue #580: the reset hook must compute the same process-scoped
         fallback as the increment hook so both target the same counter
-        file; a fixed 'default' name made all sessions share one counter.
+        file. A fixed 'default' name made all sessions share one counter.
         """
         env = {k: v for k, v in _os.environ.items() if k != "CLAUDE_SESSION_ID"}
         with patch.dict("os.environ", env, clear=True):
@@ -242,7 +242,7 @@ class TestResetFlockObservability:
     """Mirror the increment-side flock visibility tests on the reset path.
 
     The corrupt-file tests above pass against any implementation that
-    overwrites garbage with a valid document; they do not exercise the
+    overwrites garbage with a valid document. They do not exercise the
     locking contract the reset hook actually relies on. These tests
     target the flock branch directly so a regression that drops the
     lock (or its observability) fails immediately.
@@ -421,3 +421,76 @@ class TestResetErrorsAreReportedOnce:
         with patch.object(hook_module, "secure_open", side_effect=TypeError("bug")):
             with pytest.raises(TypeError):
                 hook_module._atomic_reset(tmp_path / "counter.json")
+
+
+def _run_reset(hook_module, counter: Path, payload: dict) -> None:
+    with patch.object(hook_module, "_counter_path", return_value=counter):
+        with patch("sys.stdin", StringIO(json.dumps(payload))):
+            with pytest.raises(SystemExit):
+                hook_module.main()
+
+
+class TestABashEditResetsTheCounter:
+    """
+    Feature: Editing through Bash ends a discovery phase too
+
+    The increment hook counts Bash reads, so a session that edits with
+    `sed -i` or a heredoc must also be able to reset. Claude Code reports
+    what a Bash command changed in tool_response.bashEditDiff.changedFiles
+    (2.1.269+, recorded in auto and bypassPermissions modes or when
+    bashEditDiffEnabled is set).
+    """
+
+    @pytest.mark.unit
+    def test_a_bash_command_that_changed_files_resets(
+        self, hook_module, tmp_path
+    ) -> None:
+        counter = tmp_path / "c.json"
+        counter.write_text(json.dumps({"count": 12}))
+        counter.chmod(0o600)
+        _run_reset(
+            hook_module,
+            counter,
+            {
+                "tool_name": "Bash",
+                "session_id": "s",
+                "tool_response": {
+                    "bashEditDiff": {"changedFiles": ["/repo/src/app.py"]}
+                },
+            },
+        )
+        assert json.loads(counter.read_text())["count"] == 0
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize(
+        "tool_response",
+        [
+            {"stdout": "ok"},
+            {"bashEditDiff": {"changedFiles": []}},
+            {"bashEditDiff": {"skipped": True}},
+            "plain text",
+        ],
+    )
+    def test_a_bash_command_that_changed_nothing_leaves_the_counter(
+        self, hook_module, tmp_path, tool_response
+    ) -> None:
+        counter = tmp_path / "c.json"
+        counter.write_text(json.dumps({"count": 12}))
+        counter.chmod(0o600)
+        _run_reset(
+            hook_module,
+            counter,
+            {"tool_name": "Bash", "session_id": "s", "tool_response": tool_response},
+        )
+        assert json.loads(counter.read_text())["count"] == 12
+
+    @pytest.mark.unit
+    def test_the_reset_is_registered_for_bash(self) -> None:
+        hooks_json = Path(__file__).resolve().parents[3] / "hooks" / "hooks.json"
+        groups = json.loads(hooks_json.read_text())["hooks"]["PostToolUse"]
+        matchers = [
+            g["matcher"]
+            for g in groups
+            if any("vow_bounded_reads_reset.py" in h["command"] for h in g["hooks"])
+        ]
+        assert matchers == ["Write|Edit|MultiEdit|Bash"]

@@ -78,6 +78,13 @@ def _transcript(
     return path
 
 
+def _calling(transcript: Path, tool: str) -> Path:
+    """Make every search record in *transcript* call *tool* instead."""
+    text = transcript.read_text(encoding="utf-8")
+    transcript.write_text(text.replace('"WebSearch"', json.dumps(tool)), "utf-8")
+    return transcript
+
+
 def _payload(transcript: Path | str, session_id: str = "abc12345") -> dict:
     """Build the SessionEnd payload the harness sends."""
     return {
@@ -158,6 +165,52 @@ def test_below_threshold_writes_nothing(tmp_path: Path) -> None:
 def test_searches_without_a_research_cue_write_nothing(tmp_path: Path) -> None:
     """Scenario: searching while fixing a bug is not research."""
     transcript = _transcript(tmp_path, "the login button is broken", searches=9)
+
+    result = _run(_payload(transcript), tmp_path)
+
+    assert result.returncode == 0
+    assert not (tmp_path / "docs" / "knowledge-corpus" / "queue").exists()
+
+
+def test_mcp_web_searches_count_toward_the_threshold(tmp_path: Path) -> None:
+    """Scenario: a research session run through an MCP search server.
+
+    GIVEN a research prompt and three calls to Brave's MCP search tool
+    WHEN the session ends
+    THEN the calls count as web searches and one entry is queued
+    """
+    transcript = _calling(
+        _transcript(
+            tmp_path,
+            "deep dive research into agent memory decay",
+            searches=3,
+        ),
+        "mcp__brave-search__brave_web_search",
+    )
+
+    result = _run(_payload(transcript), tmp_path)
+
+    assert result.returncode == 0
+    entry = _entry_path(tmp_path)
+    frontmatter = yaml.safe_load(entry.read_text(encoding="utf-8").split("---")[1])
+    assert frontmatter["web_searches"] == 3
+
+
+def test_a_mail_search_tool_does_not_count(tmp_path: Path) -> None:
+    """Scenario: searching a mailbox is not web research.
+
+    GIVEN a research prompt and nine calls to a Gmail search tool
+    WHEN the session ends
+    THEN no entry is queued
+    """
+    transcript = _calling(
+        _transcript(
+            tmp_path,
+            "deep dive research into agent memory decay",
+            searches=9,
+        ),
+        "mcp__claude_ai_Gmail__search_threads",
+    )
 
     result = _run(_payload(transcript), tmp_path)
 

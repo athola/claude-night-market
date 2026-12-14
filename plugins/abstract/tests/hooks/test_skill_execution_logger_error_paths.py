@@ -189,7 +189,7 @@ class TestOrphanPurge:
     def test_vanished_state_file_is_dropped(
         self, hook: ModuleType, tmp_path: Path
     ) -> None:
-        live = tmp_path / f"{SKILL}:1.json"
+        live = tmp_path / f"{SKILL.replace(':', '@')}@1.json"
         live.write_text("{}")
 
         assert hook._purge_orphan_states([tmp_path / "gone.json", live]) == [live]
@@ -202,7 +202,7 @@ class TestOrphanPurge:
         monkeypatch: pytest.MonkeyPatch,
         capsys: pytest.CaptureFixture,
     ) -> None:
-        orphan = tmp_path / f"{SKILL}:1.json"
+        orphan = tmp_path / f"{SKILL.replace(':', '@')}@1.json"
         orphan.write_text("{}")
         old = time.time() - hook.ORPHAN_STATE_MAX_AGE_S - 60
         os.utime(orphan, (old, old))
@@ -229,7 +229,7 @@ class TestCorruptPreState:
     ) -> None:
         obs = tmp_path / "skills" / "observability"
         obs.mkdir(parents=True)
-        (obs / f"{SKILL}:1.json").write_text("{not json")
+        (obs / f"{SKILL.replace(':', '@')}@1.json").write_text("{not json")
 
         code, out, _ = _run_main(hook, monkeypatch, capsys)
 
@@ -248,7 +248,9 @@ class TestCorruptPreState:
         """A rename losing the race to a parallel post hook is not an error."""
         obs = tmp_path / "skills" / "observability"
         obs.mkdir(parents=True)
-        (obs / f"{SKILL}:1.json").write_text(json.dumps({"timestamp": "x"}))
+        (obs / f"{SKILL.replace(':', '@')}@1.json").write_text(
+            json.dumps({"timestamp": "x"})
+        )
 
         def lost_race(self: Path, target: Path) -> Path:
             raise FileNotFoundError(str(self))

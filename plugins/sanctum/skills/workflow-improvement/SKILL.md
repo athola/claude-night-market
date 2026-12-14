@@ -112,7 +112,7 @@ git log --oneline --since="30 days ago" --follow \
 Identify the **most recent command or session slice** in the current context window and capture:
 - **Trigger**: What command / request started it (include the literal `/command` if present)
 - **Goal**: What "done" meant for the user
-- **Artifacts touched**: Skills, agents, commands, hooks (names + file paths)
+- **Artifacts touched**: Skills, agents, commands, hooks (names and file paths)
 - **Evidence**: Key tool calls / errors / retries that indicate inefficiency
 - **Context from Step 0**: Reference any relevant patterns from improvement context
 
@@ -209,7 +209,7 @@ Evidence: stability_gap reduced from 0.35 to 0.12"
 No AI-attribution trailer. `plugins/imbue/hooks/vow_no_ai_attribution.py`
 blocks co-authorship and generated-by trailers naming an AI model at
 PreToolUse, so a template carrying one hands the agent a commit its
-own toolchain refuses.
+own hook rejects.
 
 ### 7.2: Post Tooling Learnings to Discussions (Preferred)
 
@@ -220,7 +220,7 @@ not local memory. Always target the night-market repo
 regardless of which repo you are currently working in.
 
 Use the GraphQL pattern in
-`plugins/sanctum/commands/fix-pr-modules/steps/6-complete.md`
+`plugins/sanctum/command-modules/fix-pr-modules/steps/6-complete.md`
 Sub-Step 6.7. It resolves the night-market repository and the
 Learnings category by ID and hardcodes `athola/claude-night-market`
 as the target, so it works from any repo.
@@ -264,8 +264,8 @@ If this work involved rework, a failed approach, or a blocker, record it to
 confirm):
 
 - If leyline is installed, invoke `Skill(leyline:decision-journal)` and append
-  a lesson entry (`what_happened`, `what_didnt_work`, `root_cause`, `action`;
-  set `phase` to `review`). Show the draft and append on confirmation.
+  a lesson entry (`what_happened`, `what_didnt_work`, `root_cause`, `action`,
+  with `phase` set to `review`). Show the draft and append on confirmation.
 - Fallback (leyline absent): append to `docs/lessons-learned.md` using the
   in-file ENTRY TEMPLATE and assign the next `LL-NNN` id.
 

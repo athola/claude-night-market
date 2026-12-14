@@ -232,7 +232,7 @@ Combining both axes creates four feature archetypes:
 
 #### Smart Assistant (Proactive and Dynamic)
 
-- **Example:** AI-powered suggestions based on context
+- **Example:** Model-generated suggestions based on context
 - **Pattern:** Real-time inference on streaming data
 - **Complexity:** High - ML models, data pipelines
 - **Risk:** Expensive, can be wrong, privacy concerns
@@ -274,7 +274,7 @@ When reviewing features:
 4. **Note tradeoffs** - What would change with different classification?
 
 **Red Flags:**
-- Reactive feature with high latency → Consider proactive alternative
-- Dynamic feature rarely changing → Could be static for performance
-- Proactive feature often wrong → Consider reactive fallback
-- Static feature causing staleness issues → Consider dynamic refresh
+- Reactive feature with high latency: consider a proactive alternative
+- Dynamic feature rarely changing: could be static for performance
+- Proactive feature often wrong: consider a reactive fallback
+- Static feature causing staleness issues: consider a dynamic refresh

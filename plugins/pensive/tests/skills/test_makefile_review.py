@@ -554,7 +554,7 @@ old_style:
     def test_generates_makefile_optimization_recommendations(
         self, mock_skill_context
     ) -> None:
-        """Given analysis, skill recommends actionable improvements."""
+        """Given analysis, skill recommends concrete improvements."""
         # Arrange
         makefile_analysis = {
             "structure_issues": 5,

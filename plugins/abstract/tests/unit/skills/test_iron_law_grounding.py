@@ -67,7 +67,7 @@ def test_module_permits_a_reasoned_no_test_answer(content: str) -> None:
 
 @pytest.mark.bdd
 def test_module_states_the_cost_of_a_wrong_constraint_test(content: str) -> None:
-    """Scenario: a test pinning the wrong thing is a liability, not neutral.
+    """Scenario: a test pinning the wrong thing is a liability.
 
     Given a test that asserts an implementation detail
     When the implementation legitimately changes

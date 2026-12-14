@@ -41,7 +41,7 @@ Review implemented features and suggest new ones using evidence-based prioritiza
 
 ## Philosophy
 
-Feature decisions rely on data. Every feature involves tradeoffs that require evaluation. This skill uses hybrid RICE+WSJF scoring with Kano classification to prioritize work and generates actionable GitHub issues for accepted suggestions.
+Feature decisions rely on data. Every feature involves tradeoffs that require evaluation. This skill uses hybrid RICE+WSJF scoring with Kano classification to prioritize work and generates concrete GitHub issues for accepted suggestions.
 
 ## When To Use
 
@@ -225,6 +225,10 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/deferred_capture.py" \
   --context "RICE score: <score>. <description>"
 ```
 
+If `CLAUDE_PLUGIN_ROOT` is unset (Cursor sets `CURSOR_PLUGIN_ROOT`), the
+plugin root is the directory above this skill's `skills/` folder. If the
+script is absent, file the item with `gh issue create`.
+
 This runs automatically without prompting the user.
 Suggestions with scores of 2.5 or below do not need
 to be captured.
@@ -369,6 +373,6 @@ These rules apply to all configurations:
 - [ ] Any suggestion with score >2.5 not acted on is captured via
   `scripts/deferred_capture.py --source feature-review` without
   prompting the user
-- [ ] GitHub issues created only after user confirmation; each issue
+- [ ] GitHub issues created only after user confirmation, and each issue
   includes the `enhancement`, `feature-review`, and `priority/*` labels
   and a link to related issues where applicable

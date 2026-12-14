@@ -149,7 +149,7 @@ Explicitly document what's NOT included to prevent scope creep.
 - `--output <path>` - Output spec file (default: docs/specification.md)
 - `--feature <name>` - Specify single feature instead of full project
 - `--clarify` - Run clarification phase (like spec-kit clarify)
-- `--standalone` - Run only this phase; do not auto-proceed to planning
+- `--standalone` - Run only this phase. Do not auto-proceed to planning
 
 ## Examples
 

@@ -1,5 +1,5 @@
 name: pensive
-version: 1.10.5
+version: 1.10.6
 description: Reflective code review toolkit with structured analysis, blast radius analysis, domain expertise, and intelligent review orchestration
 keywords:
 - review
@@ -42,6 +42,7 @@ skills:
 - skills/tiered-audit
 - skills/harden-playbook
 - skills/performance-review-playbook
+- skills/red-team-review-playbook
 commands:
 - commands/api-review.md
 - commands/architecture-review.md
@@ -57,6 +58,7 @@ commands:
 - commands/test-review.md
 - commands/harden.md
 - commands/performance-review.md
+- commands/red-team-review.md
 agents:
 - agents/blast-radius-reviewer.md
 - agents/code-reviewer.md

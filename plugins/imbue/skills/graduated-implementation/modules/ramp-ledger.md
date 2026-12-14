@@ -17,7 +17,7 @@ One entry per rung climbed, appended when a ramp token is minted:
 | `rung_before` / `rung_after` | The rung width before and after the notch. |
 | `stakes` | The risk tier (GREEN/YELLOW/RED/CRITICAL) that set the gate. |
 | `gate` | `evidence` (low stakes) or `explanation` (high stakes). |
-| `demonstration` | The recorded proof: for an evidence gate, the test command and its result plus the tradeoff entry; for an explanation gate, the novel question asked and a one-line summary of the human's unaided answer. |
+| `demonstration` | The recorded proof: for an evidence gate, the test command and its result plus the tradeoff entry. For an explanation gate, the novel question asked and a one-line summary of the human's unaided answer. |
 | `outcome` | `ramped`, `held` (understanding below the band), or `demoted` (a regression or a failed explanation dropped the rung). |
 
 ## Where it lives
@@ -33,8 +33,8 @@ The durable home is the project decision journal,
 consequence (the wider rung), so it belongs alongside the tradeoff
 entries that minted it. Promote each
 `.imbue/ramp-ledger.jsonl` line into the decision journal with the
-`demonstration` text filled in (the hook records the structural fields;
-the human records what was actually asked and answered). The
+`demonstration` text filled in (the hook records the structural fields,
+and the human records what was actually asked and answered). The
 `.imbue/ramp-ok` token is ephemeral, and the journal entry is
 permanent.
 

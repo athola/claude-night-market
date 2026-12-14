@@ -1,7 +1,7 @@
 ---
 name: skill-graph-audit
 role: library
-description: 'Audit Skill() refs; detect hubs, isolates, and dangling targets. Use when auditing skills.'
+description: 'Audit Skill() refs. Detect hubs, isolates, and dangling targets. Use when auditing skills.'
 category: skill-management
 alwaysApply: false
 tools: []
@@ -64,7 +64,7 @@ See `modules/usage.md` for full CLI reference and example workflows.
 
 | Output | Meaning | Action when high |
 |--------|---------|------------------|
-| Hubs | Most-referenced skills | Treat as core API; retire with extreme care |
+| Hubs | Most-referenced skills | Treat as core API. Retire with extreme care |
 | Orchestrators | Skills that call many others | Verify each ref still resolves |
 | Isolates | Zero in / zero out | Check role: library? entrypoint? typo? |
 | Dangling: bugs | Missing internal target | Fix immediately (typo or retired skill) |
@@ -76,7 +76,7 @@ isolation taxonomy.
 
 ## Dogfood Evidence
 
-This skill itself was scaffolded TDD-first; on first run against
+This skill itself was scaffolded TDD-first. On first run against
 `plugins/`, it caught two genuine dangling refs that the manual
 audit (2026-04-25) had missed:
 

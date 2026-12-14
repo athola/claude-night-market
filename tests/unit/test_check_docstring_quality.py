@@ -17,7 +17,7 @@ import pytest
 SCRIPTS_DIR = Path(__file__).resolve().parent.parent.parent / "scripts"
 sys.path.insert(0, str(SCRIPTS_DIR))
 
-from check_docstring_quality import check_file, is_restating_docstring
+from check_docstring_quality import check_file, is_restating_docstring, main
 
 
 class TestIsRestatingDocstring:
@@ -118,3 +118,33 @@ class TestCheckFile:
         f = tmp_path / "broken.py"
         f.write_text("def broken(\n    return\n")
         assert check_file(f) == []
+
+
+def _restating_module(tmp_path: Path) -> Path:
+    path = tmp_path / "bad.py"
+    path.write_text('def load_config():\n    """Load config."""\n')
+    return path
+
+
+def test_main_exits_one_and_prints_each_hit(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """GIVEN a module whose docstring restates its function name
+    WHEN pre-commit passes it to the hook
+    THEN the hook prints the hit and exits 1
+    """
+    path = _restating_module(tmp_path)
+
+    assert main(["hook", str(path)]) == 1
+    assert "restates the function name" in capsys.readouterr().out
+
+
+def test_main_ignores_non_python_and_missing_paths(tmp_path: Path) -> None:
+    """GIVEN a markdown file and a deleted .py path
+    WHEN pre-commit passes them to the hook
+    THEN neither is checked and the hook exits 0
+    """
+    notes = tmp_path / "bad.md"
+    notes.write_text('def load_config():\n    """Load config."""\n')
+
+    assert main(["hook", str(notes), str(tmp_path / "gone.py")]) == 0

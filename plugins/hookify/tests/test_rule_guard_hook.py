@@ -93,6 +93,48 @@ class TestRegistration:
         assert "ConfigLoader(" in source
 
 
+class TestSkillShellCommands:
+    """A skill's injected ``!`cmd` `` lines never reach PreToolUse.
+
+    Claude Code 2.1.332 added PreSkillShellCommand for them, with a
+    PreToolUse-shaped payload and decision (hooks reference). Older
+    harnesses ignore the plugin entry, and PreToolUse still covers the
+    commands Claude runs itself.
+    """
+
+    def test_hooks_json_registers_the_guard_for_injected_bash(self) -> None:
+        manifest = json.loads(HOOKS_JSON.read_text())["hooks"]
+        entries = manifest["PreSkillShellCommand"]
+        assert [entry["matcher"] for entry in entries] == ["Bash"]
+        commands = [hook["command"] for entry in entries for hook in entry["hooks"]]
+        assert any("rule_guard.py" in cmd for cmd in commands)
+
+    def test_a_failing_guard_lets_the_skill_load(self) -> None:
+        """No onFailure block: the guard fails open on every event."""
+        manifest = json.loads(HOOKS_JSON.read_text())["hooks"]
+        for entry in manifest["PreSkillShellCommand"]:
+            for hook in entry["hooks"]:
+                assert hook.get("onFailure") != "block"
+
+    def test_block_rule_denies_an_injected_command(self, tmp_path: Path) -> None:
+        _install(tmp_path, "test-block-frobnicate", BLOCK_RULE)
+        result = _run(
+            {
+                "hook_event_name": "PreSkillShellCommand",
+                "tool_name": "Bash",
+                "tool_input": {"command": "frobnicate --hard ./x"},
+                "command_name": "my-plugin:deploy",
+                "command_source": "plugin",
+                "invoked_by": "claude",
+            },
+            tmp_path,
+        )
+        assert result.returncode == 0, result.stderr
+        decision = json.loads(result.stdout)["hookSpecificOutput"]
+        assert decision["permissionDecision"] == "deny"
+        assert "test-block-frobnicate" in decision["permissionDecisionReason"]
+
+
 class TestBashRules:
     def test_block_rule_denies_matching_bash_command(self, tmp_path: Path) -> None:
         _install(tmp_path, "test-block-frobnicate", BLOCK_RULE)
@@ -109,6 +151,31 @@ class TestBashRules:
         assert decision["permissionDecision"] == "deny"
         assert "test-block-frobnicate" in decision["permissionDecisionReason"]
         assert "forbidden" in decision["permissionDecisionReason"]
+
+    def test_block_rule_denies_matching_cursor_shell_command(
+        self, tmp_path: Path
+    ) -> None:
+        """Cursor sends Bash calls as tool_name "Shell".
+
+        https://docs.grok.com/build/agents-window/hooks.md
+        """
+        _install(tmp_path, "test-block-frobnicate", BLOCK_RULE)
+        result = _run(
+            {
+                "hook_event_name": "preToolUse",
+                "tool_name": "Shell",
+                "tool_input": {
+                    "command": "frobnicate --hard ./x",
+                    "working_directory": str(tmp_path),
+                },
+                "cursor_version": "1.7.0",
+            },
+            tmp_path,
+        )
+        assert result.returncode == 0, result.stderr
+        decision = json.loads(result.stdout)["hookSpecificOutput"]
+        assert decision["permissionDecision"] == "deny"
+        assert "test-block-frobnicate" in decision["permissionDecisionReason"]
 
     def test_non_matching_bash_command_passes_through(self, tmp_path: Path) -> None:
         _install(tmp_path, "test-block-frobnicate", BLOCK_RULE)

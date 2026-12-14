@@ -53,8 +53,8 @@ decision was made:
 - The situation is one the author demonstrably did not anticipate
 
 The last one carries the burden of saying what differs. "This feels
-different" is not that; "this skill assumes a single-package repo and
-this is a workspace" is.
+different" is not that, but "this skill assumes a single-package repo
+and this is a workspace" is.
 
 ## Pruning
 

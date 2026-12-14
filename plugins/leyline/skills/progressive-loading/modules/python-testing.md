@@ -87,8 +87,8 @@ def fresh_db_path(tmp_path: Path) -> Path:
     return tmp_path / "test.sqlite"
 ```
 
-`tmp_path` is function-scoped; `tmp_path_factory` is session-
-scoped. Mixing scopes causes subtle failures: a session-scoped
+`tmp_path` is function-scoped, and `tmp_path_factory` is
+session-scoped. Mixing scopes causes subtle failures: a session-scoped
 fixture cannot depend on a function-scoped one.
 
 ## Concrete Example: Parametrize

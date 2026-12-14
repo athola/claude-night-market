@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 import logging
+import os
 import random
 import uuid
 from collections.abc import Callable
@@ -19,6 +20,8 @@ from gauntlet.problem_bank import bank_problem_to_challenge
 
 _log = logging.getLogger(__name__)
 
+# A Claude id by default. GAUNTLET_VARIATION_MODEL overrides it at call time
+# for a key or gateway that serves other models.
 _VARIATION_MODEL = "claude-haiku-5-5"
 _VARIATION_MIN_LENGTH = 20
 
@@ -280,11 +283,21 @@ def anthropic_variation_provider(
     the seed problem.
     """
     import anthropic  # type: ignore[import-not-found]  # noqa: I001, PLC0415 - lazy import: anthropic is an optional dep
-    from anthropic.types import TextBlock  # type: ignore[import-not-found]  # noqa: I001, PLC0415 - lazy import paired with anthropic
+    from anthropic.types import (  # type: ignore[import-not-found]  # noqa: I001, PLC0415 - lazy import paired with anthropic
+        TextBlock,
+        ThinkingConfigDisabledParam,
+    )
 
+    model = os.environ.get("GAUNTLET_VARIATION_MODEL") or _VARIATION_MODEL
+    # Haiku 5.5 thinks by default and thinking counts toward max_tokens. A
+    # rewrite gains nothing from it. Only the default gets "disabled": an
+    # override may name a model whose thinking is always on, which rejects it.
+    thinking: ThinkingConfigDisabledParam | anthropic.Omit = (
+        {"type": "disabled"} if model == _VARIATION_MODEL else anthropic.omit
+    )
     client = anthropic.Anthropic()
     message = client.messages.create(
-        model=_VARIATION_MODEL,
+        model=model,
         max_tokens=1024,
         messages=[
             {
@@ -292,11 +305,14 @@ def anthropic_variation_provider(
                 "content": prompt_template.format(problem=problem.prompt),
             }
         ],
+        thinking=thinking,
     )
-    first_block = message.content[0]
-    if not isinstance(first_block, TextBlock):
-        return None
-    return first_block.text
+    # A thinking block can come first, so scan for the text rather than
+    # reading content[0].
+    return next(
+        (block.text for block in message.content if isinstance(block, TextBlock)),
+        None,
+    )
 
 
 # Default to the Anthropic SDK provider so existing call sites keep working

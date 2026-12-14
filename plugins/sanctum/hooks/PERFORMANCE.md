@@ -36,16 +36,16 @@ sys.exit(0)
 ### 2. Reduced Timeouts (Secondary Fix)
 
 Timeout reductions for background operations:
-- tmux detection: 2s → 0.5s
-- Linux notify-send: 3s → 1s
-- macOS osascript: 3s → 1s
-- Windows PowerShell: 5s → 2s
+- tmux detection: 2s to 0.5s
+- Linux notify-send: 3s to 1s
+- macOS osascript: 3s to 1s
+- Windows PowerShell: 5s to 2s
 
 ### 3. Hook Configuration Timeout
 
 Reduced hook timeouts in `hooks.json`:
-- `verify_workflow_complete.py`: 5s → 2s
-- `session_complete_notify.py`: 5s → 1s
+- `verify_workflow_complete.py`: 5s to 2s
+- `session_complete_notify.py`: 5s to 1s
 
 ## Performance Results
 

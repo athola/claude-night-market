@@ -65,7 +65,7 @@ class TestFloatEqualityDetector:
         assert len(issues) >= 1
 
     def test_flags_literal_on_left(self, mock_skill_context) -> None:
-        """The literal may sit on either side of the operator."""
+        """The literal may appear on either side of the operator."""
         code = "if 3.14 == angle { snap(); }\n"
         mock_skill_context.get_file_content.return_value = code
         issues = self.skill.analyze_float_equality(mock_skill_context, "f.rs")[

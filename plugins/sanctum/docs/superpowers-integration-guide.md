@@ -168,7 +168,7 @@ The commands implement a consistent orchestration pattern:
 
 1. **Foundation Phase**: Sanctum provides context and workflow
 2. **Analysis Phase**: Superpowers performs deep code analysis
-3. **Synthesis Phase**: Wrapper combines insights into actionable output
+3. **Synthesis Phase**: Wrapper combines insights into concrete output
 
 ### Error Handling
 

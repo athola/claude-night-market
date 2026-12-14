@@ -13,7 +13,7 @@ Research basis: Rust API Guidelines C-CONV-TRAITS ("never implement
 and std::convert docs ("always prefer implementing `From<T>`/`TryFrom<T>`
 ... `Into`/`TryInto` for free"); clippy::from_over_into (since 1.51,
 gated on the 1.41 coherence rebalancing). Exclusion: an `impl Into` whose
-target is a FOREIGN type cannot be rewritten as `From` (orphan rule;
+target is a FOREIGN type cannot be rewritten as `From` (orphan rule:
 rust-clippy #9638, #6607). See modules/conversion-traits.md.
 """
 
@@ -72,8 +72,8 @@ class TestConversionTraitsDetector:
         assert all(i["type"] != "from_over_into" for i in issues)
 
     def test_into_trait_bound_not_flagged(self, mock_skill_context) -> None:
-        """A `where`/generic bound `T: Into<U>` is correct and idiomatic;
-        only `impl Into` blocks are flagged, never bounds.
+        """A `where`/generic bound `T: Into<U>` is correct and idiomatic.
+        Only `impl Into` blocks are flagged, never bounds.
         """
         issues = self._issues(
             mock_skill_context, "fn g<T: Into<u64>>(t: T) -> u64 { t.into() }\n"
@@ -95,7 +95,7 @@ class TestConversionTraitsDetector:
         assert any(i["type"] == "discarded_conversion_error" for i in issues)
 
     def test_plain_try_into_not_flagged(self, mock_skill_context) -> None:
-        """A propagated `try_into()?` keeps the error; not flagged."""
+        """A propagated `try_into()?` keeps the error and is not flagged."""
         issues = self._issues(mock_skill_context, "let n: u32 = x.try_into()?;\n")
         assert all(i["type"] != "discarded_conversion_error" for i in issues)
 

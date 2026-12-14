@@ -197,8 +197,8 @@ class CodeReviewWorkflow:
         return results
 
     # A-03: hold the suffix set as a frozenset literal so the set
-    # is built once at class load instead of allocating a list per
-    # call to _collect_files.
+    # is built once at class load. This avoids allocating a list on
+    # every call to _collect_files.
     _CODE_SUFFIXES = frozenset({".py", ".rs", ".js", ".ts", ".java", ".go"})
     # Skill selection keys on these names, which have no code suffix.
     _BUILD_FILE_NAMES = frozenset({"Makefile", "makefile", "Cargo.toml"})

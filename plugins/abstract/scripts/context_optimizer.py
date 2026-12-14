@@ -37,7 +37,7 @@ from abstract.utils import (  # noqa: E402 - import after sys.path setup
 
 
 class ContextOptimizer:
-    """Optimize skill content loading for better context window management."""
+    """Improve skill content loading for better context window management."""
 
     def __init__(self, config: AbstractConfig) -> None:
         """Initialize context optimizer with configuration."""

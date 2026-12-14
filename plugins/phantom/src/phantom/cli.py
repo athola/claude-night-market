@@ -88,10 +88,14 @@ def run_task(args: argparse.Namespace) -> None:
     print(f"Completed in {result.iterations} iterations")
     print(f"Actions taken: {result.actions_taken}")
     print(f"Stop reason: {result.stopped_reason}")
+    if result.error:
+        print(f"Error: {result.error}")
     if result.final_text:
         print()
         print("Response:")
         print(result.final_text)
+    if result.stopped_reason == "api_error":
+        sys.exit(1)
 
 
 _PROMPT_FIELD_LIMIT = 200

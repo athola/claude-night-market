@@ -142,7 +142,7 @@ rg -n "StatusCode::|status_code|status =" src
 - Structured error hierarchy
 - Consistent error construction
 - Clear transient vs permanent distinction
-- Actionable error messages
+- Specific error messages
 
 ## Deprecation Handling
 

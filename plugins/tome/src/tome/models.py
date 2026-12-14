@@ -58,6 +58,11 @@ _VALID_CHANNELS = frozenset({"code", "discourse", "academic", "triz", "web"})
 RETRIEVAL_CHANNELS = frozenset({"academic", "code", "discourse", "web"})
 
 
+# Metadata key naming every channel that returned a merged URL, the same
+# name ``workflows/research.js`` gives its per-finding channel list.
+CHANNELS_KEY = "channels"
+
+
 @dataclass
 class Finding:
     """A single research finding from a channel."""
@@ -72,6 +77,18 @@ class Finding:
 
     def __post_init__(self) -> None:
         self.relevance = max(0.0, min(1.0, self.relevance))
+        # Envelopes are model-written: metadata is an object, and the
+        # channel list holds only names, wherever a finding is built.
+        if not isinstance(self.metadata, dict):
+            self.metadata = {}
+        if CHANNELS_KEY in self.metadata:
+            raw = self.metadata[CHANNELS_KEY]
+            self.metadata = {
+                **self.metadata,
+                CHANNELS_KEY: [c for c in raw if isinstance(c, str)]
+                if isinstance(raw, list)
+                else [],
+            }
         if self.channel not in _VALID_CHANNELS:
             warnings.warn(
                 f"Unknown channel: {self.channel!r}. Valid: {sorted(_VALID_CHANNELS)}",

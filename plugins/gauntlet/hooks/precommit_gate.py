@@ -10,6 +10,8 @@ import datetime
 import hashlib
 import json
 import os
+import re
+import shlex
 import subprocess
 import sys
 import threading
@@ -538,6 +540,84 @@ def _unreadable_index(mode: str) -> dict[str, Any] | None:
     }
 
 
+_SCRIPT_SHELLS = frozenset({"bash", "sh", "zsh", "dash"})
+# `do` as a shell word: after a separator or at a line start, never as
+# the last word of `echo things to do`.
+_LOOP_BODY_RE = re.compile(r"(?:^|[;&|\n])\s*do\s*$")
+# One-dash flags that take the script next: -c, -lc, -xc, -ec.
+_SCRIPT_FLAG_RE = re.compile(r"-[A-Za-z]*c[A-Za-z]*")
+
+
+# Commands that run the rest of the line as another command.
+_WRAPPERS = frozenset(
+    {"env", "sudo", "nohup", "command", "exec", "time", "timeout", "nice"}
+)
+# Wrappers whose first plain argument is theirs, not the command: timeout 5.
+_WRAPPERS_WITH_ARGUMENT = frozenset({"timeout"})
+_ASSIGNMENT_RE = re.compile(r"[A-Za-z_]\w*=")
+# Wrapper flags whose value is the next word: env -u NAME, sudo -u USER.
+# Flags that take the next word as their value, per wrapper: sudo -n and
+# time -p take none, so a shared list would eat the command after them.
+_FLAGS_WITH_VALUE = {
+    "sudo": frozenset({"-u", "-g", "-p", "-C"}),
+    "env": frozenset({"-u", "-C"}),
+    "nice": frozenset({"-n"}),
+    "timeout": frozenset({"-s", "-k"}),
+    "exec": frozenset({"-a"}),
+}
+
+
+def _strip_wrappers(words: list[str]) -> list[str]:
+    """Drop leading assignments, wrappers and their flags."""
+    index, wrapper, owed = 0, "", 0
+    while index < len(words):
+        word = words[index]
+        name = word.rsplit("/", 1)[-1]
+        if name in _WRAPPERS:
+            wrapper = name
+            owed = name in _WRAPPERS_WITH_ARGUMENT
+        elif _ASSIGNMENT_RE.match(word):
+            pass
+        elif wrapper and word.startswith("-"):
+            index += word in _FLAGS_WITH_VALUE.get(wrapper, ())
+        elif owed:
+            owed = 0
+        else:
+            break
+        index += 1
+    return words[index:]
+
+
+def _commit_runs(command: str) -> int:
+    """Count the git commits *command* can run, at least two for a loop.
+
+    git_commit_spans splits on the outer shell's separators, so a whole
+    ``bash -c "..."`` script, or a loop body, reads as one commit.
+    """
+    runs = 0
+    for start, end in git_commit_spans(command):
+        segment = command[start:end].strip()
+        if segment.startswith(("do ", "do\n")) or _LOOP_BODY_RE.search(command[:start]):
+            return 2
+        try:
+            words = shlex.split(segment)
+        except ValueError:
+            words = []
+        words = _strip_wrappers(words)
+        flags = [
+            i
+            for i, word in enumerate(words[1:-1], 1)
+            if _SCRIPT_FLAG_RE.fullmatch(word)
+        ]
+        if words and words[0] == "eval":
+            runs += _commit_runs(" ".join(words[1:]))
+        elif words and words[0].rsplit("/", 1)[-1] in _SCRIPT_SHELLS and flags:
+            runs += _commit_runs(words[flags[0] + 1])
+        else:
+            runs += 1
+    return runs
+
+
 def _one_commit_per_command() -> dict[str, Any]:
     """Deny a command that commits twice.
 
@@ -597,7 +677,7 @@ def main(
 
     if mode == "off":
         return None
-    if mode == "gate" and len(git_commit_spans(command)) > 1:
+    if mode == "gate" and _commit_runs(command) > 1:
         return _one_commit_per_command()
 
     if deadline is None:

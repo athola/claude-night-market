@@ -186,7 +186,7 @@ class TestCommitAgent:
     ) -> None:
         """A breaking change maps to a major bump, and a broad change gets split."""
         _meta, body = commit_agent
-        assert "Breaking change detection → major bump" in _section(
+        assert "Breaking change detection: major bump" in _section(
             body, "Semantic Versioning"
         )
         assert "Format BREAKING CHANGE footers" in _section(body, "Capabilities")

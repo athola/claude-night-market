@@ -9,7 +9,8 @@
 Abstract is evolving into a foundational plugin that other plugins in the claude-night-market ecosystem will compose from. As the ecosystem grows, we need:
 
 1. A way to document architectural decisions so future contributors understand *why* things are built this way
-2. Communication mechanisms to keep stakeholders informed about architectural evolution
+2. Communication mechanisms to keep contributors informed about
+   architectural evolution
 3. Patterns for how plugins compose with abstract and each other
 4. Conflict detection and version compatibility strategies
 

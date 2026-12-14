@@ -9,7 +9,7 @@ from ._constants import logger
 
 
 class QualityMixin:
-    """Data flow + scalability + security + technical-debt analyses."""
+    """Data flow, scalability, security, and technical-debt analyses."""
 
     def analyze_data_flow(self, context: Any) -> dict[str, Any]:
         """Analyze data flow architecture patterns."""

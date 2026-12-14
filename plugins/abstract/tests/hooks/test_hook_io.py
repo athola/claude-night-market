@@ -127,7 +127,7 @@ def test_tool_response_text_passes_through_string():
 
 
 def test_malformed_stdin_falls_back(monkeypatch):
-    """Non-JSON stdin does not crash; it falls back to env defaults."""
+    """Non-JSON stdin does not crash. It falls back to env defaults."""
     monkeypatch.setenv("CLAUDE_TOOL_NAME", "Edit")
     _feed_stdin(monkeypatch, "not json {{{")
     assert hook_io.read_hook_payload()["tool_name"] == "Edit"

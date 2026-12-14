@@ -33,7 +33,8 @@ Renders the palace as a diagram by invoking
 - `entity <entity-id>`: a single entity's connections and triples
 - `heatmap`: Mermaid graph with edges styled by synapse strength
 
-Mermaid output renders via the Mermaid Chart MCP; ASCII prints inline.
+Mermaid output renders via the Mermaid Chart MCP, and ASCII prints
+inline.
 
 ### Create Palace
 ```

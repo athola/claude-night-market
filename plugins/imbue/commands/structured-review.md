@@ -69,7 +69,7 @@ Creates structured review scaffold with:
 
 ## Feature Review Mode
 
-When invoked with `--mode feature` or `--features`, structured-review runs a feature-focused review workflow (formerly the standalone `/feature-review` command). This mode discovers, classifies, scores, and suggests features using evidence-based prioritization.
+When invoked with `--mode feature` or `--features`, structured-review runs a feature-focused review workflow backed by the `imbue:feature-review` skill. This mode discovers, classifies, scores, and suggests features using evidence-based prioritization.
 
 ### Feature Review Usage
 

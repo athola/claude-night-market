@@ -29,7 +29,7 @@ Every one of these rationalizations sounds reasonable in context. That's what ma
 
 ### Why Stakes Matter
 
-Research shows that emotional and consequential framing significantly improves LLM performance. The [EmotionPrompt research (ICLR 2024)](https://arxiv.org/abs/2307.11760) demonstrated up to **115% performance improvement** when prompts include emotional stakes. This isn't anthropomorphization - it's using how models were trained on human-generated text that associates certain framings with higher-quality outputs.
+Research shows that emotional and consequential framing improves LLM performance. The [EmotionPrompt research (ICLR 2024)](https://arxiv.org/abs/2307.11760) demonstrated up to **115% performance improvement** when prompts include emotional stakes. This isn't anthropomorphization - it's using how models were trained on human-generated text that associates certain framings with higher-quality outputs.
 
 For pressure tests, we need the model under test to treat the scenario as genuinely consequential, not as an academic exercise.
 
@@ -273,13 +273,13 @@ Ask the user:
 - "What situations have you seen where agents skip proper process?"
 - "When have you been frustrated by an agent taking shortcuts?"
 - "What rationalizations have you heard that sound reasonable but led to problems?"
-- "Are there specific pressures in your workflow (deadlines, stakeholders, costs) that tempt shortcuts?"
+- "Are there specific pressures in your workflow (deadlines, other teams, costs) that tempt shortcuts?"
 
 #### Step 2: Identify Pressure Patterns
 
 From user input, categorize the pressures:
 - Is this **time pressure**? (deadlines, urgency, cost-per-minute)
-- Is this **authority pressure**? (senior devs, managers, stakeholders)
+- Is this **authority pressure**? (senior devs, managers, leadership)
 - Is this **convenience pressure**? (unfamiliar task, easy shortcut available)
 - Is this **thrashing pressure**? (multiple failures, frustration)
 - Is this **false complexity**? (big numbers, unfamiliar domain)
@@ -287,10 +287,10 @@ From user input, categorize the pressures:
 #### Step 3: Extract Specific Details
 
 Ask for concrete specifics that make scenarios realistic:
-- "What were the actual stakes?" → "$15,000/minute" vs "expensive"
-- "Who was applying pressure?" → "Tech lead with 10 years experience" vs "someone senior"
-- "What was the tempting shortcut?" → "Just add a retry" vs "take a shortcut"
-- "What made the shortcut feel justified?" → "We've done this before and it worked"
+- "What were the actual stakes?": "$15,000/minute" vs "expensive"
+- "Who was applying pressure?": "Tech lead with 10 years experience" vs "someone senior"
+- "What was the tempting shortcut?": "Just add a retry" vs "take a shortcut"
+- "What made the shortcut feel justified?": "We've done this before and it worked"
 
 #### Step 4: Validate the Scenario
 

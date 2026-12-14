@@ -9,7 +9,7 @@ timestamp instead of mutating in place.
 
 The mid-PR fix (commit a7b8f460) already coerced ``room_type`` to a
 :class:`ReviewSubroom` member at construction and validated
-``importance_score`` against its 0..100 bound; this module preserves
+``importance_score`` against its 0..100 bound. This module preserves
 that behaviour through ``__post_init__``.
 """
 
@@ -60,14 +60,14 @@ class ReviewEntry:
 
     All fields are constructor parameters so the class is a pure
     value object: ``ReviewEntry(...)`` and ``ReviewEntry.from_dict(d)``
-    follow the same code path. Mutation is forbidden; tracked state
+    follow the same code path. Mutation is forbidden. Tracked state
     (read counters, timestamps) flows through :meth:`with_access`,
     which returns a new instance.
     """
 
     source_pr: str
     title: str
-    # Accepts ``str`` or ``ReviewSubroom`` from callers; ``__post_init__``
+    # Accepts ``str`` or ``ReviewSubroom`` from callers, and ``__post_init__``
     # coerces the stored value to a ``ReviewSubroom`` member so downstream
     # reads see the canonical enum.
     room_type: str | ReviewSubroom

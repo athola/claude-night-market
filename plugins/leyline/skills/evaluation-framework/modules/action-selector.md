@@ -40,13 +40,13 @@ Different scopes expose different candidate actions.
 
 - `respond`, `retrieve`, `tool_call`, `verify`, `delegate`,
   `stop`
-- `delegate` triggers a new dispatch-scope evaluation;
-  the nested scope selects its own `a*` independently.
+- `delegate` triggers a new dispatch-scope evaluation,
+  and the nested scope selects its own `a*` independently.
 
 **subagent**: a spawned agent executing a delegated task:
 
 - `respond`, `retrieve`, `tool_call`, `verify`, `stop`
-- No `delegate`; subagents execute, they do not orchestrate.
+- No `delegate`: subagents execute, they do not orchestrate.
 
 **dispatch**: an orchestrator managing a fleet of subagents:
 
@@ -64,7 +64,7 @@ Evaluate in order after selecting `a*`:
 3. If `max(U)` for all non-stop actions `< floor` (default
    `-0.5`): terminate, UNLESS the high-gain override applies.
    The override applies when `Gain >= 0.7` for at least one
-   candidate action; in that case, proceed and document the
+   candidate action. In that case, proceed and document the
    override reason in the `Rationale` field of the report.
 
 ## Action Report Template

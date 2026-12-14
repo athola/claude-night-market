@@ -88,9 +88,9 @@ Skills must avoid cargo cult patterns - rituals that "look right" but lack verif
 
 **Voice Consistency Checklist:**
 
-- [ ] No "your needs" → use "project requirements"
-- [ ] No "you should" → use imperative "Run X to Y"
-- [ ] No "you can" → use "Available options include"
+- [ ] No "your needs": use "project requirements"
+- [ ] No "you should": use imperative "Run X to Y"
+- [ ] No "you can": use "Available options include"
 - [ ] Third person throughout ("the skill", "users", "developers")
 
 ### Token Efficiency (20 points)

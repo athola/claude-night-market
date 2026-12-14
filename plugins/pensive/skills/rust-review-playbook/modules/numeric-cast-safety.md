@@ -22,7 +22,7 @@ The analyzer (`analyze_numeric_cast_safety`) flags three shapes:
    fixed-width integer, e.g. `buf.len() as u32`. An over-large length
    wraps to a small wrong value (`clippy::cast_possible_truncation`).
 2. **Narrowing to a byte**: any `as u8` / `as i8`. Nothing is narrower
-   than a byte, so the cast cannot be a lossless widening; it truncates
+   than a byte, so the cast cannot be a lossless widening. It truncates
    the upper bits, and `u8`/`i8` swaps reinterpret sign
    (`clippy::cast_possible_truncation`).
 3. **Precision loss to `f32`**: any `as f32`. From `f64` it drops

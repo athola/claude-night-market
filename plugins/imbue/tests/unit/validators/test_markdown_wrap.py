@@ -122,7 +122,7 @@ class TestExceedsBudget:
     def test_long_url_not_flagged(self, validator_module):
         """Lines that are mostly a URL get a pass (URLs cannot wrap)."""
         line = "See https://example.com/very/long/path/that/goes/on/and/on/" + "x" * 50
-        # URL is unbreakable -> validator should not flag it.
+        # URL is unbreakable, so the validator should not flag it.
         assert validator_module.exceeds_budget(line, max_width=80) is False
 
     @pytest.mark.unit
@@ -386,7 +386,7 @@ class TestPathRestriction:
         """
         Scenario: An attacker plants a symlink inside the workspace
                   pointing to a sensitive file outside the workspace.
-        Given a symlink ``tmp_path/sneaky.md`` -> ``/etc/passwd``
+        Given a symlink ``tmp_path/sneaky.md`` pointing to ``/etc/passwd``
         When _is_path_safe is asked about the symlink with root=tmp_path
         Then the path is rejected (False).
 
@@ -395,7 +395,7 @@ class TestPathRestriction:
         accept ``tmp_path/sneaky.md`` as inside-root, exposing
         ``/etc/passwd`` to a markdown-wrap reader. The
         implementation docstring at markdown_wrap.py:58 promises
-        symlink resolution; this test pins that contract.
+        symlink resolution. This test pins that contract.
         """
         target = "/etc/passwd"
         if not Path(target).exists():
@@ -420,7 +420,7 @@ class TestPathRestriction:
         Scenario: A symlink inside the workspace pointing to another
                   file inside the workspace should still pass.
         Given a real file ``tmp_path/real.md``
-        And a symlink ``tmp_path/link.md`` -> ``tmp_path/real.md``
+        And a symlink ``tmp_path/link.md`` pointing to ``tmp_path/real.md``
         When _is_path_safe is asked about the symlink
         Then the path is accepted (True).
 

@@ -9,7 +9,7 @@ Based on Claude Developer Platform documentation.
 ### Conciseness is Key
 
 Context window is shared with system prompt, conversation history,
-and other Skills. Only metadata loads at startup; SKILL.md loads when triggered.
+and other Skills. Only metadata loads at startup. SKILL.md loads when triggered.
 
 **Default assumption: Claude is already smart.** Only add context Claude
 doesn't have.
@@ -258,8 +258,8 @@ instructions → Iterate.
 ### Develop Skills Iteratively with Claude
 
 Work with one Claude instance ("Claude A") to create a Skill for other
-instances ("Claude B"). Claude A helps design and refine instructions;
-Claude B tests them in real tasks.
+instances ("Claude B"). Claude A helps design and refine instructions,
+and Claude B tests them in real tasks.
 
 **Creating a new Skill:**
 

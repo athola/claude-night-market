@@ -14,8 +14,8 @@ import pytest
 
 # Base paths
 SANCTUM_ROOT = Path(__file__).parent.parent
-COMMANDS_DIR = SANCTUM_ROOT / "commands"
-FIX_PR_MODULES = COMMANDS_DIR / "fix-pr-modules"
+MODULES_DIR = SANCTUM_ROOT / "command-modules"
+FIX_PR_MODULES = MODULES_DIR / "fix-pr-modules"
 STEPS_DIR = FIX_PR_MODULES / "steps"
 STEP6_SUBMODULES_DIR = STEPS_DIR / "6-complete"
 
@@ -182,7 +182,7 @@ class TestStepContentCompleteness:
         assert "Issue" in content
         assert "Pre-Check" in content
 
-        # PRRT_ content now lives in the pre-check sub-module
+        # PRRT_ content is now in the pre-check sub-module
         precheck_path = STEPS_DIR / "6-complete" / "pre-check.md"
         precheck_content = precheck_path.read_text(encoding="utf-8")
         assert "PRRT_" in precheck_content
@@ -207,8 +207,8 @@ class TestCrossReferences:
                 # Should reference next step
                 next_step = i + 1
                 if next_step <= 6:
-                    # Every step forward-links today; a step that stops doing
-                    # so strands the reader mid-workflow.
+                    # Every step forward-links today. A step that stops
+                    # doing so strands the reader mid-workflow.
                     assert (
                         f"Step {next_step}" in content
                         or f"{next_step}-" in content

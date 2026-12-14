@@ -5,7 +5,7 @@ Feature: Rust Review Suggests Eliding What The Compiler Infers
   I want the skill to flag needless explicit lifetimes and trailing
     `return` statements
   So that authors lean on lifetime elision and expression-oriented
-    blocks instead of writing what the compiler already infers.
+    blocks, since the compiler already infers them.
 
 Research basis: the Rust Reference lifetime-elision rules
 (rust-lang/reference src/lifetime-elision.md) and block tail
@@ -69,7 +69,7 @@ class TestIdiomaticElisionDetector:
         assert any(i["type"] == "needless_lifetime" for i in issues)
 
     def test_two_shared_input_lifetimes_not_flagged(self, mock_skill_context) -> None:
-        """Two inputs tied to the same lifetime cannot be elided; the
+        """Two inputs tied to the same lifetime cannot be elided. The
         explicit annotation is load-bearing and must not be flagged.
         """
         code = "fn longest<'a>(x: &'a str, y: &'a str) -> &'a str { x }\n"
@@ -202,8 +202,8 @@ class TestIdiomaticElisionDetector:
         This pins true-positive detection so the comment-skipping in the I1
         fix cannot silently suppress a real tail return. It is NOT a revert
         test for I1: both the pre- and post-fix code flag this input (the old
-        code stops at `///` as a boundary; the new code skips `///` and stops
-        at `fn second`). The discriminating revert test for I1 is
+        code stops at `///` as a boundary, while the new code skips `///` and
+        stops at `fn second`). The discriminating revert test for I1 is
         test_guard_return_before_comment_not_flagged above, which fails on
         revert. This one is a forward over-correction guard.
         """

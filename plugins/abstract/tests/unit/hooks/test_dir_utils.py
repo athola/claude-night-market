@@ -100,7 +100,7 @@ class TestConfigDir:
         """Scenario: get_config_dir resolves under HOME."""
         monkeypatch.delenv("CLAUDE_HOME", raising=False)
         monkeypatch.setenv("HOME", str(tmp_path))
-        # Path.home() is cached on some platforms; force it to
+        # Path.home() is cached on some platforms, so force it to
         # reread HOME by clearing the lru_cache if present.
         result = _mod.get_config_dir()
         assert result == tmp_path / ".claude" / "skills" / "discussions"
@@ -179,7 +179,7 @@ class TestNegativePaths:
         """
         monkeypatch.delenv("CLAUDE_HOME", raising=False)
         monkeypatch.setenv("HOME", str(tmp_path))
-        # Read+execute only; no write bit.
+        # Read and execute only: no write bit.
         tmp_path.chmod(0o555)
         try:
             with pytest.raises(PermissionError):

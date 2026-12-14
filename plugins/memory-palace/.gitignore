@@ -2,6 +2,6 @@
 # (timestamped index backups). Recoverable state, not source.
 data/backups/
 
-# Virtualenv and uv package cache — not source, never committed.
+# Virtualenv and uv package cache: not source, never committed.
 .venv/
 .uv-cache/

@@ -35,6 +35,10 @@ def isolate_claude_home(
     """
     isolated = tmp_path_factory.mktemp("claude-home")
     previous = os.environ.get("CLAUDE_HOME")
+    # CLAUDE_CONFIG_DIR outranks CLAUDE_HOME in the path resolvers, so a
+    # developer who exports it would otherwise send test writes to the
+    # real store anyway.
+    previous_config_dir = os.environ.pop("CLAUDE_CONFIG_DIR", None)
     os.environ["CLAUDE_HOME"] = str(isolated)
     try:
         yield isolated
@@ -43,6 +47,8 @@ def isolate_claude_home(
             os.environ.pop("CLAUDE_HOME", None)
         else:
             os.environ["CLAUDE_HOME"] = previous
+        if previous_config_dir is not None:
+            os.environ["CLAUDE_CONFIG_DIR"] = previous_config_dir
 
 
 @pytest.fixture

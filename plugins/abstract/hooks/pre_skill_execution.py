@@ -21,7 +21,7 @@ from pathlib import Path
 
 from shared.dir_utils import get_experience_library_dir, get_observability_dir
 from shared.hook_io import read_hook_payload
-from shared.skill_utils import parse_skill_name
+from shared.skill_utils import parse_skill_name, state_file_stem
 
 # By name, after shared.dir_utils has put src/ on sys.path; a plain
 # import would sort ahead of it and fail under the operator's python3.
@@ -108,7 +108,7 @@ def main() -> None:
 
         # Store state file for PostToolUse
         state_dir = get_observability_dir()
-        state_file = state_dir / f"{invocation_id}.json"
+        state_file = state_dir / f"{state_file_stem(invocation_id)}.json"
 
         with open(state_file, "w") as f:
             json.dump(state, f, indent=2)

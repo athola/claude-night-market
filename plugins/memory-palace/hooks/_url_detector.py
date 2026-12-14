@@ -14,7 +14,8 @@ if TYPE_CHECKING:
     from typing import Any
 
 # Simple URL pattern for fast detection (full validation happens later)
-_URL_QUICK_PATTERN = re.compile(r'https?://[^\s<>"\')\]]+', re.IGNORECASE)
+# A backtick ends the URL: markdown wraps links in inline code.
+_URL_QUICK_PATTERN = re.compile(r'https?://[^\s<>"\'`)\]]+', re.IGNORECASE)
 
 # Sentence punctuation that follows a pasted URL without belonging to it.
 _TRAILING_PUNCTUATION = ".,;:!?"
@@ -82,9 +83,13 @@ def extract_urls(text: str) -> list[str]:
     if "://" not in text:
         return []
 
-    urls = [
-        url.rstrip(_TRAILING_PUNCTUATION) for url in _URL_QUICK_PATTERN.findall(text)
-    ]
+    # dict.fromkeys drops repeats and keeps first-seen order.
+    urls = list(
+        dict.fromkeys(
+            url.rstrip(_TRAILING_PUNCTUATION)
+            for url in _URL_QUICK_PATTERN.findall(text)
+        )
+    )
 
     # Filter out non-knowledge URLs
     filtered = []
@@ -108,6 +113,12 @@ def extract_urls(text: str) -> list[str]:
 def prompt_context(payload: dict[str, Any]) -> str | None:
     """Return the intake hint for the prompt's URLs, or None when it has none."""
     prompt = payload.get("prompt", "")
+
+    # UserPromptSubmit also fires when a background subagent reports back,
+    # with no origin field. Its report arrives in a <task-notification>
+    # block, and the URLs in it are the agent's, not links the user shared.
+    if "<task-notification>" in prompt:
+        return None
 
     # Fast path: no URL indicators
     if "://" not in prompt and "www." not in prompt:

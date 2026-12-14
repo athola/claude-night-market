@@ -35,16 +35,16 @@ _BARE_SKILL_NAME_RE = re.compile(r"^[a-z][a-z0-9_-]*$")
 
 # Frontmatter array fields whose entries are skill references.
 #
-# `dependencies:` lists sibling skill references; bare names resolve to the
+# `dependencies:` lists sibling skill references. Bare names resolve to the
 # same-plugin skill (the canonical declaration used by hubs like
 # archetypes:architecture-paradigms and tome:research).
 #
 # `modules:` lists local module file basenames within the skill's own
 # directory (e.g. `modules/tdd-methodology.md`). Bare names are NEVER
-# skill references in this field; only fully-qualified `plugin:name`
+# skill references in this field. Only fully-qualified `plugin:name`
 # entries count, which is rare but legal.
 # Map of frontmatter field -> whether bare names resolve to skill refs.
-# `dependencies:` allows bare names (sibling-skill shorthand);
+# `dependencies:` allows bare names (sibling-skill shorthand).
 # `modules:` only counts fully-qualified `plugin:name` entries.
 # `orchestrates:` is the hub spelling of the same claim: tome:research
 # and pensive:unified-review list the skills they dispatch under it
@@ -117,8 +117,8 @@ class SkillGraph:
     def add_edge(self, src_key: str, dst_key: str) -> None:
         """Add a directed edge maintaining all four collections in lockstep.
 
-        Skips no-op self-edges. Endpoints are NOT auto-registered;
-        callers should ``add_node`` for any endpoint they intend to
+        Skips no-op self-edges. Endpoints are NOT auto-registered.
+        Callers should ``add_node`` for any endpoint they intend to
         also be a node, but dangling endpoints are intentional (the
         ``dangling`` audit identifies them).
         """
@@ -289,7 +289,7 @@ def build_graph(plugins_root: Path) -> SkillGraph:
        declarative dependency, used by hubs that load siblings without
        inline calls).
 
-    Both forms produce the same edge shape; consumers (hubs, isolates,
+    Both forms produce the same edge shape. Consumers (hubs, isolates,
     dangling-ref classification) do not need to distinguish them.
     """
     graph = SkillGraph()

@@ -76,7 +76,7 @@ skills-eval/
 
 **Scripts:**
 - `skills_auditor.py`: Discovers and analyzes skills across directories
-- `improvement_suggester.py`: Generates actionable improvement recommendations
+- `improvement_suggester.py`: Generates concrete improvement recommendations
 - `compliance_checker.py`: Validates skills against standards
 - `tool_performance_analyzer.py`: Benchmarks tool execution and efficiency
 - `token_usage_tracker.py`: Tracks token usage across skill directories

@@ -8,10 +8,15 @@ from __future__ import annotations
 
 import ast
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from ._classify import _annotation_is_hashed, _classify_rhs
+from ._classify import _annotation_is_hashed, _classify_rhs, _classify_rhs_call
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator, Sequence
 
 _STRING_ITER_METHODS: frozenset[str] = frozenset({"split", "splitlines", "rsplit"})
+_HASHED = frozenset({"set", "dict"})
 _STRING_ANNOTATIONS: frozenset[str] = frozenset({"str", "bytes"})
 
 
@@ -235,7 +240,7 @@ def _imported_non_list_names(tree: ast.AST, file_path: str) -> set[str]:
     return names
 
 
-def _collect_non_list_names(tree: ast.AST, file_path: str | None = None) -> set[str]:
+def _collect_non_list_names(tree: ast.AST, file_path: str) -> set[str]:
     """Pre-pass: gather Names provably bound to non-list values.
 
     Sources, processed iteratively to a fixed point:
@@ -248,14 +253,85 @@ def _collect_non_list_names(tree: ast.AST, file_path: str | None = None) -> set[
       lines:` adds `line`).
     - Names annotated as a set, dict or string, whatever the RHS.
     - Names imported from a sibling module that binds them at top level
-      to a set, dict or string, when ``file_path`` is given.
+      to a set, dict or string.
 
     Scope is intentionally coarse (module-wide). False-positive cost
     dominates the rare cross-scope reassignment case.
     """
-    names: set[str] = _imported_non_list_names(tree, file_path) if file_path else set()
+    names = _imported_non_list_names(tree, file_path)
     _close_over(tree, names, _hashed_return_functions(tree))
-    return names
+    top_level = [s for s in getattr(tree, "body", []) if not isinstance(s, _SCOPES)]
+    module_bound = {
+        target.id
+        for node in _scope_nodes(top_level)
+        if isinstance(node, (ast.Assign, ast.AnnAssign))
+        for target in (node.targets if isinstance(node, ast.Assign) else [node.target])
+        if isinstance(target, ast.Name)
+    }
+    # A module constant that is never a list at module level stays a set in
+    # every function. A function that binds it to a list masks it there
+    # (the visitor's list-locals frame), and nowhere else.
+    constants = (module_bound - _list_bound_names(top_level, own_scope=True)) & names
+    return names - (_list_bound_names(tree) - constants)
+
+
+_SCOPES = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)
+
+
+def _scope_nodes(roots: Sequence[ast.AST]) -> Iterator[ast.AST]:
+    """Walk ``roots`` without entering a nested function, lambda or class."""
+    stack = list(roots)
+    while stack:
+        node = stack.pop()
+        yield node
+        stack.extend(
+            child
+            for child in ast.iter_child_nodes(node)
+            if not isinstance(child, _SCOPES)
+        )
+
+
+def _list_bound_names(
+    tree: ast.AST | Sequence[ast.AST], *, own_scope: bool = False
+) -> set[str]:
+    """Names some statement binds to a list literal, comprehension or list().
+
+    Classification is module-wide, so a name that is a set in one function
+    and a list in another must stay reportable.
+    """
+    roots = [tree] if isinstance(tree, ast.AST) else tree
+    nodes = (
+        _scope_nodes(roots) if own_scope else (n for r in roots for n in ast.walk(r))
+    )
+    bound: set[str] = set()
+    for node in nodes:
+        if isinstance(node, ast.Assign):
+            targets, value = node.targets, node.value
+        elif isinstance(node, ast.AnnAssign) and node.value is not None:
+            targets, value = [node.target], node.value
+        else:
+            continue
+        is_list = isinstance(value, (ast.List, ast.ListComp)) or (
+            isinstance(value, ast.Call)
+            and isinstance(value.func, ast.Name)
+            and value.func.id in {"list", "sorted"}
+        )
+        if is_list:
+            bound.update(t.id for t in targets if isinstance(t, ast.Name))
+    return bound
+
+
+def _function_list_locals(func: ast.FunctionDef | ast.AsyncFunctionDef) -> set[str]:
+    """``func``'s list bindings, less names it also binds to a set or dict."""
+    hashed = {
+        target.id
+        for node in _scope_nodes([func])
+        if isinstance(node, ast.Assign)
+        and (_classify_rhs(node.value) or _classify_rhs_call(node.value)) in _HASHED
+        for target in node.targets
+        if isinstance(target, ast.Name)
+    }
+    return _list_bound_names(func, own_scope=True) - hashed
 
 
 def _function_non_list_names(

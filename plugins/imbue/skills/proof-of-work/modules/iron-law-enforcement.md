@@ -18,7 +18,7 @@ This is the fundamental principle that unites **TDD (Test-Driven Development)** 
 | **TDD** | Test drives design | RED-GREEN-REFACTOR | Git history shows test commits before implementation |
 | **BDD** | Behavior describes intent | Given-When-Then scenarios | Tests have Feature/Scenario docstrings |
 
-**Both are required.** TDD ensures tests come first; BDD ensures tests describe behavior.
+**Both are required.** TDD ensures tests come first, and BDD ensures tests describe behavior.
 
 ### The Fourth Law: Understanding Before Code
 
@@ -496,9 +496,9 @@ I violated the Iron Law by writing implementation before tests.
 **Violation:** Created 8 markdown files (SKILL.md and 7 modules) and updated README/hook without writing any tests first.
 
 **Rationalization Chain:**
-1. "Skills are documentation, not code" → FALSE (skills have testable structure)
-2. "The hook test proves it works" → FALSE (only tested JSON serialization)
-3. "The user wanted it fast" → RATIONALIZATION (speed ≠ quality waiver)
+1. "Skills are documentation, not code": FALSE (skills have testable structure)
+2. "The hook test proves it works": FALSE (only tested JSON serialization)
+3. "The user wanted it fast": RATIONALIZATION (speed does not waive quality)
 
 **Detection:** User invoked `/fix-workflow` asking about Iron Law compliance.
 

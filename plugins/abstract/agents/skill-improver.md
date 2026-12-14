@@ -341,7 +341,7 @@ Skill(your-plugin:your-skill, quiet=true)        # Minimal output
 - **quiet** (optional): Boolean - suppress verbose output, show only summary
 ```
 
-**4. Optimize Performance**
+**4. Improve Performance**
 ```markdown
 <!-- Identify slow operations -->
 ## Performance Notes

@@ -208,7 +208,7 @@ class TestSeverityContractInvariant:
 
     Blockers MUST map to "high" severity so they rank first in
     discussion lists and trigger any severity-gated downstream
-    automation. Non-blocking rows MUST map to "medium" — never "low"
+    automation. Non-blocking rows MUST map to "medium": never "low"
     (too easily ignored) and never "high" (false urgency).
 
     If this test breaks, someone is changing the severity contract.
@@ -239,7 +239,7 @@ class TestSeverityContractInvariant:
 
     @pytest.mark.unit
     def test_every_non_blocking_becomes_medium(self) -> None:
-        """All non-blocking rows get severity=medium — never low or high."""
+        """All non-blocking rows get severity=medium: never low or high."""
         markdown = (
             "**Verdict:** Approve\n\n"
             "## Non-blocking findings\n\n"
@@ -320,6 +320,12 @@ class TestReviewWithOnlyOneKind:
 TEMPLATE_REVIEW = """\
 ## PR #417: Harden the query layer
 
+### Change
+Adds a user lookup: a query in the database layer, then its handler.
+
+Existing: A client cannot look up a user by id.
+Updated: A client can look up a user by id.
+
 ### Blocking (1)
 1. [B1] SQL injection via string concatenation
    - **Location**: `db/queries.py:89`
@@ -337,6 +343,11 @@ TEMPLATE_REVIEW = """\
 
 ### Backlog → GitHub Issues (1)
 1. #142 - Refactor authentication module
+
+### Split, Ask, Test
+Split: None
+Ask: #120, step 2 of 3
+Test: `test_lookup_returns_user` fails on the base, passes here
 
 ### Recommendation
 **APPROVE WITH CHANGES**

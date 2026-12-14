@@ -133,7 +133,7 @@ and a `Recommendation`:
 
 | Recommendation | Action at the checkpoint |
 |----------------|--------------------------|
-| Proceed | Palace state is clear; continue the session |
+| Proceed | Palace state is clear. Continue the session |
 | Expand memory | Add the gap probe's open items to the palace before continuing |
 | Regenerate | Flag the session as ambiguous: the progress probe hedges, so reconstruct the current-state room before more work lands on it |
 

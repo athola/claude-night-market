@@ -78,6 +78,8 @@ starts with `y` or `Y`. Any other reply, or a closed stdin, rejects it.
 estimated API cost passes that many dollars. `--no-bash` and
 `--no-editor` withhold the shell and file editor tools, which are on by
 default.
+A failed API call stops the run with `api_error`, prints the cause, and
+exits 1. In Python the cause is on `LoopResult.error`.
 
 ### Use in Python
 
@@ -116,11 +118,16 @@ print(result.final_text)
 
 | Model | Tool Version | Beta Flag |
 |-------|-------------|-----------|
-| Opus 4.6, Sonnet 4.6, Opus 4.5 | `computer_20251124` | `computer-use-2025-11-24` |
+| Fable 5.1 and 5, Opus 5, Sonnet 5, Opus 4.8 to 4.5, Sonnet 4.6 | `computer_20251124` | `computer-use-2025-11-24` |
 | Sonnet 4.5, Haiku 4.5, older | `computer_20250124` | `computer-use-2025-01-24` |
+| Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5 | `computer_toolset_20260801` | none |
 
 The `resolve_tool_version()` function handles this mapping
-automatically based on the model name.
+automatically based on the model name. It refuses the last row with a
+`ValueError`: those models reject `computer_20251124` on the Claude
+API, and this loop does not build the toolset yet. That is why the
+default stays on `claude-sonnet-5`, the newest Sonnet the loop can
+drive.
 
 ## Available Actions
 

@@ -50,7 +50,7 @@ Systematic validation validates your memory palace actually works for recall and
 
 ### Stress Testing (Monthly)
 1. Rapid-fire concept location (30 in 2 minutes)
-2. Cross-reference navigation (A→B→C paths)
+2. Cross-reference navigation (A to B to C paths)
 3. Edge case access (rarely used areas)
 4. New concept placement drill
 

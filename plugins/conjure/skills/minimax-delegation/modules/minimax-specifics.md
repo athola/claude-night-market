@@ -3,13 +3,22 @@
 ## Model Reference
 
 `MiniMax-M3.1-Flash` is the default and fast-response selection.
-`MiniMax-M3` remains the large-context selection. Explicit model options
-and saved service overrides remain authoritative, including legacy IDs.
+`MiniMax-M4`, the flagship, is the large-context selection. Explicit
+model options and saved service overrides remain authoritative,
+including legacy IDs. MiniMax retired the M2.5 and M2.7 families on
+2026-11-18 and lists `MiniMax-M3` as legacy ([models][models]).
 
-| Model | Use Case | Context | Input | Thinking |
-|-------|----------|---------|-------|----------|
-| `MiniMax-M3.1-Flash` | Default delegation | 1,000,000 tokens | Text, image, video | Adaptive only |
-| `MiniMax-M3` | Large-context selection | 1,000,000 tokens | Text, image, video | Adaptive or disabled |
+| Model | Use Case | Context | Thinking |
+|-------|----------|---------|----------|
+| `MiniMax-M3.1-Flash` | Default delegation | 1,000,000 tokens | On, depth set by `effort` |
+| `MiniMax-M4` | Large-context selection | 1,000,000 tokens | On, depth set by `effort` |
+| `MiniMax-M3` | Legacy, still served | 1,000,000 tokens | On, depth not tunable |
+
+On M4 and M3.1-Flash, `effort` defaults to `max` when omitted, the
+setting that spends the most output tokens ([text generation][textgen]).
+
+[models]: https://platform.minimax.io/docs/faq/models.md
+[textgen]: https://platform.minimax.io/docs/guides/text-generation.md
 
 The executor exposes no thinking or effort flags. It leaves these to
 `mmx` and the API defaults. It does not request disabled thinking for
@@ -18,8 +27,10 @@ Flash or inject a service tier.
 ## Cost Reference
 
 Use the [official pricing table](https://platform.minimax.io/docs/pricing/overview)
-for the selected model, service tier and input-length band. M3 bills
-input above 512K tokens at a higher rate than input at or below it.
+for the selected model, service tier and input-length band. On
+2026-12-13 it listed M4 at $0.80/$3.10 and M3.1-Flash at $0.15/$0.60 per
+million input/output tokens. Legacy M3 bills input above 512K tokens at
+a higher rate than input at or below it.
 No price estimate is applied by the delegation executor.
 
 ## CLI Options

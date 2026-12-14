@@ -13,8 +13,8 @@ Aviation learned this the hard way. When automation does not do
 what is needed, the safe move is to *downgrade the level of
 automation* (autopilot to flight director to hand-flying) rather
 than re-issue the same command at the same level. Crews who could
-not or would not downgrade are the "children of the magenta line";
-automation dependency was implicated in a large share of accidents.
+not or would not downgrade are the "children of the magenta line".
+Automation dependency was implicated in a large share of accidents.
 Classifying the flight as risky was never the gap. Failing to drop
 a tier when the automation drifted was.
 

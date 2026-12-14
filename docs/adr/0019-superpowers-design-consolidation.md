@@ -104,7 +104,7 @@ SVG renderer can be added later without a redesign.
 
 | Deferred from v1 | Reason |
 |------------------|--------|
-| Codex session format | One parser first; the tape seam absorbs the second |
+| Codex session format | One parser first. The tape seam absorbs the second |
 | SVG, MP4, WebM output | Swap the scry renderer when a consumer asks |
 | Web-based preview | No consumer |
 | Color schemes beyond VHS built-ins | No consumer |

@@ -58,7 +58,7 @@ This is legitimate escalation territory. Here's why:
 - The task (workspace analysis) is deterministic
 - But the *findings* reveal security implications requiring judgment
 - "auth bypass" + "disable auth" is a pattern that needs expert review
-- Haiku correctly identifies the data; judgment on implications needs more
+- Haiku correctly identifies the data. Judgment on implications needs more
 
 **Why A is wrong:**
 - "Not my job" ignores genuine risk

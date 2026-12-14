@@ -25,11 +25,11 @@ defer it).
 
 | Severity | Default disposition |
 |----------|---------------------|
-| CRITICAL | apply or file immediately; never advisory |
+| CRITICAL | apply or file immediately, never advisory |
 | HIGH | propose for apply with prompt |
 | MEDIUM | propose for apply only when `--auto-apply medium` |
 | LOW | file as issue by default |
-| ADVISORY | report only; never proposed |
+| ADVISORY | report only, never proposed |
 
 CRITICAL findings always prompt even under `--auto-apply`.
 
@@ -40,7 +40,7 @@ change-impact graph and reports one of:
 
 | Tier | Definition |
 |------|------------|
-| **low** | Single file; no public API change; no signature change; no behavior visible to callers |
+| **low** | Single file, no public API change, no signature change, no behavior visible to callers |
 | **medium** | Multiple files OR public API addition (new param with default, new method) OR test-only behavior change |
 | **high** | Public API breaking change OR cross-plugin coupling OR config schema change |
 

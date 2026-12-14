@@ -311,7 +311,7 @@ boundary, so it cannot fuse the inner loop, vectorize small
 stores, or eliminate the function-call prologue/epilogue overhead.
 When the method body is ~25 instructions (a null check, a bit
 flip, a 4-byte move), the prologue/epilogue and indirect
-jump overhead can represent 40–50% of total runtime.
+jump overhead can represent 40 to 50% of total runtime.
 
 Note: `&dyn Trait` has the same problem as `Box<dyn Trait>`.
 The issue is dynamic dispatch rather than heap allocation.
@@ -439,14 +439,14 @@ slop.
 For each finding, use the
 `Skill(scribe:slop-detector)` module
 `structured-finding-output.md` format. Severity is
-`medium` for individual iterator/allocation slop;
-`high` if the same pattern appears 5+ times in the same
+`medium` for individual iterator/allocation slop,
+and `high` if the same pattern appears 5+ times in the same
 file (suggests systematic AI-generation rather than
 isolated mistake).
 
 ## Integration
 
-Iterator and allocation slop typically lands in Pass 5
+Iterator and allocation slop usually lands in Pass 5
 (code idiom sweep) of the multi-pass cleanup workflow
 (see `Skill(scribe:slop-detector)` module
 `cleanup-workflow.md`). Run after the linter floor

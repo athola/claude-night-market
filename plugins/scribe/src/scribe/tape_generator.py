@@ -284,39 +284,38 @@ def _render_turn(lines: list[str], turn: Turn, config: TapeConfig) -> float:
     return 0.0
 
 
+def _render_multiline_text(
+    lines: list[str],
+    text: str,
+    prefixes: tuple[str, str],
+    base_ms: float,
+    speed: float,
+) -> float:
+    """Type ``text`` one line at a time and return the duration in ms.
+
+    ``prefixes`` is (first line, every later line). Each line costs its
+    length times the scaled per-character delay, plus 50ms for the Enter.
+    """
+    type_ms = _scale_ms(base_ms, speed)
+    elapsed = 0.0
+    for j, text_line in enumerate(text.split("\n")):
+        full_line = f"{prefixes[0] if j == 0 else prefixes[1]}{text_line}"
+        lines.append(f'Type@{type_ms}ms "{escape_vhs(full_line)}"')
+        lines.append("Enter")
+        elapsed += len(full_line) * type_ms + _scale_ms(50, speed)
+    return elapsed
+
+
 def _render_user_turn(lines: list[str], turn: UserTurn, config: TapeConfig) -> float:
     """Render a user turn. Returns duration in ms."""
-    type_ms = _scale_ms(30, config.speed)
-    elapsed = 0.0
-
-    text_lines = turn.text.split("\n")
-    for j, text_line in enumerate(text_lines):
-        prefix = "$ " if j == 0 else ""
-        escaped = escape_vhs(f"{prefix}{text_line}")
-        lines.append(f'Type@{type_ms}ms "{escaped}"')
-        lines.append("Enter")
-        # Duration: chars * type_ms + 50ms for Enter
-        char_count = len(f"{prefix}{text_line}")
-        elapsed += char_count * type_ms + _scale_ms(50, config.speed)
-
-    return elapsed
+    return _render_multiline_text(lines, turn.text, ("$ ", ""), 30, config.speed)
 
 
 def _render_assistant_turn(
     lines: list[str], turn: AssistantTurn, config: TapeConfig
 ) -> float:
     """Render an assistant turn. Returns duration in ms."""
-    type_ms = _scale_ms(15, config.speed)
-    elapsed = 0.0
-
-    text_lines = turn.text.split("\n")
-    for text_line in text_lines:
-        escaped = escape_vhs(text_line)
-        lines.append(f'Type@{type_ms}ms "{escaped}"')
-        lines.append("Enter")
-        elapsed += len(text_line) * type_ms + _scale_ms(50, config.speed)
-
-    return elapsed
+    return _render_multiline_text(lines, turn.text, ("", ""), 15, config.speed)
 
 
 def _render_tool_use(lines: list[str], turn: ToolUse, config: TapeConfig) -> float:
@@ -367,16 +366,6 @@ def _render_thinking_turn(
     lines: list[str], turn: ThinkingTurn, config: TapeConfig
 ) -> float:
     """Render a thinking turn with [thinking] prefix at fast speed."""
-    type_ms = _scale_ms(5, config.speed)
-    elapsed = 0.0
-
-    text_lines = turn.text.split("\n")
-    for j, text_line in enumerate(text_lines):
-        prefix = "[thinking] " if j == 0 else "           "
-        escaped = escape_vhs(f"{prefix}{text_line}")
-        lines.append(f'Type@{type_ms}ms "{escaped}"')
-        lines.append("Enter")
-        char_count = len(f"{prefix}{text_line}")
-        elapsed += char_count * type_ms + _scale_ms(50, config.speed)
-
-    return elapsed
+    return _render_multiline_text(
+        lines, turn.text, ("[thinking] ", "           "), 5, config.speed
+    )

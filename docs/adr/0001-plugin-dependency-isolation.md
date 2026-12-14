@@ -61,7 +61,7 @@ Python library. It does register one hook: `hooks/double_shot_latte.py`
 on Stop, which can return `{"decision": "block"}` to keep a session
 working when its last message states an intent to continue. It defaults
 to stopping, and allows at most `MAX_CONTINUATIONS` (10) consecutive
-blocks in one chain of continuations; a user-started turn resets the
+blocks in one chain of continuations, and a user-started turn resets the
 count. Installing herald for its notifications installs
 that hook as well.
 

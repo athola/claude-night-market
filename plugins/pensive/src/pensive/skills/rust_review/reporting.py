@@ -12,7 +12,7 @@ MAX_DEPENDENCIES = 20  # Maximum recommended dependencies
 
 # A-11: severity buckets as frozensets so each call avoids list allocation.
 # Severity classification for rust_review finding types. Every emitted
-# "type" should appear in exactly one set; an unmapped type falls through
+# "type" should appear in exactly one set. An unmapped type falls through
 # to "low", which under-triages real memory-safety bugs. See
 # categorize_rust_severity below and test_rust_review_severity.py.
 _CRITICAL_TYPES = frozenset(
@@ -35,7 +35,7 @@ _HIGH_TYPES = frozenset(
         "deprecated_dependency",
         "refcell_threading",  # RefCell shared across threads: UB
         "rc_in_async",  # Rc is not Send: data-race risk in async
-        "mixed_borrows",  # aliased mutable + immutable borrow: UB
+        "mixed_borrows",  # aliased mutable and immutable borrow: UB
         "sql_format_interpolation",  # SQL injection
         "potential_overflow",  # integer overflow: panic or wraparound
         "index_access",  # unchecked indexing: OOB panic

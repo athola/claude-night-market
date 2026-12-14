@@ -54,7 +54,7 @@ class PalaceRenderer:
 
     def palace_map(self, palace_id: str) -> str:
         """Generate a Mermaid flowchart showing palace rooms and entities."""
-        # Fetch residents first so palace + all resident entities can be
+        # Fetch residents first so the palace and all resident entities can be
         # retrieved in one batched IN query rather than N+1 round-trips.
         residents = self._graph.get_residents_in_palace(palace_id)
         all_ids = [palace_id] + [r["entity_id"] for r in residents]

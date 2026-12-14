@@ -21,13 +21,22 @@ that practice for egregore.
 
 | Tier | Model | Strengths | Cost |
 |------|-------|-----------|------|
-| Lightweight | Haiku | Fast parsing, validation, simple classification | Low |
+| Lightweight | Haiku | Fast parsing, validation, simple classification | Lowest |
 | Standard | Sonnet | Code review, documentation, test generation | Medium |
 | Deep | Opus | Architecture decisions, complex reasoning, creative work | High |
+| Frontier | Fable | Long-horizon work where Deep has measurably fallen short | Highest |
 
-Lightweight is roughly 10x cheaper than Deep.
-Standard is roughly 3x cheaper than Deep.
+At list input prices, Standard costs half of Deep and
+Frontier costs twice Deep. Lightweight costs 1/40 of Deep
+on prompts under 100k tokens and 1/8 above, because
+Haiku 5.5 is priced by prompt length.
 These ratios inform the default routing table below.
+
+No pipeline step defaults to Frontier, and neither
+escalation nor fallback reaches it. It exists so this
+module and `docs/agent-model-matrix.md` share one tier
+vocabulary, and a work item reaches it only through a
+manual override.
 
 ## Pipeline Step Routing
 
@@ -104,9 +113,10 @@ The budget module already tracks token windows and rate
 limits. Model routing complements it by reducing the
 token spend that counts against that budget:
 
-- Lightweight steps at Haiku consume roughly 1/10 of the
-  budget that Deep steps would.
-- Standard steps at Sonnet consume roughly 1/3.
+- Lightweight steps at Haiku consume between 1/40 and
+  1/8 of the budget that Deep steps would, depending on
+  prompt length.
+- Standard steps at Sonnet consume roughly 1/2.
 - The budget module's `estimated_tokens_used` field
   should weight by tier when model routing is active.
 

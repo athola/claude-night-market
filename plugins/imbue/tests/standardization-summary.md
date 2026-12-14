@@ -209,7 +209,7 @@ Result: PASSED
 ### Medium-term
 1. Review pre-existing test failures and fix root causes
 2. Add more factory fixtures for common patterns
-3. Create example tests demonstrating all patterns
+3. Create example tests that show all patterns
 
 ### Long-term
 1. Set up pre-commit hooks to enforce mocking standards

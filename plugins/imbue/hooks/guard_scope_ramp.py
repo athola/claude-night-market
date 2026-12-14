@@ -8,15 +8,15 @@ a 300-line change, ship it" into "the agent earns a bigger slice by
 proving the last one was understood", the graduated-practice fix for
 blind trust of agent output.
 
-The decision logic is the pure ``shared.scope_ramp`` module; this
+The decision logic is the pure ``shared.scope_ramp`` module. This
 wrapper handles stdin, per-session rung state, and the ramp token.
 
 Ramp token (mints a one-notch rung increase, consumed on use):
   - env ``IMBUE_RAMP_OK=1``, or
   - a ``.imbue/ramp-ok`` file in the working directory.
 A token should only be created after the prior increment's
-understanding is demonstrated and recorded (tradeoff-ledger entry; for
-high-stakes paths, the human explaining the diff unaided). See
+understanding is demonstrated and recorded (a tradeoff-ledger entry,
+or, for high-stakes paths, the human explaining the diff unaided). See
 ``Skill(imbue:graduated-implementation)``.
 
 Shadow mode is ON by default (warn only). Set VOW_SHADOW_MODE=0 to
@@ -133,7 +133,7 @@ def _load_state(path: Path) -> dict:
 
 
 def _save_state(path: Path, state: dict) -> None:
-    """Persist rung state with 0o600 perms; failures are non-fatal.
+    """Persist rung state with 0o600 perms. Failures are non-fatal.
 
     ``O_NOFOLLOW`` makes the open fail instead of truncating a symlink's
     target, and the owner check refuses to write through a file planted
@@ -205,11 +205,11 @@ def _consume_ramp_token() -> None:
     try:
         Path(_RAMP_OK_FILE).unlink()
     except (FileNotFoundError, OSError):
-        pass  # no file token; the env token is spent via env_notch_used
+        pass  # no file token. The env token is spent via env_notch_used
 
 
 def _append_ledger(entry: dict) -> None:
-    """Append a ramp-ledger record as one JSON line; failures are non-fatal."""
+    """Append a ramp-ledger record as one JSON line. Failures are non-fatal."""
     try:
         path = Path(_LEDGER_FILE)
         path.parent.mkdir(parents=True, exist_ok=True)

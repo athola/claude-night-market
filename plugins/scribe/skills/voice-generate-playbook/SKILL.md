@@ -178,8 +178,9 @@ After generation:
 
 ## Model Routing
 
-- **Generation**: Use Opus or larger. Tonal shifts, parenthetical
-  subversion, and subtle voice qualities require the larger
+- **Generation**: Use the strongest reasoning model available (Opus or
+  larger on Claude), and report which model ran. Tonal shifts,
+  parenthetical subversion, and subtle voice qualities require the larger
   model. Sonnet flattens these. When this session runs
   Sonnet or Haiku, run the Step 4 prompt as a dispatch:
 

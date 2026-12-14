@@ -18,7 +18,7 @@ This module focuses on **code-block-level** optimizations, not system architectu
 
 ## Detection Patterns
 
-### 1. Nested Loop on Same Collection (O(n^2) -> O(n) or O(n log n))
+### 1. Nested Loop on Same Collection (O(n^2) to O(n) or O(n log n))
 
 ```python
 # Anti-pattern: O(n^2) lookup
@@ -142,8 +142,8 @@ Flag when reviewing:
   Suggest reverting to the simple loop and letting the compiler unroll.
 - A speedup claim backed only by a synthetic or reused-input benchmark.
   Micro-opts validated on synthetic input can invert on production data.
-- "The compiler emitted SIMD" used as proof. Emitted is not executed;
-  ask for an optimization report.
+- "The compiler emitted SIMD" used as proof. Emitted is not executed.
+  Ask for an optimization report.
 
 The exceptions worth keeping: explicit SIMD on a loop the compiler
 provably failed to vectorize (after fixing aliasing), and loop fusion

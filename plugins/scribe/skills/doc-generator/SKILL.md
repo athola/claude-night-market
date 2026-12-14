@@ -182,8 +182,8 @@ Follow the 10 core principles above. For each section:
    a clear instance of it)
 2. Add context only if it adds value (does it carry, instance,
    or bound the thesis?)
-3. Use specific examples (one is proof; two is emphasis;
-   three is filler)
+3. Use specific examples (one is proof, two emphasis,
+   three filler)
 4. Prefer prose over bullets
 5. End when information is complete (no summary padding,
    no "in conclusion" restatements)
@@ -227,8 +227,8 @@ dropped none of those facts:
 
 ```bash
 cp draft.md draft.pre.md        # before the fix pass
-cd plugins/scribe && PYTHONPATH=src uv run python -m scribe.preservation \
-  ../../draft.pre.md ../../draft.md
+PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" python3 -m scribe.preservation \
+  draft.pre.md draft.md
 ```
 
 It exits 1 and names each lost fact. A deletion the fix meant,
@@ -251,8 +251,8 @@ Document-level (document-economy module):
 - [ ] Thesis stated in the lead, single and clear (2/2)
 - [ ] >80% of sentences carry, instance, bound, or repeat
       the thesis (2/2)
-- [ ] Thesis echoed at least 3 times; non-thesis repetition
-      cut (2/2)
+- [ ] Thesis echoed at least 3 times and non-thesis
+      repetition cut (2/2)
 - [ ] Writing time roughly proportional to (audience size ×
       read frequency × per-read time)
 

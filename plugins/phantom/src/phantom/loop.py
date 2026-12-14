@@ -79,11 +79,32 @@ LATEST_TOOL_VERSIONS = {
 }
 
 
+# Models that accept computer use on the Claude API only through
+# computer_toolset_20260801, which this loop does not build yet. Checked
+# before TOOL_VERSIONS because their IDs extend the IDs of models that do
+# accept computer_20251124: "claude-opus-5-5" starts with "claude-opus-5".
+TOOLSET_ONLY_MODELS = (
+    "claude-fable-5-2",
+    "claude-mythos-5-2",
+    "claude-opus-5-5",
+    "claude-sonnet-5-5",
+    "claude-haiku-5-5",
+)
+
+
 def resolve_tool_version(model: str) -> str:
     """Get the correct tool version for a model.
 
-    Falls back to the latest version if the model is unknown.
+    Falls back to the latest version if the model is unknown. Raises
+    ValueError for a model that needs the computer-use toolset, because
+    the fallback would send it a tool version it rejects.
     """
+    if model.startswith(TOOLSET_ONLY_MODELS):
+        raise ValueError(
+            f"{model} accepts computer use only through "
+            "computer_toolset_20260801, which this loop does not support "
+            "yet. Use claude-sonnet-5 or claude-opus-5."
+        )
     for prefix, version in TOOL_VERSIONS.items():
         if model.startswith(prefix):
             return version
@@ -128,6 +149,7 @@ class LoopResult:
     actions_blocked: int = 0
     stopped_reason: str = ""
     cost_summary: str = ""
+    error: str = ""
 
 
 def build_tools(
@@ -322,7 +344,16 @@ def _process_iteration(
             "budget_tokens": loop_config.thinking_budget,
         }
 
-    response = client_setup.client.beta.messages.create(**kwargs)
+    try:
+        response = client_setup.client.beta.messages.create(**kwargs)
+    except anthropic.APIError as e:
+        # The network boundary. Rate limits, auth failures and dropped
+        # connections all subclass APIError. Stopping here keeps the
+        # messages, action count and cost gathered so far, which a raise
+        # out of run_loop would throw away.
+        result.error = f"{type(e).__name__}: {e}"
+        logger.error("API error in agent loop: %s", result.error)
+        return "api_error"
 
     # input_tokens already counts the screenshots sent in this request,
     # so no screenshot estimate is added on top of reported usage.
@@ -501,6 +532,13 @@ def _execute_tool(
                 "type": "tool_result",
                 "tool_use_id": tool_use_id,
                 "content": "Command timed out after 30s",
+                "is_error": True,
+            }
+        except OSError as e:
+            return {
+                "type": "tool_result",
+                "tool_use_id": tool_use_id,
+                "content": f"Could not run the command: {e}",
                 "is_error": True,
             }
 

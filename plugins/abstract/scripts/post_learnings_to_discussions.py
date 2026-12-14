@@ -599,7 +599,7 @@ def compose_enriched_body(
 
     Layers (in order):
     1. Original summary (legacy format_discussion_body output)
-    2. Enriched issues with Detail + Recent Errors
+    2. Enriched issues with Detail and Recent Errors
     3. Performance summary table
     4. Named failure modes (clustered errors)
     5. Insights & Recommendations (lens-driven)
@@ -670,7 +670,7 @@ def _footer_block() -> str:
 
 
 def _safe_pct(value: str) -> float:
-    """Parse '40.0%' -> 40.0; tolerate outer whitespace and missing %."""
+    """Parse '40.0%' -> 40.0. Tolerate outer whitespace and missing %."""
     try:
         # Strip whitespace FIRST so the % is at the end for rstrip.
         # Previously `.rstrip("%").strip()` silently returned 0.0 on

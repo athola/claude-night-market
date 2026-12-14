@@ -57,8 +57,8 @@ class TestPluginVersionConsistency:
     and with its sibling pyproject.toml.
 
     The legacy `test_pyproject_version_consistency_is_blocking`
-    in test_pr_review_workflow.py only checks a hardcoded dict;
-    these tests walk the actual filesystem.
+    in test_pr_review_workflow.py only checks a hardcoded dict.
+    These tests walk the actual filesystem.
     """
 
     @pytest.mark.unit

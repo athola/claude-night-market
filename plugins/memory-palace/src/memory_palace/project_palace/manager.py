@@ -71,7 +71,7 @@ class ProjectPalaceManager(MemoryPalaceManager):
         ).hexdigest()[:8]
 
         # Create room structure. Palace JSON keeps string keys for
-        # disk compatibility; ``RoomType`` inherits ``str`` so
+        # disk compatibility. ``RoomType`` inherits ``str`` so
         # ``room_name.value`` is the same string the palace has
         # always serialised.
         rooms: dict[str, Any] = {}

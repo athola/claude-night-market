@@ -209,8 +209,8 @@ tags: [brainstorming, ideation, planning]
 
 1. **YAML Syntax Critical**:
    Colons in descriptions require quoting - caught in Phase 1 pilot
-2. **Budget Flexibility**: Initial 3,000 char target was for ~14 components;
-   actual 20 components required proportional adjustment
+2. **Budget Flexibility**: Initial 3,000 char target was for ~14 components.
+   The actual 20 components required proportional adjustment
 3. **Pattern Success**: WHAT/WHEN/WHEN NOT formula effective across all
    component types (skills, commands, agents)
 4. **Template Value**: Pilot phase template refinement prevented issues in

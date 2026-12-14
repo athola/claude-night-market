@@ -1,4 +1,4 @@
-"""ADR + architecture documentation analysis (AR-01)."""
+"""ADR and architecture documentation analysis (AR-01)."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from ._constants import MIN_ADR_SECTIONS
 
 
 class DocumentationMixin:
-    """Architectural decision record + documentation completeness checks."""
+    """Architectural decision record and documentation completeness checks."""
 
     def analyze_adrs(self, context: Any) -> dict[str, Any]:
         """Analyze Architectural Decision Records."""

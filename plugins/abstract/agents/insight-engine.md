@@ -97,6 +97,10 @@ appears 3+ times:
 
 ### Step 6: Post Findings
 
+Each finding lands on a public Discussion. When scribe is installed, run
+`Skill(scribe:slop-detector)` on its title and body first and fix what it
+reports.
+
 ```bash
 # Run from the claude-night-market repository root.
 python3 -c "

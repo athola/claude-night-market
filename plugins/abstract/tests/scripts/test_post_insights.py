@@ -105,7 +105,7 @@ def test_format_insight_body_no_skill():
 
 from unittest.mock import MagicMock, patch
 
-# All external calls live in post_insights_to_discussions
+# All external calls are in post_insights_to_discussions
 _MODULE = "post_insights_to_discussions"
 
 

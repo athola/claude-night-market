@@ -6,13 +6,25 @@ Recommendations for which Claude models to use for different plugin tasks.
 
 | Model | Use For | Latency | Cost | Context |
 |-------|---------|---------|------|---------|
-| **Haiku** | Validation, formatting, lookup, counting | Fast | Low | 200K |
-| **Sonnet** | Moderate analysis, code generation, summaries | Medium | Medium | 200K |
-| **Opus 4.6** | Deep reasoning, architecture, creative tasks | Slow | High | 1M (default on Max/Team/Enterprise 2.1.75+) |
+| **Haiku** (Haiku 5.5) | Validation, formatting, lookup, counting | Fastest | Lowest | 1M |
+| **Sonnet** (Sonnet 5.5) | Moderate analysis, code generation, summaries | Fast | Medium | 1M |
+| **Opus** (Opus 5.5) | Deep reasoning, architecture, creative tasks | Moderate | High | 1M |
+| **Fable** (Fable 5.2) | Long-running agents where a miss is expensive | Moderate | Highest | 1M |
 
-### Opus 4.6 Capabilities (Claude Code 2.1.32+)
+The aliases resolve to these models from Claude Code 2.1.321 on. Input
+costs $0.10, $2, $4, and $8 per million tokens in that order, Haiku
+rising to $0.50 on prompts over 100K tokens, and output costs five times
+input on every row. All four take up to 128k output tokens. Opus 5.5
+and Haiku 5.5 default to `medium` effort, Sonnet 5.5 and Fable 5.2 to
+`high`, and every current model accepts `low`, `medium`, `high`,
+`xhigh`, and `max`. Sources, deprecations, and the previous generation
+are in `docs/knowledge-corpus/anthropic-model-roster.md`, and the tier
+each agent pins is in `docs/agent-model-matrix.md`.
 
-Opus 4.6 introduces features that affect model selection strategy:
+### Opus 4.6 Capabilities (history, Claude Code 2.1.32+)
+
+These notes record what Opus 4.6 introduced. The table above is current
+where the two disagree, on effort levels and output limits included.
 
 - **Adaptive Thinking**: `thinking: {type: "adaptive"}` lets Claude decide when and how deeply to think
 - **Effort Controls**: 3 levels (`low` ○, `medium` ◐, `high` ●) trade reasoning depth against speed/cost. `max` removed in 2.1.72. Set via `/effort` command (2.1.76+), `/model` menu, `--effort` CLI flag, or `CLAUDE_CODE_EFFORT_LEVEL` env var
@@ -22,9 +34,11 @@ Opus 4.6 introduces features that affect model selection strategy:
 
 ### Effort Controls as an Alternative to Model Escalation
 
-Opus 4.6 defaults to **medium effort** (2.1.68+) for
-Max and Team subscribers. Medium effort is the sweet
-spot between speed and thoroughness for most tasks.
+Opus 5.5 defaults to **medium effort**, and Claude Code
+starts a newly released model at its own default
+(2.1.280). Opus 4.6 had the same default from 2.1.68.
+Medium effort balances speed and thoroughness for most
+tasks.
 
 | Approach | When to Use | Trade-off |
 |----------|-------------|-----------|
@@ -40,7 +54,7 @@ effort for the next turn.
 on the first-party API. Users with these models pinned
 are automatically migrated to Opus 4.6.
 
-**Sonnet 4.5 → 4.6 migration (2.1.69+)**: Sonnet 4.5
+**Sonnet 4.5 to 4.6 migration (2.1.69+)**: Sonnet 4.5
 users on Pro/Max/Team Premium are automatically migrated
 to Sonnet 4.6. Agent `model` frontmatter referencing
 Sonnet resolves transparently. The `--model` flags for
@@ -137,7 +151,7 @@ Agent definitions now accept full model IDs (e.g.,
 `claude-opus-4-6`, `claude-opus-4-5-20251101`) in the
 `model:` frontmatter field and `--agents` JSON config.
 Previously, only aliases (`opus`, `sonnet`, `haiku`)
-worked; full model IDs were silently ignored, falling
+worked. Full model IDs were silently ignored, falling
 back to the default. Agents now accept the same model
 values as `--model`: aliases, full IDs, and
 provider-specific strings (Bedrock ARNs, Vertex names,
@@ -190,7 +204,7 @@ changes the alias target can silently break users whose
 accounts don't have the new version enabled.
 
 The hybrid approach is recommended: use Haiku for Tier 1
-deterministic tasks, and Opus 4.6 with adaptive effort
+deterministic tasks, and Opus with adaptive effort
 for Tier 2/3 tasks that previously required
 sonnet-to-opus escalation.
 
@@ -202,12 +216,12 @@ Is the task deterministic (same input → same output)?
 └── NO ↓
 
 Does it require subjective judgment or nuanced reasoning?
-├── YES → Use Opus 4.6 (effort: high)
+├── YES → Use Opus (effort: high)
 └── NO ↓
 
 Is it pattern matching with moderate complexity?
-├── YES → Use Sonnet or Opus 4.6 (effort: low/medium)
-└── NO → Use Opus 4.6 (default safe choice)
+├── YES → Use Sonnet or Opus (effort: low/medium)
+└── NO → Use Opus (default safe choice)
 ```
 
 ## Tier 1: Haiku Candidates (High Confidence)
@@ -368,7 +382,8 @@ Start with Haiku
 
 ## Escalation Governance
 
-Escalation (upgrading from a lower model to a higher one) must be principled, not convenient.
+Escalation (upgrading from a lower model to a higher one) must be
+principled.
 
 ### Core Principle
 
@@ -402,7 +417,8 @@ escalation:
 
 ### Orchestrator Authority
 
-Hints are **advisory rules** - they should typically be followed, but the orchestrator can override based on broader context:
+Hints are **advisory rules** - they should be followed by default,
+but the orchestrator can override based on broader context:
 
 | Scenario | Orchestrator Action |
 |----------|---------------------|
@@ -446,13 +462,13 @@ See `skills/escalation-governance/SKILL.md` for the complete framework and press
 ### Quality Considerations
 - Tier 1: No quality loss (deterministic tasks)
 - Tier 2: Minimal quality impact with proper scoping
-- Tier 3: Would significantly degrade quality - keep on Opus
+- Tier 3: Would clearly degrade quality - keep on Opus
 
 ## Monitoring Recommendations
 
 Track these metrics after optimization:
 1. Task success rate by model
-2. Escalation frequency (Haiku → Opus)
+2. Escalation frequency (Haiku to Opus)
 3. User satisfaction with outputs
 4. Cost per task category
 

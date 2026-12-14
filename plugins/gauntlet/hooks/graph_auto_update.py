@@ -87,12 +87,35 @@ def _context(message: str) -> dict[str, Any]:
     return context("PostToolUse", message)
 
 
+def _stdout(hook_input: dict[str, Any]) -> str:
+    """Return the command's stdout from a Claude Code or a Cursor payload.
+
+    Cursor sends no ``tool_response``. Its ``tool_output`` is a JSON string
+    such as ``{"exitCode":0,"stdout":"..."}``, and real Cursor has been seen
+    using ``output`` for ``stdout``
+    (https://docs.grok.com/build/agents-window/hooks.md).
+    """
+    response = hook_input.get("tool_response")
+    if response is None:
+        response = hook_input.get("tool_output", "")
+        if isinstance(response, str):
+            try:
+                response = json.loads(response)
+            except ValueError:
+                return response
+    if isinstance(response, dict):
+        text = response.get("stdout", response.get("output", ""))
+        return text if isinstance(text, str) else ""
+    return response if isinstance(response, str) else ""
+
+
 def main(hook_input: dict[str, Any]) -> dict[str, Any] | None:
     """Process a PostToolUse hook event after git commit."""
     tool_name = hook_input.get("tool_name", "")
     tool_input = hook_input.get("tool_input", {})
 
-    if tool_name != "Bash":
+    # Cursor passes Bash calls through as "Shell".
+    if tool_name not in ("Bash", "Shell"):
         return None
 
     command = tool_input.get("command", "")
@@ -105,9 +128,7 @@ def main(hook_input: dict[str, Any]) -> dict[str, Any] | None:
     # This read used the key "tool_result", which the payload has never
     # contained, so the dict was always empty, "exitCode" always defaulted to
     # 1, and the hook returned None on every invocation since it was written.
-    tool_response = hook_input.get("tool_response", {})
-    stdout = tool_response.get("stdout", "")
-    if "nothing to commit" in stdout:
+    if "nothing to commit" in _stdout(hook_input):
         return None
 
     gauntlet_dir = _get_gauntlet_dir()

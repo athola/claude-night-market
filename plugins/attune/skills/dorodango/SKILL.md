@@ -140,7 +140,7 @@ files.
 
 - [ ] `.attune/dorodango-state.json` exists with `"converged": true` and all four dimensions
   (`correctness`, `clarity`, `consistency`, `polish`) listed under `converged_dimensions`.
-- [ ] Total `pass_count` in the state file is <= 10; if 10 passes complete without full
+- [ ] Total `pass_count` in the state file is <= 10. If 10 passes complete without full
   convergence, the skill surfaces the unconverged dimensions to the user with a recommendation
   to split the target into smaller units.
 - [ ] The correctness dimension converges only after all tests pass (exit code 0). A

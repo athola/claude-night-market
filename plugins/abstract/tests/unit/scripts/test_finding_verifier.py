@@ -6,8 +6,8 @@ Engine does not create (or keep) issues for findings the
 codebase has already moved past.
 
 The verifier answers "do the referenced locations still
-exist?" -- NOT "is the concern resolved?". File existence is
-an honest, low-false-positive signal; concern-resolution
+exist?": not "is the concern resolved?". File existence is
+an honest, low-false-positive signal. Concern-resolution
 requires reading content and stays a human/`/do-issue`
 decision.
 
@@ -128,8 +128,8 @@ class TestResolveSkillRefs:
         self, malformed: str, tmp_path: Path
     ) -> None:
         """A colon with an empty half (``:foo`` / ``foo:`` / ``:``) has
-        nothing reliable to resolve, so no candidate path is built --
-        the gate then treats it as ``no_refs`` and never blocks.
+        nothing reliable to resolve, so no candidate path is built.
+        The gate then treats it as ``no_refs`` and never blocks.
         """
         assert resolve_skill_refs(malformed, repo_root=tmp_path) == []
 
@@ -210,7 +210,7 @@ class TestCountLines:
 
     @pytest.mark.unit
     def test_unreadable_path_returns_none(self, tmp_path: Path) -> None:
-        """Opening a directory raises OSError; the helper swallows it
+        """Opening a directory raises OSError. The helper swallows it
         and returns None so verify_refs degrades to a plain existence
         check instead of crashing.
         """
@@ -237,7 +237,7 @@ class TestShouldSkipPromotion:
     @pytest.mark.unit
     def test_do_not_skip_on_partial_missing(self) -> None:
         """Partial-missing (medium) means some referenced files survive,
-        so the concern may still apply -- never block promotion.
+        so the concern may still apply. Never block promotion.
         """
         assert not should_skip_promotion(
             VerificationResult("missing", "medium", [], ["gone.md"], "")

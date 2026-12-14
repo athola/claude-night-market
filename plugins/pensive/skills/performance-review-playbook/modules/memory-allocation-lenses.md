@@ -27,7 +27,7 @@ mode a finding is (see Caveats).
 A `Vec`/`HashMap` populated from data whose size the program
 does not control (an ARP table, a DHCP lease list, a directory
 scan, a DNS zone, an API page loop) and never bounded. Fine in
-dev (8 entries); on a `/16` enterprise subnet it is thousands,
+dev (8 entries). On a `/16` enterprise subnet it is thousands,
 growing RSS and feeding downstream per-item work.
 
 ### Detection Heuristic
@@ -52,7 +52,7 @@ so truncation is visible.
 
 ## Lens 2: Hot-Path Recompute of Derived Data
 
-Expensive derived data (a dedup + clone + sort, an O(n^2)
+Expensive derived data (a dedup-clone-sort pass, an O(n^2)
 layout) recomputed on every frame of a fixed-FPS render loop,
 and often again on every input event, when its inputs change
 only occasionally. Not a leak, but sustained allocator churn
@@ -85,7 +85,7 @@ for item in &items {            // items is unbounded (Lens 1)
 }
 ```
 
-On a large `items` this serializes N blocking calls; with no
+On a large `items` this serializes N blocking calls. With no
 per-call timeout a few slow or hanging entries (PTR-less
 hosts) stall the whole pass, every interval.
 

@@ -20,7 +20,12 @@ The shared contract is deliberately narrow: whatever else a reader adds,
 ``tool_name`` is a ``str`` and ``tool_input`` is a ``dict``. Both are what
 every consumer indexes into without checking. Reader-specific keys
 (``tool_response``, ``session_id``) are each reader's own business and are
-not asserted here.
+not asserted here, with one exception: the readers whose consumers read
+``tool_response`` must agree on how a Cursor payload fills it. Cursor sends
+``tool_output`` as a JSON string and no ``tool_response``
+(https://docs.grok.com/build/agents-window/hooks.md). ``noqa_guard`` is a
+PreToolUse Edit/Write guard that never reads a tool result, so it is left
+out of that case.
 
 This is a test at the repo root because it is the only level that can see
 all three plugins at once.
@@ -30,6 +35,7 @@ from __future__ import annotations
 
 import importlib.util
 import io
+import json
 import sys
 from pathlib import Path
 
@@ -228,3 +234,73 @@ class TestSharedPayloadContract:
         payload = reader()
         assert isinstance(payload["tool_name"], str)
         assert isinstance(payload["tool_input"], dict)
+
+
+RESPONSE_READERS = [entry for entry in READERS if entry[0] != "noqa_guard"]
+
+
+@pytest.fixture(params=RESPONSE_READERS, ids=[r[0] for r in RESPONSE_READERS])
+def response_reader(request):
+    """Yield each reader whose consumers read ``tool_response``."""
+    _name, path, extra_path, attr = request.param
+    return _load_reader(path, extra_path, attr)
+
+
+class TestCursorToolOutput:
+    """Scenario: a Cursor payload's tool_output becomes tool_response."""
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize(
+        ("tool_output", "expected"),
+        [
+            ('{"exitCode":0,"stdout":"ok"}', {"exitCode": 0, "stdout": "ok"}),
+            # A 2026-11-20 probe of real Cursor saw "output", not "stdout".
+            ('{"output":"ok"}', {"output": "ok"}),
+            ("not json", {"output": "not json"}),
+            ("[1, 2]", {"output": "[1, 2]"}),
+        ],
+        ids=["documented-stdout", "probed-output", "raw-text", "non-object"],
+    )
+    def test_tool_output_fills_tool_response(
+        self, response_reader, monkeypatch, no_legacy_env, tool_output, expected
+    ):
+        """
+        GIVEN a Cursor postToolUse payload with tool_output and no tool_response
+        WHEN the reader runs
+        THEN tool_response is the parsed object, or the raw text under "output"
+        """
+        _feed_stdin(
+            monkeypatch,
+            json.dumps(
+                {
+                    "tool_name": "Shell",
+                    "tool_input": {"command": "ls"},
+                    "tool_output": tool_output,
+                    "cursor_version": "1.7.0",
+                }
+            ),
+        )
+        payload = response_reader()
+        assert payload["tool_response"] == expected
+        assert payload["tool_output"] == tool_output
+
+    @pytest.mark.unit
+    def test_a_claude_code_tool_response_is_kept(
+        self, response_reader, monkeypatch, no_legacy_env
+    ):
+        """
+        GIVEN a payload carrying tool_response
+        WHEN the reader runs
+        THEN tool_response is returned unchanged
+        """
+        _feed_stdin(
+            monkeypatch,
+            json.dumps(
+                {
+                    "tool_name": "Skill",
+                    "tool_response": {"stdout": "real"},
+                    "tool_output": '{"stdout":"other"}',
+                }
+            ),
+        )
+        assert response_reader()["tool_response"] == {"stdout": "real"}

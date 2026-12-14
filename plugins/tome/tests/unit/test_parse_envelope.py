@@ -23,7 +23,8 @@ from __future__ import annotations
 
 import pytest
 
-from tome.synthesis.quality import UNRECORDED_QUERY, parse_envelope
+from tome.models import ResearchSession
+from tome.synthesis.quality import UNRECORDED_QUERY, channel_outcomes, parse_envelope
 
 
 def _finding(url: str = "https://example.com/a") -> dict:
@@ -299,3 +300,56 @@ def test_a_null_result_count_is_read_as_unknown_zero() -> None:
 
     assert log.result_count == 0
     assert log.query == "length control"
+
+
+class TestFindingsTheQueriesDidNotRecord:
+    """Feature: A channel that delivered findings is never read as empty.
+
+    The 2026-12-04 pg_vectorsearch session's code agent ran a passing
+    canary and topic searches that matched nothing, then read three
+    repositories by direct fetch. The fetches were never logged as
+    queries, so the channel scored ``empty`` and tome reported a thin
+    field for a topic it had three findings on.
+    """
+
+    @staticmethod
+    def _envelope(topic_counts: list[int], findings: int) -> dict:
+        queries = [{"source": "canary", "query": "c", "result_count": 1, "error": None}]
+        queries += [
+            {"source": "github", "query": f"q{i}", "result_count": n, "error": None}
+            for i, n in enumerate(topic_counts)
+        ]
+        return {
+            "channel": "code",
+            "findings": [_finding(f"https://example.com/{i}") for i in range(findings)],
+            "errors": [],
+            "metadata": {"queries": queries},
+        }
+
+    @pytest.mark.unit
+    def test_unlogged_findings_become_one_unrecorded_log(self) -> None:
+        logs = parse_envelope(self._envelope([0, 0], findings=3))
+        unrecorded = [q for q in logs if q.query == UNRECORDED_QUERY]
+        assert [(q.result_count, q.succeeded) for q in unrecorded] == [(3, True)]
+
+    @pytest.mark.unit
+    def test_channel_with_unlogged_findings_is_ok_not_empty(self) -> None:
+        session = ResearchSession(
+            topic="t",
+            domain="d",
+            triz_depth="light",
+            channels=["code"],
+            findings=[],
+            query_log=parse_envelope(self._envelope([0, 0], findings=3)),
+        )
+        assert channel_outcomes(session) == {"code": "ok"}
+
+    @pytest.mark.unit
+    def test_recorded_results_add_no_synthetic_log(self) -> None:
+        logs = parse_envelope(self._envelope([2, 0], findings=3))
+        assert all(q.query != UNRECORDED_QUERY for q in logs)
+
+    @pytest.mark.unit
+    def test_zero_findings_stay_empty(self) -> None:
+        logs = parse_envelope(self._envelope([0, 0], findings=0))
+        assert all(q.query != UNRECORDED_QUERY for q in logs)

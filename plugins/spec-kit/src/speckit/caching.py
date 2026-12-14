@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import inspect
 import json
 import logging
 import time
@@ -258,6 +259,11 @@ def cached(
     """
 
     def decorator(func: F) -> F:
+        # Read once: the signature follows ``__wrapped__``, which the code
+        # object of a wrapped function does not, and rebuilding it on every
+        # call cost most of a cache hit.
+        params = list(inspect.signature(func).parameters)
+
         @wraps(func)
         def wrapper(*args: Any, **kwargs: Any) -> Any:
             cache = get_cache()
@@ -279,10 +285,8 @@ def cached(
             elif data_arg in kwargs:
                 cache_data = kwargs[data_arg]
             else:
-                # Try to get from positional args
-                arg_names = func.__code__.co_varnames
-                if data_arg in arg_names:
-                    arg_index = arg_names.index(data_arg)
+                if data_arg in params:
+                    arg_index = params.index(data_arg)
                     if arg_index < len(args):
                         cache_data = args[arg_index]
 

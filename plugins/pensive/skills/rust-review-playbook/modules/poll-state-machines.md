@@ -17,7 +17,12 @@ the stored waker.
 
 ## Detection Signals
 
-These checks are manual: no analyzer runs them.
+`analyze_poll_state_machines` flags Pattern 1 for a `mem::replace` or
+`mem::take` scrutinee when the placeholder's arm only panics and every
+write to the slot puts back a binding an arm took out. Read each hit
+against "When legitimate" below. The `x.replace(E::Poisoned)` method form
+of Pattern 1 is not matched, so look for it by hand. Pattern 2 stays
+manual, because whether a waker is dead depends on the driver's source.
 
 1. **Take-and-put-back**: a `match` on `mem::replace(x, E::Poisoned)`,
    `x.replace(E::Poisoned)` (`Option::replace`), or `mem::take(x)`,
@@ -77,7 +82,7 @@ if !held.closing {
 
 The issue that added this check (#1303) reports that in the reviewed
 handler this removed 56 lines, added 40, and removed one panic path,
-with no change in behaviour.
+with no change in behavior.
 
 ### When legitimate
 
@@ -90,10 +95,13 @@ with no change in behaviour.
   move is needed for the whole `match`.
 - A transition hands a value to a new owner, such as a queued message
   moved into `start_send`. Flag only the part that shares a resource.
-  `Negotiating | Idle(stream) | Sending(stream, msg) | Flushing(stream)
-  | Poisoned` becomes `Negotiating | Open { stream, pending:
-  Option<Message> }`, and `pending.take()` keeps the move where the
-  message changes owner.
+  The first state below becomes the second, and `pending.take()` keeps
+  the move where the message changes owner:
+
+  ```text
+  Negotiating | Idle(stream) | Sending(stream, msg) | Flushing(stream) | Poisoned
+  Negotiating | Open { stream, pending: Option<Message> }
+  ```
 
 ## Pattern 2: A Stored `Waker` the Driver Never Needs
 

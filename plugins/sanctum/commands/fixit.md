@@ -14,8 +14,9 @@ output: error codes, stack traces, failing test logs, incorrect program output,
 or a freeform description of "this is wrong, here's what I expected." Follows
 the sanctum pattern:
 
-**triage** → **reproduce** → **research** → **hypothesize** → **test (RED)** →
-**fix (GREEN)** → **verify** → **report**
+**triage**, then **reproduce**, then **research**, then **hypothesize**,
+then **test (RED)**, then **fix (GREEN)**, then **verify**, then
+**report**
 
 ## When To Use
 
@@ -191,7 +192,8 @@ When triage cannot classify, fall back to `failure_type=behavior`,
 
 **Purpose**: Establish a reproducible failing state and capture evidence.
 
-`Skill(imbue:proof-of-work)` requires a TodoWrite item
+`Skill(imbue:proof-of-work)` requires a progress item
+(TaskCreate or TodoWrite when the session offers them)
 `proof:problem-reproduced` before any fix attempt. The reproduction must be a
 single command or a short script that exits non-zero (or produces the wrong
 output) every time.
@@ -243,7 +245,7 @@ evidence from step 2.
 
 **Purpose**: Write the failing test that captures the bug.
 
-`Skill(imbue:proof-of-work)` requires a TodoWrite item `proof:iron-law-red`.
+`Skill(imbue:proof-of-work)` requires a progress item `proof:iron-law-red`.
 The test must:
 
 - Fail before any fix is applied
@@ -280,7 +282,7 @@ shape, switch to a read-only diagnostic step.
 - The surrounding test file or module
 - Project linters and type checks if cheap (`make lint && make test --quiet`)
 
-Capture the passing run as `[E2]`. Add TodoWrite items
+Capture the passing run as `[E2]`. Add progress items
 `proof:iron-law-green` and `proof:evidence-captured`.
 
 If any unrelated test breaks: stop, do not paper over. Add a TodoWrite
@@ -313,7 +315,7 @@ If `--commit` is set and Status is PASS:
 - Use a `fix:` conventional-commit type by default
 - Reference the failing input or error code in the commit body
 
-Default behavior is no-commit; the user reviews the diff and commits manually.
+Default behavior is no-commit. The user reviews the diff and commits manually.
 
 ### Record Lessons Learned (decision journal)
 
@@ -381,7 +383,7 @@ Expected flow: triage classifies as `behavior`, scope=`medium`. Reproduce by
 running the described call. Capture the empty output as `[E1]`. RED test
 asserts `render(valid_yaml).startswith('<!DOCTYPE')`.
 
-### Example 4: do not commit; just plan
+### Example 4: do not commit, only plan
 
 ```bash
 /fixit "..." --to test --dry-run

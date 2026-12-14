@@ -506,7 +506,7 @@ class TestGenerateIssues:
         with a 'Missing required section: Overview' issue.
 
         Background: 7 cartograph and 14 archetypes skills follow this style
-        intentionally; the previous schema treated this as a bug.
+        intentionally. The previous schema treated this as a bug.
         """
         auditor = SkillsAuditor(tmp_path)
         compact_content = (
@@ -555,7 +555,7 @@ class TestGenerateIssues:
         config), missing sections still appear as issues.
 
         Background: 2026-04-25 schema change moved Overview/Quick Start to
-        recommended; this test guards the still-functional required-section
+        recommended. This test guards the still-functional required-section
         path for opt-in stricter scoring.
         """
         auditor = SkillsAuditor(tmp_path)
@@ -696,7 +696,7 @@ class TestGenerateStrengths:
 
 
 class TestGenerateRecommendations:
-    """Feature: _generate_recommendations returns actionable advice."""
+    """Feature: _generate_recommendations returns concrete advice."""
 
     @pytest.mark.unit
     def test_empty_metrics_returns_empty_list(self, tmp_path: Path) -> None:

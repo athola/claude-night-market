@@ -9,7 +9,7 @@ estimated_tokens: 350
 
 # Output Format Templates
 
-Standard templates for consistent review deliverables.
+Standard templates for consistent review output.
 
 ## Top-Level Structure
 

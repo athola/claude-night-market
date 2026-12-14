@@ -135,3 +135,56 @@ class TestHooksJsonResolution:
         # hook_b.py is on disk but not in hooks.json - should be missing
         assert "hooks" in discrepancies["missing"]
         assert "./hooks/hook_b.py" in discrepancies["missing"]["hooks"]
+
+
+class TestHooksManualFixWarnings:
+    """Pin the manual-fix warning text _validate_registration emits for hooks."""
+
+    @staticmethod
+    def _warnings(
+        tmp_path: Path,
+        missing: list[str],
+        stale: list[str],
+        *,
+        hooks_json: bool,
+    ) -> list[str]:
+        plugin_path = tmp_path / "demo"
+        (plugin_path / "hooks").mkdir(parents=True)
+        if hooks_json:
+            (plugin_path / "hooks" / "hooks.json").write_text("{}")
+        auditor = PluginAuditor(tmp_path, dry_run=True)
+        disc: dict[str, dict[str, list[str]]] = {"missing": {}, "stale": {}}
+        if missing:
+            disc["missing"]["hooks"] = missing
+        if stale:
+            disc["stale"]["hooks"] = stale
+        auditor.discrepancies["demo"] = disc
+        return auditor._validate_registration("demo", plugin_path, {})
+
+    def test_missing_and_stale_share_one_header(self, tmp_path: Path) -> None:
+        assert self._warnings(
+            tmp_path, ["./hooks/a.py"], ["./hooks/b.py"], hooks_json=True
+        ) == [
+            "[MANUAL] demo: hooks are auto-loaded from hooks.json",
+            "         Update ./hooks/hooks.json to add missing hooks:",
+            "           - ./hooks/a.py",
+            "           - ./hooks/b.py",
+        ]
+
+    def test_stale_only_gets_its_own_header(self, tmp_path: Path) -> None:
+        assert self._warnings(tmp_path, [], ["./hooks/b.py"], hooks_json=True) == [
+            "[MANUAL] demo: hooks are auto-loaded from hooks.json",
+            "         Update ./hooks/hooks.json to remove stale hooks:",
+            "           - ./hooks/b.py",
+        ]
+
+    def test_missing_without_hooks_json_asks_to_create_one(
+        self, tmp_path: Path
+    ) -> None:
+        assert self._warnings(
+            tmp_path, ["./hooks/a.py"], ["./hooks/b.py"], hooks_json=False
+        ) == [
+            "[MANUAL] demo: no hooks.json found, create one with:",
+            "           - ./hooks/a.py",
+            "           - ./hooks/b.py",
+        ]

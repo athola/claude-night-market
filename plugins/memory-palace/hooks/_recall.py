@@ -2,7 +2,7 @@
 """On-demand recall for the UserPromptSubmit event.
 
 Append ``+recall`` to a prompt to have past-session handoff units injected
-alongside it; ``+recall?`` also shows what was retrieved.
+alongside it. ``+recall?`` also shows what was retrieved.
 
 Recall is opt-in rather than automatic on purpose. Fixed-cost memory
 injection on every turn spends the context window it was meant to extend,
@@ -11,7 +11,7 @@ trades one failure mode for a worse one. The token is the consent.
 
 Performance contract: the token is absent from nearly every prompt, so the
 quiet path must not import the memory_palace package at all. Every heavy
-import below is deliberately function-local; ``tests/hooks/
+import below is deliberately function-local. ``tests/hooks/
 test_recall_hook.py`` asserts this and fails if one migrates to module
 scope.
 """
@@ -41,7 +41,7 @@ RECALL_TOKEN = re.compile(r"(?:^|\s)\+recall(\?)?(?=\s|$)", re.IGNORECASE)
 MAX_SESSIONS_SCANNED = 60
 MAX_UNITS_RETURNED = 6
 _STOPWORDS = frozenset(
-    "a an and are as at be but by for from how in into is it of on or that the "  # noqa: SIM905 - a stopword list reads as prose; 34 literals do not
+    "a an and are as at be but by for from how in into is it of on or that the "  # noqa: SIM905 - a stopword list reads as prose, but 34 literals do not
     "then there these this to was what when where which who why with we you i".split()
 )
 
@@ -103,7 +103,7 @@ def _supersede(units: list[dict]) -> list[dict]:
 
     The older unit is dropped rather than flagged. Flagging is the right
     treatment for a fallible signal such as a content digest, which
-    reformatting can trip; supersession is not fallible in that way,
+    reformatting can trip. Supersession is not fallible in that way,
     because the newer unit is the replacement by construction. With
     ``MAX_UNITS_RETURNED`` at 6, keeping a known-superseded duplicate
     would crowd out a distinct unit.

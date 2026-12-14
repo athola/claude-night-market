@@ -113,10 +113,15 @@ within each finding. This
 keeps the insight next to the code it explains, making
 the review scannable and the lessons immediately visible.
 
+That report is the local report. The summary posted on the
+pull request takes the shape in `pr-bar.md` (The Review):
+one rule and one bound per finding, then stop. The three
+pillars are not posted.
+
 ## Exit Criteria
 
-- [ ] Every BLOCKING finding has Why + Proof + Teachable Moment
-- [ ] Every IN-SCOPE finding has Why + Proof
+- [ ] Every BLOCKING finding has a Why, a Proof, and a Teachable Moment
+- [ ] Every IN-SCOPE finding has a Why and a Proof
 - [ ] SUGGESTION findings have Why (Proof if available)
 - [ ] Proof links are to authoritative, stable URLs
 - [ ] Insights explain the principle as well as the symptom

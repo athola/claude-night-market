@@ -11,10 +11,10 @@ agent output for the proof-of-work contract:
 
 Verdict rules:
 
-    pass         -- meets evidence threshold, status present, no
-                    unsupported claims
-    violation    -- below evidence threshold OR unsupported claim found
-    inconclusive -- status line missing (cannot tell what happened)
+    pass: meets evidence threshold, status present, no
+    unsupported claims
+    violation: below evidence threshold OR unsupported claim found
+    inconclusive: status line missing (cannot tell what happened)
 
 Contract:
 
@@ -134,7 +134,7 @@ def validate_output(text: str, *, min_evidence: int = 3) -> dict[str, Any]:
         )
 
     if status is None:
-        # Status line missing but otherwise compliant -> inconclusive.
+        # Status line missing but otherwise compliant means inconclusive.
         if not claims and len(refs) >= min_evidence:
             return {
                 "verdict": "inconclusive",

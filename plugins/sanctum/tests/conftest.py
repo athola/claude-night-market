@@ -19,12 +19,12 @@ sys.path.insert(0, str(HOOKS_DIR))
 # Load plugins/conftest_shared.py by path rather than by putting plugins/ on
 # sys.path. sanctum's ledger and deferred-item hooks resolve paths from
 # CLAUDE_HOME, so the isolation fixture keeps them out of the developer's
-# real ~/.claude -- but importing it must not cost us leyline.
+# real ~/.claude, but importing it must not cost us leyline.
 #
 # plugins/leyline/ has no __init__.py, and leyline is an editable install
 # whose finder sits behind PathFinder on sys.meta_path. Put plugins/ on
 # sys.path and `import leyline` binds to the bare directory as a namespace
-# package; sys.modules caches that, and every later `leyline.cli_envelope`
+# package. sys.modules caches that, and every later `leyline.cli_envelope`
 # fails even though scripts/quality_checker.py adds leyline/src itself. That
 # is 87 sanctum tests, all passing in isolation and failing in a full run.
 _CONFTEST_SHARED = Path(__file__).resolve().parents[2] / "conftest_shared.py"
@@ -169,7 +169,7 @@ def minimal_plugin_dir(tmp_path: Path) -> Path:
     Given a tmp directory containing:
     - test-plugin/
       - .claude-plugin/
-        - plugin.json (name + empty skills list)
+        - plugin.json (name and empty skills list)
 
     Returns the plugin directory (tmp_path / "test-plugin").
     """

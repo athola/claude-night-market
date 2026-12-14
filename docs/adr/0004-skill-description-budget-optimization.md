@@ -414,7 +414,7 @@ the same-plugin skill named `<base>-playbook` that the command file
 invokes as `Skill(...)`, where `<base>` is the command's id less a
 `-session` suffix. 31 pairs on 2026-11-28.
 A near miss whose competitor is its own pair is rejected, because it
-measures nothing. A workflow is never paired, though four still sit
+measures nothing. A workflow is never paired, though three still sit
 beside a suffixed skill (`pensive:unified-review`, `tome:research`,
 `attune:skill-library`): a workflow runs only when the user asks for
 one, so picking it for a vague prompt is the costly wrong choice. Counting the pair as two answers had scored 30 of the

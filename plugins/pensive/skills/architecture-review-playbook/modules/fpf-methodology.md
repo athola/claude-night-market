@@ -156,7 +156,7 @@ perspectives:
 
 1. **Scope boundaries** - Stay within configured scope
 2. **Evidence-based** - Every finding needs supporting evidence
-3. **Actionable output** - Recommendations must be actionable
+3. **Specific output** - Recommendations must name a concrete step
 4. **Balanced perspectives** - Don't over-index on one perspective
 
 ## References

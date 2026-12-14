@@ -30,7 +30,7 @@ def _load_fallback_module(monkeypatch: pytest.MonkeyPatch) -> object:
     Returns the freshly-loaded module object whose ValidatorReport and
     format_validator_report come from the except fallback branch.
     The @dataclass decorator requires the module to be registered in
-    sys.modules before exec_module runs; monkeypatch handles teardown.
+    sys.modules before exec_module runs. Monkeypatch handles teardown.
     """
     monkeypatch.setitem(sys.modules, "leyline.bootstrap", None)
     spec = importlib.util.spec_from_file_location(

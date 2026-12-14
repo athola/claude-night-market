@@ -95,7 +95,7 @@ a wrapper crate is used instead of raw `libc` calls.
 disappear on dev machines. The kernel pages out long-lived
 audio or ring-ring buffers when a co-resident large allocation
 (e.g., ML model weights) forces a page eviction. The
-page-fault on next buffer access adds 100–380ms of p99 latency
+page-fault on next buffer access adds 100 to 380ms of p99 latency
 that `tokio-console` will not surface, because the task
 scheduling itself is fast. The delay is in the kernel.
 
@@ -116,6 +116,41 @@ Verify absence of:
 - Null pointer dereferences
 - Data races in unsafe code
 - Invalid enum discriminants
+
+## Bounded Proof with Kani
+
+Tests and Miri check the inputs someone ran. When an unsafe block's
+inputs are small and bounded (index arithmetic, a fixed-size parser, a
+pointer offset), suggest a Kani harness. Kani is a bounded model checker
+that checks every input up to the bound for panics, overflow and memory
+errors.
+
+```rust
+#[cfg(kani)]
+#[kani::proof]
+#[kani::unwind(11)] // one more than the longest loop runs (10)
+fn check_read_header() {
+    let len: usize = kani::any();
+    kani::assume(len <= 10);
+    let buf = [0u8; 10];
+    read_header(&buf, len);
+}
+```
+
+Install with `cargo install --locked kani-verifier`, then
+`cargo kani setup`, and run `cargo kani`.
+
+Read a successful run with two limits in mind:
+
+- Every `kani::assume` is part of the spec. An assume that excludes the
+  dangerous inputs proves nothing about them, the same way a weakened
+  test passes a broken fix. Review each one against the callers.
+- Loops unroll only to the `#[kani::unwind(N)]` bound. Too low a bound
+  fails an unwinding assertion, and no bound can leave Kani running
+  without a result.
+
+Suggest a harness in the review. Do not block on one: Kani is not
+installed by default, and the reviewed crate may not build under it.
 
 ## Output Section
 

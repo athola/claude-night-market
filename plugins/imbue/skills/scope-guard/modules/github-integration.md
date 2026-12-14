@@ -197,7 +197,7 @@ gh issue comment <issue-number> --body "Full reasoning context: <discussion_url>
 
 **4e. Error handling:**
 - If Discussion creation fails, warn but do NOT block the deferral workflow
-- The issue (Step 1) is the primary record; the Discussion is supplementary
+- The issue (Step 1) is the primary record. The Discussion is supplementary
 
 ## Validation
 

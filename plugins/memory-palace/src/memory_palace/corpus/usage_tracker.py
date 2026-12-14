@@ -34,7 +34,7 @@ class UsageSignal(Enum):
     POSITIVE_FEEDBACK = "positive_feedback"  # User marked as helpful
     NEGATIVE_FEEDBACK = "negative_feedback"  # User marked as unhelpful
     CORRECTION = "correction"  # Entry was corrected/updated
-    STALE_FLAG = "stale_flag"  # Entry marked as potentially outdated
+    STALE_FLAG = "stale_flag"  # Entry marked as possibly outdated
 
 
 SIGNAL_WEIGHTS: dict[UsageSignal, float] = {

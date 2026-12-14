@@ -70,7 +70,7 @@ class TestMlockGuidance:
         Then the section must describe the production symptom
         so it is recognisable without prior experience.
         """
-        # The key symptom: tokio-console doesn't help; kernel paging is the cause
+        # The key symptom: tokio-console doesn't help. Kernel paging is the cause
         assert "tokio-console" in module_content or "page" in module_content.lower()
 
     @pytest.mark.bdd

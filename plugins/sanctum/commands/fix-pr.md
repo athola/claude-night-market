@@ -7,7 +7,8 @@ usage: /fix-pr [<pr-number> | <pr-url> | <mr-url>] [--dry-run] [--from <step>] [
 # Enhanced PR/MR Fix
 
 A progressive workflow for addressing PR/MR review feedback, following the attune pattern. Supports both GitHub PRs and GitLab MRs via `leyline:git-platform` detection.
-**analyze** → **triage** → **plan** → **fix** → **validate** → **complete**
+**analyze**, then **triage**, then **plan**, then **fix**, then
+**validate**, then **complete**
 
 ## When To Use
 
@@ -43,7 +44,8 @@ Use this command when you need to:
 | **5. Validate** | Run tests, version checks, agent-verify manual test plan, then `validate-pr` diff-derived plan with revert-test quality check | Already validated |
 | **6. Complete** | **Reconcile all unworked items**, **reply to & resolve threads** (required), create issues, post summary | Never - issue tracking & thread resolution enforced |
 
-**Detailed Steps**: See [Workflow Steps](fix-pr-modules/workflow-steps.md)
+**Detailed Steps**: See
+[Workflow Steps](../command-modules/fix-pr-modules/workflow-steps.md)
 
 ## Intelligent Step-Skipping
 
@@ -51,11 +53,11 @@ The workflow auto-detects scope and suggests step-skipping:
 
 **Minor scope** (1-2 simple comments):
 - Skip: Analyze, Triage, Plan
-- Run: Fix → Validate → Complete
+- Run: Fix, Validate, Complete
 
 **Medium scope** (3-5 comments, clear fixes):
 - Skip: Analyze (if familiar)
-- Run: Triage → Plan → Fix → Validate → Complete
+- Run: Triage, Plan, Fix, Validate, Complete
 
 **Major scope** (6+ comments, complex changes):
 - Run all steps
@@ -74,9 +76,9 @@ The workflow auto-detects scope and suggests step-skipping:
 
 | Document | Purpose |
 |----------|---------|
-| **[Workflow Steps](fix-pr-modules/workflow-steps.md)** | Detailed guide for each step (Analyze → Complete) |
-| **[Configuration & Options](fix-pr-modules/configuration-options.md)** | Command options, configuration, best practices |
-| **[Troubleshooting](fix-pr-modules/troubleshooting-fixes.md)** | Error handling, known issues, migration notes |
+| **[Workflow Steps](../command-modules/fix-pr-modules/workflow-steps.md)** | Detailed guide for each step (Analyze → Complete) |
+| **[Configuration & Options](../command-modules/fix-pr-modules/configuration-options.md)** | Command options, configuration, best practices |
+| **[Troubleshooting](../command-modules/fix-pr-modules/troubleshooting-fixes.md)** | Error handling, known issues, migration notes |
 
 ## Common Usage Examples
 
@@ -288,11 +290,13 @@ python3 plugins/abstract/scripts/post_review_insights.py \
 If `plugins/abstract/scripts/post_review_insights.py` is absent (a marketplace
 install, not a checkout), skip this step and say so.
 
-Each fix becomes a `[PR Finding]` Insight discussion with the
-"recently iterated" body. The InsightRegistry deduplicates against
-the original /pr-review post by content hash, so the discussion is
-updated rather than duplicated when the same finding is touched
-twice. Skip with `--no-insights` for trivial fixes.
+The InsightRegistry claims each finding by content hash. A finding
+that /pr-review already posted is skipped, and its Discussion is not
+edited. So for each fixed finding, add a comment to its Discussion
+naming the fix commit, with the GraphQL `addDiscussionComment`
+mutation. Without it, the Discussion still reads as open. A finding
+first raised during the fix gets a new Discussion from the script.
+Skip with `--no-insights` for trivial fixes.
 
 ### Claude Code Tasks Integration
 
@@ -321,9 +325,12 @@ for step in ["analyze", "triage", "plan", "fix", "validate", "complete"]:
 
 ## Getting Help
 
-- **Workflow Details**: See [Workflow Steps](fix-pr-modules/workflow-steps.md)
-- **Options Reference**: See [Configuration & Options](fix-pr-modules/configuration-options.md)
-- **Troubleshooting**: See [Troubleshooting](fix-pr-modules/troubleshooting-fixes.md)
+- **Workflow Details**: See
+  [Workflow Steps](../command-modules/fix-pr-modules/workflow-steps.md)
+- **Options Reference**: See
+  [Configuration & Options](../command-modules/fix-pr-modules/configuration-options.md)
+- **Troubleshooting**: See
+  [Troubleshooting](../command-modules/fix-pr-modules/troubleshooting-fixes.md)
 
 ## Mandatory Exit Gate
 
@@ -405,7 +412,8 @@ The PR summary comment (Step 6.5) must include:
 - Explicit "None" if no suggestions/deferred items
 
 **This gate is required.** If any gate fails:
-1. Execute [Step 6: Complete](fix-pr-modules/steps/6-complete.md)
+1. Execute
+   [Step 6: Complete](../command-modules/fix-pr-modules/steps/6-complete.md)
 2. Reply to each thread with fix description
 3. Resolve each thread via GraphQL
 4. Re-run this gate until it passes

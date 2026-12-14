@@ -188,6 +188,25 @@ class TestFindCurrentSession:
             result = _find_current_session([other, target])
         assert result == target
 
+    def test_finds_by_the_session_id_claude_code_sets(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Hook subprocesses get CLAUDE_CODE_SESSION_ID, never CLAUDE_SESSION_ID.
+
+        The session's own file is the older one, so falling back to the
+        newest file picks another session's transcript.
+        """
+        target = tmp_path / "abc123.jsonl"
+        target.write_text("{}\n")
+        other = tmp_path / "other.jsonl"
+        other.write_text("{}\n")
+        now = time.time()
+        os.utime(target, (now - 60, now - 60))
+        monkeypatch.delenv("CLAUDE_SESSION_ID", raising=False)
+        monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "abc123")
+
+        assert _find_current_session([other, target]) == target
+
     def test_falls_back_to_newest_when_no_session_id(self, tmp_path: Path) -> None:
         """Verify Falls back to newest when no session id."""
         older = tmp_path / "older.jsonl"
@@ -544,6 +563,48 @@ class TestFormatHookOutput:
 class TestMain:
     """Entry point integration tests."""
 
+    def test_main_is_silent_under_cursor(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """Cursor transcripts carry no usage, so any estimate would be noise.
+
+        Same rule as tool_output_summarizer: every Cursor payload has
+        cursor_version (https://docs.grok.com/build/agents-window/hooks.md).
+        """
+        monkeypatch.setenv("CLAUDE_CONTEXT_USAGE", "0.85")
+        monkeypatch.setattr(
+            "sys.stdin",
+            __import__("io").StringIO(json.dumps({"cursor_version": "1.7.0"})),
+        )
+        captured: list[str] = []
+        monkeypatch.setattr("builtins.print", captured.append)
+
+        assert main() == 0
+        assert captured == []
+
+    def test_main_passes_the_payload_transcript_path(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The payload names the transcript, so the estimate starts from it."""
+        seen: list[object] = []
+
+        def _record(transcript_path=None):
+            seen.append(transcript_path)
+
+        monkeypatch.delenv("CLAUDE_CONTEXT_USAGE", raising=False)
+        monkeypatch.delenv("CONSERVE_CONTEXT_ESTIMATION", raising=False)
+        monkeypatch.setenv("CONSERVE_STATE_DIR", str(tmp_path))
+        # Patch main's own module: another test file re-imports context_warning
+        # under the same name, so a string target can hit a different copy.
+        monkeypatch.setitem(main.__globals__, "_resolve_session_file", _record)
+        given = str(tmp_path / "t.jsonl")
+        monkeypatch.setattr(
+            "sys.stdin",
+            __import__("io").StringIO(json.dumps({"transcript_path": given})),
+        )
+        monkeypatch.setattr("builtins.print", lambda *_a: None)
+
+        assert main() == 0
+        assert seen == [given]
+
     def test_ok_level_outputs_minimal_json(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
@@ -645,7 +706,7 @@ class TestEstimationSeverityCapping:
         monkeypatch.delenv("CLAUDE_CONTEXT_USAGE", raising=False)
         monkeypatch.setattr(
             "context_warning.estimate_context_from_session",
-            lambda: 0.85,
+            lambda _transcript=None: 0.85,
         )
         monkeypatch.setattr("sys.stdin", __import__("io").StringIO("{}"))
         captured: list[str] = []
@@ -666,7 +727,7 @@ class TestEstimationSeverityCapping:
         monkeypatch.delenv("CLAUDE_CONTEXT_USAGE", raising=False)
         monkeypatch.setattr(
             "context_warning.estimate_context_from_session",
-            lambda: 0.55,
+            lambda _transcript=None: 0.55,
         )
         monkeypatch.setattr("sys.stdin", __import__("io").StringIO("{}"))
         captured: list[str] = []
@@ -700,7 +761,7 @@ class TestEstimationSeverityCapping:
         monkeypatch.delenv("CLAUDE_CONTEXT_USAGE", raising=False)
         monkeypatch.setattr(
             "context_warning.estimate_context_from_session",
-            lambda: 0.45,
+            lambda _transcript=None: 0.45,
         )
         monkeypatch.setattr("sys.stdin", __import__("io").StringIO("{}"))
         captured: list[str] = []
@@ -718,7 +779,7 @@ class TestEstimationSeverityCapping:
         monkeypatch.delenv("CLAUDE_CONTEXT_USAGE", raising=False)
         monkeypatch.setattr(
             "context_warning.estimate_context_from_session",
-            lambda: 0.10,
+            lambda _transcript=None: 0.10,
         )
         monkeypatch.setattr("sys.stdin", __import__("io").StringIO("{}"))
         captured: list[str] = []
@@ -735,7 +796,7 @@ class TestEstimationSeverityCapping:
         monkeypatch.delenv("CLAUDE_CONTEXT_USAGE", raising=False)
         monkeypatch.setattr(
             "context_warning.estimate_context_from_session",
-            lambda: 0.90,
+            lambda _transcript=None: 0.90,
         )
         monkeypatch.setattr("sys.stdin", __import__("io").StringIO("{}"))
         captured: list[str] = []

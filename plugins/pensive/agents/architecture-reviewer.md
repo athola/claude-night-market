@@ -42,7 +42,7 @@ Principal-level architecture assessment with focus on design patterns, coupling,
 
 ### Architecture Decision Records
 - ADR completeness verification
-- Status management (Proposed → Accepted → Superseded)
+- Status management (Proposed to Accepted to Superseded)
 - Decision traceability
 - Consequence documentation
 - Alternative analysis

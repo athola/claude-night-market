@@ -27,6 +27,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from leyline.atomic_file import write_atomic
+from leyline.plugin_data import claude_home
 from leyline.tokens import estimate_file_tokens
 
 # Quota threshold constants
@@ -116,7 +117,7 @@ class QuotaTracker:
         if storage_dir:
             self.storage_dir = storage_dir
         else:
-            self.storage_dir = Path.home() / ".claude" / "leyline" / "quota"
+            self.storage_dir = claude_home() / "leyline" / "quota"
 
         self.storage_dir.mkdir(parents=True, exist_ok=True)
         self.usage_file = self.storage_dir / f"{service}_usage.json"

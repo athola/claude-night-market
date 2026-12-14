@@ -980,7 +980,7 @@ class TestPromotionGate:
         Then promotion is skipped (status missing, high confidence).
 
         Genuine skip path: a probed path that is absent. (A bare skill
-        id that resolves to nothing is non-skipping; see below.)
+        id that resolves to nothing is non-skipping. See below.)
         """
         item = {"skill": "", "detail": "plugins/leyline/skills/gone/SKILL.md"}
         verdict = promote_module.verify_item_locations(item, repo_root=tmp_path)
@@ -997,7 +997,7 @@ class TestPromotionGate:
         Then promotion is allowed (no_refs, not missing).
 
         Regression (S-b): an unresolvable ``plugin:name`` id must not
-        masquerade as ``missing`` and silently skip a live finding -- a
+        masquerade as ``missing`` and silently skip a live finding: a
         renamed skill would otherwise be wrongly dropped.
         """
         item = {"skill": "leyline:renamed-skill", "type": "improvement"}
@@ -1057,7 +1057,7 @@ class TestPromotionGate:
         finding because every probed path is 'missing'.
 
         Regression (C2): a wrong root must not silently skip 100% of
-        findings -- it disables the gate and promotes normally.
+        findings. It disables the gate and promotes normally.
         """
         bad_root = tmp_path / "not-a-repo"
         bad_root.mkdir()
@@ -1190,3 +1190,15 @@ def test_a_score_of_exactly_the_threshold_goes_to_discussion(
     promote_module.run_auto_promote()
     issue.assert_not_called()
     discussion.assert_called_once()
+
+
+def test_promoted_record_follows_a_relocated_config_dir(tmp_path, monkeypatch):
+    """GIVEN CLAUDE_CONFIG_DIR set
+    WHEN the promotion dedup record path is resolved
+    THEN it sits beside posted.json under that dir, not under ~/.claude
+    """
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
+
+    assert auto_promote_learnings.get_promoted_record_path() == (
+        tmp_path / "skills" / "discussions" / "promoted_issues.json"
+    )

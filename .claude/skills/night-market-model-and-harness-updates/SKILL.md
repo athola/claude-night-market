@@ -17,6 +17,9 @@ holds the last recorded upstream state, and each run diffs against it.
 
 ## When to run
 
+Invoke it with `/update-models`, which sits beside the `/update-*`
+commands. `/update-models --check-only` runs detection alone.
+
 | Trigger | Signal |
 |---------|--------|
 | Model release | A tier or model ID ships that the ledger does not record |

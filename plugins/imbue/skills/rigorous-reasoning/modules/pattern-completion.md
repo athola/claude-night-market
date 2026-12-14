@@ -83,7 +83,7 @@ Treating the answer as a disjunction is a **signal** that a unifying form may ex
 
 ### 3b. Typical Form
 
-The correct answer to a "determine all X" problem is typically:
+The correct answer to a "determine all X" problem is usually:
 - A single generating rule
 - Not a disjunction of cases
 

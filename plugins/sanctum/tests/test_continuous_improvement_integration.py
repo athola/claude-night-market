@@ -252,7 +252,7 @@ class TestPhase3MetaEvaluation:
         skills_dir.mkdir()
         check_skill = skills_dir / "lint-check"
         check_skill.mkdir()
-        # Short content (<2000 chars), has verification + test keywords
+        # Short content (<2000 chars), has verification and test keywords
         (check_skill / "SKILL.md").write_text(
             "---\nname: lint-check\n---\n# Lint Check\n"
             "Run verification steps and test correctness.\n"
@@ -266,10 +266,10 @@ class TestPhase3MetaEvaluation:
 
 
 class TestEndToEndWorkflow:
-    """Integration test: full audit + analysis pipeline."""
+    """Integration test: full audit and analysis pipeline."""
 
     def test_full_audit_then_analysis_pipeline(self, tmp_path):
-        """Run complete pipeline: audit -> phase 2 -> phase 3."""
+        """Run complete pipeline: audit, then phase 2, then phase 3."""
         plugin_dir = tmp_path / "test-plugin"
         plugin_dir.mkdir()
         config_dir = plugin_dir / ".claude-plugin"

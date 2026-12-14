@@ -33,3 +33,12 @@ def parse_skill_name(tool_input: dict) -> tuple[str, str]:
         skill = "unknown"
 
     return plugin, skill
+
+
+def state_file_stem(invocation_id: str) -> str:
+    """Return the state filename, without suffix, for an invocation ID.
+
+    Windows rejects a colon in a filename. "@" cannot appear in a parsed
+    plugin or skill name, so it separates the parts just as clearly.
+    """
+    return invocation_id.replace(":", "@")

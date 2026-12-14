@@ -90,7 +90,7 @@ def _bad_test_file(tmp_path: Path) -> Path:
     return p
 
 
-# ---------------------- enum + dataclass ----------------------
+# ---------------------- enum and dataclass ----------------------
 
 
 def test_quality_level_enum_values():
@@ -352,7 +352,7 @@ def test_calculate_complexity_counts_branches():
     assert score >= 5
 
 
-# ---------------------- score + level + recommendations ----------------------
+# ---------------------- score, level, and recommendations ----------------------
 
 
 def test_determine_quality_level_thresholds(tmp_path):
@@ -367,7 +367,7 @@ def test_determine_quality_level_thresholds(tmp_path):
 def test_calculate_overall_score_clamps_to_range(tmp_path):
     """The score never leaves [0, 100], however bad or good the file.
 
-    The invariant is preserved from the original test; the input was
+    The invariant is preserved from the original test. The input was
     revised (TR-001). Category budgets mean one category repeated fifty
     times no longer reaches the floor, so the floor case is now a file
     that is bad in every category, and the ceiling case was added.
@@ -960,7 +960,7 @@ def test_is_vague_result_assertion_false_for_specific_compare(tmp_path):
 
 
 def test_is_vague_result_assertion_false_for_a_predicate_call(tmp_path):
-    """Does not flag a call that carries its own meaning."""
+    """Does not flag a predicate call whose name already states the check."""
     qc = _load_script()
     node = ast.parse("assert is_valid(payload)").body[0]
     c = qc.TestQualityChecker(tmp_path / "t.py")
@@ -1110,7 +1110,7 @@ def test_dynamic_validation_runs_without_python_on_path(tmp_path):
     with patch.dict(qc.os.environ, {"PATH": ""}):
         validation = checker.run_dynamic_validation()
 
-    # On exception paths "errors" is a list of message strings; on a
+    # On exception paths "errors" is a list of message strings. On a
     # successful run the report parser stores an error *count*.
     errors = validation["errors"]
     setup_failures = (
@@ -1288,7 +1288,7 @@ def test_score_breakdown_names_what_each_category_cost(tmp_path):
 
 
 def test_project_interpreter_prefers_the_project_venv(tmp_path):
-    """Tests run under the interpreter their own project defines.
+    """Tests run under the interpreter configured by their own project.
 
     GIVEN a test file inside a project that has a .venv
     WHEN the runner resolves an interpreter

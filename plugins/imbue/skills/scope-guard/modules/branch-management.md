@@ -96,7 +96,7 @@ Periodically during long-running sessions:
 2. Warn if Yellow zone reached
 3. Require justification if Red zone reached
 
-**Self-invoke prompt:** "This branch has grown significantly. Let me check scope-guard thresholds."
+**Self-invoke prompt:** "This branch has grown large. Let me check scope-guard thresholds."
 
 ## Branch Budget
 

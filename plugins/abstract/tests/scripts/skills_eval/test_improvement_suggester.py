@@ -184,7 +184,7 @@ dependencies: [basic-skill]
         """Test that directory path is used as skill_root, not its parent.
 
         Bug #315: When skill_path is a directory, the suggester should
-        use that directory directly -- not .parent -- as the skill root.
+        use that directory directly, not .parent, as the skill root.
         """
         skill_dir = tmp_path / "my-skill"
         skill_dir.mkdir()

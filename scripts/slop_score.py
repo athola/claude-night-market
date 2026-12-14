@@ -585,12 +585,23 @@ def _comment_prose(source: str, single_quote_strings: bool = False) -> str:
             char == "'"
             and (single_quote_strings or "'" in source[index + 2 : index + 4])
         ):
+            # JavaScript quotes end at the line, so a stray apostrophe in
+            # JSX text or a regex literal cannot swallow what follows.
+            ends_at_line = single_quote_strings and char != "`"
             index += 1
             while index < size and source[index] != char:
                 if source[index] == "\n":
+                    if ends_at_line:
+                        break
                     line += 1
-                index += 2 if source[index] == "\\" else 1
-            index += 1
+                elif source[index] == "\\":
+                    # A CRLF continuation escapes both characters.
+                    index += source.startswith("\r\n", index + 1)
+                    line += source.startswith("\n", index + 1)
+                    index += 1
+                index += 1
+            if index < size and source[index] == char:
+                index += 1
         else:
             index += 1
     return "\n".join(" ".join(parts).strip() for parts in kept)

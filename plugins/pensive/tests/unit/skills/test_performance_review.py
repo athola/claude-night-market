@@ -85,7 +85,7 @@ class TestKuvaVisualizationModule:
     @pytest.mark.bdd
     @pytest.mark.unit
     def test_proof_of_work_guidance_present(self, content: str) -> None:
-        """Given charts serve as proof-of-work evidence
+        """Given charts are proof-of-work evidence
         Then the module must explain when a chart satisfies [E1]/[E2].
         """
         assert "proof-of-work" in content.lower() or "evidence" in content.lower()

@@ -171,12 +171,12 @@ See [the guide](https://example.com) for details.
 ## Exit Criteria
 
 - [ ] All prose lines in the edited file wrap at 80 characters or
-  fewer; verified with `awk 'length>80' <file>` returning no
+  fewer, verified with `awk 'length>80' <file>` returning no
   matches on prose blocks (tables, code, headings, frontmatter
   excluded)
 - [ ] Every heading has a blank line before and after it (except
-  the first line of a file); no setext-style underline headings
-  present
+  the first line of a file), and no setext-style underline
+  headings are present
 - [ ] Every list is preceded by a blank line
 - [ ] Inline links that would push a line past 80 characters
   converted to reference-style syntax with the URL definition at

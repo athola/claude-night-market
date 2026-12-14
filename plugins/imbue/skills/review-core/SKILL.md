@@ -50,7 +50,7 @@ estimated_tokens: 1500
 ## Step 1 – Establish Context (`review-core:context-established`)
 - Confirm `pwd`, repo, branch, and upstream base (e.g., `git status -sb`, `git rev-parse --abbrev-ref HEAD`).
 - Note comparison target (merge base, release tag) so later diffs reference a concrete range.
-- Summarize the feature/bug/initiative under review plus stakeholders and deadlines.
+- Summarize the feature/bug/initiative under review, noting who is involved and any deadlines.
 
 ## Step 2 – Inventory Scope (`review-core:scope-inventoried`)
 - List relevant artifacts for this review: source files, configs, docs, specs, generated assets (OpenAPI, Makefiles, ADRs, notebooks, etc.).
@@ -59,7 +59,7 @@ estimated_tokens: 1500
 
 ## Step 3 – Capture Evidence (`review-core:evidence-captured`)
 - Log every command/output that informs the review (e.g., `git diff --stat`, `make -pn`, `cargo doc`, `web.run` citations). Keep snippets or line numbers for later reference.
-- Track open questions or variances found during preflight; if they block progress, record owners/timelines now.
+- Track open questions or variances found during preflight. If they block progress, record owners/timelines now.
 
 ### Record Lessons Learned (decision journal)
 
@@ -68,8 +68,8 @@ If this work involved rework, a failed approach, or a blocker, record it to
 confirm):
 
 - If leyline is installed, invoke `Skill(leyline:decision-journal)` and append
-  a lesson entry (`what_happened`, `what_didnt_work`, `root_cause`, `action`;
-  set `phase` to `review`). Show the draft and append on confirmation.
+  a lesson entry (`what_happened`, `what_didnt_work`, `root_cause`, `action`,
+  with `phase` set to `review`). Show the draft and append on confirmation.
 - Fallback (leyline absent): append to `docs/lessons-learned.md` using the
   in-file ENTRY TEMPLATE, and assign the next `LL-NNN` id.
 

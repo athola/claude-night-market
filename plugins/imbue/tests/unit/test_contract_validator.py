@@ -349,7 +349,7 @@ class TestContractValidationFail:
     ) -> None:
         """Lenient mode passes with low evidence but adds warnings."""
         result = validate_findings(low_evidence_findings, lenient_contract)
-        # Lenient: min is 1, findings have 1 → should pass
+        # Lenient: min is 1, findings have 1, so it should pass
         assert result.passed is True
 
     def test_missing_artifact(self, tmp_path: Path) -> None:

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Vow: Bounded discovery reads (Hard vow, shadow mode by default).
 
-PreToolUse hook triggered on Read/Grep/Glob.  Tracks consecutive
+PreToolUse hook triggered on Read/Grep/Glob, and on Bash commands made
+only of discovery steps (cat, sed -n, rg, find).  Tracks consecutive
 discovery reads in a session-scoped counter file.  When the counter
 exceeds the budget (default 15) a warning is emitted in shadow mode
 or the tool call is blocked when VOW_SHADOW_MODE=0.
@@ -26,6 +27,8 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
+import shlex
 import sys
 import time
 from pathlib import Path
@@ -35,6 +38,7 @@ from typing import Callable, NamedTuple
 # home of the symlink-safe state primitives (CWE-59 defense).
 sys.path.insert(0, str(Path(__file__).parent))
 from shared.vow_utils import (  # noqa: E402 - hook script must inject sys.path before importing sibling shared/ module
+    SHELL_TOOLS,
     fd_owned_by_us,
     lock_fd,
     read_counter_path,
@@ -50,8 +54,47 @@ _counter_path = read_counter_path
 _get_session_id = session_id_from
 
 
-_READ_TOOLS = frozenset({"Read", "Grep", "Glob"})
+_READ_TOOLS = frozenset({"Read", "Grep", "Glob"}) | SHELL_TOOLS
 _BUDGET = 15
+
+# On macOS, Linux and WSL, Claude Code leaves Glob and Grep out of the
+# default tool set, and Claude searches with find and grep through Bash
+# (code.claude.com/docs/en/tools-reference#glob-tool-behavior). These are
+# the shell forms of a Read or a content Grep. The list follows the Bash
+# read commands that tools-reference accepts as reading a file.
+_SHELL_READERS = frozenset({"cat", "nl", "bat", "batcat", "head", "tail"})
+_SHELL_SEARCHERS = frozenset({"rg", "grep", "egrep", "fgrep", "ugrep"})
+# Steps that return paths, names or counts rather than file contents.
+_SHELL_FREE = frozenset({"cd", "ls", "find", "fd", "tree", "wc", "pwd"})
+# Downstream of a discovery step, these trim what it printed.
+_SHELL_FILTERS = frozenset(
+    {"head", "tail", "sort", "uniq", "wc", "cut", "grep", "rg"} | _SHELL_FREE
+)
+_PATHS_ONLY_LONG_FLAGS = frozenset(
+    {
+        "--files",
+        "--files-with-matches",
+        "--files-without-match",
+        "--count",
+        "--count-matches",
+        "--quiet",
+    }
+)
+_PATHS_ONLY_SHORT_FLAGS = {
+    # rg -L follows symlinks; only grep -L lists files without a match.
+    "rg": frozenset("lcq"),
+    "grep": frozenset("lLcq"),
+}
+# Short flags that take a value, which may be glued on: in ``rg -tcss`` the
+# ``c`` belongs to the type name, not to ``-c``.
+_VALUE_SHORT_FLAGS = {
+    "rg": frozenset("tTgefmABCjMrE"),
+    "grep": frozenset("efmABCdD"),
+}
+_CONTINUATION_RE = re.compile(r"(?<!\\)((?:\\\\)*)\\\n")
+_FIND_EXEC_FLAGS = frozenset({"-exec", "-execdir", "-ok", "-okdir"})
+_SEGMENT_OPERATORS = frozenset({"&&", "||", ";", "&", ";;"})
+_SED_RANGE = re.compile(r"^(\d+),(\d+)p$")
 
 # .claude/rules/bounded-discovery.md prices discovery by what it pulls into
 # context: a Glob and a paths-only Grep return paths and are free, a Read
@@ -72,14 +115,137 @@ _COUNTER_TTL_SECONDS = 8 * 60 * 60
 _MAX_REMEMBERED_CALLS = 64
 
 
-def _read_weight(tool_name: str, tool_input: object) -> float:
+def _search_weight(program: str, args: list[str]) -> float:
+    """Price rg or grep: free when a flag limits it to paths or counts."""
+    takes_value = _VALUE_SHORT_FLAGS.get(program, _VALUE_SHORT_FLAGS["grep"])
+    paths_only = _PATHS_ONLY_SHORT_FLAGS.get(program, _PATHS_ONLY_SHORT_FLAGS["grep"])
+    for arg in args:
+        if arg in _PATHS_ONLY_LONG_FLAGS:
+            return 0.0
+        if not arg.startswith("-") or arg.startswith("--"):
+            continue
+        for letter in arg[1:]:
+            if letter in paths_only:
+                return 0.0
+            if letter in takes_value:
+                break
+    return 1.0
+
+
+def _sed_weight(args: list[str]) -> float | None:
+    """Price ``sed -n``: a range under _SHORT_READ_LINES is a targeted read."""
+    if "-n" not in args:
+        return None
+    for arg in args:
+        match = _SED_RANGE.match(arg)
+        if match:
+            first, last = int(match.group(1)), int(match.group(2))
+            return 0.5 if last - first + 1 < _SHORT_READ_LINES else 1.0
+    return 1.0
+
+
+def _stage_weight(words: list[str]) -> float | None:
+    """Price the first step of a pipeline, or None when it is not discovery."""
+    program = words[0].rsplit("/", 1)[-1]
+    if program == "find":
+        return _find_weight(words[1:])
+    if program in _SHELL_FREE:
+        return 0.0
+    if program in _SHELL_SEARCHERS:
+        return _search_weight(program, words[1:])
+    if program == "sed":
+        return _sed_weight(words[1:])
+    return 1.0 if program in _SHELL_READERS else None
+
+
+def _find_weight(args: list[str]) -> float | None:
+    """Price find: free unless -exec runs a command on each match."""
+    for index, arg in enumerate(args):
+        if arg in _FIND_EXEC_FLAGS:
+            executed = [w for w in args[index + 1 :] if w not in {"{}", "+"}]
+            return _stage_weight(executed) if executed else None
+    return 0.0
+
+
+def _split_command(command: str) -> list[list[list[str]]] | None:
+    """Split a command into segments of pipeline stages of words.
+
+    Tokenizing first keeps an operator inside quotes, such as the ``|`` in
+    ``rg 'a|b'``, part of its argument. None means the command cannot be
+    judged: it does not parse, opens a subshell, or writes a file.
+    """
+    # A backslash-newline continues the line. A bare newline ends a command,
+    # spaced so it never merges into an operator such as ``&&;``.
+    # Only an odd backslash run continues a line: `\\` is a literal one.
+    joined = _CONTINUATION_RE.sub(r"\1 ", command).replace("\n", " ; ")
+    lexer = shlex.shlex(joined, posix=True, punctuation_chars=True)
+    lexer.whitespace_split = True
+    try:
+        shell_words = list(lexer)
+    except ValueError:
+        return None
+    segments: list[list[list[str]]] = [[[]]]
+    index = 0
+    while index < len(shell_words):
+        shell_word = shell_words[index]
+        if shell_word in _SEGMENT_OPERATORS:
+            segments.append([[]])
+        elif shell_word == "|":
+            segments[-1].append([])
+        elif shell_word[0] in "<>":
+            target = shell_words[index + 1] if index + 1 < len(shell_words) else ""
+            if shell_word[0] == ">" and target != "/dev/null":
+                return None
+            index += 1
+        elif shell_word[0] in "()":
+            return None
+        else:
+            segments[-1][-1].append(shell_word)
+        index += 1
+    return segments
+
+
+def _bash_read_weight(command: str) -> float | None:
+    """Price a shell command as discovery, or None when it does something else.
+
+    Only a command whose every step is discovery is judged. Blocking
+    ``cat x && make test`` would stop a build to enforce a read budget, and
+    a pipeline that starts with ``git log`` reads no file however it is
+    filtered. One call costs at most one read.
+    """
+    segments = _split_command(command)
+    if segments is None:
+        return None
+    weight = 0.0
+    for stages in segments:
+        words = stages[0]
+        # Leading VAR=value assignments do not name the program.
+        while words and "=" in words[0] and not words[0].startswith("-"):
+            words = words[1:]
+        if not words:
+            continue
+        stage_weight = _stage_weight(words)
+        if stage_weight is None:
+            return None
+        for downstream in stages[1:]:
+            if not downstream or downstream[0] not in _SHELL_FILTERS:
+                return None
+        weight = max(weight, stage_weight)
+    return weight
+
+
+def _read_weight(tool_name: str, tool_input: object) -> float | None:
     """Return what one call costs against the budget, per bounded-discovery.md.
 
     Grep defaults to files_with_matches, so only an explicit
     ``output_mode: "content"`` costs a read. ``offset`` without ``limit``
-    reads to the end of the file and costs a full read.
+    reads to the end of the file and costs a full read. None means the call
+    is not discovery and is not judged at all.
     """
     params = tool_input if isinstance(tool_input, dict) else {}
+    if tool_name in SHELL_TOOLS:
+        command = params.get("command")
+        return _bash_read_weight(command) if isinstance(command, str) else None
     if tool_name == "Glob":
         return 0.0
     if tool_name == "Grep":
@@ -273,6 +439,8 @@ def main() -> None:
 
         tool_input = data.get("tool_input")
         weight = _read_weight(tool_name, tool_input)
+        if weight is None:
+            sys.exit(0)
         shadow = shadow_mode_active()
         key = _call_key(tool_name, tool_input)
         verdicts: list[_Verdict] = []

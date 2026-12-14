@@ -13,14 +13,16 @@ result list, so the real functions run against real inputs. The two
 boundaries are stubbed where they are unavoidable: the transcript tail
 reads a tmp_path file, and ``_read_payload`` reads a StringIO stdin.
 
-``main()`` is deliberately left to the subprocess suite, which is where
-the ConfigLoader and stdout wiring is worth exercising whole.
+``TestMainEmitsTheDecisionContract`` also runs ``main()`` in-process so
+coverage sees it. The subprocess suite stays the end-to-end check for
+interpreter and stdout wiring.
 """
 
 from __future__ import annotations
 
 import importlib
 import io
+import json
 import sys
 from pathlib import Path
 
@@ -411,3 +413,320 @@ class TestDecideShapesTheDecisionPerEvent:
         assert decision["hookSpecificOutput"]["permissionDecision"] == "deny"
         assert "hard stop" in reason
         assert "soft note" in reason
+
+
+_DENY_RULE = """---
+name: unit-block-frobnicate
+enabled: true
+event: bash
+pattern: frobnicate\\s+--hard
+action: block
+---
+
+frobnicate --hard is forbidden here.
+"""
+
+_WARN_RULE = """---
+name: unit-warn-frobnicate
+enabled: true
+event: bash
+pattern: frobnicate\\s+--soft
+action: warn
+---
+
+frobnicate --soft is discouraged.
+"""
+
+_PROMPT_RULE = """---
+name: unit-prompt-xyzzy
+enabled: true
+event: prompt
+pattern: xyzzy-magic-word
+action: block
+---
+
+That word is reserved.
+"""
+
+_STOP_RULE = """---
+name: unit-stop-plughword
+enabled: true
+event: stop
+pattern: plugh-unfinished
+action: block
+---
+
+Finish the work first.
+"""
+
+# Missing the required "enabled" and "event" fields, so the loader skips it.
+_BROKEN_RULE = "---\nname: broken\n---\n\nbody\n"
+
+
+def _install_rule(project: Path, name: str, body: str) -> None:
+    rules_dir = project / ".claude"
+    rules_dir.mkdir(exist_ok=True)
+    (rules_dir / f"hookify.{name}.local.md").write_text(body)
+
+
+def _run_main(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    project: Path,
+    payload: object,
+) -> tuple[dict, str]:
+    """Run main() on a JSON payload and return (stdout JSON, stderr)."""
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(project))
+    monkeypatch.setattr(rule_guard.sys, "stdin", io.StringIO(json.dumps(payload)))
+    rule_guard.main()
+    captured = capsys.readouterr()
+    return json.loads(captured.out), captured.err
+
+
+def _bash(command: str) -> dict:
+    return {
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Bash",
+        "tool_input": {"command": command},
+    }
+
+
+class TestMainEmitsTheDecisionContract:
+    """
+    Feature: rule_guard.main stdin-to-stdout contract
+
+    As Claude Code
+    I want one JSON object on stdout for every payload
+    So that a deny, a warning or a pass is never a traceback.
+    """
+
+    def test_block_rule_denies_the_bash_call(
+        self, tmp_path, monkeypatch, capsys
+    ) -> None:
+        """
+        GIVEN a user block rule and a matching Bash payload
+        WHEN main runs
+        THEN stdout is a PreToolUse deny naming the rule
+        """
+        _install_rule(tmp_path, "unit-block-frobnicate", _DENY_RULE)
+
+        out, _err = _run_main(
+            monkeypatch, capsys, tmp_path, _bash("frobnicate --hard ./x")
+        )
+
+        decision = out["hookSpecificOutput"]
+        assert decision["hookEventName"] == "PreToolUse"
+        assert decision["permissionDecision"] == "deny"
+        assert "unit-block-frobnicate" in decision["permissionDecisionReason"]
+
+    def test_warn_rule_attaches_a_system_message_without_denying(
+        self, tmp_path, monkeypatch, capsys
+    ) -> None:
+        """
+        GIVEN a user warn rule and a matching Bash payload
+        WHEN main runs
+        THEN the output carries a systemMessage and no deny
+        """
+        _install_rule(tmp_path, "unit-warn-frobnicate", _WARN_RULE)
+
+        out, _err = _run_main(
+            monkeypatch, capsys, tmp_path, _bash("frobnicate --soft ./x")
+        )
+
+        assert "discouraged" in out["systemMessage"]
+        assert "hookSpecificOutput" not in out
+
+    def test_non_matching_command_passes_with_an_empty_object(
+        self, tmp_path, monkeypatch, capsys
+    ) -> None:
+        """
+        GIVEN a block rule and a command it does not match
+        WHEN main runs
+        THEN stdout is exactly {}
+        """
+        _install_rule(tmp_path, "unit-block-frobnicate", _DENY_RULE)
+
+        out, _err = _run_main(
+            monkeypatch, capsys, tmp_path, _bash("frobnicate --gentle")
+        )
+
+        assert out == {}
+
+    def test_block_rule_blocks_the_prompt_with_a_decision_block(
+        self, tmp_path, monkeypatch, capsys
+    ) -> None:
+        """
+        GIVEN a prompt block rule
+        WHEN a UserPromptSubmit payload matches it
+        THEN the output is a top-level block decision, not a tool deny
+        """
+        _install_rule(tmp_path, "unit-prompt-xyzzy", _PROMPT_RULE)
+
+        out, _err = _run_main(
+            monkeypatch,
+            capsys,
+            tmp_path,
+            {"hook_event_name": "UserPromptSubmit", "prompt": "say xyzzy-magic-word"},
+        )
+
+        assert out["decision"] == "block"
+        assert "reserved" in out["reason"]
+
+    def test_stop_rule_reads_the_transcript_and_blocks(
+        self, tmp_path, monkeypatch, capsys
+    ) -> None:
+        """
+        GIVEN a stop block rule and a transcript containing its pattern
+        WHEN a Stop payload names that transcript
+        THEN the session is kept going with a block decision
+        """
+        _install_rule(tmp_path, "unit-stop-plughword", _STOP_RULE)
+        transcript = tmp_path / "t.jsonl"
+        transcript.write_text("earlier\nplugh-unfinished\n")
+
+        out, _err = _run_main(
+            monkeypatch,
+            capsys,
+            tmp_path,
+            {"hook_event_name": "Stop", "transcript_path": str(transcript)},
+        )
+
+        assert out["decision"] == "block"
+
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            {"hook_event_name": "PreToolUse", "tool_name": "Read", "tool_input": {}},
+            {"hook_event_name": "Stop", "stop_hook_active": True},
+            ["not", "an", "object"],
+        ],
+        ids=["unrelated-tool", "stop-already-continued", "non-object-json"],
+    )
+    def test_payloads_that_map_to_no_event_pass_with_an_empty_object(
+        self, tmp_path, monkeypatch, capsys, payload
+    ) -> None:
+        """
+        GIVEN a block rule that would match if evaluated
+        WHEN a payload arrives that classify() maps to no event
+        THEN main prints {} without evaluating any rule
+        """
+        _install_rule(tmp_path, "unit-block-frobnicate", _DENY_RULE)
+
+        out, _err = _run_main(monkeypatch, capsys, tmp_path, payload)
+
+        assert out == {}
+
+    def test_blank_stdin_passes_with_an_empty_object(
+        self, tmp_path, monkeypatch, capsys
+    ) -> None:
+        """
+        GIVEN stdin holding only whitespace
+        WHEN main runs
+        THEN stdout is {} and stderr stays quiet
+        """
+        monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(tmp_path))
+        monkeypatch.setattr(rule_guard.sys, "stdin", io.StringIO("  \n"))
+
+        rule_guard.main()
+
+        captured = capsys.readouterr()
+        assert captured.out.strip() == "{}"
+        assert captured.err == ""
+
+    def test_unreadable_rule_is_reported_beside_a_deny(
+        self, tmp_path, monkeypatch, capsys
+    ) -> None:
+        """
+        GIVEN a valid block rule and a rule missing required fields
+        WHEN a matching command arrives
+        THEN the deny survives and a systemMessage names the skipped file
+
+        A skipped block rule is a guard that stopped guarding. The
+        report must not displace the decision that did fire.
+        """
+        _install_rule(tmp_path, "unit-block-frobnicate", _DENY_RULE)
+        _install_rule(tmp_path, "broken", _BROKEN_RULE)
+
+        out, _err = _run_main(
+            monkeypatch, capsys, tmp_path, _bash("frobnicate --hard ./x")
+        )
+
+        assert out["hookSpecificOutput"]["permissionDecision"] == "deny"
+        assert "hookify.broken.local.md" in out["systemMessage"]
+
+    def test_unreadable_rule_is_appended_after_an_existing_warning(
+        self, tmp_path, monkeypatch, capsys
+    ) -> None:
+        """
+        GIVEN a warn rule and a rule missing required fields
+        WHEN the warn rule matches
+        THEN the systemMessage keeps the warning first and appends the report
+        """
+        _install_rule(tmp_path, "unit-warn-frobnicate", _WARN_RULE)
+        _install_rule(tmp_path, "broken", _BROKEN_RULE)
+
+        out, _err = _run_main(
+            monkeypatch, capsys, tmp_path, _bash("frobnicate --soft ./x")
+        )
+
+        warning, _sep, report = out["systemMessage"].partition(
+            "hookify skipped unreadable rules"
+        )
+        assert "discouraged" in warning
+        assert "hookify.broken.local.md" in report
+
+    def test_unreadable_rule_alone_becomes_the_whole_system_message(
+        self, tmp_path, monkeypatch, capsys
+    ) -> None:
+        """
+        GIVEN a rule missing required fields and no matching rule
+        WHEN any command arrives
+        THEN the systemMessage is just the skipped-rules report
+        """
+        _install_rule(tmp_path, "broken", _BROKEN_RULE)
+
+        out, _err = _run_main(monkeypatch, capsys, tmp_path, _bash("ls"))
+
+        assert out["systemMessage"].startswith("hookify skipped unreadable rules: ")
+        assert "\n" not in out["systemMessage"]
+
+    def test_missing_loader_passes_the_event_and_names_the_interpreter(
+        self, tmp_path, monkeypatch, capsys
+    ) -> None:
+        """
+        GIVEN the rule loader cannot be imported
+        WHEN a Bash payload arrives
+        THEN stdout is {} and stderr names the event and the interpreter
+        """
+        monkeypatch.setitem(sys.modules, "core.config_loader", None)
+        _install_rule(tmp_path, "unit-block-frobnicate", _DENY_RULE)
+
+        out, err = _run_main(
+            monkeypatch, capsys, tmp_path, _bash("frobnicate --hard ./x")
+        )
+
+        assert out == {}
+        assert "no rule was evaluated for this bash event" in err
+        assert sys.executable in err
+
+    def test_project_dir_falls_back_to_the_working_directory(
+        self, tmp_path, monkeypatch, capsys
+    ) -> None:
+        """
+        GIVEN CLAUDE_PROJECT_DIR is unset
+        WHEN main runs from a directory holding a block rule
+        THEN that rule is enforced
+        """
+        _install_rule(tmp_path, "unit-block-frobnicate", _DENY_RULE)
+        monkeypatch.delenv("CLAUDE_PROJECT_DIR", raising=False)
+        monkeypatch.chdir(tmp_path)
+        monkeypatch.setattr(
+            rule_guard.sys,
+            "stdin",
+            io.StringIO(json.dumps(_bash("frobnicate --hard ./x"))),
+        )
+
+        rule_guard.main()
+
+        out = json.loads(capsys.readouterr().out)
+        assert out["hookSpecificOutput"]["permissionDecision"] == "deny"

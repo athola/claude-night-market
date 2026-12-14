@@ -197,7 +197,8 @@ Preserve code blocks, especially those showing:
 - Before/after code comparisons
 
 ### Checklists
-Preserve checkbox lists - they indicate actionable items:
+Preserve checkbox lists: they mark items that still need work.
+
 ```markdown
 - [x] Completed item (historical record)
 - [ ] Pending item (action needed)

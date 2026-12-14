@@ -9,14 +9,14 @@ The tools have been moved from individual skill directories to a centralized `sc
 ## Migrated Tools
 
 ### From `skills/modular-skills/tools/`
-- `module_validator` → `scripts/skill_analyzer.py`
-- `skill-analyzer` → `scripts/skill_analyzer.py`
-- `token-estimator` → `scripts/token_estimator.py`
+- `module_validator` moved to `scripts/skill_analyzer.py`
+- `skill-analyzer` moved to `scripts/skill_analyzer.py`
+- `token-estimator` moved to `scripts/token_estimator.py`
 
 ### From `skills/skills-eval-playbook/tools/`
-- `compliance-checker` → `scripts/abstract_validator.py`
-- `improvement-suggester` → Integrated into `abstract.skills_eval` module
-- `skills-auditor` → Integrated into `abstract.skills_eval` module
+- `compliance-checker` moved to `scripts/abstract_validator.py`
+- `improvement-suggester`: integrated into `abstract.skills_eval` module
+- `skills-auditor`: integrated into `abstract.skills_eval` module
 
 ## Usage Changes
 
@@ -69,7 +69,14 @@ exclude = ['^\.venv', '^\.uv-cache', '^fix_.*\.py$']
 
 ## Benefits
 
-Centralizing utilities into a single directory makes them easier to maintain and reduces duplication by sharing common functionality across scripts. This organization also supports better testing practices and allows all utilities to be integrated into the `abstract-skills` command. Furthermore, the updated configuration improves type safety across the package by enforcing stricter type checking rules.
+Centralizing utilities into a single directory makes them easier to maintain
+and reduces duplication by sharing common functionality across scripts.
+
+This organization also supports better testing practices and allows all
+utilities to be integrated into the `abstract-skills` command.
+
+The updated configuration also improves type safety across the package by
+enforcing stricter type checking rules.
 
 ## Breaking Changes
 

@@ -28,7 +28,7 @@ CONFIG_DEFAULTS: dict[str, Any] = {
     # Research interception mode
     # - cache_only: Never hit web, use local knowledge
     # - cache_first: Check cache, fall back to web (default)
-    # - augment: Always combine cache + web
+    # - augment: Always combine cache and web
     # - web_only: Skip cache, use web (current behavior)
     "research_mode": "cache_first",
     "local_knowledge_paths": [
@@ -95,7 +95,7 @@ CONFIG_DEFAULTS: dict[str, Any] = {
     "indexes_dir": "data/indexes",
     "corpus_dir": "data/wiki",  # wiki-backed corpus (run scripts/sync_wiki.py to clone)
     "embedding_provider": "none",  # none|local|api
-    # New governance + lifecycle controls
+    # New governance and lifecycle controls
     "autonomy_level": 0,
     "intake_threshold": 70,
     "domains_of_interest": [],

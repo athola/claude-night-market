@@ -42,9 +42,9 @@ PRICING = {
     "claude-opus-4-7": {"input": 5.0, "output": 25.0},
     "claude-opus-4-6": {"input": 5.0, "output": 25.0},
     "claude-sonnet-4-6": {"input": 3.0, "output": 15.0},
+    # Deprecated or retired, see DEPRECATED_MODELS
     "claude-sonnet-4-5-20250929": {"input": 3.0, "output": 15.0},
     "claude-opus-4-5-20251101": {"input": 5.0, "output": 25.0},
-    # Deprecated, see DEPRECATED_MODELS
     "claude-opus-4-1-20250805": {"input": 15.0, "output": 75.0},
     # An unknown model is priced at the highest current published rate
     # on purpose. This table feeds CostTracker.budget_exceeded, and a
@@ -54,11 +54,20 @@ PRICING = {
     "default": {"input": 10.0, "output": 50.0},
 }
 
-# Priced above every current model but on its way out, so it is excluded
-# when deriving the fallback rate. Opus 4.1 costs 1.5x Fable 5 and
-# retires 2026-08-05. Letting it set the floor would overcharge every
-# unrecognized model for a rate nobody can be billed.
-DEPRECATED_MODELS = frozenset({"claude-opus-4-1-20250805"})
+# Models past their deprecation notice, excluded when deriving the
+# fallback rate. They stay in PRICING because pricing a run that already
+# happened still needs the rate it was billed at. Opus 4.1 costs 1.5x
+# Fable 5; letting it set the floor would overcharge every unrecognized
+# model at a rate nobody can be billed any longer. Sonnet 4.5 retired on
+# the Claude API on 2026-11-30, and Opus 4.5 retires there on 2027-01-22:
+# https://platform.claude.com/docs/en/about-claude/model-deprecations
+DEPRECATED_MODELS = frozenset(
+    {
+        "claude-opus-4-1-20250805",
+        "claude-sonnet-4-5-20250929",
+        "claude-opus-4-5-20251101",
+    }
+)
 
 
 def estimate_screenshot_tokens(width: int, height: int) -> int:

@@ -925,13 +925,13 @@ class TestBugReviewSkill:
     @pytest.mark.bdd
     @pytest.mark.unit
     def test_integer_overflow_detects_all_occurrences(self, mock_skill_context) -> None:
-        """All overflow matches per pattern are returned, not just the first.
+        """All overflow matches per pattern are returned.
 
         The break that capped results at 1 per pattern silently discards
         every subsequent occurrence, making the detector unreliable in
         files that have more than one overflow site.
         """
-        # Two multiplications — both must be reported.
+        # Two multiplications: both must be reported.
         mock_skill_context.get_file_content.return_value = (
             "width = a * b\narea = c * d\n"
         )
@@ -952,7 +952,7 @@ class TestBugReviewSkill:
         r"""Age > 18 in non-auth code must not be flagged as a logic error.
 
         The pattern r"age\s*>\s*18" fires on any variable named 'age'
-        compared to 18 — a game engine, log rotation, materials check.
+        compared to 18: a game engine, log rotation, materials check.
         It is a domain-specific teaching example that shipped as a real
         detector and produces false positives universally.
         """

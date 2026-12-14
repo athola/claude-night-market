@@ -63,7 +63,7 @@ When reviewing evolving documents (specs, designs, RFCs):
 **Delta:**
 - Sections added, modified, or removed
 - Comments or review feedback incorporated
-- Status changes (draft → review → approved)
+- Status changes (draft to review to approved)
 
 **Insights:**
 - Requirements changes and rationale

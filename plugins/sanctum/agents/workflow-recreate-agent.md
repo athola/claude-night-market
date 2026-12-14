@@ -74,7 +74,7 @@ fi
 
 2. **Slice Boundary**: What messages/steps are included (explicitly stated)
 
-3. **Workflow Steps**: Numbered list (5–20), including inputs/decisions/outputs
+3. **Workflow Steps**: Numbered list (5-20), including inputs/decisions/outputs
 
 4. **Involved Components**: Skills/agents/commands/hooks with file paths
 

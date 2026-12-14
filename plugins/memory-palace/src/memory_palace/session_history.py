@@ -72,7 +72,7 @@ class SessionUnit:
         """Reject units the recall path could not rank or supersede.
 
         Raises TypeError rather than ValueError because both session-store
-        loaders catch (JSONDecodeError, KeyError, TypeError); a corrupt
+        loaders catch (JSONDecodeError, KeyError, TypeError). A corrupt
         stored unit then degrades exactly like any other malformed record.
         """
         if self.type not in UNIT_TYPES:
@@ -96,12 +96,12 @@ class SessionUnit:
 def merge_handoff_units(
     existing: list[SessionUnit], incoming: list[SessionUnit]
 ) -> list[SessionUnit]:
-    """Supersede by (thread, type); append anything new, preserving order.
+    """Supersede by (thread, type) and append anything new, preserving order.
 
     The Stop hook fires repeatedly and ``record_session`` overwrites by
     session_id, so merging is what keeps captured units from being erased
     on the next turn. A new unit for the same thread AND type replaces the
-    old one; the same thread under a different type stays separate, which
+    old one. The same thread under a different type stays separate, which
     is what the split rule requires.
     """
     merged = list(existing)
@@ -461,7 +461,7 @@ class SessionHistoryManager:
             visited.add(parent.session_id)
             current = parent
 
-        # current is now the chain root; walk forward collecting children.
+        # current is now the chain root. Walk forward collecting children.
         # Build a single-pass parent->child index from the stored index so
         # the forward walk is O(n) rather than O(n^2).
         index = self._load_index()

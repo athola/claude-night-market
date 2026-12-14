@@ -94,7 +94,7 @@ class TestIronLawEnforcementModule:
     """Feature: Iron Law enforcement module provides TDD compliance patterns.
 
     As a developer
-    I want comprehensive TDD enforcement patterns
+    I want consistent TDD enforcement patterns
     So that Cargo Cult TDD is prevented
     """
 

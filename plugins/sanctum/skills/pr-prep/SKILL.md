@@ -145,6 +145,9 @@ base="$(git symbolic-ref --short refs/remotes/origin/HEAD)"
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/pr_prep_analyze.py" --base "${base}"
 ```
 
+If `CLAUDE_PLUGIN_ROOT` is unset (Cursor sets `CURSOR_PLUGIN_ROOT`), the
+plugin root is the directory above this skill's `skills/` folder.
+
 The base is the remote's default branch, because a repository may use
 `master`, `main` or another name. When `origin/HEAD` is not set, the
 first command fails. Run `git remote set-head origin --auto` once, or
@@ -276,7 +279,7 @@ If project-specific commands like `make` or `npm` are unavailable, verify the en
 - [ ] All 7 progress items (`pr-prep:workspace-reviewed` through
       `pr-prep:content-verified`) are marked complete before the
       skill declares done
-- [ ] Quality gates (formatting, linting, tests) run and pass; any
+- [ ] Quality gates (formatting, linting, tests) run and pass. Any
       failure is fixed before proceeding, not skipped
 - [ ] Every gate the analyzer printed as `unknown` has been decided by
       hand, because `unknown` means nothing evaluated it: the script

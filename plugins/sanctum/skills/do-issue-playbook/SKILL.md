@@ -136,7 +136,7 @@ fix_issue:
       starts and each marked complete when its phase finishes
 - [ ] Issue requirements fetched using the correct forge CLI (`gh` for
       GitHub, `glab` for GitLab) as detected in session context
-- [ ] Exactly one consolidated PR is opened covering all issues; no
+- [ ] Exactly one consolidated PR is opened covering all issues. No
       per-issue PRs are created
 - [ ] Code review gate runs between parallel task batches and must
       pass before the next batch is dispatched

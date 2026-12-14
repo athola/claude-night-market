@@ -7,7 +7,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "gauntlet-dev"
-version = "1.10.5"
+version = "1.10.6"
 description = "Codebase learning through knowledge extraction, challenges, and spaced repetition"
 authors = [
     {name = "Alex Thola", email = "alexthola@gmail.com"}
@@ -88,6 +88,12 @@ module = ["pydantic.json_schema", "pydantic._internal._discriminated_union"]
 # pydantic 2.14 writes `match` statements in these two modules, which mypy
 # cannot parse against the 3.9 floor. Skipping only them keeps BaseModel,
 # and the anthropic types built on it, checked.
+follow_imports = "skip"
+
+[[tool.mypy.overrides]]
+module = ["anthropic.lib.tools._beta_session_runner"]
+# anthropic 2.18 writes a `match` statement here. Skipping the one module
+# keeps the client and its types checked against the 3.9 floor.
 follow_imports = "skip"
 
 [[tool.mypy.overrides]]

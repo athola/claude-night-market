@@ -293,7 +293,7 @@ class TokenUsageTracker:
             recommendations.append(
                 f"Budget exceeded by {overage} tokens. Consider optimization.",
             )
-            # Find skills to optimize
+            # Find skills to reduce
             for skill in all_analysis.get("skills", []):
                 if skill.get("total_tokens", 0) > self.optimal_limit:
                     recommendations.append(

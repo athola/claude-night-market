@@ -237,6 +237,90 @@ class TestInstall:
         assert git_index_recheck.install(repo) == 1
         assert hook.read_text() == "#!/bin/sh\nmake lint\n"
 
+    @pytest.mark.parametrize(
+        "old_line",
+        [
+            'python3 "/cache/gauntlet/1.10.4/scripts/git_index_recheck.py" || exit 1',
+            git_index_recheck._hook_line(Path("/cache/1.10.4/git_index_recheck.py")),
+            "python3 /cache/gauntlet/1.10.4/scripts/git_index_recheck.py || exit 1",
+            '/usr/bin/python3 "/cache/1.10.4/git_index_recheck.py" || exit 1',
+            git_index_recheck._hook_line(Path("/Users/a b/cache/git_index_recheck.py")),
+        ],
+        ids=[
+            "pre-guard-format",
+            "older-plugin-version",
+            "unquoted",
+            "full-python",
+            "path-with-space",
+        ],
+    )
+    def test_reinstall_replaces_an_older_gauntlet_line(
+        self, repo: Path, old_line: str
+    ) -> None:
+        """GIVEN a hook holding a line an older gauntlet wrote
+        WHEN install runs again
+        THEN that line becomes the current one and the user's lines stay,
+        so a deleted plugin-cache version cannot keep aborting every commit
+        """
+        hook = repo / ".git" / "hooks" / "pre-commit"
+        hook.write_text(f"#!/bin/sh\nmake lint\n{old_line}\n")
+
+        assert git_index_recheck.install(repo) == 0
+        assert hook.read_text() == (
+            f"#!/bin/sh\nmake lint\n{git_index_recheck._HOOK_LINE}\n"
+        )
+
+    def test_reinstall_keeps_user_lines_that_only_name_the_script(
+        self, repo: Path
+    ) -> None:
+        """A comment or a user command that mentions the file is not ours."""
+        hook = repo / ".git" / "hooks" / "pre-commit"
+        user = (
+            "#!/bin/sh\n# needs git_index_recheck.py\n"
+            "make lint # see git_index_recheck.py\nmake test\n"
+            'python3 "/x/git_index_recheck.py" && make lint\n'
+            'if [ -f "/x/git_index_recheck.py" ]; then python3 "/x/git_index_recheck.py"'
+            " || exit 1; else echo hi; make lint; fi\n"
+        )
+        hook.write_text(user)
+
+        assert git_index_recheck.install(repo) == 1
+        assert hook.read_text() == user
+
+    def test_refused_install_prints_the_line_to_add(
+        self, repo: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """GIVEN a hook with no line gauntlet wrote
+        WHEN install runs
+        THEN stderr carries the exact line to add, since the user must
+        paste it by hand
+        """
+        hook = repo / ".git" / "hooks" / "pre-commit"
+        hook.write_text("#!/bin/sh\nmake lint\n")
+
+        git_index_recheck.install(repo)
+
+        assert git_index_recheck._HOOK_LINE in capsys.readouterr().err.splitlines()
+
+    def test_reinstall_collapses_several_older_lines_into_one(self, repo: Path) -> None:
+        """GIVEN a hook holding two lines older gauntlets wrote
+        WHEN install runs again
+        THEN one current line replaces the first and the second is dropped,
+        so the recheck does not run twice per commit
+        """
+        hook = repo / ".git" / "hooks" / "pre-commit"
+        hook.write_text(
+            "#!/bin/sh\n"
+            'python3 "/cache/1.10.3/git_index_recheck.py" || exit 1\n'
+            "make lint\n"
+            'python3 "/cache/1.10.4/git_index_recheck.py" || exit 1\n'
+        )
+
+        assert git_index_recheck.install(repo) == 0
+        assert hook.read_text() == (
+            f"#!/bin/sh\n{git_index_recheck._HOOK_LINE}\nmake lint\n"
+        )
+
     def test_second_install_is_a_no_op(self, repo: Path) -> None:
         git_index_recheck.install(repo)
         first = (repo / ".git" / "hooks" / "pre-commit").read_text()
@@ -357,6 +441,63 @@ class TestOneCommitPerCommand:
         assert output["permissionDecision"] == "deny"
         assert "one git commit" in output["permissionDecisionReason"]
         assert not (tmp_gauntlet_dir / "state" / "gated_index.json").exists()
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            'bash -c "git commit -m a && git commit -m b"',
+            "sh -c 'git commit -m a; git commit -m b'",
+            "for i in 1 2; do git commit -m x; done",
+            "while true; do\n  git commit -m x\ndone",
+            "while true\ndo\n  git commit -m x\ndone",
+            'bash -lc "git commit -m a; git commit -m b"',
+            'bash -xc "git commit -m a; git commit -m b"',
+            'env bash -c "git commit -m a; git commit -m b"',
+            'eval "git commit -m a; git commit -m b"',
+            'env FOO=1 bash -c "git commit -m a; git commit -m b"',
+            'FOO=1 bash -c "git commit -m a; git commit -m b"',
+            'env -u X bash -c "git commit -m a; git commit -m b"',
+            'sudo bash -c "git commit -m a; git commit -m b"',
+            'nohup bash -c "git commit -m a; git commit -m b"',
+            '/usr/bin/env bash -c "git commit -m a; git commit -m b"',
+            'sudo -p pw bash -c "git commit -m a; git commit -m b"',
+            'timeout 5 bash -c "git commit -m a; git commit -m b"',
+            'nice -n 5 bash -c "git commit -m a; git commit -m b"',
+            'sudo -n bash -c "git commit -m a; git commit -m b"',
+            'time -p bash -c "git commit -m a; git commit -m b"',
+        ],
+    )
+    def test_a_commit_that_can_run_twice_is_denied(
+        self, tmp_gauntlet_dir: Path, command: str
+    ) -> None:
+        """GIVEN gate mode
+        WHEN a shell script or a loop holds the commit
+        THEN it is denied: one split segment can still run git commit twice
+        """
+        decision = self._decide(tmp_gauntlet_dir, command)
+
+        assert decision is not None
+        assert decision["hookSpecificOutput"]["permissionDecision"] == "deny"
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            'bash -c "git commit -m a"',
+            'git commit -m "for each file; do not skip the git commit hook"',
+            "echo things to do\ngit commit -m x",
+            "git add do\ngit commit -m x",
+            'bash -lc "git commit -m a"',
+            "env FOO=1 git commit -m x",
+        ],
+    )
+    def test_one_commit_in_a_script_or_a_message_naming_a_loop_passes(
+        self, tmp_gauntlet_dir: Path, command: str
+    ) -> None:
+        decision = self._decide(tmp_gauntlet_dir, command)
+
+        assert decision is None or (
+            decision["hookSpecificOutput"].get("permissionDecision") != "deny"
+        )
 
     def test_nudge_mode_lets_two_commits_through(self, tmp_gauntlet_dir: Path) -> None:
         """GIVEN nudge mode, where nothing is recorded or refused

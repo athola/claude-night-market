@@ -7,7 +7,7 @@ This directory contains Architecture Decision Records (ADRs) for the Abstract pl
 An ADR documents a significant architectural decision along with its context and consequences. ADRs serve two purposes:
 
 1. **Knowledge preservation**: Future contributors can understand *why* things are built this way
-2. **Communication**: Stakeholders stay informed about architectural evolution
+2. **Communication**: Contributors stay informed about architectural evolution
 
 ## When to Write an ADR
 

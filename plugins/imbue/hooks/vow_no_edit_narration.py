@@ -48,7 +48,7 @@ _GUARDED_SUFFIXES = (".py", ".md", ".rs", ".ts", ".tsx", ".js", ".go", ".proto")
 # define or test these patterns, and the fourth is
 # plugins/scribe/skills/slop-detector/modules/structural-patterns.md,
 # which documents the same tell. The test excluded all of them by name
-# and this hook excluded none, so editing that module tripped its own
+# and this hook excluded none, so editing that module triggered its own
 # rule. _PATTERN_DEFINING_FILES below is that exclusion, kept in step
 # with the test's copy.
 _NARRATION_PATTERNS = (

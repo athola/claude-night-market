@@ -131,7 +131,7 @@ class TestReviewAnalystAgent:
         And the report lists prioritized remediation steps.
         """
         _meta, body = agent
-        assert "Recommendations are actionable and specific" in _flat(
+        assert "Recommendations are specific and concrete" in _flat(
             _section(body, "Quality Standards")
         )
         assert "**Action Items**: Prioritized remediation steps" in _flat(

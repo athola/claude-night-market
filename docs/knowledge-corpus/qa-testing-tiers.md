@@ -71,9 +71,9 @@ line, branch, mutation.
 | Stack | Tool | Boundary |
 |-------|------|----------|
 | React/Vue | Testing Library | DOM-observable behavior |
-| Spring Boot | `@WebMvcTest` and `@MockBean` | web slice; persistence excluded |
+| Spring Boot | `@WebMvcTest` and `@MockBean` | web slice, persistence excluded |
 | NestJS | Testing module | controller and DI graph |
-| FastAPI | `TestClient` | router and deps; mocked I/O |
+| FastAPI | `TestClient` | router and deps, mocked I/O |
 | Multi-stack | Playwright component | real browser, between unit and E2E |
 
 Pattern: assert on user-observable behavior, not on instance
@@ -146,10 +146,10 @@ justifications. Do not chase 100%.
 
 | Layer | Tool | Notes |
 |-------|------|-------|
-| Embedded unit | Unity / Ceedling (C) | xUnit-style; CMock for mocks |
+| Embedded unit | Unity / Ceedling (C) | xUnit-style, CMock for mocks |
 | Embedded unit | Zephyr ztest | runs via Twister |
 | Device orchestration | Twister (Zephyr) | hardware-map, fixture-based |
-| Device orchestration | labgrid | Resource/Driver abstraction; pairs with pytest |
+| Device orchestration | labgrid | Resource/Driver abstraction, pairs with pytest |
 | Device farm CI | LAVA (Linaro) | OS image deploy, MultiNode jobs |
 | Bench/manufacturing | OpenHTF | `plug` abstraction, measurements |
 | Fault injection | FAIL\* | research-oriented, bare-metal |

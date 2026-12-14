@@ -109,7 +109,7 @@ If `cargo` is on PATH:
 
 | Family | Default | Justification |
 |--------|---------|---------------|
-| DEP04, DEP07, CI07, CO07 | LOW | operational hygiene; no exploit narrative |
+| DEP04, DEP07, CI07, CO07 | LOW | operational hygiene, no exploit narrative |
 | DEP01, DEP02, SEC01, SEC02, CI02, CI03, CO01, CO02 | MEDIUM | one defense-in-depth layer missing |
 | DEP03, SEC03, SEC04, CI01, CI06, CO03 | HIGH | exploitable supply-chain or privilege issue |
 | SEC03 with leaked active credential | CRITICAL | active exploit path |

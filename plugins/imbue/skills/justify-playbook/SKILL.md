@@ -143,6 +143,15 @@ git diff "$base" -- <test_file> | rg "^[-+].*assert|^[-+].*expect|^[-+].*should"
 If the requirement didn't change, the test should not
 change. Fix the implementation instead.
 
+**Patch scope (the other half of tampering):** a fix can
+leave every test untouched and still game one by
+special-casing its input in the implementation. For a
+bug fix whose old version still runs, list the differing
+inputs between old and new code with the differential
+check in `proof-of-work/modules/verifier-integrity.md`
+(Guard 7). When they all carry the failing test's
+literal, the verdict is `unjustified`.
+
 ### Step 4: Minimal Intervention Analysis
 
 For each changed file, answer:
@@ -199,8 +208,8 @@ options to the human:
 
 | Option | Description | When Right |
 |--------|-------------|------------|
-| **Preserve** | Don't add the feature; the invariant pays dividends | Invariant simplifies many things; feature is marginal |
-| **Layer** | Add feature inelegantly on top | Feature is needed; invariant is still valuable; imperfection is acceptable |
+| **Preserve** | Don't add the feature, since the invariant pays dividends | Invariant simplifies many things, and feature is marginal |
+| **Layer** | Add feature inelegantly on top | Feature is needed, invariant is still valuable, and imperfection is acceptable |
 | **Revise** | Change the invariant itself | Genuine new learning invalidates the original decision |
 
 **Add to Justification Report:**
@@ -390,6 +399,8 @@ When this step settles a decision with real alternatives, record it to
   is reported.
 - [ ] Iron Law compliance is marked PASS or FAIL, with justification for any
   modified test logic.
+- [ ] A bug fix whose old version still runs has its differing inputs listed,
+  or the report says why no differential check ran.
 - [ ] Every change carries a verdict (justified, needs_evidence, or
   unjustified), and no `unjustified` verdict survives in the final report.
 - [ ] Any detected invariant conflict is surfaced with the chosen option and a

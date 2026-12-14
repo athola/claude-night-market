@@ -2,8 +2,8 @@
 
 ## Overview
 
-How hard a skill pushes is a budget, not a default. This module is
-about spending it.
+How hard a skill pushes is a budget. This module is about spending
+it.
 
 The question a skill author faces is not "how do I make Claude comply"
 but "what does this skill actually know that the model does not". Most
@@ -36,7 +36,7 @@ does not measure it.
 | Strength | For | Looks like |
 |----------|-----|-----------|
 | Invariant | Things that are true regardless of situation, where being wrong is unrecoverable | "Never commit a credential" |
-| Default | The repository's choice among defensible options | "Use rg; grep if unavailable" |
+| Default | The repository's choice among defensible options | "Use rg, or grep if unavailable" |
 | Map | Everything else | "The auth boundary is in `session.py`; changes there need a migration" |
 
 Most content belongs in the third row. A skill that reads as a

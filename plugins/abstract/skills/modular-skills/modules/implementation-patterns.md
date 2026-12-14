@@ -17,7 +17,7 @@ This document covers the implementation patterns we use for our modular skills. 
 
 ### The Progressive Disclosure Structure
 
-We design our skills around the idea of "progressive disclosure." This means that we start with a high-level overview and then provide more detail as needed. This allows users to get the information they need without being overwhelmed with detail.
+We design our skills around progressive disclosure: start with a high-level overview, then add detail as needed. This lets users get the information they need without being overwhelmed.
 
 Here's how we structure our skills:
 

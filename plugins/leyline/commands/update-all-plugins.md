@@ -99,7 +99,7 @@ see `plugins/abstract/docs/compatibility/`.
   containerized environments (2.1.77+)
 - `${CLAUDE_PLUGIN_DATA}` variable for persistent plugin
   state surviving updates (2.1.78+). `/plugin uninstall`
-  prompts before deletion; `--keep-data` preserves it.
+  prompts before deletion, and `--keep-data` preserves it.
 - `CLAUDE_CODE_PLUGIN_SEED_DIR` supports multiple
   directories via platform path delimiter (2.1.79+)
 - `source: 'settings'` plugin marketplace source for

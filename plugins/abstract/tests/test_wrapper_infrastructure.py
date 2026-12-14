@@ -1,4 +1,4 @@
-"""Tests for wrapper_base module — _detect_breaking_changes.
+"""Tests for wrapper_base module: _detect_breaking_changes.
 
 SuperpowerWrapper was removed (ABS-006): 0 production consumers as of 2026-03.
 """

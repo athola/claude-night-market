@@ -11,8 +11,8 @@ estimated_tokens: 500
 sync code is faster, simpler, and correct.**
 
 This module covers the high-frequency async patterns that
-look idiomatic but are not. The clippy lints catch some;
-the rest is structural.
+look idiomatic but are not. The clippy lints catch some,
+and the rest is structural.
 
 ## Pattern 1: `async fn` that contains no `.await`
 
@@ -204,7 +204,7 @@ async fn update_count(state: &Arc<Mutex<State>>) {
 ```
 
 This is the GPT-5.x signature failure (Sonar measured
-~470 concurrency issues per MLOC for GPT-5.2 High); see
+~470 concurrency issues per MLOC for GPT-5.2 High). See
 `model-specific-tells.md`.
 
 ## Pattern 7: re-implementing `select!` / `join!` manually
@@ -269,9 +269,9 @@ Some async patterns are correct and should stay:
 - `Send + Sync` bounds are required when the type *will*
   be sent across threads (axum handlers, tokio tasks).
 
-When in doubt, comment the rationale: `// async because
-trait requires it; this impl is sync` or `// spawn so
-metrics flush in parallel with shutdown`.
+When in doubt, comment the rationale:
+`// async because trait requires it; this impl is sync` or
+`// spawn so metrics flush in parallel with shutdown`.
 
 ## Output format
 
@@ -285,16 +285,16 @@ Per `Skill(scribe:slop-detector)` module
 - **Low**: patterns 1 (vacuous async), 5 (Pin<Box<dyn
   Future>>), 8 (defensive Send+Sync).
 
-Pattern 6 is the highest-blast-radius async finding;
-escalate to `severity: high` and to a senior reviewer.
+Pattern 6 is the highest-blast-radius async finding.
+Escalate to `severity: high` and to a senior reviewer.
 
 ## Integration
 
 Async slop lands in Pass 5 of the multi-pass cleanup
 workflow (`Skill(scribe:slop-detector)` module
 `cleanup-workflow.md`). For GPT-family-generated
-codebases, weight pattern 6 detection most heavily;
-for Claude-family codebases, weight pattern 1 (the
+codebases, weight pattern 6 detection most heavily.
+For Claude-family codebases, weight pattern 1 (the
 "behavior-preserving refactor leaves async fn that no
 longer awaits anything") most heavily. See
 `model-specific-tells.md`.

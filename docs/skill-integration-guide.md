@@ -172,10 +172,10 @@ Signature: no corresponding `commands/<name>.md`,
 registered in `plugin.json` only under `skills`,
 description focuses on what the skill DOES rather than
 on user triggers, high inbound Skill() reference count.
-Examples: `scribe:slop-detector` (17+ inbound;
+Examples: `scribe:slop-detector` (17+ inbound from
 sanctum, scribe, abstract, memory-palace, hookify),
-`imbue:proof-of-work` (17+ inbound; quality-gate
-sequences), `sanctum:git-workspace-review` (13+ inbound;
+`imbue:proof-of-work` (17+ inbound, quality-gate
+sequences), `sanctum:git-workspace-review` (13+ inbound,
 preflight for commit / PR / review),
 `leyline:git-platform`, the
 `archetypes:architecture-paradigm-*` family.
@@ -212,7 +212,7 @@ exposed the audit's measurement bug:
 | `tome:code-search` | orphan | library (loaded by `tome:research`) |
 | `tome:discourse` | orphan | library (loaded by `tome:research`) |
 | `leyline:supply-chain-advisory` | orphan | hook-target (read by dependency hooks) |
-| `conserve:agent-expenditure` | orphan | entrypoint (agent-invoked; no skill loads it) |
+| `conserve:agent-expenditure` | orphan | entrypoint (agent-invoked, no skill loads it) |
 | `cartograph:call-chain` | orphan | entrypoint (`/cartograph:visualize call-chain`) |
 
 Verdict: 6 of 10 were correctly populated libraries that

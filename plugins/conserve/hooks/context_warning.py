@@ -11,7 +11,9 @@ and provide proactive optimization guidance. At EMERGENCY level, it
 recommends invoking the clear-context skill for automatic continuation.
 
 Environment variables:
-- CLAUDE_CONTEXT_USAGE: Context usage as float 0-1 (set by Claude Code)
+- CLAUDE_CONTEXT_USAGE: Optional override, context usage as float 0-1.
+  Claude Code does not set it (https://code.claude.com/docs/en/env-vars),
+  so without it the hook estimates from the session transcript.
 - CONSERVE_EMERGENCY_THRESHOLD: Override default 80% emergency threshold
 - CONSERVE_SESSION_STATE_PATH: Override default .claude/session-state.md
 - CONSERVE_CONTEXT_ESTIMATION: Enable fallback estimation (default: 1)
@@ -34,6 +36,9 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).parent))
 from shared.content_blocks import block_text
 from shared.session_file import (
+    claude_config_dir,
+    current_session_id,
+    payload_transcript,
     project_dir_name,  # noqa: E402 - hook script must inject sys.path before importing sibling shared/ module
 )
 
@@ -181,7 +186,7 @@ def _find_current_session(jsonl_files: list[Path]) -> Path | None:
         The session file Path, or None if no active session found.
 
     """
-    session_id = os.environ.get("CLAUDE_SESSION_ID", "")
+    session_id = current_session_id()
     if session_id:
         for f in jsonl_files:
             if f.stem == session_id:
@@ -197,15 +202,17 @@ def _find_current_session(jsonl_files: list[Path]) -> Path | None:
     return newest
 
 
-def _resolve_session_file() -> Path | None:
-    """Find the active JSONL session file for the current working directory.
+def _resolve_session_file(transcript_path: object = None) -> Path | None:
+    """Find the active JSONL session file, preferring the payload's.
 
     Returns:
         Path to the session file, or None if not found.
 
     """
-    claude_dir = Path(os.environ.get("CLAUDE_HOME", str(Path.home() / ".claude")))
-    claude_projects = claude_dir / "projects"
+    given = payload_transcript(transcript_path)
+    if given is not None:
+        return given
+    claude_projects = claude_config_dir() / "projects"
     if not claude_projects.exists():
         return None
 
@@ -294,7 +301,7 @@ def _write_cached_estimate(session_file: Path, usage: float) -> None:
         logger.debug("Could not write context estimate cache: %s", e)
 
 
-def estimate_context_from_session() -> float | None:
+def estimate_context_from_session(transcript_path: object = None) -> float | None:
     """Estimate context usage from current session's JSONL conversation data.
 
     This is a FAST fallback for real-time hooks when CLAUDE_CONTEXT_USAGE
@@ -316,7 +323,7 @@ def estimate_context_from_session() -> float | None:
         return None
 
     try:
-        current_session = _resolve_session_file()
+        current_session = _resolve_session_file(transcript_path)
         if current_session is None:
             return None
 
@@ -437,7 +444,9 @@ def _estimate_from_recent_turns(session_file: Path) -> float | None:
     return min(estimated_tokens / context_window_tokens, 0.95)
 
 
-def get_context_usage_from_env() -> tuple[float | None, bool]:
+def get_context_usage_from_env(
+    transcript_path: object = None,
+) -> tuple[float | None, bool]:
     """Attempt to get current context usage from environment.
 
     Returns:
@@ -447,7 +456,7 @@ def get_context_usage_from_env() -> tuple[float | None, bool]:
         is_estimated is True.
 
     """
-    # Try to get from environment variable (set by Claude Code)
+    # An optional override: Claude Code does not set this variable.
     usage_str = os.environ.get("CLAUDE_CONTEXT_USAGE")
     if usage_str:
         try:
@@ -458,7 +467,7 @@ def get_context_usage_from_env() -> tuple[float | None, bool]:
             )
 
     # Fallback: estimate from session file size
-    estimated = estimate_context_from_session()
+    estimated = estimate_context_from_session(transcript_path)
     return estimated, True
 
 
@@ -503,8 +512,14 @@ def main() -> int:
         logger.warning("Failed to parse hook input as JSON: %s", e)
         hook_input = {}
 
+    # Cursor runs Claude plugin hooks too, and its transcripts carry no
+    # usage data, so there is nothing to measure. tool_output_summarizer
+    # makes the same exit on the same key.
+    if isinstance(hook_input, dict) and "cursor_version" in hook_input:
+        return 0
+
     # Get context usage - try environment first, then hook input
-    usage, is_estimated = get_context_usage_from_env()
+    usage, is_estimated = get_context_usage_from_env(hook_input.get("transcript_path"))
 
     if usage is None:
         # Try to extract from hook input if provided

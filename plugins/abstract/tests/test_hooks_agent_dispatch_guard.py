@@ -6,9 +6,10 @@ Tests follow the Given-When-Then pattern:
 - When: Action or event
 - Then: Expected outcome
 
-Claude Code resolves a subagent's model as: ``CLAUDE_CODE_SUBAGENT_MODEL``
-env var, then the per-invocation ``model`` parameter, then the agent's
-``model:`` frontmatter, then the main conversation's model. Dispatching
+Claude Code resolves a subagent's model as: the per-invocation ``model``
+parameter, then the agent's ``model:`` frontmatter, then the
+``CLAUDE_CODE_SUBAGENT_MODEL`` env var, then the main conversation's
+model. The env var moved below frontmatter in Claude Code 2.1.251. Dispatching
 the Agent tool without a ``subagent_type`` therefore lands on the last
 rung and inherits the session model, so a throwaway search runs on
 whatever the parent is running on.
@@ -247,7 +248,7 @@ class TestHookExecution:
 
     def test_should_exit_zero_on_malformed_stdin(self) -> None:
         """Scenario: The hook receives garbage
-        Given stdin that is not valid JSON
+        Given malformed stdin
         When the hook runs
         Then it exits zero rather than blocking every dispatch
         And a broken guard fails open, not closed
@@ -427,7 +428,7 @@ class TestDenialMessageStaysTrue:
 
     Encodes the invariant that guidance is checked against reality. The
     guide this hook replaced rotted because a hand-maintained agent list
-    had nothing comparing it to disk; a denial that recommends a deleted
+    had nothing comparing it to disk, and a denial that recommends a deleted
     agent teaches the reader to dispatch something that does not resolve.
 
     If this test breaks, an agent named in the message was renamed or

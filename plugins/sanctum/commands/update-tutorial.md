@@ -142,7 +142,7 @@ Creates the directory structure (`assets/tapes/`, `assets/gifs/`, `docs/tutorial
 
 ### WSL2 Notes
 - VHS works on WSL2 but may require building `ttyd` from source
-- Test early; fallback to asciinema + agg if issues arise
+- Test early. Fall back to asciinema and agg if issues arise
 
 ## Manifest Format
 

@@ -80,7 +80,7 @@ Load modules as needed based on review depth:
 ### Step 1: Detect Languages (`test-review:languages-detected`)
 
 Identify testing frameworks and version constraints.
-→ **See**: `modules/framework-detection.md`
+**See**: `modules/framework-detection.md`
 
 Quick check:
 ```bash
@@ -91,7 +91,7 @@ find . -maxdepth 2 -name "Cargo.toml" -o -name "pyproject.toml" -o -name "packag
 ### Step 2: Inventory Coverage (`test-review:coverage-inventoried`)
 
 Run coverage tools and identify gaps.
-→ **See**: `modules/coverage-analysis.md`
+**See**: `modules/coverage-analysis.md`
 
 Quick check:
 ```bash
@@ -102,7 +102,7 @@ git diff --name-only | rg 'tests|spec|feature'
 ### Step 3: Assess Scenario Quality (`test-review:scenario-quality`)
 
 Evaluate test quality using BDD patterns and assertion checks.
-→ **See**: `modules/scenario-quality.md`
+**See**: `modules/scenario-quality.md`
 
 Focus on:
 - Given/When/Then clarity
@@ -112,12 +112,12 @@ Focus on:
 ### Step 4: Plan Remediation (`test-review:gap-remediation`)
 
 Create concrete improvement plan with owners and dates.
-→ **See**: `modules/remediation-planning.md`
+**See**: `modules/remediation-planning.md`
 
 ### Step 5: Log Evidence (`test-review:evidence-logged`)
 
 Record executed commands, outputs, and recommendations.
-→ **See**: `imbue:proof-of-work`
+**See**: `imbue:proof-of-work`
 
 ## Test Quality Checklist (Condensed)
 
@@ -175,13 +175,23 @@ present the three options to the human:
    implementation to satisfy the invariant
 2. **Layer**: Keep the invariant test, add the new
    behavior alongside it (accepting inelegance)
-3. **Revise**: The invariant is genuinely wrong; remove
+3. **Revise**: The invariant is genuinely wrong. Remove
    the old test AND write a new test encoding the
    replacement invariant
 
 This is a judgment call that models get wrong far too
 often. Default to option 1 (preserve) when no human is
 available.
+
+### Revert Results
+
+A test that passes on revert is a signal, not a verdict. A test of new
+behavior should fail when the change is reverted. A test that guards
+behavior the change kept passes on revert by design. For that test,
+mutate the guarded code (force the branch, drop the filter) and check
+that the test fails. When reporting either, say whether the revert was
+run or reasoned. A run carries its command and exit status, and output
+filtered with no exit status counts as reasoned.
 
 ## Output Format
 

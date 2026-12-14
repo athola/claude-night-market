@@ -19,7 +19,7 @@ related_artifacts:
   - docs/agent-model-matrix.md
   - plugins/phantom/src/phantom/cost.py
   - .claude/skills/night-market-model-and-harness-updates/SKILL.md
-last_updated: 2026-11-13
+last_updated: 2026-12-13
 ---
 
 ## Synopsis
@@ -79,7 +79,13 @@ default.
 | `claude-haiku-4-5-20251001` | Legacy, still callable. Its not-sooner-than date of 2026-10-15 has passed with no retirement date set |
 | `claude-opus-4-1-20250805` | Retired 2026-08-05, calls return 404 |
 | Fable 5.1 and Fable 5 ($10 / $50), Opus 5 ($5 / $25), Sonnet 5 ($2 / $10) | Legacy, still callable |
-| Opus 4.8, 4.7, 4.6, 4.5; Sonnet 4.6 | Legacy, still callable |
+| `claude-opus-4-5-20251101` | Deprecated 2026-11-23, retires 2027-01-22. Replacement `claude-opus-5-5` |
+| `claude-sonnet-4-5-20250929` | Retired 2026-11-30 on the Claude API, still served on Bedrock `bedrock-runtime`. Replacement `claude-sonnet-5-5` |
+| Opus 4.8, 4.7, 4.6 and Sonnet 4.6 | Legacy, still callable |
+
+Dates from
+https://platform.claude.com/docs/en/about-claude/model-deprecations,
+read 2026-12-13. Both retirements cover the undated alias as well.
 
 Haiku 4.5 can retire on short notice now. Code that names it rather
 than `claude-haiku-5-5` should move first.
@@ -94,6 +100,13 @@ threefold, which is the error this repo's cost tracker carried. The
 rate stays in the tracker's table because pricing a past run needs it.
 What retired is the ability to call the model, not the record of what
 it cost.
+
+Computer use splits by generation. Fable 5.2, Mythos 5.2, and the 5.5
+models accept only the `computer_toolset_20260801` client toolset and
+return 400 for `computer_20251124`. Opus 5 and Sonnet 5 are the newest
+models that still take the older tool, which is why phantom's loop stays
+on Sonnet 5
+(https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool).
 
 ## Why a budget guard needs this table
 

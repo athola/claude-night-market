@@ -101,8 +101,8 @@ python3 plugins/leyline/scripts/verify_plugin.py sanctum --json
 
 ## Notes
 
-- All GitHub API calls are read-only; no write permissions
-  needed
+- All GitHub API calls are read-only, so no write permissions
+  are needed
 - Assertion history comes from the 10 most recent completed
   workflow runs
 - The caution zone is between 70% and 100% of the

@@ -150,7 +150,7 @@ jj log --revisions \
 - Never push branches until at least one commit exists on
   each slice (empty branches produce confusing PRs)
 - The slice name in the branch becomes the PR title prefix
-  by convention; keep it short and descriptive
+  by convention. Keep it short and descriptive
 - After creating the stack, proceed to `stack-push` to
   open PRs, or work slice-by-slice and push when ready
 - If the plan changes, add or remove branches manually and
@@ -161,7 +161,7 @@ jj log --revisions \
 - [ ] All 4 progress items (`stack-create:git-version-checked`
       through `stack-create:stack-verified`) are created before branch
       creation starts and marked complete in order
-- [ ] Git version confirmed ≥ 2.38.0; if not, fallback to manual
+- [ ] Git version confirmed ≥ 2.38.0. If not, fallback to manual
       branch tracking is documented and the user is warned
 - [ ] All slice branches created with the naming convention
       `stack/<feature-name>/<slice-name>`

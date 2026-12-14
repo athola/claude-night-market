@@ -118,7 +118,7 @@ sort candidates by m_1 desc;
 of m_2 can compensate for any deficit in m_1.
 
 **Use when**: regulatory or safety dimensions exist with
-hard primacy. Example: "Pick the safest option; among
+hard primacy. Example: "Pick the safest option. Among
 equally safe, pick the cheapest."
 
 **Avoid when**: top-priority metric has fine-grained

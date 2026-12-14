@@ -66,7 +66,7 @@ class TestContentAssertionQualityModuleContent:
     @pytest.mark.bdd
     @pytest.mark.unit
     def test_module_defines_when_to_flag(self, module_content: str) -> None:
-        """Given reviewers need actionable guidance
+        """Given reviewers need concrete guidance
         Then the module must define when to flag gaps.
         """
         assert "flag" in module_content.lower() or "gap" in module_content.lower()

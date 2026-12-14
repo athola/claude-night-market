@@ -70,7 +70,7 @@ Determine primary language using these priority rules:
 Document secondary languages when they:
 
 - Represent >20% of codebase
-- Serve distinct architectural roles (e.g., Rust backend + TypeScript frontend)
+- Serve distinct architectural roles (e.g., Rust backend and TypeScript frontend)
 - Have their own build/test infrastructure
 - Require separate installation or runtime considerations
 

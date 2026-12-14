@@ -287,7 +287,7 @@ Error: Circular dependency detected
 
 1. **Start Simple** - Basic delegation wrapper
 2. **Add Value** - Domain-specific enhancements
-3. **Optimize** - Token efficiency and performance
+3. **Improve** - Token efficiency and performance
 4. **Mature** - Stable, well-documented interface
 
 ## Resources

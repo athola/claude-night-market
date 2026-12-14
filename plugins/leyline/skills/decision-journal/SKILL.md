@@ -121,12 +121,12 @@ consistent across the two paths.
 
 Each workflow adds one block at its natural endpoint:
 
-    Record to the decision journal (draft + confirm):
+    Record to the decision journal (draft and confirm):
     - If leyline is installed: run journal_append.py for a {tradeoff|lesson},
-      drafting fields from this phase's context; show the draft; append on
-      confirm.
+      drafting fields from this phase's context. Show the draft, then append
+      on confirm.
     - Fallback (leyline absent): append to docs/{tradeoffs|lessons-learned}.md
-      using the footer ENTRY TEMPLATE; assign the next sequential ID.
+      using the footer ENTRY TEMPLATE, and assign the next sequential ID.
 
 ## Compliance Test
 
@@ -159,7 +159,7 @@ Must print a rendered entry containing `## TR-001:` and write nothing.
 
 The last criterion holds even for consumers that name `leyline` in their
 `dependencies`.
-That field is marketplace metadata; no installer acts on it, so
+That field is marketplace metadata. No installer acts on it, so
 `spec-kit` or `imbue` can be installed without leyline present.
 The fallback guards that boundary. Do not remove it as leftover code.
 See `docs/metadata.md`, "What `dependencies` Does Not Mean".

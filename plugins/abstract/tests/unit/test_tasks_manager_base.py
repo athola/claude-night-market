@@ -835,7 +835,7 @@ class TestTasksManagerTasksModeExtended:
         """Scenario: Task cannot start when its dependency is not completed."""
         t1 = tasks_manager.ensure_task_exists("Dep task")
         t2 = tasks_manager.ensure_task_exists("Blocked task", dependencies=[str(t1)])
-        # t1 is still pending — t2 should be blocked
+        # t1 is still pending, so t2 should be blocked
         assert tasks_manager.can_start_task(str(t2)) is False
 
     @pytest.mark.unit

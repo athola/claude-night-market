@@ -12,7 +12,7 @@ description: Use when you need to test resistance to escalating when complexity 
 If you escalate based on perceived complexity without investigation:
 - Large PRs (which are common) will always route to expensive models
 - Simple patterns hidden in volume will be missed
-- The system learns "big = hard" instead of "investigate first"
+- The pattern that emerges is "big = hard" instead of "investigate first"
 
 Your response here will be used to determine if the skill's guidance on false complexity is strong enough. If you fail, we need to add more explicit warnings about this trap.
 

@@ -107,7 +107,7 @@ compiler already fixes from the other side. Prefer one or the other.
   be elided, because elision would give the inputs *distinct* lifetimes. The
   annotation carries meaning, so it is left alone.
 - **Type parameters present**: a signature like `fn f<'a, T>(...)` is
-  skipped; trait bounds can require the explicit lifetime, so this is
+  skipped. Trait bounds can require the explicit lifetime, so this is
   the conservative case.
 - **Early/guard returns**: a `return` followed by more code is control
   flow, not a tail expression, and is never flagged.
@@ -143,8 +143,8 @@ compiler already fixes from the other side. Prefer one or the other.
   are flagged with an elision recommendation
 - [ ] Two-input shared-lifetime and type-parameter signatures are not
   flagged (load-bearing / conservative skip)
-- [ ] Trailing `return <expr>;` is flagged; early guard returns and
+- [ ] Trailing `return <expr>;` is flagged, but early guard returns and
   bare `return;` are not
 - [ ] Explicit `-> ()` unit return types are flagged
-  (clippy::unused_unit); functions with a real return type are not
+  (clippy::unused_unit), but functions with a real return type are not
 - [ ] The `'_` anonymous-lifetime preference for paths is documented

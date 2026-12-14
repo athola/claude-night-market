@@ -384,7 +384,8 @@ class TestQueryMethods:
         """GIVEN an empty log
         WHEN get_usage_summary is called
         THEN every field is zero, and success_rate is 0.0 rather than a
-        division by the zero operation count.
+        division by the zero operation count. The cost has the same shape as
+        a priced one, so a caller reads one type, not three.
         """
         summary = logger.get_usage_summary()
 
@@ -393,7 +394,7 @@ class TestQueryMethods:
             "total_tokens": 0,
             "success_rate": 0.0,
             "total_duration": 0.0,
-            "estimated_cost": 0.0,
+            "estimated_cost": {"low": 0.0, "high": 0.0, "unpriced_tokens": 0},
         }
 
     @pytest.mark.unit
@@ -403,7 +404,7 @@ class TestQueryMethods:
         """GIVEN three recent entries of which one failed
         WHEN get_usage_summary is called
         THEN the counts, token total and duration total sum all three,
-        the success rate is 2/3, and the cost follows the token total.
+        the success rate is 2/3, and the cost is unknown.
         """
         now = self._utcnow()
         stamp = (now - timedelta(minutes=1)).isoformat() + "Z"
@@ -422,7 +423,36 @@ class TestQueryMethods:
         assert summary["total_tokens"] == 6000
         assert summary["success_rate"] == pytest.approx(2 / 3)
         assert summary["total_duration"] == pytest.approx(6.0)
-        assert summary["estimated_cost"] == pytest.approx(6000 / 1_000_000 * 0.5)
+        # No per-service rate is known, so the cost is unknown rather than
+        # a flat guess applied to every service.
+        assert summary["estimated_cost"] is None
+
+    @pytest.mark.unit
+    def test_usage_summary_bounds_the_cost_of_priced_models(
+        self, logger: UsageLogger
+    ) -> None:
+        """GIVEN one priced and one unpriced operation, each naming its model
+        WHEN get_usage_summary is called
+        THEN the cost is a range: every token at the model's cheapest list
+        price up to every token at its dearest, and the unpriced tokens are
+        counted, not guessed.
+
+        One token total per operation cannot be priced exactly, but the
+        vendor's price list bounds it. GLM-5.3 lists 0.26 cached input and
+        4.40 output per 1M tokens (docs.z.ai/guides/overview/pricing.md).
+        """
+        stamp = (self._utcnow() - timedelta(minutes=1)).isoformat() + "Z"
+        priced = json.loads(self._entry(stamp=stamp, tokens=1_000_000))
+        priced["metadata"] = {"model": "glm-5.3"}
+        unpriced = json.loads(self._entry(stamp=stamp, tokens=500))
+        unpriced["metadata"] = {"model": "acme-coder-1"}
+        self._write_log(logger, [json.dumps(priced), json.dumps(unpriced)])
+
+        cost = logger.get_usage_summary()["estimated_cost"]
+
+        assert cost["low"] == pytest.approx(0.26)
+        assert cost["high"] == pytest.approx(4.40)
+        assert cost["unpriced_tokens"] == 500
 
     @pytest.mark.unit
     def test_recent_errors_returns_only_failures_newest_first(

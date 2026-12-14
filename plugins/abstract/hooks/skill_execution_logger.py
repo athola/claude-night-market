@@ -33,7 +33,7 @@ from shared.dir_utils import (
     get_observability_dir,
 )
 from shared.hook_io import read_hook_payload, tool_response_text
-from shared.skill_utils import parse_skill_name
+from shared.skill_utils import parse_skill_name, state_file_stem
 from shared.stability import STABILITY_GAP_THRESHOLD, worst_window_rate
 from shared.stability import stability_gap as windowed_stability_gap
 
@@ -434,7 +434,7 @@ def _claim_pre_state(skill_ref: str, tool_use_id: object) -> dict | None:
     """Claim and delete this invocation's pre-execution state, if knowable."""
     pre_state = None
     state_dir = get_observability_dir()
-    state_files = list(state_dir.glob(f"{skill_ref}:*.json"))
+    state_files = list(state_dir.glob(f"{state_file_stem(skill_ref)}@*.json"))
 
     # Orphans first: a state file older than any execution could plausibly
     # run belongs to an invocation whose post hook never ran, usually a
@@ -445,7 +445,7 @@ def _claim_pre_state(skill_ref: str, tool_use_id: object) -> dict | None:
     # With a tool_use_id the pre hook named the state after it, so the
     # pairing is exact and other live invocations do not matter.
     if isinstance(tool_use_id, str) and tool_use_id:
-        own = state_dir / f"{skill_ref}:id-{tool_use_id}.json"
+        own = state_dir / f"{state_file_stem(f'{skill_ref}:id-{tool_use_id}')}.json"
         state_files = [own] if own.exists() else []
 
     # Without a tool_use_id the glob keys on skill ref alone, and nothing

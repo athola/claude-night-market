@@ -102,7 +102,7 @@ class TestIsKnowledgePath:
         assert is_knowledge_path("docs/knowledge-corpus/article.md")
 
     def test_bare_knowledge_corpus_not_knowledge(self) -> None:
-        """knowledge-corpus/ was removed in 1.5.0; no longer a knowledge path."""
+        """knowledge-corpus/ was removed in 1.5.0, so it is no longer a knowledge path."""
         assert not is_knowledge_path("knowledge-corpus/article.md")
 
     def test_references_is_knowledge(self) -> None:

@@ -75,7 +75,7 @@ invariant confirms a class of cases, including the ones you did not.
 Where a property holds (round-trips, idempotence, ordering,
 conservation, "output is always non-negative"), assert the property and
 fuzz the inputs rather than pinning three hand-picked examples. LLMs are
-good at inferring such properties from types and docstrings; this is a
+good at inferring such properties from types and docstrings. This is a
 cheap, fake-resistant verifier that fits an agent loop today. See
 `Skill(leyline:testing-quality-standards)`. Tightening types so illegal
 states are unrepresentable (`prefer-invariants-over-fallbacks`) is the
@@ -86,8 +86,8 @@ same move at compile time.
 When a real check fails, the error is high-value context. Feed the
 specific failure (location, expected-versus-actual, remaining goal)
 back and repair the failing fragment, rather than regenerating the
-whole artifact and hoping. Cap the repair attempts;
-after the cap, surface the failure instead of forcing a green.
+whole artifact and hoping. Cap the repair attempts.
+After the cap, surface the failure instead of forcing a green.
 
 ## Guard 6: match verifier strength to blast radius
 
@@ -98,6 +98,37 @@ failure is expensive (auth, money, migrations, concurrency) earns the
 full treatment: spec review, mutation-proven checks, and independent
 verification. Applying maximal verification everywhere trains reviewers
 to rubber-stamp, the exact degradation it exists to prevent.
+
+## Guard 7: compare against the old code
+
+When a change replaces code that already runs, the old version is a spec
+nobody has to write. Keep it callable (a copy, or `git show
+<base>:<path>` into a scratch module), generate inputs with Hypothesis,
+and assert both versions return the same thing.
+
+```python
+from hypothesis import given, strategies as st
+
+@given(st.text(), st.text())
+def test_new_matches_old(a, b):
+    assert new.split_name(a, b) == old.split_name(a, b)
+```
+
+- For a refactor the differing set must be empty. Hypothesis shrinks any
+  difference to a minimal input, which is the bug report.
+- For a fix the set should be small and match the bug. When every
+  differing input carries the failing test's literal, the fix
+  special-cases the test instead of fixing the cause. Reading the patch
+  is the cheap second check here: an LLM judge caught unambiguous
+  reward hacking well in EvilGenie (arXiv 2511.21654).
+- The generator is now the spec. A hand-picked alphabet can make the
+  check hollow, so prefer `st.text()` or `st.from_type()` and prove it
+  goes red on one mutant (Guard 2).
+
+Never gate on CrossHair's exit code. On a regex-heavy function it
+exited 0 on a false contract it reported only as `Not confirmed`, and
+its `diffbehavior` missed a mutant that the test above caught in 0.1 s.
+Measurements: `docs/knowledge-corpus/formal-verification.md`.
 
 ## Progress Tracking
 
@@ -134,11 +165,11 @@ ordinary agentic coding loop:
 
 | Technique | Source | Application |
 |-----------|--------|-------------|
-| Prover-verifier game (helpful vs sneaky) | arXiv 2407.13692 | Gate on a small independent checker; spawn an adversarial test-writer that tries to slip a wrong-but-passing solution past it |
-| Error-driven targeted repair | Baldur (arXiv 2303.04910), APOLLO | Feed the checker's localized error back; repair only the failing fragment; cap attempts |
-| Mutation / revert-test | anti-cargo-cult, `sanctum:validate-pr` | Prove the check goes red when behavior breaks; a check that never fails is not a check |
+| Prover-verifier game (helpful vs sneaky) | arXiv 2407.13692 | Gate on a small independent checker, and spawn an adversarial test-writer that tries to slip a wrong-but-passing solution past it |
+| Error-driven targeted repair | Baldur (arXiv 2303.04910), APOLLO | Feed the checker's localized error back, repair only the failing fragment, and cap attempts |
+| Mutation / revert-test | anti-cargo-cult, `sanctum:validate-pr` | Prove the check goes red when behavior breaks. A check that never fails is not a check |
 | Property-based verifier gate | Anthropic PBT, arXiv 2506.18315 | Infer invariants, fuzz inputs, use as the completion gate for non-math code |
-| Autoformalize-then-check | Draft-Sketch-Prove (arXiv 2210.12283) | Freeze a checkable skeleton (signatures, contracts, tests), fill and verify the gaps; review the spec as well as the code |
+| Autoformalize-then-check | Draft-Sketch-Prove (arXiv 2210.12283) | Freeze a checkable skeleton (signatures, contracts, tests), fill and verify the gaps, and review the spec as well as the code |
 | Best-of-N with external verifier | arXiv 2506.18203, 2402.08115 | Accept only what a sound external verifier passes, and never self-judge |
 
 Two findings bound how far this goes. First, the generator must never
@@ -151,7 +182,7 @@ genuinely independent, sound verifier.
 Second, and more limiting: **a green check is not correctness.** A
 machine-checked pass proves the code satisfies the spec, never that
 the spec captured human intent. The property-based-testing solver work
-found underspecification in about 10% of specs in state-of-the-art
+found underspecification in about 10% of specs in current
 verified-code benchmarks. Spec-writing, not proof-search, is the wall,
 and LLMs are weakest exactly there. Match verifier strength to blast
 radius: specs earn their cost for automations with high cost-of-error,

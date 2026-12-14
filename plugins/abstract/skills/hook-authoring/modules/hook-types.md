@@ -44,12 +44,12 @@ Claude Code hook lifecycle events and their use cases. Hooks intercept specific 
   Command-only (no Python SDK callback, no matchers).
   Must print absolute worktree path on stdout.
   Plugin-registered hooks were silently ignored before
-  2.1.69; now they fire correctly.
+  2.1.69. Now they fire correctly.
 - **WorktreeRemove**: Cleanup worktree state.
   Command-only (no Python SDK callback, no matchers).
   Receives `worktree_path` in input. Cannot block
   removal. Plugin-registered hooks were silently
-  ignored before 2.1.69; now they fire correctly.
+  ignored before 2.1.69. Now they fire correctly.
 
 ### ExitWorktree Tool (2.1.72+)
 
@@ -183,7 +183,7 @@ Skill hooks no longer fire twice per event when a
 hooks-enabled skill is invoked by the model. Previously,
 both the skill's hooks and the plugin's hooks would
 fire for the same event, producing duplicate log
-entries and potentially double-counting metrics.
+entries and sometimes double-counting metrics.
 
 ### Hooks Fixes (2.1.72+)
 
@@ -404,7 +404,7 @@ Input includes `trigger` and `compact_summary` (the
 generated conversation summary). Use for post-compaction
 recovery: re-injecting framework instructions that were
 paraphrased during compaction. PreCompact content gets
-summarized (compliance drops ~95% to ~60-70%);
+summarized (compliance drops ~95% to ~60-70%).
 PostCompact content appears fresh and verbatim.
 
 ## SessionEnd Hooks Timeout Fix (2.1.74+)
@@ -507,8 +507,23 @@ See `Skill(abstract:hook-authoring)` for the full hook development guide and exa
 Quick reference for the events most plugins use. Every event also
 receives the common fields (`session_id`, `transcript_path`, `cwd`,
 `hook_event_name`, and `permission_mode` where it applies). The full
-roster of 33 events is `plugins/abstract/src/abstract/hook_events.py`,
+roster of 35 events is `plugins/abstract/src/abstract/hook_events.py`,
 and each event's input is in code.claude.com/docs/en/hooks.
+
+Two matcher facts decide whether a tool hook fires at all:
+
+- On macOS, Linux and WSL the Glob and Grep tools are absent by default.
+  Claude searches with `find` and `grep` through Bash. A hook matching
+  only `Grep|Glob` never fires there. Match `Bash` as well
+  (code.claude.com/docs/en/tools-reference#glob-tool-behavior).
+- PreToolUse never sees a skill's injected `` !`cmd` `` shell lines. To
+  cover those, register the guard on `PreSkillShellCommand` too (2.1.332
+  or later), matcher `Bash|PowerShell`. Add `onFailure: "block"` only when
+  a crashed guard must stop the skill from loading. hookify's
+  `rule_guard.py` registers matcher `Bash` without it on purpose. Its
+  rules are advisory, and a crash there lets the skill load
+  (`plugins/hookify/tests/test_rule_guard_hook.py` pins this). An older
+  harness warns about the unknown event in a settings file.
 
 | Event | Trigger Point | Parameters | Common Use Cases |
 |-------|--------------|------------|------------------|

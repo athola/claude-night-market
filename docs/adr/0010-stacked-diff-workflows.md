@@ -146,7 +146,7 @@ fi
   by both commands so behavior stays symmetric.
 - Three detection strategies: branch-name convention,
   `## Stack` summary comment, and base-chain walk.
-- Iterates base-to-tip; per-PR gates (thread resolution,
+- Iterates base-to-tip. Per-PR gates (thread resolution,
   issue tracking) are preserved unchanged.
 - Posts one consolidated summary on the root PR in
   addition to the per-PR outputs.
@@ -163,14 +163,14 @@ fi
   sanctum already requires gh CLI
 - jj opt-in means early adopters get acceleration without
   forcing team-wide migration
-- Skills are documentation-only markdown; they can be
+- Skills are documentation-only markdown, so they can be
   updated independently of code changes
 - gh-stack integration is additive when it reaches GA
 
 ### Negative
 
 - `git --update-refs` is manual: the developer must
-  remember to pass the flag; a forgotten rebase leaves
+  remember to pass the flag, and a forgotten rebase leaves
   branches inconsistent
 - jj detection adds a shell exec on every stack operation
   (negligible, but present)

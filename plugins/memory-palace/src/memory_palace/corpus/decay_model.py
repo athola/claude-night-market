@@ -135,7 +135,7 @@ class DecayModel:
             maturity: The maturity level (seedling, growing, evergreen)
             last_validated: When the entry was last validated
             importance_score: Importance score (0-100) for decay floor
-            unit_type: Handoff unit type; when given it selects the
+            unit_type: Handoff unit type. When given, it selects the
                 retention class instead of the maturity curve
 
         Returns:
@@ -151,7 +151,7 @@ class DecayModel:
         delta = now - last_validated
         days_since = max(0, delta.days)
 
-        # A unit type states its own retention; maturity is the fallback.
+        # A unit type states its own retention. Maturity is the fallback.
         if unit_type is not None and unit_type in UNIT_TYPE_DECAY:
             config = UNIT_TYPE_DECAY[unit_type]
         else:

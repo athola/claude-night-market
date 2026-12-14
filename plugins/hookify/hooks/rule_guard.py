@@ -102,7 +102,9 @@ def classify(payload: dict[str, Any]) -> tuple[str, dict[str, Any]] | None:
     tool_input = payload.get("tool_input")
     if not isinstance(tool_input, dict):
         tool_input = {}
-    if tool_name == "Bash":
+    # Cursor passes Bash calls through as "Shell":
+    # https://docs.grok.com/build/agents-window/hooks.md
+    if tool_name in ("Bash", "Shell"):
         return "bash", {"command": str(tool_input.get("command", ""))}
     if tool_name in _FILE_TOOLS:
         return "file", _file_context(tool_name, tool_input)

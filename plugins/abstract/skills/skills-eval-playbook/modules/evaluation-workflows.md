@@ -34,7 +34,7 @@ Commands run from `plugins/abstract`.
 ## Advanced Analysis Techniques
 
 ### Comparative Analysis
-- Benchmark skills against best-in-class examples
+- Benchmark skills against the highest-scoring examples
 - Identify patterns in high-performing skills
 - Learn from structural and content differences
 
@@ -51,4 +51,4 @@ Commands run from `plugins/abstract`.
 ### Dependency Mapping
 - Understand skill relationships and interactions
 - Identify potential circular dependencies
-- Optimize skill loading patterns and efficiency
+- Improve skill loading patterns and efficiency

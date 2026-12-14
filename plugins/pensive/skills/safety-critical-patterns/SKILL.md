@@ -182,7 +182,7 @@ the verifier rejects.
 - [ ] Rules deemed not applicable name the reason (e.g. "no dynamic
   allocation in this module") rather than being omitted
 - [ ] Loops flagged under Rule 2 are checked for a statically
-  provable upper bound; unbounded loops are reported
+  provable upper bound, and unbounded loops are reported
 - [ ] Recursion flagged under Rule 1 is reported when it lacks a
   termination argument
 - [ ] A summary states whether the target is suitable for
