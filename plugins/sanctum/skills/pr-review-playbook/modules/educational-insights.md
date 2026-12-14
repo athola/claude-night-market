@@ -120,8 +120,8 @@ pillars are not posted.
 
 ## Exit Criteria
 
-- [ ] Every BLOCKING finding has Why + Proof + Teachable Moment
-- [ ] Every IN-SCOPE finding has Why + Proof
+- [ ] Every BLOCKING finding has a Why, a Proof, and a Teachable Moment
+- [ ] Every IN-SCOPE finding has a Why and a Proof
 - [ ] SUGGESTION findings have Why (Proof if available)
 - [ ] Proof links are to authoritative, stable URLs
 - [ ] Insights explain the principle as well as the symptom

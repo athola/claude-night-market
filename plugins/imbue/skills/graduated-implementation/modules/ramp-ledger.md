@@ -33,8 +33,8 @@ The durable home is the project decision journal,
 consequence (the wider rung), so it belongs alongside the tradeoff
 entries that minted it. Promote each
 `.imbue/ramp-ledger.jsonl` line into the decision journal with the
-`demonstration` text filled in (the hook records the structural fields;
-the human records what was actually asked and answered). The
+`demonstration` text filled in (the hook records the structural fields,
+and the human records what was actually asked and answered). The
 `.imbue/ramp-ok` token is ephemeral, and the journal entry is
 permanent.
 

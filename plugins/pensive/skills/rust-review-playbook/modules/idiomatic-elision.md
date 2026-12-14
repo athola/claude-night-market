@@ -107,7 +107,7 @@ compiler already fixes from the other side. Prefer one or the other.
   be elided, because elision would give the inputs *distinct* lifetimes. The
   annotation carries meaning, so it is left alone.
 - **Type parameters present**: a signature like `fn f<'a, T>(...)` is
-  skipped; trait bounds can require the explicit lifetime, so this is
+  skipped. Trait bounds can require the explicit lifetime, so this is
   the conservative case.
 - **Early/guard returns**: a `return` followed by more code is control
   flow, not a tail expression, and is never flagged.

@@ -56,7 +56,7 @@ A typical feature runs end to end on a handful of commands:
 2. **Write the code.** `imbue` enforces a failing test before
    the implementation is written.
 3. **Review before you push.** `/full-review` runs a
-   multi-discipline pass; `/refine-code` cleans up duplication
+   multi-discipline pass. `/refine-code` cleans up duplication
    and dead code.
 4. **Ship it.** `/prepare-pr` runs quality gates and drafts a
    description that says who the change is for, where it lands

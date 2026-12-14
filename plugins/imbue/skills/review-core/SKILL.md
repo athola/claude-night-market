@@ -68,8 +68,8 @@ If this work involved rework, a failed approach, or a blocker, record it to
 confirm):
 
 - If leyline is installed, invoke `Skill(leyline:decision-journal)` and append
-  a lesson entry (`what_happened`, `what_didnt_work`, `root_cause`, `action`;
-  set `phase` to `review`). Show the draft and append on confirmation.
+  a lesson entry (`what_happened`, `what_didnt_work`, `root_cause`, `action`,
+  with `phase` set to `review`). Show the draft and append on confirmation.
 - Fallback (leyline absent): append to `docs/lessons-learned.md` using the
   in-file ENTRY TEMPLATE, and assign the next `LL-NNN` id.
 

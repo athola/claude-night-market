@@ -373,6 +373,6 @@ These rules apply to all configurations:
 - [ ] Any suggestion with score >2.5 not acted on is captured via
   `scripts/deferred_capture.py --source feature-review` without
   prompting the user
-- [ ] GitHub issues created only after user confirmation; each issue
+- [ ] GitHub issues created only after user confirmation, and each issue
   includes the `enhancement`, `feature-review`, and `priority/*` labels
   and a link to related issues where applicable

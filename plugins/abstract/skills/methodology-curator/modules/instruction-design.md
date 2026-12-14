@@ -46,12 +46,12 @@ GOOD: "Given a failing test, implement minimal code to pass within 3 iterations"
 **Core Idea**: Learning has hierarchical levels. Target the right cognitive level.
 
 **Levels (lowest to highest)**:
-1. **Remember**: Recall facts → Reference skills, checklists
-2. **Understand**: Explain concepts → Pattern skills, mental models
-3. **Apply**: Use in new situations → Technique skills, workflows
-4. **Analyze**: Break down, find patterns → Debugging skills, code review
-5. **Evaluate**: Judge, critique → Assessment frameworks, quality gates
-6. **Create**: Produce new work → Design skills, architecture guidance
+1. **Remember**: Recall facts. Use for reference skills, checklists
+2. **Understand**: Explain concepts. Use for pattern skills, mental models
+3. **Apply**: Use in new situations. Use for technique skills, workflows
+4. **Analyze**: Break down, find patterns. Use for debugging skills, code review
+5. **Evaluate**: Judge, critique. Use for assessment frameworks, quality gates
+6. **Create**: Produce new work. Use for design skills, architecture guidance
 
 **Use When**: Determining skill type, structuring progressive disclosure, setting appropriate depth.
 

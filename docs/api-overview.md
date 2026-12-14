@@ -126,7 +126,7 @@ testing standards, cross-platform git forge detection via `git-platform`,
 and a `deferred-capture` contract (a `decision-journal` module) for
 unified deferred-item filing.
 The `git_platform` Python wrapper provides typed helpers
-for `gh api` and `gh api graphql` calls; the `bootstrap`
+for `gh api` and `gh api graphql` calls. The `bootstrap`
 helper centralizes cross-plugin `sys.path` setup so plugin
 scripts can import shared modules without ad-hoc path
 manipulation.

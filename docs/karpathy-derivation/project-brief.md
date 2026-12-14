@@ -87,7 +87,7 @@ Plus:
    does not.
 4. **Tradeoff framing**: The honest "for trivial tasks, use
    judgment" framing benefits from being a first-class
-   module, not a one-line aside.
+   module.
 
 ## Success Criteria
 

@@ -183,7 +183,7 @@ Load modules as needed based on review scope:
 - [ ] Concurrency patterns sound
 - [ ] Lossy `as` casts (length truncation, `as u8`/`i8`, `as f32`)
   replaced with `TryFrom`/`From`
-- [ ] Enum matches exhaustive; no `_ => unreachable!()`/`panic!`/`{}`
+- [ ] Enum matches exhaustive, with no `_ => unreachable!()`/`panic!`/`{}`
   catch-alls
 - [ ] No placeholder variant (`Poisoned`, `Taken`) that only moves a
   shared resource out of `&mut` and back
@@ -200,17 +200,17 @@ Load modules as needed based on review scope:
 - [ ] Standard traits implemented
 - [ ] Conversion traits preferred over helper functions
 - [ ] Stringly-typed values and boolean flags modeled as enums
-- [ ] Domain invariants encoded with newtypes (private field +
+- [ ] Domain invariants encoded with newtypes (private field and
   validating constructor) or type-state where warranted
 - [ ] Comparison/ordering traits derived, not hand-written
-- [ ] Lifetimes elided where elision rules apply; `'_` in paths
+- [ ] Lifetimes elided where elision rules apply, and `'_` in paths
 - [ ] Trailing `return` dropped in favor of the tail expression
 - [ ] Explicit `-> ()` unit returns dropped (default is elided)
 - [ ] Items used through `crate::a::b` or `std::a::b` paths are
   imported at the head of the file (nit)
 - [ ] Parameters take `&str`/`&[T]`/`&Path`, not `&String`/`&Vec<T>`/
   `&PathBuf` (deref coercion accepts both, so the slice is more general)
-- [ ] Conversions implement `From`/`TryFrom`, not `Into`/`TryInto`; a
+- [ ] Conversions implement `From`/`TryFrom`, not `Into`/`TryInto`, and a
   fallible conversion's error is propagated, not `unwrap()`ped
 - [ ] Error types well-designed
 - [ ] Documentation complete

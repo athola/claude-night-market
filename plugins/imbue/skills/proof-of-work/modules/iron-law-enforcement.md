@@ -18,7 +18,7 @@ This is the fundamental principle that unites **TDD (Test-Driven Development)** 
 | **TDD** | Test drives design | RED-GREEN-REFACTOR | Git history shows test commits before implementation |
 | **BDD** | Behavior describes intent | Given-When-Then scenarios | Tests have Feature/Scenario docstrings |
 
-**Both are required.** TDD ensures tests come first; BDD ensures tests describe behavior.
+**Both are required.** TDD ensures tests come first, and BDD ensures tests describe behavior.
 
 ### The Fourth Law: Understanding Before Code
 

@@ -24,7 +24,7 @@ case "${__logging_loaded:-NULL}" in
 esac
 ```
 
-See also: `shell-safety-patterns.md` → "Library loading check form".
+See also: `shell-safety-patterns.md`, section "Library loading check form".
 
 | Property | Library | Executable |
 |----------|---------|------------|
@@ -71,7 +71,7 @@ readonly MYDIR
 . "${MYDIR%/}/logging.sh"
 ```
 
-- `#!/bin/sh`: POSIX dialect; no Bash extensions
+- `#!/bin/sh`: POSIX dialect, no Bash extensions
 - `set -eu`: exit on error (`-e`), error on unset (`-u`)
 - `MYDIR="${0%/*}"`: script directory without `dirname`
 - `readonly MYDIR`: marks the variable immutable

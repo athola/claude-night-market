@@ -56,7 +56,7 @@ RAMP_FACTOR = 1.5
 RUNG_CAP = 200
 
 # The rung divisor per leyline risk tier (GREEN/YELLOW/RED/CRITICAL).
-# GREEN/YELLOW keep the full rung; RED halves it and CRITICAL quarters it,
+# GREEN/YELLOW keep the full rung. RED halves it and CRITICAL quarters it,
 # so higher-stakes work forces a demonstration sooner. The tier scale is
 # the same one leyline:risk-classification assigns, so the gate is driven
 # by the project's authoritative risk signal, not by path-regex alone.

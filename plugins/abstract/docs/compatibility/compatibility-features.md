@@ -788,7 +788,7 @@ mode.
 ### Claude Code 2.1.74 (March 2026)
 
 **New Features**:
-- ✅ **`/context` Actionable Suggestions**: The `/context`
+- ✅ **`/context` Concrete Suggestions**: The `/context`
   command now identifies context-heavy tools, memory bloat,
   and capacity warnings with specific optimization tips.
   Previously it showed a breakdown. Now it recommends
@@ -1406,7 +1406,7 @@ mode.
   persists to `.claude/scheduled_tasks.json` across restarts. Sessions hold up
   to 50 tasks with 7-day auto-expiry for recurring tasks. Tasks fire
   only while the REPL is idle, with deterministic jitter (recurring:
-  up to 10% of period late, max 15 min; one-shot at :00/:30: up to
+  up to 10% of period late, max 15 min, one-shot at :00/:30: up to
   90s early). Disable with `CLAUDE_CODE_DISABLE_CRON=1`.
   - **Impact**: New scheduling capability. Hooks matching on tool names
     in PreToolUse/PostToolUse see these new tool names. The `/loop`

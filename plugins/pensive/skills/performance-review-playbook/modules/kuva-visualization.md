@@ -119,8 +119,8 @@ Minimum evidence bar:
 
 ## When NOT to use kuva
 
-- The project already has matplotlib/plotly in its dev dependencies;
-  consistency matters more than zero-dep.
+- The project already has matplotlib/plotly in its dev dependencies.
+  Consistency matters more than zero-dep.
 - The hotspot is trivial (single function, clear before/after number
   in a two-column table). Charts are for 3+ data points.
 - CI environment has no Rust toolchain and adding one is not

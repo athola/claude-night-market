@@ -147,8 +147,8 @@ tier and require explicit escalation.
 
 **Current examples:**
 
-- `pensive:tiered-audit` Tier 3: full-codebase scan;
-  Tier 1 (git history) is the inclusive default,
+- `pensive:tiered-audit` Tier 3: full-codebase scan.
+  Tier 1 (git history) is the inclusive default, and
   Tier 3 requires explicit user approval
 - `.claude/rules/plan-before-large-dispatch.md`: 4+
   parallel agents requires plan mode

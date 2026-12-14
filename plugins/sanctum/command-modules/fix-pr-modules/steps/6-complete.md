@@ -90,8 +90,8 @@ the session (draft and confirm):
 
 - If leyline is installed, invoke `Skill(leyline:decision-journal)`
   and append a lesson entry (`what_happened`, `what_didnt_work`,
-  `root_cause`, `action`; set `phase` to `execute`). Show the draft;
-  append on confirmation.
+  `root_cause`, `action`; set `phase` to `execute`). Show the draft,
+  then append on confirmation.
 - Fallback (leyline absent): append to `docs/lessons-learned.md`
   using the in-file ENTRY TEMPLATE and assign the next `LL-NNN` id.
 

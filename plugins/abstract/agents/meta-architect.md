@@ -25,7 +25,7 @@ from-scratch design, refactoring, and optimization.
 
 The architectural advisor for the skill
 ecosystem. Helps design new skills, review existing
-architecture, plan modularization, and optimize
+architecture, plan modularization, and improve
 structure for token efficiency and maintainability.
 
 ## Capabilities

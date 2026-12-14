@@ -82,12 +82,12 @@ Keep under 120 characters. The title must work without the body.
 
 1. **First person**: "I built" not "we built" unless the team
    matters to the story
-2. **No section headers** for posts under 600 words; above that,
+2. **No section headers** for posts under 600 words. Above that,
    use one level of bold headers only
 3. **One code block maximum** in the body. Link the rest to
    a repo or Gist
 4. **TL;DR is required**: after `---`, at the end
-5. **Under 600 words** for most posts; if longer, reconsider
+5. **Under 600 words** for most posts. If longer, reconsider
    whether a blog post is the better medium
 6. **Conversational close**: "happy to answer questions about X
    in the comments" gives readers a reason to engage

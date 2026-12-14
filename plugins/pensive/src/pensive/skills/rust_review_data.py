@@ -281,8 +281,8 @@ ELISION_NEEDLESS_RETURN_REC = (
 #
 # Flags `as` casts that lose information. Grounded in the Rust Reference
 # type-cast rules (src/expressions/operator-expr.md): "Casting from a
-# larger integer to a smaller integer (e.g. u32 -> u8) will truncate";
-# float-to-int saturates and `NaN` maps to 0. Integer-to-float and
+# larger integer to a smaller integer (e.g. u32 -> u8) will truncate".
+# Float-to-int saturates and `NaN` maps to 0. Integer-to-float and
 # f64->f32 round and may lose precision. clippy::cast_possible_truncation
 # and clippy::cast_precision_loss.
 #
@@ -290,7 +290,7 @@ ELISION_NEEDLESS_RETURN_REC = (
 # shape that *implies* loss rather than on the cast alone:
 #   - `.len()`/`.count()`/`.capacity()` return usize (64-bit), so casting
 #     their result to a narrower fixed-width int can truncate.
-#   - `as u8`/`as i8` target the smallest integer types; a widening cast
+#   - `as u8`/`as i8` target the smallest integer types. A widening cast
 #     to them is impossible, so they are essentially always narrowing.
 #   - `as f32` is the precision-loss target for f64/i64/u64 sources.
 

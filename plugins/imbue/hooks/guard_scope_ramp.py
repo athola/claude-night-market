@@ -205,11 +205,11 @@ def _consume_ramp_token() -> None:
     try:
         Path(_RAMP_OK_FILE).unlink()
     except (FileNotFoundError, OSError):
-        pass  # no file token; the env token is spent via env_notch_used
+        pass  # no file token. The env token is spent via env_notch_used
 
 
 def _append_ledger(entry: dict) -> None:
-    """Append a ramp-ledger record as one JSON line; failures are non-fatal."""
+    """Append a ramp-ledger record as one JSON line. Failures are non-fatal."""
     try:
         path = Path(_LEDGER_FILE)
         path.parent.mkdir(parents=True, exist_ok=True)

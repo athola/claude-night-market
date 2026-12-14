@@ -91,7 +91,7 @@ of 2.1.69+.
 | 2.1.69 | Plugin WorktreeCreate/WorktreeRemove hooks fire correctly (were silently ignored) |
 | 2.1.71 | New tools: `CronCreate`, `CronList`, `CronDelete` appear in PreToolUse/PostToolUse |
 | 2.1.72 | `ExitWorktree` tool added; `lsof`/`pgrep`/`tput`/`ss`/`fd`/`fdfind` auto-approved |
-| 2.1.72 | Skill hook double-fire fixed; `transcript_path` correct for resumed sessions |
+| 2.1.72 | Skill hook double-fire fixed. `transcript_path` correct for resumed sessions |
 | 2.1.72 | Failed Read/WebFetch/Glob no longer cancel sibling tool calls (only Bash cascades) |
 | 2.1.73 | SessionStart no longer double-fires on `--resume`/`--continue` |
 | 2.1.73 | JSON-output hooks no longer inject spurious system-reminder messages |
@@ -101,8 +101,8 @@ of 2.1.69+.
 | 2.1.76 | `PostCompact` event fires after context compaction |
 | 2.1.77 | PreToolUse "allow" no longer bypasses deny rules (security fix) |
 | 2.1.83 | `CwdChanged` and `FileChanged` events added |
-| 2.1.84 | `TaskCreated` event (blockable); HTTP hooks can return worktree path |
-| 2.1.85 | `if` field for conditional hook execution; PreToolUse can match `AskUserQuestion` |
+| 2.1.84 | `TaskCreated` event (blockable). HTTP hooks can return worktree path |
+| 2.1.85 | `if` field for conditional hook execution. PreToolUse can match `AskUserQuestion` |
 
 ## Type Definitions
 

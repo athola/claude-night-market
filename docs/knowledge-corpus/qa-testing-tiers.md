@@ -71,9 +71,9 @@ line, branch, mutation.
 | Stack | Tool | Boundary |
 |-------|------|----------|
 | React/Vue | Testing Library | DOM-observable behavior |
-| Spring Boot | `@WebMvcTest` and `@MockBean` | web slice; persistence excluded |
+| Spring Boot | `@WebMvcTest` and `@MockBean` | web slice, persistence excluded |
 | NestJS | Testing module | controller and DI graph |
-| FastAPI | `TestClient` | router and deps; mocked I/O |
+| FastAPI | `TestClient` | router and deps, mocked I/O |
 | Multi-stack | Playwright component | real browser, between unit and E2E |
 
 Pattern: assert on user-observable behavior, not on instance

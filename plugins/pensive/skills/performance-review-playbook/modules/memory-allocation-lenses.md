@@ -52,7 +52,7 @@ so truncation is visible.
 
 ## Lens 2: Hot-Path Recompute of Derived Data
 
-Expensive derived data (a dedup + clone + sort, an O(n^2)
+Expensive derived data (a dedup-clone-sort pass, an O(n^2)
 layout) recomputed on every frame of a fixed-FPS render loop,
 and often again on every input event, when its inputs change
 only occasionally. Not a leak, but sustained allocator churn

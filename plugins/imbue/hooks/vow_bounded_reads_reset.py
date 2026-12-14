@@ -56,7 +56,7 @@ def _atomic_reset(path: Path) -> None:
     fd = -1
     try:
         # O_RDWR (not O_TRUNC) so the lock is acquired BEFORE any
-        # destructive operation; truncation happens after the lock.
+        # destructive operation. Truncation happens after the lock.
         # O_NOFOLLOW (via secure_open) refuses a symlinked counter path.
         fd = secure_open(path, os.O_RDWR | os.O_CREAT, 0o600)
         try:

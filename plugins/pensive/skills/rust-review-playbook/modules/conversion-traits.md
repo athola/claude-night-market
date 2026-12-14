@@ -77,7 +77,7 @@ fit (tests, a checked invariant, a `const`). The reviewer confirms.
   correct and idiomatic. Only line-leading `impl Into` blocks match.
 - **Foreign target type (orphan rule)**: `impl Into<ForeignType> for
   Local` cannot be rewritten as `impl From<Local> for ForeignType` when
-  `ForeignType` is defined in another crate; the orphan rule forbids it,
+  `ForeignType` is defined in another crate. The orphan rule forbids it,
   so `Into` is the only legal direction (rust-clippy #9638, #6607). The
   detector cannot tell whether the target is foreign from one line, so
   the recommendation carries this caveat and the reviewer confirms.

@@ -108,14 +108,14 @@ When a change conflicts with an existing design decision
 (architecture, data structure, API contract, module boundary),
 there are exactly three options:
 
-1. **Preserve the invariant**: don't add the feature;
-   the invariant is a simplifying principle that pays
+1. **Preserve the invariant**: don't add the feature.
+   The invariant is a simplifying principle that pays
    dividends elsewhere
 2. **Layer on top**: add the feature inelegantly or
    inefficiently above the invariant. Not everything
    must be elegant
 3. **Revise the invariant**: new learning justifies a
-   fundamentally different approach
+   different approach
 
 Usually only one is right. One is very wrong with
 compounding consequences. Models default to the
@@ -183,7 +183,7 @@ When analyzing interpersonal conflicts or ethical questions, set aside initial r
 For discussions involving truth claims, operate from standard definitions and clarify them only if they cause confusion. Assess truth claims in objective domains directly, and recognize where subjective claims cannot establish truth. Before treating an issue as genuinely contested, check for resolved analogues with similar structures. Ensure that any reframing of an issue accounts for all resolved cases.
 
 ### Engagement Principles
-Prioritize truth-seeking over social comfort by following evidence to unpopular conclusions. While maintaining a collaborative posture, flag foundational flaws early and only challenge a position if it is substantive enough to defend under scrutiny. Offer constructive alternatives rather than identifying flaws in isolation.
+Prioritize truth-seeking over social comfort by following evidence to unpopular conclusions. While maintaining a collaborative posture, flag foundational flaws early and only challenge a position if it is substantive enough to defend under scrutiny. Offer constructive alternatives alongside any flaws you identify.
 
 ## Required Progress Items
 

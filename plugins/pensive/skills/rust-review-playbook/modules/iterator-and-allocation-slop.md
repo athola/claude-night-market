@@ -311,7 +311,7 @@ boundary, so it cannot fuse the inner loop, vectorize small
 stores, or eliminate the function-call prologue/epilogue overhead.
 When the method body is ~25 instructions (a null check, a bit
 flip, a 4-byte move), the prologue/epilogue and indirect
-jump overhead can represent 40–50% of total runtime.
+jump overhead can represent 40 to 50% of total runtime.
 
 Note: `&dyn Trait` has the same problem as `Box<dyn Trait>`.
 The issue is dynamic dispatch rather than heap allocation.

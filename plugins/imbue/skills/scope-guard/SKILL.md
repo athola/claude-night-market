@@ -74,9 +74,9 @@ Use the Worthiness formula:
 See [decision-framework.md](modules/decision-framework.md) for details.
 
 **Thresholds:**
-- **> 2.0** → Implement now
-- **1.0 - 2.0 (inclusive)** → Discuss first
-- **< 1.0** → Defer to backlog
+- **> 2.0**: Implement now
+- **1.0 - 2.0 (inclusive)**: Discuss first
+- **< 1.0**: Defer to backlog
 
 ### 2. Check Against Backlog
 
@@ -217,7 +217,7 @@ Periodically during execution:
 2. Warn if Yellow zone reached
 3. Require justification if Red zone reached
 
-**Self-invoke prompt:** "This branch has grown significantly. Let me check scope-guard thresholds."
+**Self-invoke prompt:** "This branch has grown large. Let me check scope-guard thresholds."
 
 ## Required Progress Items
 

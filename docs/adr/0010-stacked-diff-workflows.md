@@ -163,14 +163,14 @@ fi
   sanctum already requires gh CLI
 - jj opt-in means early adopters get acceleration without
   forcing team-wide migration
-- Skills are documentation-only markdown; they can be
+- Skills are documentation-only markdown, so they can be
   updated independently of code changes
 - gh-stack integration is additive when it reaches GA
 
 ### Negative
 
 - `git --update-refs` is manual: the developer must
-  remember to pass the flag; a forgotten rebase leaves
+  remember to pass the flag, and a forgotten rebase leaves
   branches inconsistent
 - jj detection adds a shell exec on every stack operation
   (negligible, but present)

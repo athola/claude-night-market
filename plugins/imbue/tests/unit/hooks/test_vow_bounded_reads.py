@@ -729,7 +729,7 @@ class TestIntegration:
                     reset_module.main()
         assert _counter_value(counter_path) == 0
 
-        # Phase 3: next Read starts fresh at 1 — no warning even with blocking on
+        # Phase 3: next Read starts fresh at 1: no warning even with blocking on
         stdin_read = _make_input(tool_name="Read", session_id=session_id)
         with patch.object(hook_module, "_counter_path", return_value=counter_path):
             with patch.dict("os.environ", {"VOW_SHADOW_MODE": "0"}):
@@ -910,7 +910,7 @@ class TestAtomicIncrement:
         and the unflocked path also passes. With
         the 5ms sleep between `os.read` and `os.write`, the race
         window is large enough that lost updates WOULD occur if flock
-        were absent -- which the paired negative-control test below
+        were absent, which the paired negative-control test below
         demonstrates.
         """
         if not _vow_utils(hook_module)._HAS_FCNTL:

@@ -34,8 +34,8 @@ epistemic status.
 
 | Form | What it does | Tradeoff |
 |------|--------------|----------|
-| Hook scanning agent output for unmarked factual claims | Hard regex; high false-positive rate | Low precision, hard to specify |
-| Skill that retrains output style for one tag per claim | Forces typed output | Large prose-style change; conversational tone disruption |
+| Hook scanning agent output for unmarked factual claims | Hard regex, high false-positive rate | Low precision, hard to specify |
+| Skill that retrains output style for one tag per claim | Forces typed output | Large prose-style change, conversational tone disruption |
 | Style guide encouraging tags for ambiguous statements | Lightweight, opt-in | Easily ignored, no enforcement |
 | Per-domain pilot inside one skill family (e.g. imbue introspection output) | Bounded scope | Cannot test cross-skill effects |
 

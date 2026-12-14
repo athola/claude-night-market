@@ -105,7 +105,7 @@ class SemanticDeduplicator:
         self._entry_ids.append(entry_id)
 
     def add_text(self, _text: str) -> None:
-        """No-op; FAISS is the sole backend.
+        """No-op. FAISS is the sole backend.
 
         Kept for API compatibility. Use add_vector instead.
         """

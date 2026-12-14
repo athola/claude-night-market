@@ -383,7 +383,7 @@ Expected flow: triage classifies as `behavior`, scope=`medium`. Reproduce by
 running the described call. Capture the empty output as `[E1]`. RED test
 asserts `render(valid_yaml).startswith('<!DOCTYPE')`.
 
-### Example 4: do not commit; just plan
+### Example 4: do not commit, only plan
 
 ```bash
 /fixit "..." --to test --dry-run

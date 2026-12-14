@@ -219,17 +219,17 @@ Automatically selects skills based on codebase analysis.
 
 ### Focused Mode
 Run specific review domains:
-- `/full-review api` → api-review only
-- `/full-review architecture` → architecture-review only
-- `/full-review bugs` → bug-review only
-- `/full-review tests` → test-review only
-- `/full-review shell` → the shell-review module only (also `/shell-review`)
-- `/full-review makefile` → the makefile-review module only (also
+- `/full-review api`: api-review only
+- `/full-review architecture`: architecture-review only
+- `/full-review bugs`: bug-review only
+- `/full-review tests`: test-review only
+- `/full-review shell`: the shell-review module only (also `/shell-review`)
+- `/full-review makefile`: the makefile-review module only (also
   `/makefile-review`)
 
 ### Full Review Mode
 Run all applicable review skills:
-- `/full-review all` → Execute all detected skills
+- `/full-review all`: Execute all detected skills
 
 ## Quality Gates
 

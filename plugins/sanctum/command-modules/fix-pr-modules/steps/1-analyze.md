@@ -245,7 +245,7 @@ review body under `### Findings outside the changed files`. Triage each one
 like a thread, and record its disposition in the Step 6 summary comment,
 since there is no thread to resolve.
 
-**Also check for general reviews (may contain actionable feedback without threads):**
+**Also check for general reviews (may contain feedback to act on without threads):**
 ```bash
 # Get review comments and state
 gh pr view PR_NUMBER --json reviews --jq '.reviews[] | {author: .author.login, state: .state, body: .body}'

@@ -152,8 +152,8 @@ the survey literature consistently reports it as the cheaper and less
 accurate of the two.
 Specific correlation figures quoted to this decision are deliberately
 not repeated: the research agent that supplied them flagged its own
-source attribution as unverified. Worth using to trigger reformulation;
-not worth grading a finding with.
+source attribution as unverified. Worth using to trigger reformulation,
+but not worth grading a finding with.
 
 **A fourth term inside `compute_quality_score`.** Every existing term
 measures the search. No blend of them, however it is weighted, can

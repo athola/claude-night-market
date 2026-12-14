@@ -47,8 +47,8 @@ role: entrypoint
 
 A four-principle contract for reducing the most common
 LLM coding pitfalls. Compact entry-point. Each
-principle has a deeper-dive skill in night-market;
-this skill is the index.
+principle has a deeper-dive skill in night-market.
+This skill is the index.
 
 Derivation: distilled by Forrest Chang
 (forrestchang/andrej-karpathy-skills, MIT) from
@@ -149,7 +149,7 @@ mess.**
   target model and never copy the superseded one,
   even when it is the majority. See
   `Skill(conserve:elegant-code)` rung 2
-- If you notice unrelated dead code, mention it; do
+- If you notice unrelated dead code, mention it, but do
   not delete it
 - When your changes orphan imports or variables,
   remove the orphans you created. Pre-existing dead

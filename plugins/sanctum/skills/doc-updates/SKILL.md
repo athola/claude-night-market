@@ -45,7 +45,7 @@ The documentation update workflow includes several specialized functions. It ide
 
 ## Required Progress Items
 
-1. `doc-updates:context-collected` - Git context + CHANGELOG review
+1. `doc-updates:context-collected` - Git context and CHANGELOG review
 2. `doc-updates:targets-identified`
 3. `doc-updates:consolidation-checked` (skippable)
 4. `doc-updates:edits-applied`
@@ -350,7 +350,7 @@ When `ENABLE_LSP_TOOL=1` is set, enhance accuracy verification with semantic ana
    - Verify module organization matches documentation
    - Detect renamed/moved items
 
-**Efficiency**: LSP queries (50ms) vs. manual file tracing (minutes) - dramatically faster verification.
+**Efficiency**: LSP queries (50ms) are far faster than manual file tracing (minutes).
 
 **Default Strategy**: Documentation updates should **prefer LSP** for all verification tasks. Enable `ENABLE_LSP_TOOL=1` permanently for best results.
 

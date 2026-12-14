@@ -86,8 +86,8 @@ same move at compile time.
 When a real check fails, the error is high-value context. Feed the
 specific failure (location, expected-versus-actual, remaining goal)
 back and repair the failing fragment, rather than regenerating the
-whole artifact and hoping. Cap the repair attempts;
-after the cap, surface the failure instead of forcing a green.
+whole artifact and hoping. Cap the repair attempts.
+After the cap, surface the failure instead of forcing a green.
 
 ## Guard 6: match verifier strength to blast radius
 
@@ -165,11 +165,11 @@ ordinary agentic coding loop:
 
 | Technique | Source | Application |
 |-----------|--------|-------------|
-| Prover-verifier game (helpful vs sneaky) | arXiv 2407.13692 | Gate on a small independent checker; spawn an adversarial test-writer that tries to slip a wrong-but-passing solution past it |
-| Error-driven targeted repair | Baldur (arXiv 2303.04910), APOLLO | Feed the checker's localized error back; repair only the failing fragment; cap attempts |
-| Mutation / revert-test | anti-cargo-cult, `sanctum:validate-pr` | Prove the check goes red when behavior breaks; a check that never fails is not a check |
+| Prover-verifier game (helpful vs sneaky) | arXiv 2407.13692 | Gate on a small independent checker, and spawn an adversarial test-writer that tries to slip a wrong-but-passing solution past it |
+| Error-driven targeted repair | Baldur (arXiv 2303.04910), APOLLO | Feed the checker's localized error back, repair only the failing fragment, and cap attempts |
+| Mutation / revert-test | anti-cargo-cult, `sanctum:validate-pr` | Prove the check goes red when behavior breaks. A check that never fails is not a check |
 | Property-based verifier gate | Anthropic PBT, arXiv 2506.18315 | Infer invariants, fuzz inputs, use as the completion gate for non-math code |
-| Autoformalize-then-check | Draft-Sketch-Prove (arXiv 2210.12283) | Freeze a checkable skeleton (signatures, contracts, tests), fill and verify the gaps; review the spec as well as the code |
+| Autoformalize-then-check | Draft-Sketch-Prove (arXiv 2210.12283) | Freeze a checkable skeleton (signatures, contracts, tests), fill and verify the gaps, and review the spec as well as the code |
 | Best-of-N with external verifier | arXiv 2506.18203, 2402.08115 | Accept only what a sound external verifier passes, and never self-judge |
 
 Two findings bound how far this goes. First, the generator must never

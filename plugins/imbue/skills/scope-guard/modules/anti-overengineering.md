@@ -156,7 +156,7 @@ AI agents create unique overengineering risks through psychological dependency p
 
 ### The One-Directional Relationship
 
-> "The relationship is fundamentally one-directional. The agent reinforces whatever direction the user pushes it toward, lacking genuine critical thinking."
+> "The relationship is one-directional. The agent reinforces whatever direction the user pushes it toward, lacking genuine critical thinking."
 
 **Reality Check Questions:**
 - "Would a skeptical senior engineer approve this?"

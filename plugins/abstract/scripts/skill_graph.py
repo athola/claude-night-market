@@ -35,16 +35,16 @@ _BARE_SKILL_NAME_RE = re.compile(r"^[a-z][a-z0-9_-]*$")
 
 # Frontmatter array fields whose entries are skill references.
 #
-# `dependencies:` lists sibling skill references; bare names resolve to the
+# `dependencies:` lists sibling skill references. Bare names resolve to the
 # same-plugin skill (the canonical declaration used by hubs like
 # archetypes:architecture-paradigms and tome:research).
 #
 # `modules:` lists local module file basenames within the skill's own
 # directory (e.g. `modules/tdd-methodology.md`). Bare names are NEVER
-# skill references in this field; only fully-qualified `plugin:name`
+# skill references in this field. Only fully-qualified `plugin:name`
 # entries count, which is rare but legal.
 # Map of frontmatter field -> whether bare names resolve to skill refs.
-# `dependencies:` allows bare names (sibling-skill shorthand);
+# `dependencies:` allows bare names (sibling-skill shorthand).
 # `modules:` only counts fully-qualified `plugin:name` entries.
 # `orchestrates:` is the hub spelling of the same claim: tome:research
 # and pensive:unified-review list the skills they dispatch under it

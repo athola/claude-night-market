@@ -140,7 +140,7 @@ not a checkout), skip this step and say so.
 
 | Condition | Tier 2 | Tier 3 | User-visible effect |
 |-----------|--------|--------|---------------------|
-| `tiers` extra not installed | sentinel None, no-op | sentinel None, no-op | Tier 1 only; report notes the gap |
+| `tiers` extra not installed | sentinel None, no-op | sentinel None, no-op | Tier 1 only, and the report notes the gap |
 | Extra installed, no graph.db | parses non-Python files | no-op (no DB) | Multi-language coverage but no transitive upgrades |
 | Extra installed, graph.db found | full detection | severity upgrades active | Maximum coverage |
 

@@ -26,8 +26,8 @@ cost what understanding costs.
 
 The tier comes from `leyline:risk-classification`. The hook reads it
 from the `IMBUE_STAKES` environment variable or a one-line
-`.imbue/stakes` file (values `GREEN`, `YELLOW`, `RED`, `CRITICAL`);
-when neither is set it falls back to a path heuristic (a high-stakes
+`.imbue/stakes` file (values `GREEN`, `YELLOW`, `RED`, `CRITICAL`).
+When neither is set, it falls back to a path heuristic (a high-stakes
 path is treated as RED). The rung scales with the tier: GREEN and
 YELLOW keep the full rung, RED halves it, and CRITICAL quarters it, so
 the riskier the change the sooner a demonstration is forced.
@@ -74,7 +74,7 @@ each increment to the current rung:
   use, so one demonstration buys one notch.
 - High-stakes paths (auth, migration, payment, infra, crypto) get a
   halved effective rung.
-- Shadow mode (default) warns; `VOW_SHADOW_MODE=0` blocks an
+- Shadow mode (default) warns, and `VOW_SHADOW_MODE=0` blocks an
   over-rung increment. The hook never blocks on its own state error
   and never crashes the agent.
 

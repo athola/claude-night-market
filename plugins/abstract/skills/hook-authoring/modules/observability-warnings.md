@@ -54,9 +54,9 @@ action is expected.
 
 | Hook | Reason |
 |------|--------|
-| `abstract/hooks/skill_execution_logger.py` | Logs to JSON for daily aggregation; no action expected per invocation |
-| `abstract/hooks/aggregate_learnings_daily.py` | Daily batch run; output is a report, not a prompt |
-| `abstract/hooks/post_learnings_stop.py` | Writes session summary; no per-hook action |
+| `abstract/hooks/skill_execution_logger.py` | Logs to JSON for daily aggregation. No action expected per invocation |
+| `abstract/hooks/aggregate_learnings_daily.py` | Daily batch run. Output is a report, not a prompt |
+| `abstract/hooks/post_learnings_stop.py` | Writes session summary. No per-hook action |
 
 ### Skip pattern: needs-triage
 

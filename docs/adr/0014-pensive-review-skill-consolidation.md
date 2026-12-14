@@ -78,7 +78,7 @@ Any remaining external references convert to
 - [x] PR-B: makefile-review folded into
   ``unified-review/modules/makefile-review.md``, alias stub in place,
   CHANGELOG entry under deprecations (#616)
-- [x] One release elapses; skill stubs removed in 1.10.3
+- [x] One release elapses, and skill stubs removed in 1.10.3
 
 ## Source
 

@@ -118,7 +118,7 @@ linked page.
   before lists, reference-style links for long URLs.
 - Maintain concise, evidence-based prose and avoid marketing fluff.
 - Prefer deletion and linking over inlining. If a section
-  duplicates a docs page, cut it and link the page; if it
+  duplicates a docs page, cut it and link the page. If it
   grows over time, move it out of the README entirely.
 - Add comparison tables, feature lists, or diagrams only if
   they originate from current repository assets (no speculative

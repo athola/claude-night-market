@@ -24,7 +24,7 @@ detector module under `plugins/pensive/skills/harden-playbook/detectors/`
 | PY06 | Path traversal in user-supplied paths | CWE-22 | PW.5.1 | `open(user_input)` without `Path.resolve()` and `is_relative_to()` |
 | PY07 | Insecure RNG used for security purposes | CWE-330 | PW.5.1 | `import random` then a token/secret/key generated from it (use `secrets`) |
 | PY08 | TLS verification disabled | CWE-295 | PW.9 | `requests.*(verify=False)`, `disable_warnings(InsecureRequestWarning)` (`ssl.CERT_NONE` is not detected yet) |
-| PY09 | Hardcoded credentials | CWE-798 | PW.5.1 | regex match for `api[_-]?key`, `secret`, `token`, `passwd` literals; AWS prefixes (`AKIA...`) |
+| PY09 | Hardcoded credentials | CWE-798 | PW.5.1 | regex match for `api[_-]?key`, `secret`, `token`, `passwd` literals, AWS prefixes (`AKIA...`) |
 | PY10 | Subprocess invocation without timeout | CWE-400 | PW.5.1 | `<child-proc>.run` without `timeout=` (`Popen` is not detected yet) |
 | PY11 | Tarfile extraction without member filter | CWE-22 | PW.9 | `tarfile.*extractall(` without `filter=` (PEP 706: default became safe in 3.12+) |
 | PY12 | XML XXE / billion-laughs | CWE-611, CWE-776 | PW.9 | `xml.etree.ElementTree.parse(` (use `defusedxml`) |
@@ -37,10 +37,10 @@ detector module under `plugins/pensive/skills/harden-playbook/detectors/`
 | PY19 | `assert` for runtime auth check | CWE-617 | PW.5.1 | `assert user.is_admin` (assert is stripped under `python -O`) |
 | PY20 | `requests` without timeout | CWE-400 | PW.5.1 | `requests.get/post(...)` without `timeout=` |
 | PY21 | HTTP request smuggling on outdated frameworks | CWE-444 | RV.1 | `gunicorn<22.0.0` (CVE-2024-1135), `aiohttp<3.9.2` (CVE-2024-23829) |
-| PY22 | Multipart resource exhaustion | CWE-400 | RV.1 | `python-multipart<0.0.18` (CVE-2024-47874); FastAPI route without `max_part_size` |
+| PY22 | Multipart resource exhaustion | CWE-400 | RV.1 | `python-multipart<0.0.18` (CVE-2024-47874), FastAPI route without `max_part_size` |
 | PY23 | Weak hashing for passwords or auth tokens | CWE-327, CWE-328 | PW.5.1 | `hashlib.md5`, `hashlib.sha1` reachable from password / session-token paths |
 | PY24 | Missing TLS 1.2 floor | CWE-326 | PW.9 | `ssl.PROTOCOL_TLSv1`, `PROTOCOL_SSLv23` without `minimum_version` |
-| PY25 | Index pinning missing for PyPI consumption | CWE-829 | PW.4 | no `[[tool.uv.index]]` in `pyproject.toml`; no `--index-url` constraint in `requirements.txt` |
+| PY25 | Index pinning missing for PyPI consumption | CWE-829 | PW.4 | no `[[tool.uv.index]]` in `pyproject.toml`, no `--index-url` constraint in `requirements.txt` |
 | PY26 | Hash-unpinned installs | CWE-494, NIST SI-7 | PW.4 | `requirements.txt` without `--hash=` lines, or missing `uv.lock`/`poetry.lock` |
 | PY27 | PyPI release without PEP 740 attestation | NIST SSDF PS.2.1 | PS.2 | release workflow uses static API token instead of `pypa/gh-action-pypi-publish@release/v1` (Trusted Publishers) |
 

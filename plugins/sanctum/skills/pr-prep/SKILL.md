@@ -279,7 +279,7 @@ If project-specific commands like `make` or `npm` are unavailable, verify the en
 - [ ] All 7 progress items (`pr-prep:workspace-reviewed` through
       `pr-prep:content-verified`) are marked complete before the
       skill declares done
-- [ ] Quality gates (formatting, linting, tests) run and pass; any
+- [ ] Quality gates (formatting, linting, tests) run and pass. Any
       failure is fixed before proceeding, not skipped
 - [ ] Every gate the analyzer printed as `unknown` has been decided by
       hand, because `unknown` means nothing evaluated it: the script

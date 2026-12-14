@@ -65,7 +65,7 @@ Execute before finalizing output:
 
 Execute for each recommendation:
 
-- [ ] Specific and actionable
+- [ ] Specific and concrete
 - [ ] Addresses the root cause
 - [ ] Feasible within project constraints
 - [ ] Prioritized appropriately

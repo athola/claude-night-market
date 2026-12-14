@@ -30,9 +30,9 @@ Central nodes that connect many related topics.
 - **Example**: "API Design" as hub for REST, GraphQL, RPC topics
 
 ### Bridge Links
-Connections between seemingly unrelated domains.
+Connections between domains that do not obviously relate.
 - **Use when**: Cross-domain insight exists
-- **Example**: "Memory Palace techniques" → "Software Architecture"
+- **Example**: "Memory Palace techniques" to "Software Architecture"
 
 ## Linking Guidelines
 

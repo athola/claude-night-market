@@ -9,14 +9,14 @@ The tools have been moved from individual skill directories to a centralized `sc
 ## Migrated Tools
 
 ### From `skills/modular-skills/tools/`
-- `module_validator` → `scripts/skill_analyzer.py`
-- `skill-analyzer` → `scripts/skill_analyzer.py`
-- `token-estimator` → `scripts/token_estimator.py`
+- `module_validator` renamed to `scripts/skill_analyzer.py`
+- `skill-analyzer` renamed to `scripts/skill_analyzer.py`
+- `token-estimator` renamed to `scripts/token_estimator.py`
 
 ### From `skills/skills-eval-playbook/tools/`
-- `compliance-checker` → `scripts/abstract_validator.py`
-- `improvement-suggester` → Integrated into `abstract.skills_eval` module
-- `skills-auditor` → Integrated into `abstract.skills_eval` module
+- `compliance-checker` renamed to `scripts/abstract_validator.py`
+- `improvement-suggester`: integrated into `abstract.skills_eval` module
+- `skills-auditor`: integrated into `abstract.skills_eval` module
 
 ## Usage Changes
 

@@ -206,7 +206,7 @@ def verify_findings(
     """Verify every finding and aggregate the results into a report.
 
     ``strictness`` mirrors the proof-of-work output-contract vocabulary:
-    ``strict``/``normal`` fail on any unresolved citation; ``lenient``
+    ``strict``/``normal`` fail on any unresolved citation. ``lenient``
     records failures but still passes (for exploratory work).
     """
     results = [

@@ -69,8 +69,8 @@ override the automation when it misbehaves.
 Do not design the whole system up front. Pick the smallest slice
 that is a real, end-to-end step and stop there. The default rung is
 about 40 added lines: a change a human can read and explain in one
-sitting. The bound is the point, not a nuisance: it keeps
-understanding in pace with output. The `guard_scope_ramp.py` hook
+sitting. The bound is the point: it keeps understanding in pace
+with output. The `guard_scope_ramp.py` hook
 makes this concrete by flagging an increment that jumps past the
 current rung. It skips prose and data files with these suffixes:
 `.md`, `.rst`, `.txt`, `.adoc`, `.json`, `.jsonl`, `.yaml`, `.yml`,
@@ -145,8 +145,8 @@ ceremony, and ceremony trains people to ignore the gate.
 
 ## Related Skills
 
-- `imbue:assisted-mastery`: fades scaffolding as competence grows;
-  this skill ramps challenge. Two directions, one axis.
+- `imbue:assisted-mastery`: fades scaffolding as competence grows.
+  This skill ramps challenge. Two directions, one axis.
 - `imbue:proof-of-work`: the evidence half of the low-stakes gate.
 - `imbue:scope-guard`: bounds the branch, and this skill bounds
   the increment within it.
@@ -165,8 +165,8 @@ cross-domain gate design is preserved in
       start rung.
 - [ ] Each ramp to a more ambitious increment was preceded by a
       recorded demonstration of the prior increment (a tradeoff
-      entry; for high-stakes paths, the human explaining the diff
-      unaided).
+      entry and, for high-stakes paths, the human explaining the
+      diff unaided).
 - [ ] The stakes tier was used to choose the evidence gate vs the
       explanation gate, not defaulted silently.
 - [ ] An increment that put the human below the understanding band

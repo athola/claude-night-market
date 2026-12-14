@@ -30,8 +30,8 @@ skills rather than re-implementing them.
 
 - **Discovery**: Inventory languages, build files, CI workflows,
   hooks, and secret-bearing config without modifying anything.
-- **Citation-backed scan**: Every finding ships with a CWE +
-  NIST SSDF citation; without one, the finding is downgraded to
+- **Citation-backed scan**: Every finding ships with a CWE and
+  NIST SSDF citation. Without one, the finding is downgraded to
   ADVISORY.
 - **Composed reviews**: Calls `pensive:rust-review-playbook` for Rust
   audits, `leyline:supply-chain-advisory` for dependency
@@ -85,9 +85,9 @@ skills rather than re-implementing them.
 1. **Discovery**: language inventory, build manifests, CI
    workflows, Dockerfiles, hooks.
 2. **Module loading**: load only the modules whose triggers
-   fire (Python detected → `python-checks.md`, etc.).
-3. **Detector pass**: run each detector in the loaded modules;
-   collect findings into the harden schema.
+   fire (Python detected maps to `python-checks.md`, etc.).
+3. **Detector pass**: run each detector in the loaded modules
+   and collect findings into the harden schema.
 4. **Tool integration**: run external scanners (bandit,
    pip-audit, cargo-audit, etc.) and join into the same
    schema.

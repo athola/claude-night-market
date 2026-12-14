@@ -54,7 +54,7 @@ across the boundary.
 | Field | Analogue | What it contributes | Confidence |
 |-------|----------|---------------------|-----------|
 | Rail engineering | Dead man's control: the driver holds a lever, and releasing it brakes the train | Liveness is proved by a positive repeated act. The *absence* of the act is the signal. Inverts polling from "is there work" to "did an expected act fail to happen" | High |
-| Cell biology | Cell-cycle checkpoint: no central clock authorizes division, a state is written and downstream machinery reads it | The producer writes the state at the moment it is true; the consumer is decoupled and may be absent | Medium-high |
+| Cell biology | Cell-cycle checkpoint: no central clock authorizes division, a state is written and downstream machinery reads it | The producer writes the state at the moment it is true, and the consumer is decoupled and may be absent | Medium-high |
 | Logistics | Kanban card: work is pulled, not pushed on a schedule, and the card outlives whoever placed it | The artifact is the handoff. Its presence and its collection are both meaningful | Medium-high |
 
 All three land on the same shape, which is the sign the analogy is
