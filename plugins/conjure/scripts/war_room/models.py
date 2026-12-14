@@ -59,8 +59,8 @@ class MerkleDAG:
         content_hash = sha256(content.encode()).hexdigest()
         metadata_hash = sha256(f"{expert.role}:{expert.model}".encode()).hexdigest()
         combined_hash = sha256(f"{content_hash}:{metadata_hash}".encode()).hexdigest()
-        # Content and expert alone do not identify a contribution: a native
-        # expert returns the same placeholder in every phase, and keying on
+        # Content and expert alone do not identify a contribution: one
+        # expert can give the same answer in two phases, and keying on
         # them overwrote the earlier node. The DAG position makes each
         # contribution its own node.
         node_id = sha256(f"{combined_hash}:{len(self.nodes)}".encode()).hexdigest()[:16]

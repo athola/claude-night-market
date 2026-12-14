@@ -4,7 +4,7 @@ Tests expert invocation:
 - External command invocation
 - Haiku fallback for unavailable experts
 - Parallel invocation error handling
-- Native expert placeholders
+- Native seats, answered by a responder or recorded as unanswered
 """
 
 from __future__ import annotations
@@ -26,6 +26,10 @@ from scripts.war_room import (
 )
 from scripts.war_room.experts import _expert_availability, _haiku_fallback_notices
 from scripts.war_room.orchestrator import ExpertFailureNote
+
+
+async def _answer(expert: ExpertConfig, prompt: str) -> str:
+    return f"{expert.role} answers"
 
 
 class TestExternalInvocation:
@@ -76,25 +80,54 @@ class TestExternalInvocation:
         assert "[Slow Expert timed out" in result
 
     @pytest.mark.asyncio
-    async def test_invoke_expert_native_placeholder(
+    async def test_a_native_seat_without_a_responder_is_unanswered(
         self, orchestrator: WarRoomOrchestrator
     ) -> None:
-        """Native experts return placeholder (handled by orchestrating Claude)."""
-        session = WarRoomSession(
-            session_id="native-test",
-            problem_statement="Test native invocation",
-        )
+        """No responder means no answer, and nothing is sealed for the seat.
+
+        The seat used to return a fixed placeholder string, which the DAG
+        sealed and synthesis read as the Supreme Commander's decision.
+        """
+        session = WarRoomSession(session_id="native-test", problem_statement="x")
 
         result = await orchestrator._invoke_expert(
             "supreme_commander", "test prompt", session, "synthesis"
         )
 
-        assert "[Native expert Supreme Commander response placeholder]" in result
-        assert len(session.merkle_dag.nodes) == 1
+        assert result is None
+        assert not session.merkle_dag.nodes
+        note = session.artifacts["expert_failures"]["synthesis:supreme_commander"]
+        assert "native_responder" in note
+
+    @pytest.mark.asyncio
+    async def test_a_native_seat_is_answered_by_the_responder(
+        self, tmp_path: Path
+    ) -> None:
+        """The responder gets the seat and its prompt, and its answer is sealed."""
+        asked: list[tuple[str, str]] = []
+
+        async def respond(expert: ExpertConfig, prompt: str) -> str:
+            asked.append((expert.role, prompt))
+            return "Adopt COA-2."
+
+        orchestrator = WarRoomOrchestrator(
+            strategeion_path=tmp_path, native_responder=respond
+        )
+        session = WarRoomSession(session_id="native-ok", problem_statement="x")
+
+        result = await orchestrator._invoke_expert(
+            "supreme_commander", "decide", session, "synthesis"
+        )
+
+        assert result == "Adopt COA-2."
+        assert asked == [("Supreme Commander", "decide")]
+        (node,) = session.merkle_dag.nodes.values()
+        assert node.content == "Adopt COA-2."
+        assert node.expert_role == "Supreme Commander"
 
     @pytest.mark.asyncio
     async def test_native_expert_is_recorded_as_native_by_default(
-        self, orchestrator: WarRoomOrchestrator, monkeypatch: pytest.MonkeyPatch
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """The script cannot know which model the orchestrating session runs.
 
@@ -102,6 +135,9 @@ class TestExternalInvocation:
         would seal a false attribution into the DAG.
         """
         monkeypatch.delenv("WAR_ROOM_NATIVE_MODEL", raising=False)
+        orchestrator = WarRoomOrchestrator(
+            strategeion_path=tmp_path, native_responder=_answer
+        )
         session = WarRoomSession(session_id="n1", problem_statement="x")
 
         await orchestrator._invoke_expert(
@@ -113,10 +149,13 @@ class TestExternalInvocation:
 
     @pytest.mark.asyncio
     async def test_native_expert_records_the_session_supplied_model(
-        self, orchestrator: WarRoomOrchestrator, monkeypatch: pytest.MonkeyPatch
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """A session that knows its own model can say so."""
         monkeypatch.setenv("WAR_ROOM_NATIVE_MODEL", "gpt-5.5")
+        orchestrator = WarRoomOrchestrator(
+            strategeion_path=tmp_path, native_responder=_answer
+        )
         session = WarRoomSession(session_id="n2", problem_statement="x")
 
         await orchestrator._invoke_expert("chief_strategist", "p", session, "coa")

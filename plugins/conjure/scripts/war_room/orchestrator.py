@@ -12,6 +12,7 @@ import functools
 import os
 import subprocess  # nosec B404 - Used safely with create_subprocess_exec (no shell)
 import uuid
+from collections.abc import Awaitable, Callable
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -94,6 +95,12 @@ class ExpertFailureNote(str):
     """
 
 
+# Answers a native seat: given the seat's config and its prompt, returns the
+# seat's reply. Native seats are the orchestrating session's own, so only the
+# caller can answer them.
+NativeResponder = Callable[[Any, str], Awaitable[str]]
+
+
 class WarRoomOrchestrator:
     """Orchestrates multi-LLM deliberation sessions.
 
@@ -106,15 +113,25 @@ class WarRoomOrchestrator:
     - Strategeion persistence
     """
 
-    def __init__(self, strategeion_path: Path | None = None) -> None:
+    def __init__(
+        self,
+        strategeion_path: Path | None = None,
+        native_responder: NativeResponder | None = None,
+    ) -> None:
         """Initialize orchestrator with Strategeion storage path.
 
         Nothing is written here: persistence creates the directories it
         needs, so a caller that only consults experts leaves no trace.
+
+        ``native_responder`` answers the native seats (Supreme Commander,
+        Chief Strategist). Without one those seats go unanswered and are
+        recorded in ``expert_failures``, so ``convene()`` then produces no
+        synthesis decision.
         """
         self.strategeion = strategeion_path or (
             Path.home() / ".claude" / "memory-palace" / "strategeion"
         )
+        self.native_responder = native_responder
 
     async def convene(
         self,
@@ -211,6 +228,7 @@ class WarRoomOrchestrator:
         """
         expert = EXPERT_CONFIGS[expert_key]
         actual_model = expert.model
+        result: str
 
         if expert.service == "native":
             # The orchestrating session answers for native experts, and this
@@ -219,7 +237,12 @@ class WarRoomOrchestrator:
             # attribution. The session may name itself in
             # WAR_ROOM_NATIVE_MODEL.
             actual_model = os.environ.get("WAR_ROOM_NATIVE_MODEL") or "native"
-            result = f"[Native expert {expert.role} response placeholder]"
+            if self.native_responder is None:
+                result = ExpertFailureNote(
+                    f"[{expert.role} unanswered: native seats need a native_responder]"
+                )
+            else:
+                result = await self.native_responder(expert, prompt)
         elif await _experts_mod.check_expert_availability(expert):
             # External expert is available - invoke directly
             result = await self._invoke_external(expert, prompt)

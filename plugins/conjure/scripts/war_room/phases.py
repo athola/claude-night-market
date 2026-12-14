@@ -156,7 +156,6 @@ async def should_escalate(session: WarRoomSession) -> bool:
     Escalation triggers:
     1. COA count < 2 (need more perspectives)
     2. Keywords indicating complexity in assessment
-    3. High disagreement detected (placeholder for future)
     """
     coa_count = session.artifacts.get("coa", {}).get("count", 0)
     if coa_count < 2:
