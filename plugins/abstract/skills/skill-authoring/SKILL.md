@@ -58,16 +58,16 @@ We categorize skills into three types: **Technique** skills for specific methods
 ### Skill Analysis
 \`\`\`bash
 # Analyze skill complexity
-python scripts/skill_analyzer.py
+python scripts/skill_analyzer.py --file skills/<name>/SKILL.md
 
 # Estimate tokens
-python scripts/token_estimator.py
+python scripts/token_estimator.py --file skills/<name>/SKILL.md
 \`\`\`
 
 ### Validation
 \`\`\`bash
 # Validate skill structure
-python scripts/skill_validator.py --path SKILL.md
+python scripts/skill_validator.py --path skills/<name>/SKILL.md
 \`\`\`
 
 **Verification**: Run analysis and review token estimates before proceeding.
