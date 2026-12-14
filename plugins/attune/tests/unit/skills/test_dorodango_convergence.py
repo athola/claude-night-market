@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import re
 from pathlib import Path
 
 import pytest
@@ -28,3 +30,21 @@ def test_a_regression_un_converges_its_dimension(skill_text: str) -> None:
         encoding="utf-8"
     )
     assert "un-converge correctness" in passes
+
+
+def test_example_state_obeys_the_convergence_rule(skill_text: str) -> None:
+    """Every dimension the example marks converged has all its exit codes at 0.
+
+    The example is what a session copies, so an example that converges a
+    dimension without its exit codes teaches the state the rule forbids.
+    """
+    block = re.search(r"```json\n(.*?)\n```", skill_text, re.S)
+    assert block, "state example missing"
+    state = json.loads(block.group(1))
+    last = {p["type"]: p for p in state["passes"]}
+    assert state["converged_dimensions"], "example converges nothing"
+    for dimension in state["converged_dimensions"]:
+        codes = last[dimension].get("exit_codes")
+        assert codes, f"{dimension} converged without exit codes"
+        assert all(code == 0 for code in codes.values()), dimension
+        assert last[dimension]["issues_found"] == 0, dimension
