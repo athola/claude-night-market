@@ -72,11 +72,11 @@ performance optimization, async patterns, and modern packaging with uv.
 ```bash
 /check-async src/async_module.py
 
-# Checks:
-# - Proper await usage
-# - Event loop handling
+# Reports, as JSON:
+# - Missing awaits and blocking calls in async code
+# - Error handling and timeouts
 # - Async context managers
-# - Concurrency patterns
+# - Concurrency patterns and race conditions
 ```
 
 ### Skill Invocation
