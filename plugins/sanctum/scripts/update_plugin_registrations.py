@@ -28,6 +28,9 @@ from update_plugins_modules import (
 )
 from update_plugins_modules.constants import CACHE_EXCLUDES
 
+# Horizontal rule framing each console report section.
+_SEPARATOR = "=" * 60
+
 
 class _ScanningMixin:
     """Disk scanning: enumerate commands/skills/agents/hooks/modules."""
@@ -505,6 +508,41 @@ class _ComparisonMixin:
 
         return discrepancies
 
+    @staticmethod
+    def _is_hooks_auto_loaded(plugin_path: Path, plugin_data: dict[str, Any]) -> bool:
+        """Report whether Claude Code loads these hooks from a hooks.json.
+
+        Either ``hooks/hooks.json`` exists on disk, or plugin.json points
+        ``hooks`` at a json file (a string value).
+        """
+        standard_hooks_json = plugin_path / "hooks" / "hooks.json"
+        return standard_hooks_json.exists() or isinstance(plugin_data.get("hooks"), str)
+
+    @staticmethod
+    def _report_hooks_manual_fix(
+        plugin_name: str,
+        plugin_data: dict[str, Any],
+        action: str,
+        items: list[str],
+        *,
+        with_header: bool = True,
+    ) -> list[str]:
+        """Return the manual-fix lines for hooks that must change in hooks.json.
+
+        ``action`` is a verb phrase such as ``"add missing hooks"``. With
+        ``with_header`` False only the item lines are returned, for items
+        listed under a block that was already introduced.
+        """
+        lines: list[str] = []
+        if with_header:
+            hooks_ref = plugin_data.get("hooks", "./hooks/hooks.json")
+            lines.append(
+                f"[MANUAL] {plugin_name}: hooks are auto-loaded from hooks.json"
+            )
+            lines.append(f"         Update {hooks_ref} to {action}:")
+        lines.extend(f"           - {item}" for item in items)
+        return lines
+
     def _validate_registration(
         self,
         plugin_name: str,
@@ -521,23 +559,18 @@ class _ComparisonMixin:
 
         """
         disc = self.discrepancies[plugin_name]
-        standard_hooks_json = plugin_path / "hooks" / "hooks.json"
         warnings: list[str] = []
 
         missing_hooks = disc["missing"].get("hooks", [])
         stale_hooks = disc["stale"].get("hooks", [])
 
         if missing_hooks:
-            if standard_hooks_json.exists() or isinstance(
-                plugin_data.get("hooks"), str
-            ):
-                hooks_ref = plugin_data.get("hooks", "./hooks/hooks.json")
-                warnings.append(
-                    f"[MANUAL] {plugin_name}: hooks are auto-loaded from hooks.json"
+            if self._is_hooks_auto_loaded(plugin_path, plugin_data):
+                warnings.extend(
+                    self._report_hooks_manual_fix(
+                        plugin_name, plugin_data, "add missing hooks", missing_hooks
+                    )
                 )
-                warnings.append(f"         Update {hooks_ref} to add missing hooks:")
-                for item in missing_hooks:
-                    warnings.append(f"           - {item}")
             else:
                 warnings.append(
                     f"[MANUAL] {plugin_name}: no hooks.json found, create one with:"
@@ -546,14 +579,17 @@ class _ComparisonMixin:
                     warnings.append(f"           - {item}")
 
         if stale_hooks:
-            hooks_ref = plugin_data.get("hooks", "./hooks/hooks.json")
-            if not missing_hooks:
-                warnings.append(
-                    f"[MANUAL] {plugin_name}: hooks are auto-loaded from hooks.json"
+            # When missing hooks were already reported, the stale items are
+            # appended under that block without a second header.
+            warnings.extend(
+                self._report_hooks_manual_fix(
+                    plugin_name,
+                    plugin_data,
+                    "remove stale hooks",
+                    stale_hooks,
+                    with_header=not missing_hooks,
                 )
-                warnings.append(f"         Update {hooks_ref} to remove stale hooks:")
-            for item in stale_hooks:
-                warnings.append(f"           - {item}")
+            )
 
         return warnings
 
@@ -596,9 +632,9 @@ class _ReportingMixin:
         self, plugin_name: str, discrepancies: dict[str, Any]
     ) -> None:
         """Print discrepancies for a plugin."""
-        print(f"\n{'=' * 60}")
+        print(f"\n{_SEPARATOR}")
         print(f"PLUGIN: {plugin_name}")
-        print("=" * 60)
+        print(_SEPARATOR)
 
         if discrepancies["missing"]:
             print("\n[MISSING] Files on disk but not in plugin.json:")
@@ -620,9 +656,9 @@ class _ReportingMixin:
         """Print module issues for a plugin's skills."""
         # Only print header if we haven't already printed discrepancies
         if plugin_name not in self.discrepancies:
-            print(f"\n{'=' * 60}")
+            print(f"\n{_SEPARATOR}")
             print(f"PLUGIN: {plugin_name}")
-            print("=" * 60)
+            print(_SEPARATOR)
 
         print("\n[MODULES] Skill module issues:")
         for skill_name, issues in sorted(module_issues.items()):
@@ -651,9 +687,9 @@ class _ReportingMixin:
 
     def _print_performance_summary(self, report: dict[str, Any]) -> None:
         """Print Phase 2 performance analysis summary."""
-        print(f"\n{'=' * 60}")
+        print(f"\n{_SEPARATOR}")
         print("PHASE 2: PERFORMANCE & IMPROVEMENT ANALYSIS")
-        print("=" * 60)
+        print(_SEPARATOR)
         for plugin, data in report.items():
             print(f"\n{plugin}:")
             if data["unstable_skills"]:
@@ -671,9 +707,9 @@ class _ReportingMixin:
 
     def _print_meta_eval_summary(self, report: dict[str, Any]) -> None:
         """Print Phase 3 meta-evaluation summary."""
-        print(f"\n{'=' * 60}")
+        print(f"\n{_SEPARATOR}")
         print("PHASE 3: META-EVALUATION CHECK")
-        print("=" * 60)
+        print(_SEPARATOR)
         for plugin, issues in report.items():
             print(f"\n{plugin}:")
             if issues["missing_toc"]:
@@ -686,9 +722,9 @@ class _ReportingMixin:
 
     def _print_queue_summary(self, queue_items: list[dict[str, Any]]) -> None:
         """Print Phase 4 knowledge queue summary."""
-        print(f"\n{'=' * 60}")
+        print(f"\n{_SEPARATOR}")
         print("PHASE 4: KNOWLEDGE QUEUE PROMOTION CHECK")
-        print("=" * 60)
+        print(_SEPARATOR)
         print(f"\nPending items in memory-palace queue: {len(queue_items)}")
         limit = self.QUEUE_DISPLAY_LIMIT
         for item in queue_items[:limit]:
@@ -884,9 +920,9 @@ class PluginAuditor(_ScanningMixin, _ComparisonMixin, _ReportingMixin):
                 f"directory at {queue_dir}"
             )
 
-        print(f"\n{'=' * 60}")
+        print(f"\n{_SEPARATOR}")
         print("AUDIT SUMMARY")
-        print("=" * 60)
+        print(_SEPARATOR)
         print(f"Plugins audited: {len(plugins)}")
         print(f"Plugins with registration issues: {len(self.discrepancies)}")
         print(f"Plugins with module issues: {len(self.module_issues)}")
@@ -900,9 +936,9 @@ class PluginAuditor(_ScanningMixin, _ComparisonMixin, _ReportingMixin):
             self._print_queue_summary(queue_items)
 
         if not self.dry_run and plugins_with_issues > 0:
-            print(f"\n{'=' * 60}")
+            print(f"\n{_SEPARATOR}")
             print("FIXING DISCREPANCIES")
-            print("=" * 60)
+            print(_SEPARATOR)
             for plugin_name in self.discrepancies:
                 self.fix_plugin(plugin_name)
 
