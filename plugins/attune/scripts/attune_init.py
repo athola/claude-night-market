@@ -10,7 +10,7 @@ import shutil
 import subprocess
 import sys
 from collections.abc import Collection
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 from project_detector import ProjectDetector
@@ -98,7 +98,7 @@ def copy_templates(  # noqa: PLR0913 - template copying needs language, path, va
 
     # Create backup directory if needed
     if backup:
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
         backup_dir = project_path / ".backup" / timestamp
         backup_dir.mkdir(parents=True, exist_ok=True)
         print(f"📦 Backup directory: {backup_dir}")
@@ -158,7 +158,7 @@ def _write_or_preview(
     path: Path,
     content: str,
     dry_run: bool,
-) -> bool:
+) -> None:
     """Write a file or preview it in dry-run mode.
 
     Args:
@@ -166,17 +166,13 @@ def _write_or_preview(
         content: File content to write
         dry_run: If True, print intent without writing
 
-    Returns:
-        True if the file was written (or would be in dry-run)
-
     """
     if dry_run:
         print(f"[DRY RUN] Would create: {path}")
-        return True
+        return
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content)
     print(f"✓ Created: {path}")
-    return True
 
 
 # Decision-journal templates are in templates/decision_journal/. The canonical
@@ -227,8 +223,8 @@ def _create_docs_scaffolding(
         if path.exists():
             print(f"⊘ Skipped (exists): {path}")
             continue
-        if _write_or_preview(path, _journal_scaffold(kind), dry_run):
-            created.append(str(path))
+        _write_or_preview(path, _journal_scaffold(kind), dry_run)
+        created.append(str(path))
     return created
 
 

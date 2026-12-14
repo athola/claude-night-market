@@ -4,7 +4,7 @@
 import argparse
 import re
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -21,7 +21,7 @@ def _unused_backup_path(path: Path) -> Path:
     backup = path.with_name(path.name + ".bak")
     if not backup.exists():
         return backup
-    stamp = datetime.now().strftime("%Y%m%dT%H%M%S%f")
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%f")
     return path.with_name(f"{path.name}.bak.{stamp}")
 
 
