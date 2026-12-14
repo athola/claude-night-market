@@ -228,6 +228,10 @@ def run_one(hook: Hook, stdin: str, env_extra: dict[str, str]) -> str:
             "CLAUDE_PLUGIN_ROOT": str(hook.path.parent.parent),
             "CLAUDE_PROJECT_DIR": str(project),
             "CLAUDE_CONFIG_DIR": str(Path(home) / ".claude"),
+            # A hook that persists state (an index rebuild, a queue entry)
+            # writes here, never into the checkout being recorded.
+            "CLAUDE_PLUGIN_DATA": str(Path(home) / "plugin-data"),
+            "MEMORY_PALACE_DATA_DIR": str(Path(home) / "palace-data"),
             "IMBUE_PKG_REGISTRY_CHECK": "0",
             "LANG": "C.UTF-8",
             **env_extra,
