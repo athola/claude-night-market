@@ -18,9 +18,9 @@ where the instruction fits the situation and doubles the damage where it
 does not. Encouragement ("you've got this") carries no information
 either. What changes the output is what the delegate cannot know on its
 own: the outcome wanted, the boundaries, and how the result will be
-checked. This module applies the night-market bounded-autonomy rule
-(`.claude/rules/bounded-autonomy.md` in that repository) to a dispatch
-prompt.
+checked. This module applies the bounded-autonomy shape to a dispatch
+prompt: intent, then constraints with their reasons, then exit criteria,
+with firm wording kept for invariants.
 
 ## Anti-Patterns (Replace These)
 

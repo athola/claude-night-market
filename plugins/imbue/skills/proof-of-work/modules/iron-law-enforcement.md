@@ -101,9 +101,9 @@ These run from cheapest and least reliable to most mechanical. The
 later ones are machine contracts rather than advice, and the guidance
 to write intent and constraints instead of steps does not reach them:
 a pre-commit hook and a coverage gate cannot be reasoned with, which
-is the point of them. The strength budget that draws that line is in
-the night-market bounded-autonomy rule
-(`.claude/rules/bounded-autonomy.md` in that repository).
+is the point of them. The line is a strength budget: firm wording for
+what is unrecoverable if wrong, a default where a reader may deviate
+with a stated reason, and local facts for everything else.
 
 ### Level 1: Reading Your Own Work (Default)
 
