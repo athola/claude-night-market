@@ -22,6 +22,7 @@ import json
 import logging
 import re
 import sys
+import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -419,9 +420,45 @@ def extract_results_from_websearch(
 # fetch may still be acted on, a March one will not.
 QUEUE_KEEP = 400
 
-# Below this the backlog is not worth mentioning. Above it, saying so
-# once per capture is worth the line.
-QUEUE_NOTICE_THRESHOLD = 500
+# Below this the backlog is not worth mentioning. It must sit under
+# QUEUE_KEEP: prune_queue holds the backlog at QUEUE_KEEP, and a
+# threshold of 500 over a keep of 400 meant the notice could never fire
+# while 400 of 400 captures sat pending_review and were pruned unread.
+QUEUE_NOTICE_THRESHOLD = QUEUE_KEEP // 2
+
+# The session this hook call belongs to, read from the payload. Empty
+# when a caller (a test, a script) supplies none.
+_SESSION: dict[str, str] = {"id": ""}
+
+# Session markers older than this are removed when a new one is written.
+_NOTICE_MARKER_TTL_SECONDS = 7 * 24 * 3600
+
+
+def capture_notice_due(session_id: str) -> bool:
+    """Say whether this session has yet to hear about a capture.
+
+    The capture notice was printed after every fetch: 389 notices, 70K
+    characters, carrying nothing the session acted on. A session now
+    hears it once, with the backlog count when there is one. Without a
+    session id there is no way to tell calls apart, so it is always due.
+    """
+    token = re.sub(r"[^A-Za-z0-9_-]", "", session_id)[:64]
+    if not token:
+        return True
+    markers = DATA_ROOT / "data" / "state" / "capture-notice"
+    marker = markers / token
+    if marker.exists():
+        return False
+    try:
+        markers.mkdir(parents=True, exist_ok=True)
+        cutoff = time.time() - _NOTICE_MARKER_TTL_SECONDS
+        for old in markers.iterdir():
+            if old.stat().st_mtime < cutoff:
+                old.unlink()
+        marker.touch()
+    except OSError as exc:
+        logger.warning("web_research_handler: notice marker not written: %s", exc)
+    return True
 
 
 def prune_queue(directory: Path, keep: int = QUEUE_KEEP) -> int:
@@ -495,6 +532,13 @@ def capture_notice(url: str, filename: str, length: int, backlog: int) -> str:
             " Skill(memory-palace:palace-index-curator) drains them"
         )
     return "\n".join(lines)
+
+
+def _session_capture_notice(url: str, filename: str, length: int) -> list[str]:
+    """Return the capture notice when this session has not had one yet."""
+    if not capture_notice_due(_SESSION["id"]):
+        return []
+    return [capture_notice(url, filename, length, queue_backlog(QUEUE_DIR))]
 
 
 def _store_to_queue(  # noqa: PLR0913 - one queue entry carries this many fields
@@ -878,9 +922,8 @@ def _handle_webfetch(
         )
         if stored_path:
             prune_queue(QUEUE_DIR)
-            backlog = queue_backlog(QUEUE_DIR)
-            context_parts.append(
-                capture_notice(url, Path(stored_path).name, len(content), backlog),
+            context_parts.extend(
+                _session_capture_notice(url, Path(stored_path).name, len(content))
             )
         else:
             context_parts.append(
@@ -976,16 +1019,17 @@ def _handle_websearch(
             stored_path = store_websearch_results(query, results)
             if stored_path:
                 prune_queue(QUEUE_DIR)
-                backlog = queue_backlog(QUEUE_DIR)
-                notice = capture_notice(
-                    f"search: {query}", Path(stored_path).name, 0, backlog
-                )
-                context_parts.append(
-                    notice.replace(
-                        ", 0 chars",
-                        f", {len(new_urls)} new and {len(known_urls)} known sources",
-                    ),
-                )
+                if capture_notice_due(_SESSION["id"]):
+                    backlog = queue_backlog(QUEUE_DIR)
+                    notice = capture_notice(
+                        f"search: {query}", Path(stored_path).name, 0, backlog
+                    )
+                    context_parts.append(
+                        notice.replace(
+                            ", 0 chars",
+                            f", {len(new_urls)} new and {len(known_urls)} known sources",
+                        ),
+                    )
             else:
                 context_parts.append(
                     f"Memory Palace: WebSearch found {len(new_urls)} new sources "
@@ -1032,6 +1076,8 @@ def _read_payload() -> tuple[str, dict[str, Any], Any]:
     tool_input = payload.get("tool_input", {})
     if not isinstance(tool_name, str) or not isinstance(tool_input, dict):
         sys.exit(0)
+    session_id = payload.get("session_id", "")
+    _SESSION["id"] = session_id if isinstance(session_id, str) else ""
     return tool_name, tool_input, payload.get("tool_response", {})
 
 

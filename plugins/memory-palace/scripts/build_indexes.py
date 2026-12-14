@@ -56,6 +56,7 @@ def build_indexes(
     corpus_dir: Path,
     index_dir: Path,
     dry_run: bool = False,
+    reviewed_only: bool = False,
 ) -> dict[str, Any]:
     """Build the keyword index and report what was found.
 
@@ -63,13 +64,15 @@ def build_indexes(
         corpus_dir: Directory of markdown captures to index.
         index_dir: Directory the ``keyword-index.yaml`` is written to.
         dry_run: Compute the index and report without writing.
+        reviewed_only: Leave out captures no person has read. The research
+            interceptor rebuilds its index this way.
 
     Returns:
         Summary with entry and keyword totals and whether a write occurred.
 
     """
     indexer = KeywordIndexer(str(corpus_dir), str(index_dir))
-    indexer.build_index(save=False)
+    indexer.build_index(save=False, reviewed_only=reviewed_only)
 
     metadata = indexer.index.get("metadata", {})
     total_entries = int(metadata.get("total_entries", 0))
@@ -78,8 +81,11 @@ def build_indexes(
     # An empty corpus produces an empty index, and writing that over a
     # populated one is exactly how the corpus went dark in 1.5.0. Report
     # it and leave the existing index alone.
+    # A reviewed-only index of a corpus nobody has reviewed is empty and
+    # correct: writing it is what stops unread captures being served.
     wrote = False
-    if total_entries > 0 and not dry_run:
+    writable = total_entries > 0 or (reviewed_only and corpus_dir.is_dir())
+    if writable and not dry_run:
         indexer.save_index()
         wrote = True
 
@@ -105,12 +111,18 @@ def main() -> None:
         action="store_true",
         help="Report what would be indexed without writing the index.",
     )
+    parser.add_argument(
+        "--reviewed-only",
+        action="store_true",
+        help="Leave out captures still pending review or auto-generated.",
+    )
     args = parser.parse_args()
 
     result = build_indexes(
         corpus_dir=args.corpus_dir,
         index_dir=args.index_dir,
         dry_run=args.dry_run,
+        reviewed_only=args.reviewed_only,
     )
     print(json.dumps(result, indent=2))
 

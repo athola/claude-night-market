@@ -137,35 +137,31 @@ class CacheLookup:
             List of matching entries with keyword_score
 
         """
-        # Convert string query to list of keywords
+        # A query word the index has never seen cannot match any entry, and
+        # the keyword search ANDs its terms, so one unseen word ("how",
+        # "the") emptied every natural-language query. Search on the words
+        # the corpus knows, and score by how much of the query they cover.
         if isinstance(query, str):
-            # Split into words and filter short words
-            keywords = [w for w in query.lower().split() if len(w) >= MATCH_LEN_MIN]
-            if not keywords:
-                return []
-            search_query = keywords
+            query_words = [w for w in query.lower().split() if len(w) >= MATCH_LEN_MIN]
         else:
-            search_query = query
+            query_words = [k.lower() for k in query]
+        query_words = list(dict.fromkeys(query_words))
+        if not query_words:
+            return []
 
-        keyword_results = self.keyword_indexer.search(search_query)
+        vocabulary = self.keyword_indexer.vocabulary()
+        known = [w for w in query_words if w in vocabulary]
+        if not known:
+            return []
 
-        # Add keyword score
+        keyword_results = self.keyword_indexer.search(known)
+
+        # Coverage of the query, not Jaccard against the entry: an entry
+        # carries dozens of keywords, so Jaccard held every match under the
+        # partial threshold and the corpus could never answer a query.
+        coverage = len(known) / len(query_words)
         for result in keyword_results:
-            # Calculate score based on keyword overlap
-            if isinstance(query, str):
-                query_keywords = set(query.lower().split())
-            else:
-                query_keywords = {k.lower() for k in query}
-
-            entry_keywords = set(result.get("keywords", []))
-
-            if query_keywords and entry_keywords:
-                overlap = len(query_keywords & entry_keywords)
-                union = len(query_keywords | entry_keywords)
-                result["keyword_score"] = overlap / union if union > 0 else 0.0
-            else:
-                result["keyword_score"] = 0.0
-
+            result["keyword_score"] = coverage
             result["source"] = "keywords"
 
         return keyword_results

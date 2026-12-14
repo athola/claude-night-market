@@ -80,6 +80,16 @@ hash_of() {
   if [ -f "${1}" ]; then git hash-object "${1}"; else printf 'absent\n'; fi
 }
 
+# True when the vitality ledger holds at least one entry. The script
+# writes an empty ledger as the flow mapping `entries: {}`.
+ledger_has_entries() {
+  [ -f "${1}" ] || return 1
+  if grep -q '^entries: {}' "${1}"; then
+    return 1
+  fi
+  return 0
+}
+
 run_maintenance() {
   (
     cd "${PLUGIN_DIR}"
@@ -91,7 +101,11 @@ run_maintenance() {
       uv run --quiet python scripts/memory_palace_cli.py index retitle --apply --top 0 \
         >/dev/null
     fi
-    uv run --quiet python scripts/update_vitality_scores.py >/dev/null
+    # An empty ledger has nothing to decay, and the script would only
+    # report so. Starting uv and Python to learn it cost every commit.
+    if ledger_has_entries "data/indexes/vitality-scores.yaml"; then
+      uv run --quiet python scripts/update_vitality_scores.py >/dev/null
+    fi
   )
 }
 

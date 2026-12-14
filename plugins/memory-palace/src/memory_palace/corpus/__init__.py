@@ -19,12 +19,6 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from memory_palace.corpus.cache_lookup import CacheLookup
-    from memory_palace.corpus.counter_reinforcement import (
-        SIMILARITY_THRESHOLD,
-        CounterReinforcementTracker,
-        FeedbackType,
-        ReinforcementCounter,
-    )
     from memory_palace.corpus.decay_model import (
         DECAY_CONFIG,
         DecayCurve,
@@ -73,11 +67,6 @@ __all__ = [
     "CacheLookup",
     "KeywordIndexer",
     "QueryTemplateManager",
-    # Counter-based reinforcement (ACE Playbook pattern)
-    "CounterReinforcementTracker",
-    "FeedbackType",
-    "ReinforcementCounter",
-    "SIMILARITY_THRESHOLD",
     # Marginal value filter
     "DeltaAnalysis",
     "DeltaType",
@@ -111,14 +100,12 @@ __all__ = [
 #: The module each exported name is resolved from on first access.
 _EXPORT_SOURCES = {
     "CacheLookup": "memory_palace.corpus.cache_lookup",
-    "CounterReinforcementTracker": "memory_palace.corpus.counter_reinforcement",
     "DECAY_CONFIG": "memory_palace.corpus.decay_model",
     "DeltaAnalysis": "memory_palace.corpus.marginal_value",
     "DeltaType": "memory_palace.corpus.marginal_value",
     "DecayCurve": "memory_palace.corpus.decay_model",
     "DecayModel": "memory_palace.corpus.decay_model",
     "DecayState": "memory_palace.corpus.decay_model",
-    "FeedbackType": "memory_palace.corpus.counter_reinforcement",
     "FullLineage": "memory_palace.corpus.source_lineage",
     "IntegrationDecision": "memory_palace.corpus.marginal_value",
     "IntegrationPlan": "memory_palace.corpus.marginal_value",
@@ -129,9 +116,7 @@ _EXPORT_SOURCES = {
     "QueryTemplateManager": "memory_palace.corpus.query_templates",
     "RedundancyCheck": "memory_palace.corpus.marginal_value",
     "RedundancyLevel": "memory_palace.corpus.marginal_value",
-    "ReinforcementCounter": "memory_palace.corpus.counter_reinforcement",
     "SIGNAL_WEIGHTS": "memory_palace.corpus.usage_tracker",
-    "SIMILARITY_THRESHOLD": "memory_palace.corpus.counter_reinforcement",
     "SimpleLineage": "memory_palace.corpus.source_lineage",
     "SourceLineageManager": "memory_palace.corpus.source_lineage",
     "SourceReference": "memory_palace.corpus.source_lineage",

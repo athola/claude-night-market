@@ -171,18 +171,11 @@ $(printf '  - %s\n' "${init_tasks[@]+"${init_tasks[@]}"}")"
         fi
       fi
 
-      # 2. Rotate skill logs (keep last 90 days)
-      if [ -d "${SKILL_LOGS_ROOT}" ]; then
-        old_logs=$({ find "${SKILL_LOGS_ROOT}" -name "*.jsonl" -type f -mtime +90 2>/dev/null || true; } | wc -l | tr -d ' ')
-        if [ "${old_logs}" -gt 0 ]; then
-          find "${SKILL_LOGS_ROOT}" -name "*.jsonl" -type f -mtime +90 -delete 2>/dev/null || true
-          maint_tasks+=("Deleted ${old_logs} skill log files (>90 days)")
-        else
-          maint_tasks+=("Skill logs: no old entries to clean")
-        fi
-      fi
+      # Skill logs are not rotated here. They are the usage evidence
+      # pensive skill-review, memory-palace skill-logs and sanctum's
+      # performance analysis read, and a 90-day delete destroyed it.
 
-      # 3. Rebuild index counts
+      # 2. Rebuild index counts
       if [ -d "${GARDEN_ROOT}" ]; then
         seeds_count=$(count_markdown "${GARDEN_ROOT}/seeds")
         seedlings_count=$(count_markdown "${GARDEN_ROOT}/seedlings")
@@ -211,7 +204,7 @@ $(printf '  - %s\n' "${init_tasks[@]+"${init_tasks[@]}"}")"
         fi
       fi
 
-      # 4. Check for duplicate web captures
+      # 3. Check for duplicate web captures
       if [ -d "${WEB_CAPTURES_DIR}" ] && command -v md5sum >/dev/null 2>&1; then
         dupes=$({ find "${WEB_CAPTURES_DIR}" -name "*.md" -type f -exec md5sum {} \; 2>/dev/null || true; } |
           awk '{print $1}' | sort | uniq -d | wc -l | tr -d ' ')

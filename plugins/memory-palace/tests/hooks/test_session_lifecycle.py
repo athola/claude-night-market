@@ -567,3 +567,127 @@ def test_dependency_digests_resolve_at_the_project_root(
     lc._fingerprint_dependencies([unit])
 
     assert "src/foo.py" in unit.file_digests
+
+
+class TestTheRecordComesFromTheTranscript:
+    """All 246 recorded sessions were empty.
+
+    Claude Code's Stop payload carries session_id, transcript_path, cwd
+    and stop_hook_active. The hook read stats, tools_used, files_modified
+    and transcript_summary, none of which the harness sends.
+    """
+
+    @staticmethod
+    def _transcript(tmp_path: Path) -> Path:
+        records = [
+            {
+                "type": "user",
+                "isMeta": True,
+                "timestamp": "2026-12-01T10:00:00Z",
+                "message": {"content": "<command-name>/init</command-name>"},
+            },
+            {
+                "type": "user",
+                "timestamp": "2026-12-01T10:00:01Z",
+                "message": {"content": "fix the parser bug in tokens.py"},
+            },
+            {
+                "type": "assistant",
+                "timestamp": "2026-12-01T10:01:00Z",
+                "message": {
+                    "content": [
+                        {
+                            "type": "tool_use",
+                            "name": "Read",
+                            "input": {"file_path": "/r/tokens.py"},
+                        },
+                        {
+                            "type": "tool_use",
+                            "name": "Edit",
+                            "input": {"file_path": "/r/tokens.py"},
+                        },
+                        {
+                            "type": "tool_use",
+                            "name": "Skill",
+                            "input": {"skill": "superpowers:systematic-debugging"},
+                        },
+                    ]
+                },
+            },
+            {
+                "type": "assistant",
+                "timestamp": "2026-12-01T10:05:00Z",
+                "message": {
+                    "content": [
+                        {
+                            "type": "tool_use",
+                            "name": "Write",
+                            "input": {"file_path": "/r/test_tokens.py"},
+                        },
+                        {"type": "text", "text": "done"},
+                    ]
+                },
+            },
+        ]
+        path = tmp_path / "t.jsonl"
+        path.write_text("\n".join(json.dumps(r) for r in records) + "\n{broken\n")
+        return path
+
+    def test_a_real_stop_payload_yields_a_populated_record(self, tmp_path) -> None:
+        """The harness payload plus its transcript fill every field."""
+        payload = {
+            "session_id": "abc",
+            "transcript_path": str(self._transcript(tmp_path)),
+            "cwd": str(tmp_path),
+            "hook_event_name": "Stop",
+            "stop_hook_active": False,
+        }
+
+        record = lc._build_record(payload)
+
+        assert record.summary == "fix the parser bug in tokens.py"
+        assert record.tools_used == ["Read", "Edit", "Skill", "Write"]
+        assert record.files_modified == ["/r/tokens.py", "/r/test_tokens.py"]
+        assert record.skills_used == ["superpowers:systematic-debugging"]
+        assert record.metadata["tool_use_count"] == 4
+        assert record.started_at == "2026-12-01T10:00:00Z"
+        assert record.duration_seconds == 300.0
+
+    def test_an_unreadable_transcript_leaves_the_defaults(self, tmp_path) -> None:
+        """A missing transcript leaves the record at its defaults."""
+        record = lc._build_record(
+            {"session_id": "abc", "transcript_path": str(tmp_path / "absent")}
+        )
+
+        assert record.tools_used == []
+        assert record.summary == ""
+
+    def test_payload_fields_still_win_when_present(self, tmp_path) -> None:
+        """A field the payload does carry is not overwritten."""
+        record = lc._build_record(
+            {
+                "session_id": "abc",
+                "transcript_path": str(self._transcript(tmp_path)),
+                "tools_used": ["Bash"],
+                "transcript_summary": "given",
+            }
+        )
+
+        assert record.tools_used == ["Bash"]
+        assert record.summary == "given"
+
+
+def test_a_credential_in_the_first_prompt_is_redacted(tmp_path: Path) -> None:
+    """The summary outlives the session on disk, as a queue entry does."""
+    transcript = tmp_path / "t.jsonl"
+    transcript.write_text(
+        json.dumps(
+            {"type": "user", "message": {"content": "use token=abc123secret here"}}
+        )
+        + "\n"
+    )
+
+    record = lc._build_record({"session_id": "s", "transcript_path": str(transcript)})
+
+    assert "abc123secret" not in record.summary
+    assert "[redacted]" in record.summary

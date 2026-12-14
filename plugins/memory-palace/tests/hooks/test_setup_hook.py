@@ -17,6 +17,7 @@ import json
 import os
 import shutil
 import subprocess
+import time
 from pathlib import Path
 
 import pytest
@@ -215,3 +216,26 @@ def test_an_unreadable_capture_subdirectory_does_not_abort_maintenance(
         locked.chmod(0o755)
     assert result.returncode == 0, result.stderr
     json.loads(result.stdout)
+
+
+@pytest.mark.unit
+def test_maintenance_keeps_old_skill_logs(tmp_path: Path) -> None:
+    """Scenario: skill logs are usage evidence, not cache
+    Given a skill log last written 200 days ago
+    When the maintenance trigger fires
+    Then the log is still there.
+
+    The 90-day rotation deleted what pensive skill-review, the
+    skill-logs command and sanctum's performance analysis read.
+    """
+    logs = tmp_path / ".claude" / "skills" / "logs" / "abstract"
+    logs.mkdir(parents=True)
+    old = logs / "2026-01-01.jsonl"
+    old.write_text('{"skill": "x"}\n')
+    stamp = time.time() - 200 * 86400
+    os.utime(old, (stamp, stamp))
+
+    result = _run("maintenance", tmp_path)
+
+    assert result.returncode == 0, result.stderr
+    assert old.exists()

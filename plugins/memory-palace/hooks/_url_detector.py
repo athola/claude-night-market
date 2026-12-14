@@ -139,34 +139,14 @@ def prompt_context(payload: dict[str, Any]) -> str | None:
     if not config.get("enabled", True):
         return None
 
-    # Check which URLs are new
-    new_urls = []
-    known_urls = []
-
-    for url in urls:
-        if is_known(url=url):
-            known_urls.append(url)
-        else:
-            new_urls.append(url)
-
-    context_parts = []
-
-    if new_urls:
-        context_parts.append(
-            f"Memory Palace: Detected {len(new_urls)} new URL(s) for knowledge intake:\n"
-            + "\n".join(f"  - {url}" for url in new_urls[:5]),
-        )
-        if len(new_urls) > 5:
-            context_parts.append(f"  ... and {len(new_urls) - 5} more")
-        context_parts.append(
-            "\nAfter processing the user's request, consider running the knowledge-intake "
-            "workflow to store valuable content from these URLs.",
-        )
-
-    if known_urls:
-        context_parts.append(
-            f"\nMemory Palace: {len(known_urls)} URL(s) already indexed. "
-            "Check memory-palace for existing knowledge before re-fetching.",
-        )
-
-    return "\n".join(context_parts)
+    # One short line, and only for URLs not yet captured. The block this
+    # replaced listed every URL, repeated an intake instruction, and added
+    # a line for already-indexed URLs: 152 injections, 46K characters, and
+    # the skill it recommended ran once.
+    new_urls = [url for url in urls if not is_known(url=url)]
+    if not new_urls:
+        return None
+    return (
+        f"Memory Palace: {len(new_urls)} new URL(s) in this prompt;"
+        " Skill(memory-palace:knowledge-intake) can store them."
+    )

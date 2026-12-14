@@ -238,12 +238,10 @@ def make_decision(request: DecisionRequest, deps: DecisionDeps) -> Any:
             )
             decision.context.append(msg)
         else:
+            # Nothing to say: a miss is flagged for intake and adds no
+            # context. The notice it used to inject was 1,045 lines of
+            # "No cached knowledge found" in 120 sessions.
             decision.should_flag_for_intake = True
-            decision.context.append(
-                "Memory Palace: No cached knowledge found. Proceeding with"
-                " web search. Result will be flagged for potential knowledge"
-                " intake.",
-            )
         return finalize_decision(request, deps, decision=decision)
 
     match_score = best_match.get("match_score", 0.0)
@@ -266,10 +264,8 @@ def make_decision(request: DecisionRequest, deps: DecisionDeps) -> Any:
             "Memory Palace (cache_only): Only weak matches found. Web search blocked.",
         )
     else:
+        # A weak match is a miss as far as the session is concerned.
         decision.should_flag_for_intake = True
-        decision.context.append(
-            "Memory Palace: Weak cache match. Proceeding with full web search.",
-        )
 
     return finalize_decision(request, deps, decision=decision)
 
@@ -286,29 +282,25 @@ def _handle_strong_match(
     mode = request.mode
     results = request.results
     match_score = best_match.get("match_score", 0.0)
-    title = best_match.get("title", "Untitled")
 
+    # The title is external text, so it appears only inside the wrapped
+    # entry that format_cached_entry_context builds, never in this line.
     if evergreen_topic or not freshness_required:
-        if mode == "cache_only":
-            decision.action = "block"
-            decision.context.append(
-                f"Memory Palace (cache_only): Found strong match"
-                f" ({match_score:.0%}) - '{title}'. Web search blocked.",
-            )
-        elif mode == "augment":
+        # A hit never blocks or replaces the web call, in any mode: the
+        # cached entry began as a web page, and serving it in place of a
+        # fresh fetch would let stored text stand in for the source.
+        if mode == "augment":
             decision.action = "augment"
             decision.context.append(
                 f"Memory Palace: Found strong cached match"
-                f" ({match_score:.0%}) - '{title}'."
-                " Combining with web search.",
+                f" ({match_score:.0%}). Combining with web search.",
             )
             decision.cached_entries = results[:3]
         else:
             decision.action = "augment"
             decision.context.append(
                 f"Memory Palace: Found strong cached match"
-                f" ({match_score:.0%}) - '{title}'. "
-                "This may answer your question."
+                f" ({match_score:.0%}). This may answer your question."
                 " Proceeding with web verification.",
             )
             decision.cached_entries = results[:1]
@@ -329,19 +321,13 @@ def _handle_partial_match(
 ) -> None:
     """Apply decision logic for partial cache matches (0.4-0.8)."""
     match_score = best_match.get("match_score", 0.0)
-    title = best_match.get("title", "Untitled")
 
-    if mode == "cache_only":
-        decision.action = "block"
-        decision.context.append(
-            f"Memory Palace (cache_only): Found partial match"
-            f" ({match_score:.0%}) - '{title}'. Web search blocked.",
-        )
-    elif mode == "augment":
+    # A hit never blocks the web call; see _handle_strong_match.
+    if mode == "augment":
         decision.action = "augment"
         decision.context.append(
-            f"Memory Palace: Found partial match ({match_score:.0%})"
-            f" - '{title}'. Augmenting with web search.",
+            f"Memory Palace: Found partial match ({match_score:.0%})."
+            " Augmenting with web search.",
         )
         decision.cached_entries = results[:3]
     else:
