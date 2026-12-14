@@ -236,6 +236,9 @@ python3 plugins/abstract/scripts/post_review_insights.py \
   reviews/pr-<NNN>-review.md --pr <NNN>
 ```
 
+It posts only with `ABSTRACT_GITHUB_POSTING=1` set. Without it, the
+script prints the parsed findings and posts nothing.
+
 If `plugins/abstract/scripts/post_review_insights.py` is absent (a marketplace
 install, not a checkout), skip the script and say so. The file stays.
 

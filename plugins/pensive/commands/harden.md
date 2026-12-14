@@ -71,7 +71,7 @@ practices for Python and Rust.
 7. **Report.** Markdown report saved to
    `reviews/harden-<date>.md`. A summary is posted to GitHub
    Discussions via `plugins/abstract/scripts/post_review_insights.py` when run on a
-   PR.
+   PR with `ABSTRACT_GITHUB_POSTING=1` set. Otherwise it prints the findings.
 
 ## Scope
 

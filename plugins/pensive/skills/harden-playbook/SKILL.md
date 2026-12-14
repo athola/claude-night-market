@@ -212,7 +212,9 @@ Write `reviews/harden-<date>.md` with:
 - Re-run instructions
 
 If running inside a PR context, post the executive summary as a
-comment via `plugins/abstract/scripts/post_review_insights.py`.
+comment via `plugins/abstract/scripts/post_review_insights.py`. It posts
+only with `ABSTRACT_GITHUB_POSTING=1` set and prints the findings
+otherwise.
 
 ## Severity Classification
 
