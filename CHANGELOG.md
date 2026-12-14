@@ -11,6 +11,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Project hook: slop scan before a `gh` post.**
+  `.claude/hooks/slop_scan_before_post.py` blocks an issue, pull request,
+  release or Discussion post whose body carries an em dash, a smart
+  quote, an arrow, a double dash, `+` as a conjunction or a tier-1 word.
+  It reads inline bodies, body files, `gh api` fields and `--input`
+  review payloads, and skips code spans. Over the 100 most recent
+  comments in this repository it matched 4. The posting workflows in
+  abstract, attune, minister and tome now name
+  `Skill(scribe:slop-detector)` before their `gh` call.
 - **imbue: differential check against the old code.**
   `verifier-integrity.md` Guard 7 compares old and new versions on
   Hypothesis-generated inputs. A refactor must produce no differing

@@ -3,5 +3,19 @@
   "workflowSizeGuideline": "medium",
   "worktree": {
     "baseRef": "head"
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/slop_scan_before_post.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
   }
 }

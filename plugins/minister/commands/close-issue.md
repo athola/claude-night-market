@@ -224,6 +224,9 @@ If user chooses to close:
 gh issue close <number> --repo <owner/repo> --reason completed --comment "Closed via /close-issue analysis. All acceptance criteria verified as met."
 ```
 
+A generated `--comment` in place of this default goes through
+`Skill(scribe:slop-detector)` first.
+
 #### If any issues are PARTIALLY DONE or NOT STARTED:
 
 ```

@@ -113,6 +113,9 @@ The template mode builds the full `gh issue create` command from responses.
 
 ### Phase 4: Create Issue
 
+Run `Skill(scribe:slop-detector)` on the title and body first and fix
+what it reports. The issue is public.
+
 Execute the GitHub CLI command to create the issue:
 
 ```bash

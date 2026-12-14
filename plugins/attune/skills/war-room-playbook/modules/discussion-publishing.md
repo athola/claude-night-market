@@ -53,6 +53,10 @@ If Discussions are not enabled or the "Decisions" category doesn't exist, warn t
 
 ### Step 3: Create the Discussion
 
+Run `Skill(scribe:slop-detector)` on the title, the body and each phase
+comment before any `gh` call, and fix what it reports. The Discussion is
+public.
+
 Create a Discussion in the "Decisions" category:
 
 ```bash
