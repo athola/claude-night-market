@@ -17,6 +17,37 @@ from typing import Any
 import yaml
 
 
+def _is_number(value: object) -> bool:
+    return (
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and math.isfinite(value)
+    )
+
+
+def _validate_model(path: Path, data: dict[str, Any]) -> None:
+    """Check the fields ``infer`` trusts, once, at the load boundary.
+
+    A malformed model is a server-side defect. Found here it stops the
+    daemon from starting with a message naming the file. Found mid-request
+    it raised TypeError in the handler and dropped the connection.
+    """
+    weights = data.get("weights", {})
+    if not isinstance(weights, dict) or not all(
+        isinstance(k, str) and _is_number(v) for k, v in weights.items()
+    ):
+        raise ValueError(
+            f"model file {path}: weights must map feature names to finite numbers"
+        )
+    if not _is_number(data.get("intercept", 0.0)):
+        raise ValueError(f"model file {path}: intercept must be a finite number")
+    blend = data.get("blend", {})
+    if not isinstance(blend, dict) or not all(_is_number(v) for v in blend.values()):
+        raise ValueError(f"model file {path}: blend weights must be finite numbers")
+    if not isinstance(data.get("sigmoid", False), bool):
+        raise ValueError(f"model file {path}: sigmoid must be true or false")
+
+
 class _ModelRegistry:
     """Load .yaml model files from a directory and run inference."""
 
@@ -33,6 +64,7 @@ class _ModelRegistry:
                 data = yaml.safe_load(fh)
             if not isinstance(data, dict):
                 raise ValueError(f"model file {path} is empty or not a mapping")
+            _validate_model(path, data)
             self._models[name] = data
 
     def list_models(self) -> list[str]:
@@ -84,6 +116,8 @@ class _ModelRegistry:
             score = 1.0 / (1.0 + math.exp(-clamped))
         else:
             score = linear
+        if not math.isfinite(score):
+            raise ValueError("the features produce a score that is not finite")
 
         blend_cfg = model.get("blend", {})
         wo = max(0.0, float(blend_cfg.get("word_overlap_weight", 0.5)))
