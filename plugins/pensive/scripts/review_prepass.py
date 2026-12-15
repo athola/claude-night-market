@@ -36,9 +36,6 @@ class FileContext:
         self.root = root
         self.files = files
 
-    def get_files(self) -> list[str]:
-        return list(self.files)
-
     def get_file_content(self, path: str) -> str:
         """Read ``path`` under the root. A missing file raises OSError."""
         return (self.root / path).read_text(encoding="utf-8", errors="replace")

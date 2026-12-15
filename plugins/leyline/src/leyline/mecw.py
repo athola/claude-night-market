@@ -294,15 +294,6 @@ class MECWMonitor:
 
         return len(issues) == 0, issues
 
-    def get_safe_budget(self) -> int:
-        """Get the safe token budget remaining before MECW threshold.
-
-        Returns:
-            Number of tokens that can be safely added
-
-        """
-        return max(0, self.mecw_threshold - self.current_tokens)
-
     def reset(self) -> None:
         """Reset the monitor (typically after context clear)."""
         self.current_tokens = 0

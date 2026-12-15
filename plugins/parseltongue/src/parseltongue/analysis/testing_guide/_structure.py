@@ -7,7 +7,7 @@ import re
 from typing import Any
 
 from ..async_analysis._base import parse_code
-from ._constants import HEAVY_PARAMETRIZE_THRESHOLD, MIN_FUNCTIONS_FOR_PARAMETRIZE
+from ._constants import MIN_FUNCTIONS_FOR_PARAMETRIZE
 
 _FUNCTION_NODES = (ast.FunctionDef, ast.AsyncFunctionDef)
 # Assertion helpers that are not spelled ``assert*``: pytest.raises(),
@@ -27,7 +27,7 @@ def _names_test(test_name: str, function_name: str) -> bool:
 
 
 class TestStructureMixin:
-    """AST-based analysis of test structure, coverage, and performance."""
+    """AST-based analysis of test structure and coverage."""
 
     async def analyze_testing(self, code: str, test_code: str = "") -> dict[str, Any]:
         # The helpers below drop a parse error, which read as "nothing to
@@ -377,84 +377,6 @@ class TestStructureMixin:
             if isinstance(target, ast.Name) and target.id not in raised:
                 raised.append(target.id)
         return raised
-
-    def analyze_mock_usage(self, code: str) -> dict[str, Any]:
-        """Analyze mock usage patterns in test code.
-
-        Args:
-            code: Test code to analyze
-
-        Returns:
-            Dictionary containing mock usage analysis
-        """
-        mock_analysis: dict[str, Any] = {
-            "patch_usage": [],
-            "mock_objects": [],
-            "assertions": {"uses_assert_called": False},
-        }
-
-        if not code:
-            return {"mock_analysis": mock_analysis}
-
-        # Detect patch usage
-        for match in re.finditer(r"patch\(['\"]([^'\"]+)['\"]\)", code):
-            mock_analysis["patch_usage"].append(match.group(1))
-
-        # Detect Mock() / MagicMock() creation
-        for match in re.finditer(r"(\w+)\s*=\s*(?:Mock|MagicMock)\(", code):
-            mock_analysis["mock_objects"].append(match.group(1))
-
-        # Check for assertion methods
-        if "assert_called" in code:
-            mock_analysis["assertions"]["uses_assert_called"] = True
-        if "assert_called_once" in code:
-            mock_analysis["assertions"]["uses_assert_called_once"] = True
-
-        return {"mock_analysis": mock_analysis}
-
-    def analyze_test_performance(self, code: str) -> dict[str, Any]:
-        """Analyze test performance characteristics.
-
-        Args:
-            code: Test code to analyze
-
-        Returns:
-            Dictionary containing performance analysis
-        """
-        performance: dict[str, Any] = {
-            "slow_tests": [],
-            "issues": {},
-            "optimizations": [],
-        }
-
-        if not code:
-            return {"performance_analysis": performance}
-
-        # Detect time.sleep usage
-        if "time.sleep" in code:
-            performance["issues"]["time_sleep"] = True
-            performance["slow_tests"].append("test_with_sleep")
-            performance["optimizations"].append(
-                "Remove time.sleep() from tests or use mocking"
-            )
-
-        # Detect expensive setup
-        if "create_large_dataset" in code or "expensive" in code.lower():
-            performance["issues"]["expensive_setup"] = True
-            performance["slow_tests"].append("test_with_expensive_setup")
-            performance["optimizations"].append(
-                "Use session-scoped fixtures for expensive setup"
-            )
-
-        # Detect heavy parametrize
-        param_match = re.search(r"range\((\d+)\)", code)
-        if param_match and int(param_match.group(1)) > HEAVY_PARAMETRIZE_THRESHOLD:
-            performance["issues"]["heavy_parametrize"] = True
-            performance["optimizations"].append(
-                "Reduce parametrize range or use sampling"
-            )
-
-        return {"performance_analysis": performance}
 
     def _extract_source_elements(
         self, code: str, _tree: ast.Module | None = None

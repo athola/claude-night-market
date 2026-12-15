@@ -291,40 +291,6 @@ def mock_skill_context():
 
 
 @pytest.fixture
-def sample_findings():
-    """Sample code review findings for testing."""
-    return [
-        {
-            "id": "SEC001",
-            "title": "Hardcoded API Key",
-            "location": "src/auth.ts:5",
-            "severity": "high",
-            "issue": "API key is hardcoded in source code",
-            "fix": "Use environment variables or secret management",
-            "code_snippet": "private apiKey: string = 'hardcoded-key';",
-        },
-        {
-            "id": "BUG001",
-            "title": "Uncaught Exception",
-            "location": "src/auth.ts:18",
-            "severity": "medium",
-            "issue": "Generic exception catching may mask errors",
-            "fix": "Catch specific exception types",
-            "code_snippet": "} catch (error) { console.error('Auth failed:', error); }",
-        },
-        {
-            "id": "PERF001",
-            "title": "Inefficient Loop",
-            "location": "rust/user_service.rs:25",
-            "severity": "low",
-            "issue": "Linear search through users for every query",
-            "fix": "Consider using HashMap for O(1) lookup",
-            "code_snippet": "users.iter().find(|u| u.id == id)",
-        },
-    ]
-
-
-@pytest.fixture
 def mock_agent_response() -> str:
     """Create a mock agent response for testing."""
     return """## Summary

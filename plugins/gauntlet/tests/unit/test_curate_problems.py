@@ -310,22 +310,6 @@ class TestValidateProposedEntries:
 
         assert len(errors) > 0
 
-    @pytest.mark.unit
-    def test_multiple_valid_entries_all_pass(self):
-        """
-        Scenario: A batch of valid entries all pass validation
-        Given two valid proposed problem dicts
-        When validate_proposed_entries is called on the list
-        Then an empty error list is returned for each
-        """
-        proposals = [
-            _sample_problem(id="x-001", category="graphs"),
-            _sample_problem(id="x-002", category="trees"),
-        ]
-        results = cp.validate_proposed_entries(proposals)
-
-        assert all(len(errs) == 0 for errs in results.values())
-
 
 # ---------------------------------------------------------------------------
 # Feature: Safety invariant: no writes to data/problems/

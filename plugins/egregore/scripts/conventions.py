@@ -431,30 +431,6 @@ def calculate_verdict(findings: Sequence[Finding]) -> Verdict:
     )
 
 
-def filter_steps(
-    all_steps: Sequence[str],
-    quality_config: dict[str, Any],
-) -> list[str]:
-    """Filter quality steps based on work item config.
-
-    If quality_config has "only", keep only those steps.
-    If quality_config has "skip", remove those steps.
-    "only" takes precedence over "skip".
-    Preserves pipeline order from all_steps.
-    """
-    only = quality_config.get("only")
-    if only is not None:
-        only_set = set(only)
-        return [s for s in all_steps if s in only_set]
-
-    skip = quality_config.get("skip")
-    if skip is not None:
-        skip_set = set(skip)
-        return [s for s in all_steps if s not in skip_set]
-
-    return list(all_steps)
-
-
 DEFAULT_CODEX = Path(__file__).resolve().parent.parent / "conventions" / "codex.yml"
 
 

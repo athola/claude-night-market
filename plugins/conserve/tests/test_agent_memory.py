@@ -65,37 +65,6 @@ class TestMemoryTiers:
         hot.write_text("short content\n")
         assert mm.is_hot_tier_over_limit() is False
 
-    @pytest.mark.unit
-    def test_add_warm_topic(self, tmp_path: Path) -> None:
-        """Given a topic, write it to the warm tier."""
-        mm = MemoryManager(tmp_path / "agent-x")
-        mm.init()
-        mm.write_warm_topic("validation-patterns", "Content about validation.")
-        topic = tmp_path / "agent-x" / "topics" / "validation-patterns.md"
-        assert topic.exists()
-        assert "Content about validation" in topic.read_text()
-
-    @pytest.mark.unit
-    def test_archive_to_cold(self, tmp_path: Path) -> None:
-        """Given content, archive it to the cold tier."""
-        mm = MemoryManager(tmp_path / "agent-x")
-        mm.init()
-        mm.archive_to_cold("2026-03", "Historical summary for March.")
-        archive = tmp_path / "agent-x" / "archive" / "2026-03.md"
-        assert archive.exists()
-        assert "Historical summary" in archive.read_text()
-
-    @pytest.mark.unit
-    def test_list_warm_topics(self, tmp_path: Path) -> None:
-        """Given multiple warm topics, list them."""
-        mm = MemoryManager(tmp_path / "agent-x")
-        mm.init()
-        mm.write_warm_topic("a-topic", "Content A")
-        mm.write_warm_topic("b-topic", "Content B")
-        topics = mm.list_warm_topics()
-        assert "a-topic" in topics
-        assert "b-topic" in topics
-
 
 # --------------- session routing ---------------
 

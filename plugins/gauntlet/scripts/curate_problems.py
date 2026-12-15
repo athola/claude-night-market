@@ -158,21 +158,6 @@ def validate_proposed_entry(proposed: dict[str, Any]) -> list[str]:
     return errors
 
 
-def validate_proposed_entries(
-    proposals: list[dict[str, Any]],
-) -> dict[str, list[str]]:
-    """Validate a batch of proposed entries.
-
-    Returns a dict mapping each entry's ``id`` (or its list index as a
-    string) to a list of error strings.
-    """
-    results: dict[str, list[str]] = {}
-    for i, proposal in enumerate(proposals):
-        key = str(proposal.get("id", i))
-        results[key] = validate_proposed_entry(proposal)
-    return results
-
-
 def generate_report(problems_dir: Path, output_path: Path) -> None:
     """Analyse *problems_dir* and write a markdown report to *output_path*.
 

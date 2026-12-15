@@ -37,10 +37,6 @@ class Budget:
         self.last_rate_limit_at = now.isoformat()
         self.cooldown_until = (now + timedelta(minutes=cooldown_minutes)).isoformat()
 
-    def increment_session(self) -> None:
-        """Increment the session counter by one."""
-        self.session_count += 1
-
 
 def is_in_cooldown(budget: Budget) -> bool:
     """Check whether the budget is currently in a cooldown period.

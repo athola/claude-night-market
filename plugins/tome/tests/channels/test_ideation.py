@@ -20,7 +20,6 @@ from tome.channels import ideation
 from tome.channels.ideation import (
     IDEATION_CRITERIA,
     get_method,
-    list_categories,
     load_methods,
     rotation_plan,
     score_idea,
@@ -57,7 +56,7 @@ def test_get_method_known_and_unknown() -> None:
 
 
 def test_at_least_four_categories() -> None:
-    assert len(list_categories()) >= 4
+    assert len({m["category"] for m in load_methods()}) >= 4
 
 
 # ---------------------------------------------------------------------------

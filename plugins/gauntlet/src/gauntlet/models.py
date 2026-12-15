@@ -414,13 +414,6 @@ class DeveloperProgress:
             return 0.0
         return sum(r.score() for r in records) / len(records)
 
-    def type_accuracy(self, challenge_type: str) -> float:
-        """Return mean score for a specific challenge type."""
-        records = [r for r in self.history if r.challenge_type == challenge_type]
-        if not records:
-            return 0.0
-        return sum(r.score() for r in records) / len(records)
-
     def to_dict(self) -> dict[str, Any]:
         """Serialize to a JSON-compatible dictionary."""
         return {
@@ -551,10 +544,6 @@ class OnboardingProgress:
             self.graduated = True
         else:
             self.current_stage += 1
-
-    def is_graduated(self) -> bool:
-        """Return True if the developer has completed all onboarding stages."""
-        return self.graduated
 
     def __post_init__(self) -> None:
         """Reject a current_stage outside the valid 1-``_MAX_STAGE`` range."""

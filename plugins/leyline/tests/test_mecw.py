@@ -138,13 +138,6 @@ class TestMECWMonitor:
         assert not any("Approaching MECW limit" in w for w in status.warnings)
 
     @pytest.mark.bdd
-    def test_get_safe_budget_returns_remaining_headroom(self) -> None:
-        """Scenario: Safe budget reports tokens remaining before threshold."""
-        monitor = mecw.MECWMonitor(max_context=100)
-        monitor.track_usage(30)
-        assert monitor.get_safe_budget() == 20  # threshold=50, 50-30=20
-
-    @pytest.mark.bdd
     def test_reset_clears_state(self) -> None:
         """Scenario: Reset restores monitor to clean state."""
         monitor = mecw.MECWMonitor(max_context=100)

@@ -101,16 +101,6 @@ def get_method(method_id: str) -> dict[str, Any] | None:
     return None
 
 
-def list_categories() -> list[str]:
-    """Return the distinct categories in catalogue first-appearance order."""
-    seen: list[str] = []
-    for method in load_methods():
-        category = method.get("category", "")
-        if category and category not in seen:
-            seen.append(category)
-    return seen
-
-
 def _diverse_order(methods: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Reorder methods round-robin across categories.
 

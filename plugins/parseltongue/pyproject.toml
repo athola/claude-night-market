@@ -214,7 +214,6 @@ ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
 module = [
-    "parseltongue.analysis.pattern_matching._gof",
     "parseltongue.analysis.pattern_matching._analysis",
     "parseltongue.analysis.pattern_matching._ddd",
     "parseltongue.analysis.pattern_matching._test_patterns",
