@@ -58,7 +58,10 @@ entry. "A model might get this wrong" is not evidence.
 
 ## Retired patterns
 
-Do not add these, and remove them when editing a file that has them:
+Do not add these, and remove them when editing a file that has them.
+`plugins/abstract/scripts/scaffolding_audit.py` finds them, and
+`scripts/check_scaffolding_drift.py` blocks a commit that adds one to a
+shipped skill:
 
 - **Rationalization tables** pairing a thought with why it is wrong.
   They foreclose the case where the thought was correct, which is the

@@ -13,7 +13,7 @@ Process scaffolding that a frontier model does not need is cut or made
 opt-in, and code that nothing ran is given an entry point or deleted.
 Every hook that blocks still decides as it did in 1.10.6, which
 `tests/test_hook_decisions_unchanged.py` checks against a recorded
-baseline. Across the branch: 34,107 lines removed, 17,327 added.
+baseline. Across the branch: 34,112 lines removed, 17,606 added.
 
 ### Added
 
@@ -32,6 +32,14 @@ baseline. Across the branch: 34,107 lines removed, 17,327 added.
   with the Superpowers replication as the worked example. The sanctum
   `pr-agent` description was cut from 123 words to 28 to pay for it, and
   the listing ceiling falls from 7,661 to 7,588 words.
+- **Pressure-prose gate and repo defaults.** `scripts/check_scaffolding_drift.py`
+  runs at pre-commit and fails when a shipped skill gains forced-process
+  phrasing over `scripts/scaffolding_pressure_baseline.json` (71 hits in 19
+  skills today; a new skill is allowed none). The path-scoped rule
+  `.claude/rules/skill-frontier-fit.md` loads when Claude edits a skill,
+  agent or command and points at the audit and the benchmark bar.
+  `bounded-autonomy.md`, the change-control and research-methodology
+  project skills, and the `plugin-developer` agent now name both.
 - **Hook decision baseline.** `tests/hook_decisions/` replays every hook
   with a deny path under default, enforce and headless settings and pins
   each decision.

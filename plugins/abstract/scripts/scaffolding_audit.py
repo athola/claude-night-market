@@ -171,7 +171,8 @@ def audit_skill(skill_dir: Path, root: Path) -> dict[str, Any]:
     }
 
 
-def _skill_dirs(target: Path) -> list[Path]:
+def skill_dirs(target: Path) -> list[Path]:
+    """Skill directories under ``target``, or ``target`` itself."""
     if target.name == "SKILL.md":
         return [target.parent]
     if (target / "SKILL.md").is_file():
@@ -190,7 +191,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", type=Path, default=Path.cwd(), help="repository root")
     parser.add_argument("--summary", action="store_true", help="print verdict counts")
     args = parser.parse_args(argv)
-    dirs = sorted({d for t in args.targets for d in _skill_dirs(t)})
+    dirs = sorted({d for t in args.targets for d in skill_dirs(t)})
     rows = [audit_skill(d, args.root) for d in dirs]
     rows.sort(key=lambda row: row["skill"])
     if args.summary:

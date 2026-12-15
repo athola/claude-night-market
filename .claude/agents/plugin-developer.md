@@ -9,7 +9,7 @@ description: |
 tools: Read, Write, Edit, Bash, Glob, Grep, Task, WebFetch, WebSearch
 model: sonnet
 permissionMode: default
-skills: abstract:validate-plugin, abstract:skill-authoring, abstract:modular-skills
+skills: abstract:validate-plugin, abstract:skill-authoring, abstract:modular-skills, abstract:scaffolding-audit
 ---
 
 # Plugin Developer Mode
@@ -47,5 +47,7 @@ Delegate specialized work to:
 1. Understand existing patterns in the target plugin
 2. Follow the established conventions
 3. Validate changes with abstract:validate-plugin
-4. Test any Python code with parseltongue agents
-5. Update documentation as needed
+4. For a skill change, run abstract:scaffolding-audit before and after,
+   and add no pressure prose (the pre-commit guard blocks it)
+5. Test any Python code with parseltongue agents
+6. Update documentation as needed

@@ -72,6 +72,9 @@ script.
   The archetypes paradigm skills read as general practice, but
   generated projects reference them by name. Check inbound references
   before cutting.
+- Pressure prose is a ratchet too. In the night-market repository,
+  `scripts/check_scaffolding_drift.py` fails a commit that adds hits to
+  a skill, and `--update` lowers the baseline after a rewrite.
 - The listing is a ratchet. In the night-market repository,
   `tests/test_listing_word_budget.py` caps the always-on description
   words. A new skill pays for its description by trimming another.
