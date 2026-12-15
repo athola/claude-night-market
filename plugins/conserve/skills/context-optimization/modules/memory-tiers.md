@@ -75,8 +75,8 @@ At the end of every significant session:
 ## Integration
 
 - `scripts/agent_memory.py init DIR` creates the tier layout, and
-  `hot-status DIR` checks the limit. The `MemoryManager` class in the
-  same file is the Python API for managing tiers
+  `hot-status DIR` checks the limit. Moving content between the warm
+  and cold tiers is a plain file move
 - Egregore orchestrator can use hot tier for cross-item
   context preservation
 - Continuation agents should save state to warm tier
