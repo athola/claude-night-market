@@ -48,7 +48,11 @@ _PRESSURE = """# Demo
 
 ## The Iron Law
 
-YOU MUST run this before anything else. NO EXCEPTIONS.
+```
+NO RELEASE WITHOUT REVIEW FIRST
+```
+
+YOU MUST run this before anything else. NO EXCEPTIONS. If unsure, STOP.
 
 | Thought | Reality |
 |---------|---------|
@@ -83,11 +87,33 @@ class TestVerdicts:
         assert result["verdict"] == "rewrite"
         kinds = {hit["pattern"] for hit in result["pressure"]}
         assert {
-            "iron_law",
+            "caps_decree",
             "you_must",
             "no_exceptions",
+            "stop_caps",
             "rationalization_table",
         } <= kinds
+
+    def test_naming_a_rule_is_not_pressure(self, tmp_path: Path) -> None:
+        """GIVEN a plain reference to the Iron Law by name THEN no hit.
+
+        The name labels a rule that validators and hooks also use. The
+        pressure is the decree that states it, which caps_decree catches.
+        """
+        body = (
+            _LOCAL + "\nThe Iron Law in proof-of-work asks for a failing test first.\n"
+        )
+        result = audit.audit_skill(_skill(tmp_path, "named", body), tmp_path)
+        assert result["pressure"] == []
+
+    def test_stop_as_a_label_is_not_pressure(self, tmp_path: Path) -> None:
+        """GIVEN STOP as a zone name or an answer token THEN no hit."""
+        body = (
+            _LOCAL
+            + "\n| 2.5+ | STOP | wrong approach |\n\nIt answers STOP or CONTINUE.\n"
+        )
+        result = audit.audit_skill(_skill(tmp_path, "label", body), tmp_path)
+        assert result["pressure"] == []
 
     def test_general_practice_with_no_local_facts_means_fold(
         self, tmp_path: Path

@@ -48,10 +48,11 @@ skill). The verdict is the first that applies:
 | `keep` | None of the above | Leave it |
 
 The pressure patterns are the forms that recast disagreement as bad
-faith or narrate a fixed route, such as `iron_law`,
-`rationalization_table`, the all-caps intensifiers and
-`cannot_be_overridden`. The full list is `PRESSURE_PATTERNS` in the
-script.
+faith or narrate a fixed route, such as `caps_decree` (a rule stated in
+capitals), `rationalization_table`, the all-caps intensifiers and
+`cannot_be_overridden`. Naming a rule is not pressure, so a reference to
+a rule by name does not count. The full list is `PRESSURE_PATTERNS` and
+`CAPS_DECREE` in the script.
 
 ## When NOT To Use
 

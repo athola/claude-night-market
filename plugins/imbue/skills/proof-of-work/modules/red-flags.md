@@ -1,4 +1,4 @@
-# Red Flags: Claims That Need a Check
+# Claims That Need a Check
 
 Some claims are usually written before the check that would back them.
 Each family below lists those claims and the check that turns one into

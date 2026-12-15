@@ -76,9 +76,8 @@ Decision: [Fits/Requires split/Requires drop]
 - The right way to do it is the simplest way that works.
 - Refactoring carries Complexity cost like any other change. Score it.
 
-## Red Flags
+## Signs of Overengineering
 
-**Red flags that indicate overengineering:**
 - Enjoying the solution more than solving the problem
 - Adding "flexibility" for unspecified future needs
 - Creating abstractions before the third use case

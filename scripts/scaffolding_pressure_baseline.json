@@ -1,25 +1,5 @@
 {
-  "max_pressure_hits": {
-    "abstract:escalation-governance": 4,
-    "abstract:modular-skills": 3,
-    "abstract:skill-authoring": 9,
-    "abstract:skills-eval-playbook": 3,
-    "attune:project-brainstorming": 1,
-    "conjure:delegation-core": 1,
-    "imbue:assisted-mastery": 2,
-    "imbue:justify-playbook": 4,
-    "imbue:karpathy-principles": 3,
-    "imbue:proof-of-work": 22,
-    "imbue:scope-guard": 4,
-    "imbue:vow-enforcement": 4,
-    "leyline:testing-quality-standards": 1,
-    "pensive:api-review-playbook": 2,
-    "pensive:code-refinement": 1,
-    "pensive:harden-playbook": 1,
-    "pensive:performance-review-playbook": 2,
-    "sanctum:pr-prep": 2,
-    "sanctum:pr-review-playbook": 2
-  },
+  "max_pressure_hits": {},
   "_comment": "Ratchet baseline for check_scaffolding_drift.py: forced-process phrasing allowed per shipped skill, as counted by plugins/abstract/scripts/scaffolding_audit.py. A skill not listed is allowed none. Lower an entry by rewriting the skill and running the guard with --update; the guard refuses to raise one.",
   "_recorded": "2026-12-14"
 }

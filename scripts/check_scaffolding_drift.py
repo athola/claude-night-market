@@ -2,7 +2,7 @@
 """Block new pressure prose in shipped skills.
 
 ``abstract:scaffolding-audit`` counts the forced-process phrasing that
-``.claude/rules/bounded-autonomy.md`` retires: Iron Law framing,
+``.claude/rules/bounded-autonomy.md`` retires: decrees in capitals,
 rationalization tables, all-caps intensifiers. This guard fails a commit
 when any skill under ``plugins/`` carries more hits than
 ``scripts/scaffolding_pressure_baseline.json`` allows. A skill the

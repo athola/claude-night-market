@@ -37,7 +37,7 @@ Claude's skill selection uses the `description` field to decide which skill to r
 - [ ] NO "Perfect for" / "Don't use when" lists
 - [ ] NO conditional logic that duplicates description
 
-### Red Flags
+### Signs of Poor Isolation
 
 These patterns indicate poor trigger isolation:
 
@@ -82,7 +82,7 @@ The budget is defined in `Skill(abstract:skill-authoring)` module
 | 5 | Imperative wording appears only on invariants, each with its reason |
 | 3 | One imperative without a stated reason, or on a default |
 | 1 | Imperatives used for emphasis on ordinary guidance |
-| 0 | Pressure language such as "YOU MUST" or "NON-NEGOTIABLE" used as a category default |
+| 0 | Pressure language such as `YOU MUST` or `NON-NEGOTIABLE` used as a category default |
 
 ### What Earns Imperative Wording
 

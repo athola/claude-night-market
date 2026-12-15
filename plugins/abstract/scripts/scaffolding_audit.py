@@ -40,7 +40,9 @@ from typing import Any
 MIN_LOCAL_FACTS = 3
 
 PRESSURE_PATTERNS = {
-    "iron_law": re.compile(r"\bIron Law\b"),
+    # The imperative only: "STOP." or "STOP and ...". STOP as a zone or an
+    # answer token (GREEN/RED/STOP, STOP or CONTINUE) is a label.
+    "stop_caps": re.compile(r"\bSTOP(?:[.!]|\s+and\b)"),
     "red_flags_heading": re.compile(r"^#+\s*Red Flags", re.M),
     "you_must": re.compile(r"\bYOU MUST\b"),
     "absolutely_must": re.compile(r"\bABSOLUTELY MUST\b"),
@@ -53,6 +55,12 @@ PRESSURE_PATTERNS = {
         r"^\|\s*(Thought|Excuse|Rationali[sz]ation)s?\s*\|", re.I | re.M
     ),
 }
+
+# An all-caps rule statement such as "NO SHIPPING WITHOUT REVIEW FIRST".
+# Naming a rule is not pressure; decreeing it in capitals is.
+CAPS_DECREE = re.compile(
+    r"^[ \t]*(?:NO|NEVER|ALWAYS)(?:[ \t]+[A-Z][A-Z'-]*){3,}[ \t]*[.!]?[ \t]*$", re.M
+)
 
 _FRONTMATTER = re.compile(r"\A---\n(.*?)\n---\n?", re.S)
 _DESCRIPTION = re.compile(r"^description:\s*(.*?)(?=^[\w-]+:|\Z)", re.S | re.M)
@@ -97,10 +105,13 @@ def _pressure(body: str, source: str) -> list[dict[str, Any]]:
     # keep the line breaks so a hit reports its real line.
     prose = _FENCE.sub(lambda m: "\n" * m.group(0).count("\n"), body)
     prose = _INLINE.sub("", prose)
+    scans = [(name, pattern, prose) for name, pattern in PRESSURE_PATTERNS.items()]
+    # A decree is often set in a fence for emphasis, so it is read there too.
+    scans.append(("caps_decree", CAPS_DECREE, _INLINE.sub("", body)))
     hits = []
-    for name, pattern in PRESSURE_PATTERNS.items():
-        for match in pattern.finditer(prose):
-            line = prose.count("\n", 0, match.start()) + 1
+    for name, pattern, text in scans:
+        for match in pattern.finditer(text):
+            line = text.count("\n", 0, match.start()) + 1
             hits.append({"pattern": name, "file": source, "body_line": line})
     return hits
 

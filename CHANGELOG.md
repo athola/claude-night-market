@@ -13,7 +13,7 @@ Process scaffolding that a frontier model does not need is cut or made
 opt-in, and code that nothing ran is given an entry point or deleted.
 Every hook that blocks still decides as it did in 1.10.6, which
 `tests/test_hook_decisions_unchanged.py` checks against a recorded
-baseline. Across the branch: 34,112 lines removed, 17,607 added.
+baseline. Across the branch: 34,144 lines removed, 17,664 added.
 
 ### Added
 
@@ -34,12 +34,20 @@ baseline. Across the branch: 34,112 lines removed, 17,607 added.
   the listing ceiling falls from 7,661 to 7,588 words.
 - **Pressure-prose gate and repo defaults.** `scripts/check_scaffolding_drift.py`
   runs at pre-commit and fails when a shipped skill gains forced-process
-  phrasing over `scripts/scaffolding_pressure_baseline.json` (71 hits in 19
-  skills today; a new skill is allowed none). The path-scoped rule
+  phrasing over `scripts/scaffolding_pressure_baseline.json`. The
+  baseline is empty, so no skill may carry any. The path-scoped rule
   `.claude/rules/skill-frontier-fit.md` loads when Claude edits a skill,
   agent or command and points at the audit and the benchmark bar.
   `bounded-autonomy.md`, the change-control and research-methodology
   project skills, and the `plugin-developer` agent now name both.
+- **Pressure prose rewritten.** The audit first reported 71 hits in 19
+  skills. 52 were the name "Iron Law", which validators, hooks and tests
+  use for the test-first rule, so the scanner now matches an all-caps
+  decree instead of the name, and a bare STOP label no longer counts.
+  The rest were rewritten: escalation-governance's decree and STOP
+  headings, scope-guard's MANDATORY steps, and eight quoted phrases set
+  in code. Warning-sign lists in six files lost their "Red Flags"
+  titles.
 - **Hook decision baseline.** `tests/hook_decisions/` replays every hook
   with a deny path under default, enforce and headless settings and pins
   each decision.
