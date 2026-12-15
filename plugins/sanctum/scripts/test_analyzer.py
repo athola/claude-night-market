@@ -280,7 +280,9 @@ class TestAnalyzer:
                 "needs_tests": categories["added"] + categories["modified"],
             }
 
-        except Exception as e:
+        except (OSError, subprocess.SubprocessError) as e:
+            # Running git can fail on the environment. The parsing above
+            # fails only on a bug, which should surface as a traceback.
             return {"error": str(e)}
 
     def generate_report(self, analysis_type: str = "coverage") -> str:

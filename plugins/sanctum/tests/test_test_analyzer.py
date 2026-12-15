@@ -8,6 +8,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 SCRIPT_PATH = Path(__file__).parent.parent / "scripts" / "test_analyzer.py"
 
 
@@ -485,3 +487,27 @@ def test_human_report_prints_each_gap_reason(tmp_path, monkeypatch, capsys):
     out = capsys.readouterr().out
     assert "no test file found" in out
     assert "no details" not in out
+
+
+def test_analyze_git_changes_reports_a_missing_directory_as_an_error(tmp_path):
+    """Running git in a directory that is gone is an environment failure."""
+    module = _load_script()
+    analyzer = module.TestAnalyzer(tmp_path / "gone")
+    assert "error" in analyzer.analyze_git_changes()
+
+
+def test_analyze_git_changes_lets_a_parsing_bug_propagate(tmp_path, monkeypatch):
+    """A defect in the parsing loop raises instead of posing as an error.
+
+    The handler caught Exception, so a bug in the loop came back as an
+    ordinary {"error": ...} payload indistinguishable from "not a repo".
+    """
+    module = _load_script()
+
+    class _Result:
+        returncode = 0
+        stdout = None  # forces AttributeError in the parser
+
+    monkeypatch.setattr(module.subprocess, "run", lambda *a, **k: _Result())
+    with pytest.raises(AttributeError):
+        module.TestAnalyzer(tmp_path).analyze_git_changes()

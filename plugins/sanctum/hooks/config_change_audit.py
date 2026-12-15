@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Audit log for configuration changes during a session.
+"""Audit line on stderr for configuration changes during a session.
+
+The line goes to stderr only: no file is written, so the record lasts as
+long as the transcript or the verbose hook log that captures it.
 
 The hook accepts two payload shapes:
 

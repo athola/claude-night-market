@@ -62,18 +62,31 @@ def _extract_from_post_tool_use(payload: dict) -> tuple[str, str]:
 
     Returns empty strings for either field that cannot be recovered.
     """
-    tool_input = payload.get("tool_input") or {}
-    tool_response = payload.get("tool_response") or ""
-
+    tool_input = payload.get("tool_input")
+    if not isinstance(tool_input, dict):
+        tool_input = {}
     description = tool_input.get("description") or tool_input.get("subject") or ""
+    return _response_task_id(payload.get("tool_response")), description
 
-    task_id = ""
+
+def _response_task_id(tool_response: object) -> str:
+    """Recover the task id from a TaskCreate response, str or dict.
+
+    The runtime sends either form. A dict carries the id as ``task.id`` or
+    ``id``; failing that, its text is scanned like the str form.
+    """
+    if isinstance(tool_response, dict):
+        task = tool_response.get("task")
+        nested = task.get("id") if isinstance(task, dict) else None
+        found = _task_id(nested if nested is not None else tool_response.get("id"))
+        if found:
+            return found
+        tool_response = json.dumps(tool_response)
     if isinstance(tool_response, str):
         match = _TASK_ID_RE.search(tool_response)
         if match:
-            task_id = match.group(1)
-
-    return task_id, description
+            return match.group(1)
+    return ""
 
 
 def _task_id(value: object) -> str:
@@ -89,7 +102,9 @@ def _parse(payload: dict) -> tuple[str, str, str] | None:
             task_id, description = _extract_from_post_tool_use(payload)
             return "created", task_id, description
         if tool_name == "TaskUpdate":
-            tool_input = payload.get("tool_input") or {}
+            tool_input = payload.get("tool_input")
+            if not isinstance(tool_input, dict):
+                tool_input = {}
             status = tool_input.get("status")
             if status not in _FINAL_STATUSES:
                 return None
