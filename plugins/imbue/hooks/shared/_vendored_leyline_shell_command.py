@@ -45,6 +45,12 @@ _WRAPPERS: dict[str, tuple[frozenset[str], int]] = {
     "nice": (frozenset(("-n", "--adjustment")), 0),
     "timeout": (frozenset(("-s", "-k", "--signal", "--kill-after")), 1),
     "xargs": (frozenset(("-a", "-d", "-E", "-I", "-L", "-n", "-P", "-s")), 0),
+    "setsid": (frozenset(), 0),
+    "flock": (frozenset(("-w", "-E", "--timeout", "--conflict-exit-code")), 1),
+    "ionice": (frozenset(("-c", "-n", "-p", "--class", "--classdata")), 0),
+    "stdbuf": (frozenset(("-i", "-o", "-e", "--input", "--output", "--error")), 0),
+    "watch": (frozenset(("-n", "--interval")), 0),
+    "busybox": (frozenset(), 0),
     "sudo": (
         frozenset(
             ("-u", "-g", "-C", "-D", "-h", "-p", "-r", "-t", "-U", "-T", "-R")

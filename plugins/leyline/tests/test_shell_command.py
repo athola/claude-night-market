@@ -316,3 +316,26 @@ def test_git_commit_end_is_none_without_a_commit() -> None:
 def test_quoted_or_escaped_git_is_still_detected(command: str) -> None:
     """GIVEN a quoted ``git``, THEN the commit is detected like the bare form."""
     assert is_git_commit(command)
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "setsid git commit -m x",
+        "setsid -f git commit -m x",
+        "flock /tmp/l git commit -m x",
+        "flock -w 5 /tmp/l git commit -m x",
+        "ionice -c3 git commit -m x",
+        "ionice -c 3 -n 7 git commit -m x",
+        "stdbuf -oL git commit -m x",
+        "stdbuf -o L git commit -m x",
+        "busybox sh -c 'git commit -m x'",
+        "watch -n 5 git commit -m x",
+        "watch -d git commit -m x",
+    ],
+)
+def test_more_process_wrappers_are_seen_through(command: str) -> None:
+    """Each of these runs git commit, and a gate built on is_git_commit
+    treated a False here as "no commit".
+    """
+    assert is_git_commit(command)
