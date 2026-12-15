@@ -38,6 +38,38 @@
         "hooks": [
           {
             "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/vow_no_ai_attribution.py\"",
+            "timeout": 2,
+            "if": "Bash(*gh *)"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/vow_no_ai_attribution.py\"",
+            "timeout": 2,
+            "if": "Bash(*glab *)"
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__.*(github|gitlab).*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/vow_no_ai_attribution.py\"",
+            "timeout": 2
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/vow_no_emoji_commits.py\"",
             "timeout": 2,
             "if": "Bash(*git *commit*)"
