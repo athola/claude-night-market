@@ -21,6 +21,7 @@ modules:
 - modules/command-skill-matrix.md
 - modules/progress-tracking.md
 - modules/artifact-structure.md
+- modules/writing-plans-extensions.md
 progressive_loading: true
 usage_patterns:
 - workflow-coordination
