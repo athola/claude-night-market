@@ -13,7 +13,7 @@ Process scaffolding that a frontier model does not need is cut or made
 opt-in, and code that nothing ran is given an entry point or deleted.
 Every hook that blocks still decides as it did in 1.10.6, which
 `tests/test_hook_decisions_unchanged.py` checks against a recorded
-baseline. Across the branch: 34,107 lines removed, 17,325 added.
+baseline. Across the branch: 34,107 lines removed, 17,327 added.
 
 ### Added
 
