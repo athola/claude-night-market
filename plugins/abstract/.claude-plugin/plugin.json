@@ -33,6 +33,7 @@
     "./skills/plugin-review-playbook",
     "./skills/rules-eval-playbook",
     "./skills/skill-authoring",
+    "./skills/scaffolding-audit",
     "./skills/skill-graph-audit",
     "./skills/skills-eval-playbook",
     "./skills/subagent-testing"

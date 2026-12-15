@@ -13,7 +13,7 @@ Process scaffolding that a frontier model does not need is cut or made
 opt-in, and code that nothing ran is given an entry point or deleted.
 Every hook that blocks still decides as it did in 1.10.6, which
 `tests/test_hook_decisions_unchanged.py` checks against a recorded
-baseline. Across the branch: 34,094 lines removed, 16,754 added.
+baseline. Across the branch: 34,107 lines removed, 17,325 added.
 
 ### Added
 
@@ -23,6 +23,15 @@ baseline. Across the branch: 34,094 lines removed, 16,754 added.
   Holm correction. Only one model's drop clears noise before correction,
   and none after it. `benchmarks/live_ab/PREREG.md` preregisters a
   non-inferiority run of this release against 1.10.6.
+- **`abstract:scaffolding-audit`.** A meta skill and a read-only scanner,
+  `plugins/abstract/scripts/scaffolding_audit.py`, that report per skill
+  the always-on description words, the local facts it carries, its
+  pressure prose with line numbers, and its inbound references, then
+  give a `rewrite`, `fold`, `unrouted` or `keep` verdict. Its benchmark
+  module states the evidence bar a skills on/off benchmark must clear,
+  with the Superpowers replication as the worked example. The sanctum
+  `pr-agent` description was cut from 123 words to 28 to pay for it, and
+  the listing ceiling falls from 7,661 to 7,588 words.
 - **Hook decision baseline.** `tests/hook_decisions/` replays every hook
   with a deny path under default, enforce and headless settings and pins
   each decision.

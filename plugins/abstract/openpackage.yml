@@ -37,6 +37,7 @@ skills:
 - skills/methodology-curator
 - skills/modular-skills
 - skills/rules-eval-playbook
+- skills/scaffolding-audit
 - skills/skill-authoring
 - skills/skills-eval-playbook
 - skills/subagent-testing

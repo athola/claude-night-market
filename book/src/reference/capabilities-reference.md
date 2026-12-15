@@ -191,6 +191,7 @@ A workflow only runs when it is asked for. None starts implicitly.
 | `rules-eval-playbook` | [abstract](../plugins/abstract.md) | Evaluate and validate Claude Code rules in `.claude/rules/` directories |
 | `rust-review-playbook` | [pensive](../plugins/pensive.md) | Rust-specific checking |
 | `safety-critical-patterns` | [pensive](../plugins/pensive.md) | NASA Power of 10 rules for verifiable code |
+| `scaffolding-audit` | [abstract](../plugins/abstract.md) | Judge whether skills earn their context on frontier models; weigh skill benchmarks |
 | `scope-guard` | [imbue](../plugins/imbue.md) | Anti-overengineering |
 | `sem-integration` | [leyline](../plugins/leyline.md) | Semantic diff CLI detection and fallback |
 | `service-registry` | [leyline](../plugins/leyline.md) | Service discovery, quotas, and usage logging |
