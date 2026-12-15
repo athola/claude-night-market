@@ -121,3 +121,27 @@ def test_without_abstract_constructing_a_manager_raises(tmp_path: Path) -> None:
 
     assert result.returncode != 0
     assert "Task management requires the abstract plugin" in result.stderr
+
+
+def test_a_broken_abstract_fails_the_import_instead_of_stubbing(
+    tmp_path: Path,
+) -> None:
+    """An installed abstract that lacks a symbol is a bug, not an absence.
+
+    Catching every ImportError reported a renamed symbol as "abstract plugin
+    not found" and silently disabled task management.
+    """
+    isolated = tmp_path / "plugins" / "spec-kit" / "scripts"
+    shutil.copytree(
+        _SCRIPTS_DIR, isolated, ignore=shutil.ignore_patterns("__pycache__")
+    )
+    fake = tmp_path / "plugins" / "abstract" / "src" / "abstract"
+    fake.mkdir(parents=True)
+    (fake / "__init__.py").write_text("")
+    (fake / "tasks_manager_base.py").write_text("TasksManager = object\n")
+
+    result = _import_report(isolated)
+
+    assert result.returncode != 0
+    assert "ImportError" in result.stderr
+    assert "abstract plugin not found" not in result.stderr

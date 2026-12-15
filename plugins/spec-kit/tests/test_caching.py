@@ -637,23 +637,6 @@ class TestCachedDecorator:
         finally:
             speckit.caching._cache_instance = original
 
-    def test_data_arg_not_found_in_args(self, tmp_path: Path) -> None:
-        """Should work without error when data_arg is not in args or kwargs."""
-        original = speckit.caching._cache_instance
-        try:
-            cache = SpecKitCache(cache_dir=tmp_path / "cache")
-            speckit.caching._cache_instance = cache
-
-            @cached(data_arg="nonexistent_param")
-            def func(x: int) -> int:
-                return x + 1
-
-            # data_arg "nonexistent_param" not in co_varnames or kwargs
-            # Should still work, just without data-specific keying
-            assert func(10) == 11
-        finally:
-            speckit.caching._cache_instance = original
-
 
 # ============================================================================
 # CacheManager
@@ -892,3 +875,23 @@ def test_get_treats_non_utf8_cache_file_as_miss_and_removes_it(tmp_path) -> None
     path.write_bytes(b"\xff\xfe not utf8")
     assert cache.get("k", default="miss") == "miss"
     assert not path.exists()
+
+
+def test_cached_rejects_a_data_arg_that_names_no_parameter() -> None:
+    """A misspelled data_arg used to key every call alike and return the
+    first call's result for all of them.
+    """
+    with pytest.raises(ValueError, match="pth"):
+
+        @cached(ttl=60, data_arg="pth")
+        def upper(path: str) -> str:
+            return path.upper()
+
+
+def test_invalidate_with_an_empty_key_clears_only_that_key(tmp_path) -> None:
+    """An empty-string key is a key, not a request to clear everything."""
+    cache = SpecKitCache(cache_dir=tmp_path)
+    cache.set("", 0)
+    cache.set("k", 1)
+    cache.invalidate("")
+    assert cache.get("k") == 1

@@ -167,8 +167,8 @@ class SpecKitCache:
             )
 
     def invalidate(self, key: str | None = None, data: Any = None) -> None:
-        """Invalidate cache entries."""
-        if key:
+        """Invalidate one entry, or every entry when ``key`` is None."""
+        if key is not None:
             cache_key = self._get_cache_key(key, data)
 
             # Remove from memory cache
@@ -250,6 +250,11 @@ def cached(
         # object of a wrapped function does not, and rebuilding it on every
         # call cost most of a cache hit.
         params = list(inspect.signature(func).parameters)
+        if data_arg and data_arg not in params:
+            raise ValueError(
+                f"data_arg {data_arg!r} is not a parameter of {func.__name__}"
+                f" (parameters: {params})"
+            )
 
         @wraps(func)
         def wrapper(*args: Any, **kwargs: Any) -> Any:
@@ -272,10 +277,9 @@ def cached(
             elif data_arg in kwargs:
                 cache_data = kwargs[data_arg]
             else:
-                if data_arg in params:
-                    arg_index = params.index(data_arg)
-                    if arg_index < len(args):
-                        cache_data = args[arg_index]
+                arg_index = params.index(data_arg)
+                if arg_index < len(args):
+                    cache_data = args[arg_index]
 
             # Try to get from cache
             cached_result = cache.get(cache_key, cache_data, ttl, default=_MISSING)
