@@ -13,7 +13,7 @@ Process scaffolding that a frontier model does not need is cut or made
 opt-in, and code that nothing ran is given an entry point or deleted.
 Every hook that blocks still decides as it did in 1.10.6, which
 `tests/test_hook_decisions_unchanged.py` checks against a recorded
-baseline. Across the branch: 34,153 lines removed, 17,677 added.
+baseline. Across the branch: 40,717 lines removed, 17,708 added.
 
 ### Added
 
@@ -117,6 +117,15 @@ baseline. Across the branch: 34,153 lines removed, 17,677 added.
   removed tome modules.
 - 45 skill modules restating general practice, with no reference outside
   their own skill.
+- 76 public methods across 13 plugins that only their own tests called,
+  with the tests, constants and imports nothing else used. The
+  largest cuts are abstract's `skills_eval` scoring and token reports,
+  parseltongue's pattern-matching improvement and GoF mixins, pensive's
+  Rust security report, and memory-palace's journey, temporal and
+  PageRank renderer views. The memory-palace review-chamber API stays,
+  because `/review-room` documents its search and stats.
+- memory-palace's `keyword_index` and `query_templates` copies of the
+  stop-word set, which now import the one `content_features` defines.
 
 ### Fixed
 
