@@ -1,10 +1,16 @@
 #!/usr/bin/env python3
-"""Block a commit while the local capture index holds undrained captures.
+"""Report captures the drain has not routed, in every palace index found.
 
 The capture index is gitignored local state (#1067), so the commit
 carries what the drain promoted, never the index itself. This gate
-asserts the drain finished: zero ``pending`` entries in the local index.
-A clone with no index yet has nothing to drain and passes.
+reports ``pending`` entries in the checkout's index and in each
+installed palace's index under ``CLAUDE_CONFIG_DIR`` (or ``~/.claude``).
+From a checkout, the plugin's own index is not where the capture hooks
+write, so reading it alone reported nothing, ever.
+
+It exits 0. The installed index is personal web-capture state, and a
+commit in this repository should not wait on it. ``--strict`` exits 1
+while any index holds pending entries, for a setup that wants the block.
 
 It runs after the promote and prune-orphans cycles in
 ``precommit_palace_maintenance.sh``, which resolve everything they can.
@@ -20,6 +26,7 @@ index.
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -64,12 +71,24 @@ def pending_keys(index: dict) -> list[str]:
     )
 
 
-def _report(pending: list[str]) -> None:
-    """Print the blocked-commit message and how to clear it."""
+def installed_indexes(config_dir: Path) -> list[Path]:
+    """Return the capture index of each installed memory-palace."""
+    pattern = "plugins/data/memory-palace-*/hooks/memory-palace-index.yaml"
+    return sorted(config_dir.glob(pattern))
+
+
+def _config_dir() -> Path:
+    """Return the Claude Code config directory the host uses."""
+    configured = os.environ.get("CLAUDE_CONFIG_DIR")
+    return Path(configured) if configured else Path.home() / ".claude"
+
+
+def _report(path: Path, pending: list[str]) -> None:
+    """Print one index's pending entries and how to clear them."""
     count = len(pending)
     noun = "entry" if count == 1 else "entries"
     print(
-        f"[memory-palace] capture index is not drained: {count} pending {noun}.",
+        f"[memory-palace] {path}: {count} pending {noun} not drained.",
         file=sys.stderr,
     )
     for key in pending[:MAX_LISTED]:
@@ -87,29 +106,41 @@ def _report(pending: list[str]) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Exit nonzero when the index carries undrained captures."""
-    parser = argparse.ArgumentParser(description="Check the capture index is drained.")
+    """Report undrained captures. Exit 1 only with --strict and a backlog."""
+    parser = argparse.ArgumentParser(description="Report undrained captures.")
     parser.add_argument(
         "index_path",
         nargs="?",
-        default=str(DEFAULT_INDEX),
-        help="Capture index to check (default: the plugin's own).",
+        help="Capture index to check (default: the plugin's own and each "
+        "installed palace's).",
+    )
+    parser.add_argument(
+        "--strict",
+        action="store_true",
+        help="Exit 1 while any index checked holds pending entries.",
     )
     args = parser.parse_args(argv)
 
-    path = Path(args.index_path)
-    if not path.exists():
+    if args.index_path:
+        paths = [Path(args.index_path)]
+    else:
+        paths = [DEFAULT_INDEX, *installed_indexes(_config_dir())]
+
+    backlog = False
+    seen: set[Path] = set()
+    for path in paths:
         # A tree without the capture corpus has nothing to drain. The
         # prune guard (test_index_prune_cli_guard) establishes that such
         # a tree must not fail the commit.
-        return 0
+        if not path.exists() or path.resolve() in seen:
+            continue
+        seen.add(path.resolve())
+        pending = pending_keys(load_capture_index(path))
+        if pending:
+            _report(path, pending)
+            backlog = True
 
-    pending = pending_keys(load_capture_index(path))
-    if not pending:
-        return 0
-
-    _report(pending)
-    return 1
+    return 1 if args.strict and backlog else 0
 
 
 if __name__ == "__main__":

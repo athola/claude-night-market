@@ -8,8 +8,6 @@ import math
 import socket
 import threading
 import time
-import urllib.error
-import urllib.request
 from pathlib import Path
 
 import pytest
@@ -56,6 +54,20 @@ blend:
   word_overlap_weight: 0.0
   ml_weight: 0.0
 """
+
+
+def _call(
+    port: int, method: str, path: str, body: bytes | None = None
+) -> tuple[int, bytes]:
+    """Send one request to the local test daemon; return (status, raw body)."""
+    headers = {"Content-Type": "application/json"} if body is not None else {}
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+    try:
+        conn.request(method, path, body=body, headers=headers)
+        resp = conn.getresponse()
+        return resp.status, resp.read()
+    finally:
+        conn.close()
 
 
 @pytest.fixture
@@ -209,12 +221,10 @@ class TestHealthEndpoint:
         When GET /health is called
         Then the response is 200 with status ok and models list ['test']
         """
-        port = daemon_instance.port
-        url = f"http://127.0.0.1:{port}/health"
-        with urllib.request.urlopen(url, timeout=5) as resp:  # nosec B310 - localhost-only test server
-            body = json.loads(resp.read())
+        status, raw = _call(daemon_instance.port, "GET", "/health")
+        body = json.loads(raw)
 
-        assert resp.status == 200
+        assert status == 200
         assert body["status"] == "ok"
         assert body["models"] == ["test"]
 
@@ -237,22 +247,15 @@ class TestInferEndpoint:
         Then the response contains a 'score' equal to sigmoid(2.0 - 1.0 + 0.5)
         """
         port = daemon_instance.port
-        url = f"http://127.0.0.1:{port}/infer"
         payload = json.dumps(
             {"model": "test", "features": {"feat_a": 1.0, "feat_b": 1.0}}
         ).encode()
-        req = urllib.request.Request(
-            url,
-            data=payload,
-            method="POST",
-            headers={"Content-Type": "application/json"},
-        )
-        with urllib.request.urlopen(req, timeout=5) as resp:  # nosec B310 - localhost-only test server
-            body = json.loads(resp.read())
+        status, raw = _call(port, "POST", "/infer", payload)
+        body = json.loads(raw)
 
         # linear = 2.0*1.0 + (-1.0)*1.0 + 0.5 = 1.5
         expected = 1.0 / (1.0 + math.exp(-1.5))
-        assert resp.status == 200
+        assert status == 200
         assert "score" in body
         assert abs(body["score"] - expected) < 1e-9
         # Blend weights from the model YAML (0.4 / 0.6)
@@ -269,21 +272,13 @@ class TestInferEndpoint:
         Then the response is 404 and contains an 'error' field
         """
         port = daemon_instance.port
-        url = f"http://127.0.0.1:{port}/infer"
         payload = json.dumps(
             {"model": "nonexistent", "features": {"feat_a": 1.0}}
         ).encode()
-        req = urllib.request.Request(
-            url,
-            data=payload,
-            method="POST",
-            headers={"Content-Type": "application/json"},
-        )
-        with pytest.raises(urllib.error.HTTPError) as exc_info:
-            urllib.request.urlopen(req, timeout=5)  # nosec B310 - localhost-only test server
+        status, raw = _call(port, "POST", "/infer", payload)
 
-        assert exc_info.value.code == 404
-        body = json.loads(exc_info.value.read())
+        assert status == 404
+        body = json.loads(raw)
         assert "error" in body
 
     @pytest.mark.integration
@@ -295,18 +290,10 @@ class TestInferEndpoint:
         Then the response is 400 and contains an 'error' field
         """
         port = daemon_instance.port
-        url = f"http://127.0.0.1:{port}/infer"
-        req = urllib.request.Request(
-            url,
-            data=b"",
-            method="POST",
-            headers={"Content-Type": "application/json"},
-        )
-        with pytest.raises(urllib.error.HTTPError) as exc_info:
-            urllib.request.urlopen(req, timeout=5)  # nosec B310 - localhost-only test server
+        status, raw = _call(port, "POST", "/infer", b"")
 
-        assert exc_info.value.code == 400
-        body = json.loads(exc_info.value.read())
+        assert status == 400
+        body = json.loads(raw)
         assert "error" in body
 
 
@@ -320,17 +307,8 @@ class TestFeatureValidation:
     """
 
     def _post(self, port: int, payload: dict) -> tuple[int, dict]:
-        req = urllib.request.Request(
-            f"http://127.0.0.1:{port}/infer",
-            data=json.dumps(payload).encode(),
-            method="POST",
-            headers={"Content-Type": "application/json"},
-        )
-        try:
-            with urllib.request.urlopen(req, timeout=5) as resp:  # nosec B310 - localhost-only test server
-                return resp.status, json.loads(resp.read())
-        except urllib.error.HTTPError as exc:
-            return exc.code, json.loads(exc.read())
+        status, raw = _call(port, "POST", "/infer", json.dumps(payload).encode())
+        return status, json.loads(raw)
 
     def test_a_misspelled_feature_name_is_rejected(self, daemon_instance):
         """
@@ -423,18 +401,11 @@ class TestLinearModel:
         Then the response score equals 3.0*2.0 + 1.0 = 7.0 (no sigmoid)
         """
         port = daemon_with_linear.port
-        url = f"http://127.0.0.1:{port}/infer"
         payload = json.dumps({"model": "linear", "features": {"feat_a": 2.0}}).encode()
-        req = urllib.request.Request(
-            url,
-            data=payload,
-            method="POST",
-            headers={"Content-Type": "application/json"},
-        )
-        with urllib.request.urlopen(req, timeout=5) as resp:  # nosec B310 - localhost-only test server
-            body = json.loads(resp.read())
+        status, raw = _call(port, "POST", "/infer", payload)
+        body = json.loads(raw)
 
-        assert resp.status == 200
+        assert status == 200
         assert abs(body["score"] - 7.0) < 1e-9
         # Linear model has no blend config, so defaults to 0.5/0.5
         assert "blend" in body
@@ -459,10 +430,8 @@ class TestEdgeCasePaths:
         When GET /unknown is called
         Then the response is 404
         """
-        port = daemon_instance.port
-        with pytest.raises(urllib.error.HTTPError) as exc_info:
-            urllib.request.urlopen(f"http://127.0.0.1:{port}/unknown", timeout=5)  # nosec B310 - localhost-only test server
-        assert exc_info.value.code == 404
+        status, _ = _call(daemon_instance.port, "GET", "/unknown")
+        assert status == 404
 
     @pytest.mark.integration
     def test_post_to_unknown_path_returns_404(self, daemon_instance: InferenceDaemon):
@@ -473,16 +442,8 @@ class TestEdgeCasePaths:
         Then the response is 404
         """
         port = daemon_instance.port
-        url = f"http://127.0.0.1:{port}/unknown"
-        req = urllib.request.Request(
-            url,
-            data=b"{}",
-            method="POST",
-            headers={"Content-Type": "application/json"},
-        )
-        with pytest.raises(urllib.error.HTTPError) as exc_info:
-            urllib.request.urlopen(req, timeout=5)  # nosec B310 - localhost-only test server
-        assert exc_info.value.code == 404
+        status, _ = _call(port, "POST", "/unknown", b"{}")
+        assert status == 404
 
     @pytest.mark.integration
     def test_invalid_json_body_returns_400(self, daemon_instance: InferenceDaemon):
@@ -493,17 +454,9 @@ class TestEdgeCasePaths:
         Then the response is 400 with an error field
         """
         port = daemon_instance.port
-        url = f"http://127.0.0.1:{port}/infer"
-        req = urllib.request.Request(
-            url,
-            data=b"not-json",
-            method="POST",
-            headers={"Content-Type": "application/json"},
-        )
-        with pytest.raises(urllib.error.HTTPError) as exc_info:
-            urllib.request.urlopen(req, timeout=5)  # nosec B310 - localhost-only test server
-        assert exc_info.value.code == 400
-        body = json.loads(exc_info.value.read())
+        status, raw = _call(port, "POST", "/infer", b"not-json")
+        assert status == 400
+        body = json.loads(raw)
         assert "error" in body
 
     @pytest.mark.integration
@@ -515,18 +468,10 @@ class TestEdgeCasePaths:
         Then the response is 400 with an error field
         """
         port = daemon_instance.port
-        url = f"http://127.0.0.1:{port}/infer"
         payload = json.dumps({"features": {"feat_a": 1.0}}).encode()
-        req = urllib.request.Request(
-            url,
-            data=payload,
-            method="POST",
-            headers={"Content-Type": "application/json"},
-        )
-        with pytest.raises(urllib.error.HTTPError) as exc_info:
-            urllib.request.urlopen(req, timeout=5)  # nosec B310 - localhost-only test server
-        assert exc_info.value.code == 400
-        body = json.loads(exc_info.value.read())
+        status, raw = _call(port, "POST", "/infer", payload)
+        assert status == 400
+        body = json.loads(raw)
         assert "error" in body
 
     @pytest.mark.integration
@@ -586,18 +531,10 @@ class TestEdgeCasePaths:
         When POST /infer is sent with features=[1, 2]
         Then the response is 400 rather than a score on a zero-filled vector
         """
-        url = f"http://127.0.0.1:{daemon_instance.port}/infer"
         payload = json.dumps({"model": "test", "features": [1, 2]}).encode()
-        req = urllib.request.Request(
-            url,
-            data=payload,
-            method="POST",
-            headers={"Content-Type": "application/json"},
-        )
-        with pytest.raises(urllib.error.HTTPError) as exc_info:
-            urllib.request.urlopen(req, timeout=5)  # nosec B310 - localhost-only test server
-        assert exc_info.value.code == 400
-        body = json.loads(exc_info.value.read())
+        status, raw = _call(daemon_instance.port, "POST", "/infer", payload)
+        assert status == 400
+        body = json.loads(raw)
         assert body["error"] == "'features' must be a JSON object"
 
 
@@ -620,10 +557,9 @@ class TestNoPortFile:
         When GET /health is called
         Then the daemon responds normally
         """
-        port = daemon_no_port_file.port
-        url = f"http://127.0.0.1:{port}/health"
-        with urllib.request.urlopen(url, timeout=5) as resp:  # nosec B310 - localhost-only test server
-            body = json.loads(resp.read())
+        status, raw = _call(daemon_no_port_file.port, "GET", "/health")
+        body = json.loads(raw)
+        assert status == 200
         assert body["status"] == "ok"
         assert daemon_no_port_file.port_file is None
 
@@ -648,20 +584,13 @@ class TestZeroBlendFallback:
         Then the response blend weights are both 0.5
         """
         port = daemon_with_zero_blend.port
-        url = f"http://127.0.0.1:{port}/infer"
         payload = json.dumps(
             {"model": "zeroblend", "features": {"feat_a": 1.0}}
         ).encode()
-        req = urllib.request.Request(
-            url,
-            data=payload,
-            method="POST",
-            headers={"Content-Type": "application/json"},
-        )
-        with urllib.request.urlopen(req, timeout=5) as resp:  # nosec B310
-            body = json.loads(resp.read())
+        status, raw = _call(port, "POST", "/infer", payload)
+        body = json.loads(raw)
 
-        assert resp.status == 200
+        assert status == 200
         assert abs(body["blend"]["word_overlap_weight"] - 0.5) < 1e-9
         assert abs(body["blend"]["ml_weight"] - 0.5) < 1e-9
 

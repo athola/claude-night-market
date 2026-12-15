@@ -1,0 +1,112 @@
+"""The prompt hook announces a scope zone once, not on every prompt.
+
+``user-prompt-submit.sh`` printed "scope-guard: RED ZONE" with the same
+numbers on every user prompt. On a long-lived branch that was every
+prompt for days, and a line repeated that often stops being read. The
+hook now keeps the levels it last announced per session and speaks
+again only when a metric crosses a new threshold or the zone changes.
+A drop below a threshold re-arms it.
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+from pathlib import Path
+
+import pytest
+from _git_repo import commit_lines, forked_repo, git, git_env
+
+HOOK = Path(__file__).resolve().parents[3] / "hooks" / "user-prompt-submit.sh"
+PLUGIN_ROOT = HOOK.parents[1]
+
+
+def _run(repo: Path, session: str | None, ttl: str = "0", **env: str) -> str:
+    payload: dict[str, str] = {"prompt": "add a feature"}
+    if session is not None:
+        payload["session_id"] = session
+    result = subprocess.run(
+        ["/bin/bash", str(HOOK)],
+        input=json.dumps(payload) + "\n",
+        cwd=repo,
+        env=git_env(
+            repo.parent,
+            XDG_CACHE_HOME=str(repo.parent / "cache"),
+            SCOPE_GUARD_CACHE_TTL=ttl,
+            CLAUDE_PLUGIN_ROOT=str(PLUGIN_ROOT),
+            **env,
+        ),
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    return json.loads(result.stdout)["hookSpecificOutput"]["additionalContext"]
+
+
+@pytest.fixture
+def red_repo(tmp_path: Path) -> Path:
+    repo = forked_repo(tmp_path)
+    commit_lines(repo, "feature.txt", 2500)
+    return repo
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("ttl", ["0", "600"])
+def test_same_numbers_twice_announce_once(red_repo: Path, ttl: str) -> None:
+    """Scenario: two prompts in one session over the same branch
+    Given a branch in the red zone
+    When the hook runs twice for one session
+    Then the first prompt carries the banner and the second is silent,
+    whether the second run measures again or reads the cache.
+    """
+    assert "RED ZONE" in _run(red_repo, "s1", ttl)
+    assert _run(red_repo, "s1", ttl) == ""
+
+
+@pytest.mark.unit
+def test_a_cached_silence_is_not_replayed_to_another_session(
+    red_repo: Path,
+) -> None:
+    """The cache holds the measurement, never one session's decision."""
+    assert "RED ZONE" in _run(red_repo, "s1", "600")
+    assert _run(red_repo, "s1", "600") == ""
+    assert "RED ZONE" in _run(red_repo, "s2", "600")
+
+
+@pytest.mark.unit
+def test_a_newly_crossed_threshold_announces_again(tmp_path: Path) -> None:
+    """Scenario: the zone is already red and another metric crosses
+    Given a branch red on lines alone, already announced
+    When a commit count crosses its red threshold
+    Then the next prompt announces again.
+    """
+    repo = forked_repo(tmp_path)
+    commit_lines(repo, "feature.txt", 2500)
+    assert "RED ZONE" in _run(repo, "s1", SCOPE_GUARD_RED_COMMITS="3")
+    assert _run(repo, "s1", SCOPE_GUARD_RED_COMMITS="3") == ""
+    for n in range(3):
+        commit_lines(repo, f"more{n}.txt", 1)
+    context = _run(repo, "s1", SCOPE_GUARD_RED_COMMITS="3")
+    assert "Commits:" in context
+    assert "RED" in context
+
+
+@pytest.mark.unit
+def test_a_drop_re_arms_the_threshold(tmp_path: Path) -> None:
+    """Back under the threshold and over it again is a new crossing."""
+    repo = forked_repo(tmp_path)
+    commit_lines(repo, "feature.txt", 2500)
+    assert "RED ZONE" in _run(repo, "s1")
+    git(repo, "reset", "-q", "--hard", "HEAD~1")
+    assert _run(repo, "s1") == ""
+    commit_lines(repo, "feature.txt", 2500)
+    assert "RED ZONE" in _run(repo, "s1")
+
+
+@pytest.mark.unit
+def test_without_a_session_every_prompt_is_announced(red_repo: Path) -> None:
+    """No session id means nothing to remember the announcement by."""
+    assert "RED ZONE" in _run(red_repo, None)
+    assert "RED ZONE" in _run(red_repo, None)

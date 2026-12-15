@@ -1658,3 +1658,84 @@ def test_importing_quality_checker_without_leyline_raises_import_error(
 
     with pytest.raises(ImportError):
         spec.loader.exec_module(module)
+
+
+def test_json_output_carries_issues_as_fields(tmp_path, monkeypatch, capsys):
+    """
+    GIVEN a test file with a test lacking BDD clauses
+    WHEN the checker writes JSON
+    THEN each issue is an object with severity, line, and message fields
+    AND the level is its plain value, so a caller can filter on both
+    """
+    qc = _load_script()
+    test_file = tmp_path / "test_sample.py"
+    test_file.write_text(
+        'def test_adds_two_numbers_together():\n    """Adds."""\n    assert 1 + 1 == 2\n'
+    )
+    monkeypatch.setattr(
+        qc.TestQualityChecker,
+        "run_dynamic_validation",
+        lambda self: {
+            "execution_result": 0,
+            "test_duration": 0.1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "passed": 1,
+            "runner": "x",
+        },
+    )
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["quality_checker.py", "--validate", str(test_file), "--output-json"],
+    )
+    qc.main()
+    data = json.loads(capsys.readouterr().out)["data"]
+    issue = data["static_analysis"]["bdd_compliance"][0]
+    assert issue["severity"] == "warning"
+    assert issue["line_number"] == 1
+    assert "missing BDD patterns" in issue["message"]
+    assert data["quality_level"] in {"excellent", "good", "fair", "poor"}
+
+
+def test_pass_count_is_read_from_pytest_summary_without_json_report(tmp_path):
+    """
+    GIVEN no json-report file and pytest's summary line on stdout
+    WHEN the run is parsed
+    THEN the counts are the summary's, not a synthetic single pass
+    """
+    qc = _load_script()
+    checker = qc.TestQualityChecker(tmp_path)
+    out = checker._parse_test_report(
+        None,
+        fallback_returncode=0,
+        stdout="..................\n18 passed, 2 skipped in 0.31s\n",
+    )
+    assert out == {"passed": 18, "failures": 0, "errors": 0, "skipped": 2}
+    failed = checker._parse_test_report(
+        None, fallback_returncode=1, stdout="3 failed, 15 passed, 1 error in 1.02s\n"
+    )
+    assert failed == {"passed": 15, "failures": 3, "errors": 1, "skipped": 0}
+
+
+def test_an_uncollectable_run_is_reported_inconclusive(tmp_path, monkeypatch):
+    """
+    GIVEN pytest exits 5 (no tests collected) with no json report
+    WHEN the run is recorded
+    THEN dynamic validation carries inconclusive, and a recommendation says so
+    """
+    qc = _load_script()
+    test_file = tmp_path / "test_empty.py"
+    test_file.write_text("")
+
+    class _Done:
+        returncode = 5
+        stdout = "no tests ran in 0.01s\n"
+        stderr = ""
+
+    monkeypatch.setattr(qc.subprocess, "run", lambda *a, **k: _Done())
+    checker = qc.TestQualityChecker(test_file)
+    validation = {"failures": [], "errors": [], "skipped": 0, "passed": 0}
+    checker._run_pytest_subprocess(sys.executable, None, None, 0.0, validation)
+    assert validation["inconclusive"] is True

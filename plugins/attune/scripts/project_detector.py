@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
 
 
 class ProjectDetector:
@@ -100,20 +99,6 @@ class ProjectDetector:
         return {
             filename: (self.project_path / filename).exists()
             for filename in files_to_check
-        }
-
-    def get_project_info(self) -> dict[str, Any]:
-        """Get project information.
-
-        Returns:
-            Dictionary with project detection results
-
-        """
-        return {
-            "path": str(self.project_path),
-            "language": self.detect_language(),
-            "git_initialized": self.check_git_initialized(),
-            "existing_files": self.check_existing_files(),
         }
 
     def get_missing_configurations(self, language: str) -> list[str]:

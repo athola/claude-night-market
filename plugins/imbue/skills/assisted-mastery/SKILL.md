@@ -1,6 +1,6 @@
 ---
 name: assisted-mastery
-description: Makes agent reasoning visible, surfaces tradeoffs, and fades help so humans build judgment. Use when reviewing or learning from agent-written code.
+description: Shows assumptions, rejected alternatives, and tradeoffs, then fades help. Use when a human must maintain or learn agent-written code.
 alwaysApply: false
 category: workflow-methodology
 tags:
@@ -33,31 +33,18 @@ role: entrypoint
 
 ## Overview
 
-A coding agent that always returns the finished answer is
-maximally helpful to throughput and quietly corrosive to skill.
-The learning-science evidence is consistent: instructional support
-that helps a novice actively harms an expert (the expertise
-reversal effect, Kalyuga et al. 2003), so help must fade as
-competence grows. Struggling with a
-problem before being shown the solution produces deeper
-understanding and transfer than being handed the answer
-(productive failure, Kapur 2008). And offloading the thinking to a
-tool measurably reduces what the human retains (the cognitive
-offloading and critical-thinking correlation of r = -0.75 in
-Gerlich 2025, and the Google effect in Sparrow et al. 2011).
+The same help that speeds the output erodes the judgment needed to
+verify it, and help that suits a novice hinders an expert, so it has to
+fade as competence grows (the assistance dilemma and the expertise
+reversal effect). Automation bias makes the gap expensive: developers
+with an AI assistant wrote less secure code while believing it more
+secure (Perry et al. 2023). The studies and the six workflow principles
+are in [research-basis.md](modules/research-basis.md).
 
-This is the assistance dilemma: the same help that speeds the
-output erodes the judgment needed to verify it. The danger
-compounds with automation bias: AI-assisted developers in a
-controlled study wrote less secure code while believing it was
-more secure (Perry et al. 2023). You cannot verify what you do not
-understand, and a fluent diff signals competence it has not
-earned.
-
-This skill does not slow down throughput work. It makes the
-*reasoning* a first-class deliverable alongside the code, surfaces
-the tradeoffs before a design is locked in, and lets the human
-choose how much of the work to keep for themselves.
+The skill does not slow throughput work. It makes the reasoning a
+deliverable alongside the code, puts tradeoffs in front of the human
+before a design is locked, and lets the human choose how much of the
+work to keep.
 
 ## The Three Practices
 
@@ -73,22 +60,17 @@ sized to the blast radius:
 - **Ramifications**: what this design makes easy later, what it
   makes hard, and what would have to change to reverse it.
 
-A high-blast-radius change with no stated reasoning is treated as
-incomplete, the same way an apprentice who "just did it" without
-showing their thinking would be sent back. This mirrors cognitive
-apprenticeship: the expert's invisible reasoning must be
-externalized before anyone can supervise or learn from it.
+A high-blast-radius change with no stated reasoning is incomplete:
+nobody can supervise or learn from reasoning they cannot see.
 
 ### 2. Surface tradeoffs before choosing
 
-Do not present a single design as inevitable. State the decision,
-the options, and the axis each option wins on, then make the call
-and say why. Record consequential decisions in the
-[tradeoff ledger](modules/tradeoff-ledger.md) so the reasoning is
-auditable later and the human can challenge it now. This is how
-novices were always trained into experts: by working through the
-positives, negatives, and ramifications of a decision. Copying the
-conclusion never did it.
+State the decision, the options, and the axis each option wins on,
+then make the call and say why. Record consequential decisions in the
+[tradeoff ledger](modules/tradeoff-ledger.md) so the human can
+challenge the reasoning now and audit it later. A decision that should
+outlive the session goes to `docs/tradeoffs.md` through
+`leyline:decision-journal`.
 
 ### 3. Choose the mode, and fade it
 
@@ -118,11 +100,10 @@ scaffolding is the failure mode.
 - A design decision has more than one defensible answer.
 - The human is trying to build skill in the area while shipping.
 
-Skip it for trivial, reversible, well-understood edits where the
-reasoning is self-evident: forcing a ledger entry on a typo fix is
-ceremony, and ceremony trains people to ignore the gate.
-
 ## When NOT To Use
+
+- Trivial, reversible, well-understood edits whose reasoning is
+  self-evident, where a ledger entry is ceremony
 
 - You only need the change shipped and verified (use
   `imbue:proof-of-work`)
@@ -130,15 +111,13 @@ ceremony, and ceremony trains people to ignore the gate.
 
 ## Constraints
 
-- A diff is correct to someone. State why it is correct, or it is a
-  guess that happened to pass.
-- On work the human must own, the explanation is the deliverable, so
-  the time it takes is part of the work.
-- Name the alternatives dismissed. There is rarely one way to do it,
-  and a reader who sees only the winner cannot judge it.
-- Do not defer understanding to the moment it breaks. Automation bias
-  means the output is trusted most exactly when it is wrong.
-- Help that never fades builds dependence. The fade is the point.
+- State why a diff is correct. Without the reason it is a guess that
+  happened to pass.
+- On work the human must own, the explanation is part of the
+  deliverable.
+- Name the alternatives dismissed, because a reader who sees only the
+  winner cannot judge it.
+- Help that never fades builds dependence.
 
 ## Related Skills
 
@@ -156,10 +135,6 @@ ceremony, and ceremony trains people to ignore the gate.
 - `leyline:risk-classification`: choosing the automation tier from
   the task's risk, the input to mode selection.
 
-The measured evidence for blind-trust failure, the learning-science
-basis for fading, and the six workflow principles are preserved in
-[research-basis.md](modules/research-basis.md).
-
 ## Exit Criteria
 
 - [ ] Non-trivial changes ship with stated assumptions,
@@ -169,5 +144,6 @@ basis for fading, and the six workflow principles are preserved in
       recorded with its rejected alternatives.
 - [ ] The assistance mode (explain or produce) was chosen
       deliberately and stated, not defaulted to "produce" silently.
-- [ ] On a skill the human is building, assistance is lower than it
-      would have been at constant scaffolding (fading is applied).
+- [ ] On a repeat task in an area the human is building skill in, the
+      mode is one step more manual than last time (produce, explain,
+      manual), or the reply says why it is not.

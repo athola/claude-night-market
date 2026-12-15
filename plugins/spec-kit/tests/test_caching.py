@@ -423,36 +423,6 @@ class TestInvalidate:
 
 
 # ============================================================================
-# SpecKitCache.get_cache_stats
-# ============================================================================
-
-
-class TestGetCacheStats:
-    """Tests for cache statistics reporting."""
-
-    def test_empty_cache_stats(self, tmp_path: Path) -> None:
-        """Should return zeroed stats for an empty cache."""
-        cache = SpecKitCache(cache_dir=tmp_path / "cache")
-        stats = cache.get_cache_stats()
-        assert stats["memory_cache_size"] == 0
-        assert stats["file_cache_count"] == 0
-        assert stats["file_cache_size_bytes"] == 0
-        assert stats["file_cache_size_mb"] == 0.0
-        assert stats["cache_directory"] == str(tmp_path / "cache")
-
-    def test_populated_cache_stats(self, tmp_path: Path) -> None:
-        """Should accurately report counts and sizes after storing values."""
-        cache = SpecKitCache(cache_dir=tmp_path / "cache")
-        cache.set("a", {"data": "alpha"})
-        cache.set("b", {"data": "bravo"})
-        stats = cache.get_cache_stats()
-        assert stats["memory_cache_size"] == 2
-        assert stats["file_cache_count"] == 2
-        assert stats["file_cache_size_bytes"] > 0
-        assert isinstance(stats["file_cache_size_mb"], float)
-
-
-# ============================================================================
 # get_cache singleton
 # ============================================================================
 

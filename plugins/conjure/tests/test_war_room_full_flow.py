@@ -45,10 +45,61 @@ _DELPHI_PATCHES = {
 }
 
 
+async def _answer(expert, prompt: str) -> str:
+    return f"{expert.role} answers"
+
+
 @pytest.fixture
 def orchestrator(tmp_path: Path) -> WarRoomOrchestrator:
     """Create orchestrator with temp Strategeion path."""
-    return WarRoomOrchestrator(strategeion_path=tmp_path)
+    return WarRoomOrchestrator(strategeion_path=tmp_path, native_responder=_answer)
+
+
+class TestConveneNeedsANativeResponder:
+    """A panel whose native seats cannot answer is refused before it runs.
+
+    Run anyway, every phase pays for the external seats and the session
+    reports ``completed`` with a synthesis decision of ``N/A``.
+    """
+
+    @pytest.mark.asyncio
+    async def test_convene_refuses_without_a_responder(self, tmp_path: Path) -> None:
+        """No phase runs and no session is persisted.
+
+        Every phase is mocked, so a missing guard fails here rather than
+        reaching the external CLIs.
+        """
+        orchestrator = WarRoomOrchestrator(strategeion_path=tmp_path)
+        with ExitStack() as stack:
+            phases = [
+                stack.enter_context(
+                    patch.object(orchestrator, name, new_callable=AsyncMock)
+                )
+                for name in (*_CONVENE_PHASES, "_escalate")
+            ]
+            with pytest.raises(ValueError, match="native_responder"):
+                await orchestrator.convene("x")
+
+        assert not any(phase.called for phase in phases)
+        assert orchestrator.list_sessions() == []
+
+    @pytest.mark.asyncio
+    async def test_delphi_refuses_without_a_responder(self, tmp_path: Path) -> None:
+        """Delphi mode refuses on the same terms, before round one."""
+        orchestrator = WarRoomOrchestrator(strategeion_path=tmp_path)
+        with ExitStack() as stack:
+            phases = [
+                stack.enter_context(patch(target, new_callable=AsyncMock))
+                for target, is_async in _DELPHI_PATCHES.values()
+                if is_async
+            ]
+            stack.enter_context(
+                patch(_DELPHI_PATCHES["_compute_convergence"][0], return_value=1.0)
+            )
+            with pytest.raises(ValueError, match="native_responder"):
+                await orchestrator.convene_delphi("x")
+
+        assert not any(phase.called for phase in phases)
 
 
 @pytest.fixture

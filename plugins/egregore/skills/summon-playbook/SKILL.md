@@ -107,6 +107,16 @@ relaunches a `claude -p` session that invokes this skill. See
 
 ## Manifest Mode
 
+When no manifest exists yet, create one from the summon
+arguments. `init` writes the run mode for you:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/manifest.py" init \
+  --prompt "Refactor the auth module" --issue 42
+```
+
+Add `--bounded --window 2d` for a bounded run.
+
 Before launching the orchestrator, ensure the manifest has
 the correct run mode:
 
@@ -139,15 +149,22 @@ budget    = Read(".egregore/budget.json")
 ```
 
 If `manifest.json` does not exist, stop with an error:
-"No manifest found. Run `egregore init` first."
+"No manifest found. Create it with `manifest.py init`."
+
+The manifest commands below are
+`python3 "${CLAUDE_PLUGIN_ROOT}/scripts/manifest.py" <command>`.
+Each one loads the manifest, applies one change, saves it and
+prints JSON.
 
 ### 2. Pick the next work item
 
-```
-item = manifest.next_active_item()
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/manifest.py" next
 ```
 
-If `item` is `None`, all work is done.
+It resumes a `paused` or `pending` item (left by
+`/egregore:dismiss`) when no item is `active`. If it prints
+`null`, all work is done.
 Save the manifest, report completion, and exit.
 
 ### 3. Map current step to a skill
@@ -166,18 +183,16 @@ from the work item.
 
 **On success:**
 
-- Call `manifest.advance(item.id)` to move to the next step.
-- Reset `item.attempts` to 0.
-- Save the manifest.
+- Run `manifest.py advance <item-id>`. It moves to the next
+  step, resets `attempts` to 0 and saves the manifest.
 
 **On failure:**
 
-- Call `manifest.fail_current_step(item.id, reason)`.
-- If `item.attempts < item.max_attempts`, retry the same
-  step on the next iteration.
-- If `item.status` is now `"failed"`, log the failure and
-  move to the next work item.
-- Save the manifest.
+- Run `manifest.py fail <item-id> --reason "<reason>"`.
+- If the printed `attempts` is below `max_attempts`, retry
+  the same step on the next iteration.
+- If the printed `status` is `"failed"`, alert the overseer
+  and move to the next work item.
 
 ### 6. Check context budget
 
@@ -199,7 +214,10 @@ If the last skill call returned a rate limit error:
 1. Record the rate limit in `budget.json` via
    `budget.record_rate_limit(cooldown_minutes)`.
 2. Save `budget.json`.
-3. Alert the overseer (see `notify.py`).
+3. Alert the overseer with `notify.py --event rate_limit
+   --detail "<reset time>"`. It prints the alert and posts
+   nothing unless the environment sets
+   `EGREGORE_ALERTS_SEND=1`.
 4. **Schedule in-session recovery** (attended sessions
    only): use `CronCreate` for a one-shot resume at the
    cooldown expiry. Its jobs live only in the running
@@ -221,7 +239,7 @@ or a budget limit is reached.
 | Stage | Step | Skill/Action |
 |-------|------|--------------|
 | intake | parse | Parse prompt or fetch issue via `gh issue view` |
-| intake | validate | Validate requirements are actionable |
+| intake | validate | Validate requirements are specific enough to act on |
 | intake | prioritize | Order by complexity (single item = skip) |
 | build | brainstorm | `Skill(attune:project-brainstorming)` |
 | build | specify | `Skill(attune:project-specification)` |
@@ -351,8 +369,11 @@ Each work item allows up to `max_attempts` retries per step
 - **Mark failed**: If `attempts >= max_attempts`, the item
   status changes to `"failed"` and `failure_reason` is set.
   The orchestrator moves to the next active item.
-- **Alert**: On failure, notify the overseer via the
-  configured notification channel.
+- **Alert**: On failure, run `notify.py --event
+  pipeline_failure --item <id> --step <step>`. It delivers
+  through the configured channel only when
+  `EGREGORE_ALERTS_SEND=1` is set, and prints a dry run
+  otherwise.
 - **Never block**: The orchestrator must never wait for human
   input. If a step requires clarification, record a decision
   (see `modules/decisions.md`) and proceed with the best
@@ -373,7 +394,7 @@ Each work item allows up to `max_attempts` retries per step
 
 - [ ] `.egregore/manifest.json` is read successfully before the
       orchestration loop starts; if absent, skill halts with "No
-      manifest found. Run `egregore init` first."
+      manifest found. Create it with `manifest.py init`."
 - [ ] Each completed pipeline step advances `item.pipeline_stage`
       in the manifest and the manifest is saved to disk
 - [ ] Context at 80% triggers write of `.egregore/continuation.json`

@@ -39,6 +39,22 @@ Break large, low-cohesion files into focused modules:
 | MEDIUM | Services, handlers, 3-10 import sites |
 | HIGH | Core modules, frameworks, > 10 import sites |
 
+**Counting import sites:** build the import graph once and read the
+direct dependents, rather than grepping each file name:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/context_scanner" . --blast path/to/file.py
+```
+
+`Direct dependents` is the count for the table above, and the transitive
+list is what a split can break. It resolves relative imports and modules
+reached through a `sys.path` insert, and writes nothing into the
+repository. A bare `import helper` resolves to `helper.py` beside the
+importer first, then to the first `helper.py` the scan met, so when a file
+name repeats in other directories check each copy. It reads import
+statements only. Before a DELETE also run `rg -l <file-name>` for
+references from hook manifests, Makefiles and configuration.
+
 ## CONSOLIDATE (Merge Duplicates)
 
 Merge duplicate or redundant content:

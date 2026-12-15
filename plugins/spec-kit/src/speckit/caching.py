@@ -209,19 +209,6 @@ class SpecKitCache:
         for cache_file in self.cache_dir.glob(pattern):
             cache_file.unlink(missing_ok=True)
 
-    def get_cache_stats(self) -> dict[str, Any]:
-        """Get cache statistics."""
-        cache_files = list(self.cache_dir.glob("*.json"))
-        total_size = sum(f.stat().st_size for f in cache_files)
-
-        return {
-            "memory_cache_size": len(self._memory_cache),
-            "file_cache_count": len(cache_files),
-            "file_cache_size_bytes": total_size,
-            "file_cache_size_mb": round(total_size / 1024 / 1024, 2),
-            "cache_directory": str(self.cache_dir),
-        }
-
 
 # Global cache instance
 _cache_instance: SpecKitCache | None = None

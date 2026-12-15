@@ -139,66 +139,6 @@ class TestAnalyzeSkillSize:
 
 
 # ---------------------------------------------------------------------------
-# Tests: extract_content_summary
-# ---------------------------------------------------------------------------
-
-
-class TestExtractContentSummary:
-    """Tests for extract_content_summary."""
-
-    @pytest.mark.unit
-    def test_returns_string(self, optimizer) -> None:
-        """Returns a string from multi-section content."""
-        content = (
-            "---\nname: test\n---\n\n"
-            "# Section 1\n\nFirst line.\nSecond line.\n\n"
-            "# Section 2\n\nAnother line.\n"
-        )
-        result = optimizer.extract_content_summary(content, max_section_lines=2)
-        # Frontmatter kept whole, every header kept, and each section cut to
-        # its first two lines (the blank after the header counts as one).
-        assert result == (
-            "---\nname: test\n---\n"
-            "# Section 1\n\nFirst line.\n"
-            "# Section 2\n\nAnother line."
-        )
-        assert "Second line." not in result
-
-    @pytest.mark.unit
-    def test_includes_section_headers(self, optimizer) -> None:
-        """Headers are included in the summary."""
-        content = "# Overview\n\nFirst line.\n\n# Usage\n\nSecond line.\n"
-        result = optimizer.extract_content_summary(content, max_section_lines=1)
-        assert "# Overview" in result
-        assert "# Usage" in result
-
-    @pytest.mark.unit
-    def test_limits_lines_per_section(self, optimizer) -> None:
-        """Only max_section_lines lines from each section are included."""
-        content = "# Section\n\nLine 1\nLine 2\nLine 3\nLine 4\nLine 5\n"
-        result = optimizer.extract_content_summary(content, max_section_lines=2)
-        lines_in_result = [
-            line for line in result.split("\n") if line.startswith("Line")
-        ]
-        assert len(lines_in_result) <= 2
-
-    @pytest.mark.unit
-    def test_content_with_frontmatter(self, optimizer) -> None:
-        """Content with frontmatter is handled."""
-        content = (
-            "---\nname: test\ndescription: A skill\n---\n\n# Section\n\nContent here.\n"
-        )
-        result = optimizer.extract_content_summary(content, max_section_lines=5)
-        assert isinstance(result, str)
-        assert "# Section" in result
-
-    @pytest.mark.unit
-    def test_empty_content_summarizes_to_an_empty_string(self, optimizer) -> None:
-        result = optimizer.extract_content_summary("", max_section_lines=5)
-        assert result == ""
-
-
-# ---------------------------------------------------------------------------
 # Tests: analyze_directory
 # ---------------------------------------------------------------------------
 

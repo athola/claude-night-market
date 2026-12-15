@@ -150,11 +150,11 @@ class TestCodeQualityAnalysis:
 
 
 @pytest.mark.unit
-class TestMandatoryOutputPhases:
-    def test_three_outputs_are_declared_mandatory(self, command_text: str) -> None:
+class TestRequiredOutputPhases:
+    def test_three_outputs_are_declared_required(self, command_text: str) -> None:
         assert (
-            "**MANDATORY OUTPUTS:** Review comment, Test plan comment, "
-            "PR description update." in command_text
+            "**Required outputs**, checked by the verification below: review "
+            "comment,\ntest plan comment, PR description update." in command_text
         )
 
     def test_missing_output_marks_the_review_incomplete(
@@ -212,7 +212,10 @@ class TestPRDescriptionUpdate:
     def test_empty_description_is_created_from_commits_or_scope(
         self, command_text: str
     ) -> None:
-        assert "Update PR body OR create from commits/scope if empty" in command_text
+        assert (
+            "Update PR body, or create it from commits and scope if empty"
+            in command_text
+        )
 
 
 @pytest.mark.unit
@@ -255,13 +258,12 @@ class TestSlopDetectionPhase:
     def test_commit_scan_reads_message_bodies_of_the_pr(self, slop_text: str) -> None:
         assert "gh pr view <number> --json commits" in slop_text
 
-    def test_slop_detection_is_mandatory_and_skippable_for_docs(
+    def test_slop_detection_runs_and_is_skippable_for_docs(
         self, command_text: str
     ) -> None:
         assert "**Slop Detection** - AI content markers in docs, commits" in (
             command_text
         )
-        assert "(MANDATORY)" in command_text
         assert "[--skip-doc-review]" in command_text
 
     def test_skill_points_at_the_slop_module(self, skill_text: str) -> None:

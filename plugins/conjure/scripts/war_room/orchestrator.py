@@ -12,6 +12,7 @@ import functools
 import os
 import subprocess  # nosec B404 - Used safely with create_subprocess_exec (no shell)
 import uuid
+from collections.abc import Awaitable, Callable
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -94,6 +95,12 @@ class ExpertFailureNote(str):
     """
 
 
+# Answers a native seat: given the seat's config and its prompt, returns the
+# seat's reply. Native seats are the orchestrating session's own, so only the
+# caller can answer them.
+NativeResponder = Callable[[Any, str], Awaitable[str]]
+
+
 class WarRoomOrchestrator:
     """Orchestrates multi-LLM deliberation sessions.
 
@@ -106,12 +113,25 @@ class WarRoomOrchestrator:
     - Strategeion persistence
     """
 
-    def __init__(self, strategeion_path: Path | None = None) -> None:
-        """Initialize orchestrator with Strategeion storage path."""
+    def __init__(
+        self,
+        strategeion_path: Path | None = None,
+        native_responder: NativeResponder | None = None,
+    ) -> None:
+        """Initialize orchestrator with Strategeion storage path.
+
+        Nothing is written here: persistence creates the directories it
+        needs, so a caller that only consults experts leaves no trace.
+
+        ``native_responder`` answers the native seats (Supreme Commander,
+        Chief Strategist). Without one those seats go unanswered and are
+        recorded in ``expert_failures``, so ``convene()`` then produces no
+        synthesis decision.
+        """
         self.strategeion = strategeion_path or (
             Path.home() / ".claude" / "memory-palace" / "strategeion"
         )
-        self.strategeion.mkdir(parents=True, exist_ok=True)
+        self.native_responder = native_responder
 
     async def convene(
         self,
@@ -130,6 +150,7 @@ class WarRoomOrchestrator:
             Completed WarRoomSession with decision
 
         """
+        self._require_native_responder()
         # Clear availability cache for fresh session
         clear_availability_cache()
 
@@ -180,6 +201,21 @@ class WarRoomOrchestrator:
 
         return session
 
+    def _require_native_responder(self) -> None:
+        """Refuse a full panel run that cannot produce a decision.
+
+        The Supreme Commander and the Chief Strategist are native seats.
+        Without a responder neither answers, yet every phase would still
+        pay for the external seats and the session would read as
+        completed with no decision.
+        """
+        if self.native_responder is None:
+            raise ValueError(
+                "convene needs a native_responder to answer the native seats; "
+                "to consult external seats alone, use `python3 -m "
+                "scripts.war_room consult`"
+            )
+
     def _initialize_session(self, problem: str, mode: str) -> WarRoomSession:
         """Create new session with unique ID."""
         # The suffix keeps two sessions started in the same second apart.
@@ -208,6 +244,7 @@ class WarRoomOrchestrator:
         """
         expert = EXPERT_CONFIGS[expert_key]
         actual_model = expert.model
+        result: str
 
         if expert.service == "native":
             # The orchestrating session answers for native experts, and this
@@ -216,7 +253,12 @@ class WarRoomOrchestrator:
             # attribution. The session may name itself in
             # WAR_ROOM_NATIVE_MODEL.
             actual_model = os.environ.get("WAR_ROOM_NATIVE_MODEL") or "native"
-            result = f"[Native expert {expert.role} response placeholder]"
+            if self.native_responder is None:
+                result = ExpertFailureNote(
+                    f"[{expert.role} unanswered: native seats need a native_responder]"
+                )
+            else:
+                result = await self.native_responder(expert, prompt)
         elif await _experts_mod.check_expert_availability(expert):
             # External expert is available - invoke directly
             result = await self._invoke_external(expert, prompt)
@@ -283,9 +325,12 @@ class WarRoomOrchestrator:
                 raise
             # One stray byte from an external CLI is not a failed answer.
             if proc.returncode != 0:
-                return ExpertFailureNote(
-                    f"[{label} failed: {stderr.decode(errors='replace')[:500]}]"
+                # Wrappers such as claude-glm print their error on stdout,
+                # which left the note reading "failed: " with no reason.
+                detail = stderr.decode(errors="replace").strip() or stdout.decode(
+                    errors="replace"
                 )
+                return ExpertFailureNote(f"[{label} failed: {detail.strip()[:500]}]")
             out = stdout.decode(errors="replace")
             err = stderr.decode(errors="replace")
             if service is not None and refused_credential_output(out, err, service):
@@ -338,7 +383,11 @@ class WarRoomOrchestrator:
         registry = SERVICES.get(expert.service)
         service = registry if expert.command else None
         if service is None:
-            cmd.append(prompt)
+            # The GLM wrapper is `claude ... -p`, where -p is a switch and
+            # the prompt is positional: a raw "-v" printed a version string
+            # and exited 0, which read as an answer. The registry's glm
+            # entry has no prompt flag, so its escaping puts "-v" after --.
+            cmd.extend(_prompt_argv(registry, prompt) if registry else [prompt])
         else:
             # The registry's escaping, so a prompt starting with "-" is not
             # read as a CLI flag: it needs `--prompt=<text>` or `-- <text>`.

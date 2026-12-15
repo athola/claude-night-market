@@ -22,13 +22,12 @@ reasoning capability. This trade-off must be justified.
 
 **Core principle:** Escalation is for tasks that genuinely require deeper reasoning, not for "maybe a smarter model will figure it out."
 
-## The Iron Law
+## Investigate Before Escalating
 
-```
-NO ESCALATION WITHOUT INVESTIGATION FIRST
-```
-
-Escalation is never a shortcut. If you haven't understood why the current model is insufficient, escalation is premature.
+Escalate only after you can say why the current model is insufficient.
+A stronger model given the same unexamined failure tends to repeat it at
+a higher price, and the investigation usually finds a missing fact, not
+a missing capability.
 
 ## When to Escalate
 
@@ -157,16 +156,16 @@ The orchestrator (usually Opus) makes final escalation decisions:
 
 The orchestrator's judgment, informed by conversation context, supersedes static hints.
 
-## Red Flags - STOP and Investigate
+## Signs the Gap Is Knowledge, Not Capability
 
-If you catch yourself thinking:
+These thoughts usually mean the cause is still unknown:
 - "Let me try with a better model"
 - "This should be simple but isn't working"
 - "I've tried everything" (but haven't investigated why)
 - "The smarter model will know what to do"
 - "I don't understand why this isn't working"
 
-**ALL of these mean: STOP. Investigate first.**
+Each one is a reason to investigate the failure before escalating.
 
 ## Integration with Agent Workflow
 
@@ -260,9 +259,8 @@ better prompt caching.
 ignored. Agents now accept the same values as `--model`.
 
 Effort controls do NOT replace the escalation governance
-framework: they provide an additional axis. The Iron Law
-still applies: investigate before changing either model
-or effort level.
+framework: they provide an additional axis. Investigate
+before changing either the model or the effort level.
 
 ## Exit Criteria
 
@@ -270,7 +268,7 @@ or effort level.
   "When NOT to Escalate" tables, not a vague claim of complexity.
 - [ ] If escalation is recommended, the specific target model and the subtask scope are documented
   before the escalation occurs.
-- [ ] Any instance of escalation triggered by "maybe a smarter model will figure it out" is flagged
-  as an Iron Law violation and blocked.
+- [ ] Any escalation whose only reason is "maybe a smarter model will figure it out" is flagged
+  and not carried out.
 - [ ] If the task is decomposable into smaller pieces that each fit the current model, that
   decomposition is proposed instead of escalation.

@@ -71,7 +71,9 @@ def build_response_parts(
         parts.append("\n--- Relevant Cached Knowledge ---")
         for entry in decision.cached_entries:
             parts.append(format_entry_fn(entry))
-    if decision.delta_reasoning:
+    # The intake rationale explains a hit. On a miss it is bookkeeping
+    # that the intake queue already records.
+    if decision.delta_reasoning and parts:
         parts.append(f"[Memory Palace Intake] {decision.delta_reasoning}")
     return parts
 
@@ -85,11 +87,10 @@ def build_hook_payload(
         return {
             "hookSpecificOutput": build_hook_output("deny", response_parts, decision)
         }
-    if (
-        decision.action == "augment"
-        or decision.should_flag_for_intake
-        or response_parts
-    ):
+    # Context only: a flag for intake with nothing to say is queued by
+    # queue_for_intake and prints nothing, so a miss costs the session no
+    # tokens.
+    if response_parts:
         return {"hookSpecificOutput": build_hook_output(None, response_parts, decision)}
     return None
 

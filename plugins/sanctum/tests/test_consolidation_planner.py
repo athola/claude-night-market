@@ -331,7 +331,7 @@ def test_scan_for_candidates_picks_up_allcaps_report(tmp_path):
 # ---------------------- main CLI ----------------------
 
 
-def test_main_scan_human_output(tmp_path, monkeypatch):
+def test_main_scan_human_output(tmp_path, monkeypatch, capsys):
     cp = _load_script()
     monkeypatch.setattr(
         sys,
@@ -345,6 +345,8 @@ def test_main_scan_human_output(tmp_path, monkeypatch):
     )
     rc = cp.main()
     assert rc == 0
+    # An empty scan says so instead of printing nothing.
+    assert "No consolidation candidates" in capsys.readouterr().out
 
 
 def test_main_scan_json_output(tmp_path, monkeypatch, capsys):

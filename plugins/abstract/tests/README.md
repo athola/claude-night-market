@@ -4,20 +4,9 @@ This directory contains integration, performance, and unit test suites for valid
 
 ## Test Structure
 
-```
-tests/
-├── unit/                              # Unit tests for individual tools
-│   ├── test_skill_analyzer.py         # Tests for skill complexity analyzer
-│   ├── test_module_validator.py       # Tests for modular structure validator
-│   └── test_token_estimator.py        # Tests for token usage estimator
-├── integration/                       # Integration tests for complete workflows
-│   └── test_full_modular_workflow.py  # End-to-end workflow testing
-├── performance/                       # Performance benchmarks and load tests
-└── fixtures/                          # Test data and expected outputs
-    ├── sample_skills/                 # Sample skill files for testing
-    ├── expected_outputs/              # Expected tool outputs
-    └── benchmark_data/                # Data for performance testing
-```
+Tests sit in `fixtures/`, `hooks/`, `integration/`, `scripts/`, `unit/`,
+plus top-level `test_*.py` files.
+Pytest collects every `test_*.py` under `tests/`.
 
 ## Running Tests
 
@@ -87,25 +76,11 @@ python -m pytest tests/performance/ -v -k "stress"
 - Tests handling of various file formats and edge cases
 - Validates command-line interface and argument parsing
 
-**test_module_validator.py**
-- Tests modular skill structure validation
-- Validates hub-and-spoke patterns
-- Tests dependency resolution and circular dependency detection
-- Validates directory structure and module interactions
-
 **test_token_estimator.py**
 - Tests token usage estimation accuracy
 - Validates different output formats (JSON, CSV, text)
 - Tests handling of various content types (code, markdown, frontmatter)
 - Validates dependency token counting
-
-### Integration Tests
-
-**test_full_modular_workflow.py**
-- Tests complete workflow from monolithic to modular migration
-- Validates end-to-end tool integration
-- Tests progressive disclosure patterns
-- Validates token efficiency improvements
 
 ## Test Fixtures and Data
 

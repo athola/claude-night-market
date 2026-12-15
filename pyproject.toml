@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "claude-night-market"
-version = "1.10.6"
+version = "1.11.0"
 description = "Root workspace config for tests and linting"
 requires-python = ">=3.12"
 dependencies = [
@@ -278,8 +278,13 @@ leyline = { workspace = true }
 conserve = { workspace = true }
 
 [tool.bandit]
+# Production profile. Test code is scanned separately with
+# bandit-tests.toml, because bandit has no per-path skips and pytest's
+# assert is not the assert B101 warns about.
 exclude_dirs = [
-    "*/tests/fixtures/*",  # planted positive controls (ADR-0025): pickle.loads etc. are the point
+    "*/tests/*",
+    "./tests",
+    "tests/*",
     ".venv",
     ".uv-cache",
     "__pycache__",
@@ -288,19 +293,17 @@ exclude_dirs = [
     "build",
     "dist",
 ]
-# Skip common false positives in this codebase:
-# B101: assert_used - common in tests
-# B103: set_bad_file_permissions - intentionally executable scripts
-# B110: try_except_pass - intentional error suppression in non-critical paths
-# B112: try_except_continue - intentional loop continuation on errors
-# B311: random - used for test data generation, not security
-# B404: import_subprocess - necessary for git/tool integration
-# B603: subprocess_without_shell_equals_true - intentional for security
-# B607: start_process_with_partial_path - tools found via shutil.which
-# B608: hardcoded_sql_expressions - false positives on string formatting
-# B310: urllib_urlopen - localhost-only HTTP calls (oracle daemon client)
-# B105: hardcoded_password_string - false positives on dict keys named
-#       "pass" (test-result dicts like {"pass": True}); bandit 1.9 flags
-#       these by identifier name. Real secrets are caught by the semgrep
-#       and safety scanners in .github/workflows/security.yml.
-skips = ["B101", "B103", "B105", "B108", "B110", "B112", "B310", "B311", "B404", "B603", "B607", "B608"]
+# Every other check is enforced. These stay skipped because no change to
+# the code would satisfy them while it does what it is for:
+# B105: hardcoded_password_string - matches names containing "token", and
+#       here a token is an LLM token (token_count, token_budget). Secrets
+#       are caught by the semgrep and safety jobs in security.yml.
+# B311: random - every use is a seeded random.Random for reproducible
+#       results, or a sampling gate with no security role.
+# B404: import_subprocess - fires on any import of subprocess.
+# B603: subprocess_without_shell_equals_true - fires on every list-argv
+#       call. shell=True is B602, which is enforced.
+# B607: start_process_with_partial_path - the alternative, shutil.which,
+#       resolves through the same PATH, so it changes what bandit reads,
+#       not what runs.
+skips = ["B105", "B311", "B404", "B603", "B607"]

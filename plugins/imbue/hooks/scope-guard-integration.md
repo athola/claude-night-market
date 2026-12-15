@@ -7,12 +7,13 @@ This document explains how to integrate scope-guard with the superpowers brainst
 **The imbue plugin now includes automatic scope-guard hooks.** When imbue is installed:
 
 1. **SessionStart hook** - Injects scope-guard quick reference into every session
-   - Shows worthiness formula and thresholds
+   - Routes to the scope-guard skill and lists the branch thresholds
    - Warns if branch is in Yellow/Red zone at session start
 
-2. **UserPromptSubmit hook** - Monitors thresholds on every prompt
+2. **UserPromptSubmit hook** - Measures thresholds on every prompt
    - Checks lines, commits, days, new files
-   - Alerts in Yellow/Red zone with specific warnings
+   - Alerts once per session when a threshold is newly crossed or the zone
+     changes, with specific warnings
 
 **No configuration needed** - hooks activate automatically when imbue plugin is installed.
 

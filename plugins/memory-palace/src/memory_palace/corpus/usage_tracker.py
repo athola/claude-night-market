@@ -284,22 +284,6 @@ class UsageTracker:
 
         return events
 
-    def clear_events(self, entry_id: str) -> None:
-        """Clear all events for an entry.
-
-        Args:
-            entry_id: The ID of the knowledge entry
-
-        """
-        max_events = self._events.maxlen
-        self._events = deque(
-            (e for e in self._events if e.entry_id != entry_id),
-            maxlen=max_events,
-        )
-        self._aggregates.pop(entry_id, None)
-        self._retained.pop(entry_id, None)
-        self._access_times.pop(entry_id, None)
-
     def export_events(self) -> list[dict[str, Any]]:
         """Export all events as serializable data.
 

@@ -105,7 +105,28 @@ CREATE TABLE IF NOT EXISTS metadata (
 # BM25 weights in column order. name_tokens holds words that are already
 # part of a longer identifier, so a match there lifts recall but ranks
 # below a match on the name itself.
-_FTS_RANK = "bm25(nodes_fts, 1.0, 1.0, 1.0, 1.0, 0.2)"
+# Rank by BM25, with name_tokens (the last column) weighted at 0.2. The
+# queries are constants rather than built around a shared fragment, so no
+# SQL text is assembled at run time.
+_FTS_SEARCH_SQL = """SELECT qualified_name,
+       bm25(nodes_fts, 1.0, 1.0, 1.0, 1.0, 0.2) AS rank
+  FROM nodes_fts
+ WHERE nodes_fts MATCH ?
+ ORDER BY rank
+ LIMIT ?"""
+
+_FTS_SEARCH_BY_KIND_SQL = """SELECT qualified_name,
+       bm25(nodes_fts, 1.0, 1.0, 1.0, 1.0, 0.2) AS rank
+  FROM nodes_fts
+ WHERE nodes_fts MATCH ? AND kind = ?
+ ORDER BY rank
+ LIMIT ?"""
+
+# One JSON array parameter in place of a "?" per name, so the statement
+# text is the same for every batch.
+_NODES_BY_NAME_SQL = (
+    "SELECT * FROM nodes WHERE qualified_name IN (SELECT value FROM json_each(?))"
+)
 
 _FTS_CREATE_SQL = """
 CREATE VIRTUAL TABLE IF NOT EXISTS nodes_fts USING fts5(
@@ -627,10 +648,8 @@ class GraphStore(SqliteGraphBase):
         result: list[GraphNode] = []
         for i in range(0, len(visited_list), self._batch_size):
             chunk = visited_list[i : i + self._batch_size]
-            placeholders = ",".join("?" * len(chunk))
             batch_rows = self._conn.execute(
-                f"SELECT * FROM nodes WHERE qualified_name IN ({placeholders})",
-                chunk,
+                _NODES_BY_NAME_SQL, (json.dumps(chunk),)
             ).fetchall()
             result.extend(self._row_to_node(r) for r in batch_rows)
         return result
@@ -690,19 +709,15 @@ class GraphStore(SqliteGraphBase):
 
         # The kind filter belongs in the query: applied after LIMIT, it
         # returned nothing whenever other kinds filled the window first.
-        kind_clause = " AND kind = ?" if kind else ""
-        params: tuple[object, ...] = (
-            (sanitized, kind, limit * 3) if kind else (sanitized, limit * 3)
-        )
         try:
-            rows = self._conn.execute(
-                f"""SELECT qualified_name, {_FTS_RANK} AS rank
-                   FROM nodes_fts
-                   WHERE nodes_fts MATCH ?{kind_clause}
-                   ORDER BY rank
-                   LIMIT ?""",
-                params,
-            ).fetchall()
+            if kind:
+                rows = self._conn.execute(
+                    _FTS_SEARCH_BY_KIND_SQL, (sanitized, kind, limit * 3)
+                ).fetchall()
+            else:
+                rows = self._conn.execute(
+                    _FTS_SEARCH_SQL, (sanitized, limit * 3)
+                ).fetchall()
         except sqlite3.OperationalError:
             return self._fallback_like_search(query, kind, limit)
 
@@ -712,10 +727,8 @@ class GraphStore(SqliteGraphBase):
         node_map: dict[str, GraphNode] = {}
         for i in range(0, len(qns), self._batch_size):
             chunk = qns[i : i + self._batch_size]
-            placeholders = ",".join("?" * len(chunk))
             batch_rows = self._conn.execute(
-                f"SELECT * FROM nodes WHERE qualified_name IN ({placeholders})",
-                chunk,
+                _NODES_BY_NAME_SQL, (json.dumps(chunk),)
             ).fetchall()
             for r in batch_rows:
                 resolved = self._row_to_node(r)

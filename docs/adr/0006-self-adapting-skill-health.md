@@ -7,6 +7,10 @@ Accepted - 2026-02-15
 Amended 2026-10-28: components 4 to 6 had no production caller. They are
 now wired in, and this record describes what runs.
 
+Amended 2026-12-14: the hooks inject nothing by default. The exemplar
+recall and the homeostatic verdict line reach the session only with
+`ABSTRACT_SKILL_ADVICE=1`. Logging and queueing still run on every call.
+
 ## Context
 
 Skills degrade over time as codebases evolve, dependencies shift,

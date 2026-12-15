@@ -306,51 +306,6 @@ class Order:
 
     @pytest.mark.bdd
     @pytest.mark.unit
-    def test_analyzes_mock_usage(self) -> None:
-        """Given test code, when skill analyzes, then evaluates mock usage patterns."""
-        # Arrange
-        test_with_mocks = """
-import pytest
-from unittest.mock import Mock, patch
-
-def test_api_call():
-    with patch('requests.get') as mock_get:
-        mock_get.return_value.json.return_value = {"data": "test"}
-        result = fetch_data()
-        assert result["data"] == "test"
-        mock_get.assert_called_once_with("https://api.example.com")
-
-def test_database_interaction():
-    mock_db = Mock()
-    mock_db.query.return_value = [{"id": 1, "name": "Test"}]
-
-    service = DataService(mock_db)
-    users = service.get_users()
-
-    assert len(users) == 1
-    mock_db.query.assert_called_once()
-        """
-
-        # Act
-        result = self.skill.analyze_mock_usage(test_with_mocks)
-
-        # Assert
-        mock_analysis = result["mock_analysis"]
-
-        # Should detect patch usage
-        assert "patch_usage" in mock_analysis
-        assert len(mock_analysis["patch_usage"]) >= 1
-
-        # Should detect mock object creation
-        assert "mock_objects" in mock_analysis
-        assert len(mock_analysis["mock_objects"]) >= 1
-
-        # Should evaluate assertion quality
-        assert "assertions" in mock_analysis
-        assert mock_analysis["assertions"]["uses_assert_called"] is True
-
-    @pytest.mark.bdd
-    @pytest.mark.unit
     def test_recommends_test_types(self) -> None:
         """Given code structure, when skill analyzes, then recommends types of tests needed."""
         # Arrange
@@ -433,50 +388,6 @@ async def test_with_async_mock():
         # Should detect AsyncMock usage
         assert "uses_asyncmock" in validation
         assert validation["uses_asyncmock"] is True
-
-    @pytest.mark.bdd
-    @pytest.mark.unit
-    def test_analyzes_test_performance(self) -> None:
-        """Given test suite, when skill analyzes, then evaluates test performance."""
-        # Arrange
-        slow_tests = """
-import time
-import pytest
-
-def test_slow_operation():
-    time.sleep(2)  # Slow test
-    assert True
-
-def test_inefficient_setup():
-    # Expensive setup for each test
-    large_dataset = create_large_dataset()  # Takes time
-    result = process_dataset(large_dataset)
-    assert result is not None
-
-@pytest.mark.parametrize("item", range(1000))  # Many test cases
-def test_parameterized_heavy(item):
-    result = expensive_calculation(item)
-    assert result > 0
-        """
-
-        # Act
-        result = self.skill.analyze_test_performance(slow_tests)
-
-        # Assert
-        performance = result["performance_analysis"]
-
-        # Should identify slow tests
-        assert "slow_tests" in performance
-        assert len(performance["slow_tests"]) >= 2
-
-        # Should identify performance issues
-        assert "issues" in performance
-        assert "time_sleep" in performance["issues"]
-        assert "expensive_setup" in performance["issues"]
-
-        # Should provide optimization suggestions
-        assert "optimizations" in performance
-        assert len(performance["optimizations"]) >= 2
 
     @pytest.mark.bdd
     @pytest.mark.unit

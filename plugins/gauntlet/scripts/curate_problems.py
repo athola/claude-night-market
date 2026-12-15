@@ -32,37 +32,6 @@ from typing import Any
 import yaml
 
 # ---------------------------------------------------------------------------
-# Resolve the gauntlet package from the src layout so this standalone script
-# can import it without installing via pip when run directly.
-# ---------------------------------------------------------------------------
-_REPO_ROOT = Path(__file__).parents[3]
-_SRC = _REPO_ROOT / "plugins" / "gauntlet" / "src"
-if str(_SRC) not in sys.path:
-    sys.path.insert(0, str(_SRC))
-
-from gauntlet.models import (  # noqa: E402 - must follow sys.path mutation
-    BankProblem,
-    Difficulty,
-)
-
-# Valid difficulty strings (mirrors Difficulty enum)
-_VALID_DIFFICULTIES = {d.value for d in Difficulty}
-
-# Valid challenge_type strings (mirrors ChallengeType enum values)
-_VALID_CHALLENGE_TYPES = {
-    "explain_why",
-    "multiple_choice",
-    "trace",
-    "code_complete",
-    "debug",
-    "rank",
-}
-
-# Required fields for a proposed problem entry
-_REQUIRED_FIELDS = {"id", "title", "difficulty", "prompt"}
-
-
-# ---------------------------------------------------------------------------
 # Public API (imported by tests)
 # ---------------------------------------------------------------------------
 
@@ -119,58 +88,6 @@ def identify_gaps(
             )
     gaps.sort(key=lambda g: g["missing"], reverse=True)
     return gaps
-
-
-def validate_proposed_entry(proposed: dict[str, Any]) -> list[str]:
-    """Validate one proposed problem dict against the BankProblem schema.
-
-    Returns a list of human-readable error strings.  Empty means valid.
-    Does not write anything to disk.
-    """
-    errors: list[str] = []
-
-    # Required field check
-    for field in _REQUIRED_FIELDS:
-        if field not in proposed:
-            errors.append(f"Missing required field: '{field}'")
-
-    # Difficulty enum check
-    difficulty = proposed.get("difficulty")
-    if difficulty is not None and difficulty not in _VALID_DIFFICULTIES:
-        valid = ", ".join(sorted(_VALID_DIFFICULTIES))
-        errors.append(f"Invalid difficulty '{difficulty}'. Must be one of: {valid}")
-
-    # challenge_type check (optional field)
-    challenge_type = proposed.get("challenge_type")
-    if challenge_type is not None and challenge_type not in _VALID_CHALLENGE_TYPES:
-        valid = ", ".join(sorted(_VALID_CHALLENGE_TYPES))
-        errors.append(
-            f"Invalid challenge_type '{challenge_type}'. Must be one of: {valid}"
-        )
-
-    # Try constructing a BankProblem for deep validation when no prior errors
-    if not errors:
-        try:
-            BankProblem.from_dict(proposed)
-        except Exception as exc:  # noqa: BLE001 - BankProblem.from_dict raises various exception types
-            errors.append(f"Schema validation failed: {exc}")
-
-    return errors
-
-
-def validate_proposed_entries(
-    proposals: list[dict[str, Any]],
-) -> dict[str, list[str]]:
-    """Validate a batch of proposed entries.
-
-    Returns a dict mapping each entry's ``id`` (or its list index as a
-    string) to a list of error strings.
-    """
-    results: dict[str, list[str]] = {}
-    for i, proposal in enumerate(proposals):
-        key = str(proposal.get("id", i))
-        results[key] = validate_proposed_entry(proposal)
-    return results
 
 
 def generate_report(problems_dir: Path, output_path: Path) -> None:

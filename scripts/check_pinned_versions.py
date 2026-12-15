@@ -39,13 +39,13 @@ Exit codes:
 
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
-import urllib.request
 from pathlib import Path
 
 PRECOMMIT_CONFIG = ".pre-commit-config.yaml"
@@ -174,13 +174,34 @@ def _gh_latest(repo: str) -> str | None:
     return tag or None
 
 
+# The User-Agent urllib.request sends. GitHub's API rejects a request
+# that carries none, and http.client adds none by default.
+_USER_AGENT = f"Python-urllib/{sys.version_info.major}.{sys.version_info.minor}"
+
+
 def _rest_latest(repo: str) -> str | None:
-    url = f"https://api.github.com/repos/{repo}/releases/latest"
+    """Ask the unauthenticated REST API for the latest release tag.
+
+    Any non-2xx answer is "cannot check" and returns None, the same as
+    offline. That includes a 3xx: GitHub redirects a renamed repo, and
+    this does not follow it, so the pin is skipped until it names the
+    new repo.
+    """
+    conn = http.client.HTTPSConnection("api.github.com", timeout=5)
     try:
-        with urllib.request.urlopen(url, timeout=5) as response:
-            return json.load(response).get("tag_name") or None
+        conn.request(
+            "GET",
+            f"/repos/{repo}/releases/latest",
+            headers={"User-Agent": _USER_AGENT},
+        )
+        response = conn.getresponse()
+        if not 200 <= response.status < 300:
+            return None
+        return json.load(response).get("tag_name") or None
     except Exception:
         return None
+    finally:
+        conn.close()
 
 
 def collect_pins() -> list[tuple[str, str, str]]:

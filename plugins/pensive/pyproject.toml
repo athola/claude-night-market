@@ -7,7 +7,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pensive"
-version = "1.10.6"
+version = "1.11.0"
 authors = [{name = "Alex Thola", email = "alexthola@gmail.com"}]
 description = "Reflective code review plugin with specialized analysis skills"
 readme = "README.md"
@@ -24,7 +24,6 @@ classifiers = [
 ]
 dependencies = [
     "pyyaml>=6.0.3",
-    "psutil>=7.2.2",
 ]
 
 [project.urls]
@@ -181,9 +180,6 @@ unfixable = [
 "src/pensive/reporting/formatters.py" = [
     "ARG002", # repo_path kept for API consistency
 ]
-"src/pensive/analysis/repository_analyzer.py" = [
-    "SIM102", # Complex conditional logic in analysis
-]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 10
@@ -205,12 +201,6 @@ warn_unused_ignores = true
 warn_no_return = true
 warn_unreachable = true
 strict_equality = true
-
-[[tool.mypy.overrides]]
-module = [
-    "psutil.*",
-]
-ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
 module = ["gauntlet.*"]

@@ -19,8 +19,12 @@ PRE_HOOK = HOOKS_DIR / "pre_skill_execution.py"
 POST_HOOK = HOOKS_DIR / "skill_execution_logger.py"
 
 
-def run_pre_hook(skill_ref: str) -> dict | None:
-    """Run PreToolUse hook and return output."""
+def run_pre_hook(skill_ref: str) -> bool:
+    """Run PreToolUse hook; True when it exited cleanly and printed nothing.
+
+    The hook prints nothing unless ABSTRACT_SKILL_ADVICE=1, so the
+    invocation state it writes is the only thing the logger reads.
+    """
     pre_env = {
         "CLAUDE_TOOL_NAME": "Skill",
         "CLAUDE_TOOL_INPUT": json.dumps({"skill": skill_ref}),
@@ -35,8 +39,8 @@ def run_pre_hook(skill_ref: str) -> dict | None:
     )
     if result.returncode != 0:
         print(f"✗ PreToolUse failed: {result.stderr}")
-        return None
-    return json.loads(result.stdout)
+        return False
+    return result.stdout.strip() == ""
 
 
 def run_post_hook(skill_ref: str, iteration: int) -> dict | None:
@@ -143,11 +147,7 @@ def test_full_dual_hook_with_metrics(isolate_claude_home: Path) -> None:
     for i in range(7):
         print(f"\n--- Iteration {i + 1}/7 ---")
 
-        pre_output = run_pre_hook(skill_ref)
-        assert pre_output, f"PreToolUse hook failed on iteration {i + 1}"
-
-        invocation_id = pre_output["hookSpecificOutput"]["invocation_id"]
-        print(f"PreToolUse: {invocation_id}")
+        assert run_pre_hook(skill_ref), f"PreToolUse hook failed on iteration {i + 1}"
 
         post_output = run_post_hook(skill_ref, i)
         assert post_output, f"PostToolUse hook failed on iteration {i + 1}"

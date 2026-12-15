@@ -1,6 +1,6 @@
 ---
 name: evaluation-framework
-description: Weighted scoring, rubrics, thresholds, agent-action utility by expected gain and cost. Use for quality gates or deciding if a tool call or dispatch is worth it.
+description: Weighted scoring, thresholds, and agent-action utility by gain and cost. Use for quality gates or deciding whether a step, tool call, or dispatch is worth it.
 alwaysApply: false
 category: infrastructure
 tags:
@@ -28,11 +28,7 @@ complexity: beginner
 estimated_tokens: 550
 progressive_loading: true
 modules:
-- modules/scoring-patterns.md
-- modules/decision-thresholds.md
-- modules/evaluation-rubric.md
 - modules/multi-metric-evaluation-methodology.md
-- modules/quality-metrics.md
 - modules/utility.md
 - modules/state-builder.md
 - modules/gain.md
@@ -47,21 +43,23 @@ modules:
 
 ## Overview
 
-A generic framework for weighted scoring and threshold-based decision making. Provides reusable patterns for evaluating any artifact against configurable criteria with consistent scoring methodology.
-
-This framework abstracts the common pattern of: define criteria → assign weights → score against criteria → apply thresholds → make decisions.
+The shared shape for scoring an artifact and acting on the score:
+criteria with weights, a 0-100 score per criterion, a weighted total,
+and thresholds mapped to actions. Plugins that gate on a score
+declare `dependencies: [leyline:evaluation-framework]` and supply
+their own criteria. The second half of the skill, `modules/utility.md`,
+applies the same weighting to a different question: whether an agent
+action is worth its cost.
 
 ## When To Use
 
-- Implementing quality gates or evaluation rubrics
-- Building scoring systems for artifacts, proposals, or submissions
-- Need consistent evaluation methodology across different domains
-- Want threshold-based automated decision making
-- Creating assessment tools with weighted criteria
+- Designing a quality gate or review rubric that ends in an action
+- Deciding whether a tool call, agent dispatch, or another iteration
+  is worth its cost (load `modules/utility.md`)
 
 ## When NOT To Use
 
-- Simple pass/fail without scoring needs
+- Pass/fail checks with nothing to weigh
 
 ## Core Pattern
 
@@ -69,46 +67,40 @@ This framework abstracts the common pattern of: define criteria → assign weigh
 
 ```yaml
 criteria:
-  - name: criterion_name
-    weight: 0.30          # 30% of total score
-    description: What this measures
-    scoring_guide:
-      90-100: Exceptional
-      70-89: Strong
-      50-69: Acceptable
-      30-49: Weak
-      0-29: Poor
+  correctness: {weight: 0.40, description: Does it work as intended?}
+  maintainability: {weight: 0.25, description: Can the next reader change it?}
+  performance: {weight: 0.20, description: Does it meet its budget?}
+  testing: {weight: 0.15, description: Do tests fail when it breaks?}
 ```
-**Verification:** Run the command with `--help` flag to verify availability.
+
+Weights sum to 1.0. Write the sum down next to the weights, because a
+set that silently sums to 1.10 overweights every criterion.
 
 ### 2. Score Each Criterion
 
-```python
-scores = {
-    "criterion_1": 85,  # Out of 100
-    "criterion_2": 92,
-    "criterion_3": 78,
-}
-```
-**Verification:** Run the command with `--help` flag to verify availability.
+Score 0-100 against a written anchor for each band, so two reviewers
+reading the same artifact land in the same band.
 
 ### 3. Calculate Weighted Total
 
 ```python
-total = sum(score * weights[criterion] for criterion, score in scores.items())
-# Example: (85 × 0.30) + (92 × 0.40) + (78 × 0.30) = 85.5
+total = sum(scores[c] * weights[c] for c in weights)
+# (85 * 0.40) + (92 * 0.25) + (78 * 0.20) + (70 * 0.15) = 83.1
 ```
-**Verification:** Run the command with `--help` flag to verify availability.
+
+**Verification:** check that the weights sum to 1.0
+(`assert abs(sum(weights.values()) - 1.0) < 1e-9`) before applying a
+threshold. Weights that do not sum to 1.0 put the total off the 0-100 scale
+the thresholds assume.
 
 ### 4. Apply Decision Thresholds
 
 ```yaml
 thresholds:
-  80-100: Accept with priority
-  60-79: Accept with conditions
-  40-59: Review required
-  20-39: Reject with feedback
-  0-19: Reject
+  85-100: Approve
+  70-84: Approve with feedback
+  50-69: Request changes
+  0-49: Reject
 ```
 
 A score that gates a decision becomes the target. Agent output drifts
@@ -117,81 +109,33 @@ metrics explain little of why agent code is harder to extend
 (`docs/knowledge-corpus/decoherence.md`). Pair each gating score with
 one check the score does not include: a held-out test, a run on real
 input, or a reviewer reading the output.
-**Verification:** Run the command with `--help` flag to verify availability.
 
 ## Quick Start
 
-### Define Your Evaluation
+1. List the criteria that would change the decision, and drop the rest
+2. Weight them and write the sum beside the weights
+3. Write one anchor per score band for each criterion
+4. Map every threshold band to an action, since a band that triggers
+   nothing invites scoring by feel
+5. Name the outside check for each gating score
 
-1. **Identify criteria**: What aspects matter for your domain?
-2. **Assign weights**: Which criteria are most important? (sum to 1.0)
-3. **Create scoring guides**: What does each score range mean?
-4. **Set thresholds**: What total scores trigger which decisions?
+## Modules
 
-### Example: Code Review Evaluation
-
-```yaml
-criteria:
-  correctness: {weight: 0.40, description: Does code work as intended?}
-  maintainability: {weight: 0.25, description: Is it readable?}
-  performance: {weight: 0.20, description: Meets performance needs?}
-  testing: {weight: 0.15, description: Tests detailed?}
-
-thresholds:
-  85-100: Approve immediately
-  70-84: Approve with minor feedback
-  50-69: Request changes
-  0-49: Reject, major issues
-```
-**Verification:** Run `pytest -v` to verify tests pass.
-
-### Evaluation Workflow
-
-```text
-**Verification:** Run the command with `--help` flag to verify availability.
-1. Review artifact against each criterion
-2. Assign 0-100 score for each criterion
-3. Calculate: total = Σ(score × weight)
-4. Compare total to thresholds
-5. Take action based on threshold range
-```
-**Verification:** Run the command with `--help` flag to verify availability.
-
-## Common Use Cases
-
-**Quality Gates**: Code review, PR approval, release readiness
-**Content Evaluation**: Document quality, knowledge intake, skill assessment
-**Resource Allocation**: Backlog prioritization, investment decisions, triage
-
-## Integration Pattern
-
-```yaml
-# In your skill's frontmatter
-dependencies: [leyline:evaluation-framework]
-```
-**Verification:** Run the command with `--help` flag to verify availability.
-
-Then customize the framework for your domain:
-- Define domain-specific criteria
-- Set appropriate weights for your context
-- Establish meaningful thresholds
-- Document what each score range means
-
-## Detailed Resources
-
-- **Scoring Patterns**: See `modules/scoring-patterns.md` for detailed methodology
-- **Decision Thresholds**: See `modules/decision-thresholds.md` for threshold design
-- **Utility Scoring**: Load `modules/utility.md` when deciding whether to
-  dispatch an agent, make a tool call, or stop. It scores each action as
-  gain minus weighted cost, uncertainty, and redundancy, and links its
-  component modules (`state-builder`, `gain`, `step-cost`, `uncertainty`,
-  `redundancy`, `action-selector`, `integration`)
+- Load `modules/utility.md` when deciding whether to dispatch an
+  agent, make a tool call, or stop. It scores each action as gain
+  minus weighted cost, uncertainty, and redundancy, and links its
+  component modules: `modules/state-builder.md`, `modules/gain.md`,
+  `modules/step-cost.md`, `modules/uncertainty.md`,
+  `modules/redundancy.md`, `modules/action-selector.md`, and
+  `modules/integration.md`
+- Load `modules/multi-metric-evaluation-methodology.md` when a
+  weighted sum is the wrong rule: one metric must veto, the order is
+  strict, or no metric may trade against another
 
 ## Exit Criteria
 
-- [ ] Criteria defined with clear descriptions
-- [ ] Weights assigned and sum to 1.0
-- [ ] Scoring guides documented for each criterion
-- [ ] Thresholds mapped to specific actions
+- [ ] Criteria defined, with weights whose written sum is 1.0
+- [ ] Each criterion has an anchor for every score band
+- [ ] Every threshold band maps to a named action
 - [ ] Each gating score names its check outside the score
-- [ ] Evaluation process documented and reproducible
+- [ ] A utility decision cites the `modules/utility.md` terms it used

@@ -6,15 +6,15 @@ also means the registry probe has never run under test. That probe is
 where the guard decides between "this package does not exist" and "I
 could not tell", and the difference is a block versus a warning.
 
-``urlopen`` is the network boundary and is the only thing replaced
-here. The URL builder and the response classification are the real
+``http.client.HTTPSConnection`` is the network boundary and is the
+only thing replaced here. The URL builder and the response classification are the real
 functions.
 """
 
 from __future__ import annotations
 
+import http.client
 import importlib.util
-import urllib.error
 from pathlib import Path
 
 import pytest
@@ -32,16 +32,39 @@ def _module():
 
 
 class _Response:
-    """A urlopen context manager returning one status code."""
+    """An HTTP response carrying one status code."""
 
     def __init__(self, status: int) -> None:
         self.status = status
 
-    def __enter__(self) -> _Response:
-        return self
 
-    def __exit__(self, *exc_info: object) -> bool:
-        return False
+def _connection(status: int | None = None, error: Exception | None = None):
+    """Build an HTTPSConnection stand-in that answers or fails once.
+
+    It records every host it was opened for and every request sent,
+    so a test can check what reached the wire.
+    """
+    opened: list[str] = []
+
+    class _Connection:
+        def __init__(self, host: str, timeout: float) -> None:
+            opened.append(host)
+            self.timeout = timeout
+
+        def request(self, method: str, path: str, headers: dict) -> None:
+            opened.append(f"{method} {path}")
+            if error is not None:
+                raise error
+
+        def getresponse(self) -> _Response:
+            assert status is not None
+            return _Response(status)
+
+        def close(self) -> None:
+            opened.append("closed")
+
+    _Connection.opened = opened
+    return _Connection
 
 
 @pytest.fixture
@@ -131,11 +154,15 @@ class TestRegistryAnswerIsClassified:
         WHEN the package is probed
         THEN it is reported as existing
         """
-        monkeypatch.setattr(
-            guard.urllib.request, "urlopen", lambda *a, **k: _Response(200)
-        )
+        connection = _connection(status=200)
+        monkeypatch.setattr(guard.http.client, "HTTPSConnection", connection)
 
         assert guard._registry_exists("requests", "pypi") is True
+        assert connection.opened == [
+            "pypi.org",
+            "GET /pypi/requests/json",
+            "closed",
+        ]
 
     @pytest.mark.unit
     def test_a_404_denies_the_package(
@@ -149,38 +176,31 @@ class TestRegistryAnswerIsClassified:
         This is the one answer that can escalate a finding to a block,
         so it must not be reachable from any other status.
         """
-
-        def _raise(*_args: object, **_kwargs: object):
-            raise urllib.error.HTTPError(
-                url="https://pypi.org", code=404, msg="Not Found", hdrs=None, fp=None
-            )
-
-        monkeypatch.setattr(guard.urllib.request, "urlopen", _raise)
+        monkeypatch.setattr(
+            guard.http.client, "HTTPSConnection", _connection(status=404)
+        )
 
         assert guard._registry_exists("reqeusts", "pypi") is False
 
     @pytest.mark.unit
-    @pytest.mark.parametrize("code", [429, 500, 503])
-    def test_any_other_http_error_leaves_the_package_unverified(
+    @pytest.mark.parametrize("code", [301, 302, 429, 500, 503])
+    def test_any_other_status_leaves_the_package_unverified(
         self, guard, monkeypatch: pytest.MonkeyPatch, code: int
     ) -> None:
         """
-        GIVEN a registry that answers with a rate limit or a server
-              error
+        GIVEN a registry that answers with a redirect, a rate limit,
+              or a server error
         WHEN the package is probed
         THEN the result is None rather than False
 
         The module docstring promises the guard never blocks on a
         network failure. Treating a 503 as absence would block installs
-        of real packages whenever the registry has a bad afternoon.
+        of real packages whenever the registry has a bad afternoon. No
+        redirect is followed, so a 3xx is also an answer it cannot read.
         """
-
-        def _raise(*_args: object, **_kwargs: object):
-            raise urllib.error.HTTPError(
-                url="https://pypi.org", code=code, msg="nope", hdrs=None, fp=None
-            )
-
-        monkeypatch.setattr(guard.urllib.request, "urlopen", _raise)
+        monkeypatch.setattr(
+            guard.http.client, "HTTPSConnection", _connection(status=code)
+        )
 
         assert guard._registry_exists("requests", "pypi") is None
 
@@ -188,12 +208,12 @@ class TestRegistryAnswerIsClassified:
     @pytest.mark.parametrize(
         "error",
         [
-            urllib.error.URLError("offline"),
+            http.client.RemoteDisconnected("dropped"),
             TimeoutError("slow"),
             OSError("socket gone"),
             ValueError("bad response"),
         ],
-        ids=["urlerror", "timeout", "oserror", "valueerror"],
+        ids=["disconnected", "timeout", "oserror", "valueerror"],
     )
     def test_a_transport_failure_leaves_the_package_unverified(
         self, guard, monkeypatch: pytest.MonkeyPatch, error: Exception
@@ -206,13 +226,11 @@ class TestRegistryAnswerIsClassified:
         An agent working offline would otherwise have every install
         denied on the grounds that nothing could be reached.
         """
-
-        def _raise(*_args: object, **_kwargs: object):
-            raise error
-
-        monkeypatch.setattr(guard.urllib.request, "urlopen", _raise)
+        connection = _connection(error=error)
+        monkeypatch.setattr(guard.http.client, "HTTPSConnection", connection)
 
         assert guard._registry_exists("requests", "pypi") is None
+        assert connection.opened[-1] == "closed"
 
     @pytest.mark.unit
     def test_an_unbuildable_url_skips_the_lookup_entirely(
@@ -221,16 +239,14 @@ class TestRegistryAnswerIsClassified:
         """
         GIVEN registry checks disabled
         WHEN the package is probed
-        THEN None comes back and urlopen is never called
+        THEN None comes back and no connection is opened
         """
         monkeypatch.setenv("IMBUE_PKG_REGISTRY_CHECK", "0")
-        calls: list[object] = []
-        monkeypatch.setattr(
-            guard.urllib.request, "urlopen", lambda *a, **k: calls.append(a)
-        )
+        connection = _connection(status=200)
+        monkeypatch.setattr(guard.http.client, "HTTPSConnection", connection)
 
         assert guard._registry_exists("requests", "pypi") is None
-        assert calls == []
+        assert connection.opened == []
 
 
 class TestReasonTextTellsTheOperatorWhatToDo:

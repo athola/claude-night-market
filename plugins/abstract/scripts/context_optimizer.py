@@ -23,9 +23,6 @@ from abstract.cli_framework import (  # noqa: E402 - import after sys.path setup
     cli_main,
 )
 from abstract.config import AbstractConfig  # noqa: E402 - import after sys.path setup
-from abstract.frontmatter import (  # noqa: E402 - import after sys.path setup
-    FrontmatterProcessor,
-)
 from abstract.tokens import (  # noqa: E402 - import after sys.path setup
     estimate_text_tokens,
 )
@@ -71,31 +68,6 @@ class ContextOptimizer:
             "category": category,
             "estimated_tokens": estimate_text_tokens(skill_path.read_text()),
         }
-
-    def extract_content_summary(self, content: str, max_section_lines: int) -> str:
-        """Extract a summary of content based on sections."""
-        frontmatter, body = FrontmatterProcessor.extract_raw(content)
-
-        # Extract main sections (headers)
-        lines = body.split("\n")
-        summary_lines = [frontmatter] if frontmatter else []
-        current_section: list[str] = []
-
-        for line in lines:
-            if line.startswith("#"):  # Section header
-                if current_section:
-                    # Add first few lines of previous section
-                    summary_lines.extend(current_section[:max_section_lines])
-                    current_section = []
-                summary_lines.append(line)
-            else:
-                current_section.append(line)
-
-        # Add last section
-        if current_section:
-            summary_lines.extend(current_section[:max_section_lines])
-
-        return "\n".join(summary_lines)
 
     def analyze_directory(self, directory: Path) -> list[dict[str, Any]]:
         """Analyze all skill files in a directory."""

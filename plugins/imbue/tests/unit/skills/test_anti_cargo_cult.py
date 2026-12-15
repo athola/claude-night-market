@@ -180,7 +180,7 @@ class TestAntiCargoCultIntegration:
         Then it should include the fourth law about understanding.
         """
         content = iron_law_path.read_text()
-        assert "NO CODE WITHOUT UNDERSTANDING" in content
+        assert "no code without understanding" in content.lower()
 
     @pytest.mark.bdd
     @pytest.mark.unit

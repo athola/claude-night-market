@@ -109,7 +109,9 @@ avoid import-path collisions.
    `validate-<plugin>-plugin` hook per plugin,
    `check-context-optimization`, `validate-description-budget`,
    `check-markdown-links`, `capabilities-sync-check`,
-   `check-skill-graph-drift`, `check-skill-exit-criteria-drift`.
+   `check-skill-graph-drift`, `check-skill-exit-criteria-drift`,
+   `check-scaffolding-drift` (no skill gains pressure prose over
+   `scripts/scaffolding_pressure_baseline.json`).
 5. Standard file hygiene (trailing whitespace, YAML/TOML/JSON syntax,
    merge conflicts, debug statements).
 6. `bandit` security scan.

@@ -181,7 +181,7 @@ Record the before/after comparison as *metrics*, not prose:
 - Manual interventions: 2 (-3, -60%)
 
 ### Verification
-[E1] Command: `python3 plugins/sanctum/scripts/test_workflow.py`
+[E1] Command: `make -C plugins/sanctum test`
 Output: All tests passed (0.5s)
 
 [E2] Command: `/validate-plugin sanctum`

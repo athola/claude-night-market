@@ -3,9 +3,8 @@
 Package layout
 --------------
 _structure.py       -- AST parsing, test structure, coverage gaps,
-                       mock usage, performance, and the async entry
-                       point. Stateful (uses ``self``), kept as a
-                       mixin.
+                       and the async entry point. Stateful (uses
+                       ``self``), kept as a mixin.
 _quality.py         -- Stateless test-quality scoring functions
                        (C9, issue #485).
 _recommendations.py -- Stateless TDD workflow / fixture / tool /
@@ -24,14 +23,13 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from . import _quality, _recommendations
-from ._constants import HEAVY_PARAMETRIZE_THRESHOLD, MIN_FUNCTIONS_FOR_PARAMETRIZE
+from ._constants import MIN_FUNCTIONS_FOR_PARAMETRIZE
 from ._structure import TestStructureMixin
 
 if TYPE_CHECKING:
     import ast
 
 __all__ = [
-    "HEAVY_PARAMETRIZE_THRESHOLD",
     "MIN_FUNCTIONS_FOR_PARAMETRIZE",
     "TestingGuideSkill",
     "analyze_testing",

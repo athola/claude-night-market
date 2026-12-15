@@ -71,6 +71,19 @@ def _no_ambient_session_id(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
 
 
+@pytest.fixture(autouse=True)
+def _private_state_dir(
+    monkeypatch: pytest.MonkeyPatch, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    """Give each test its own hook state directory.
+
+    The band state the hooks keep would otherwise land in the shared
+    per-user temp directory and carry one test's announced band into the
+    next. A test that sets CONSERVE_STATE_DIR itself still wins.
+    """
+    monkeypatch.setenv("CONSERVE_STATE_DIR", str(tmp_path_factory.mktemp("state")))
+
+
 @pytest.fixture
 def conservation_plugin_root():
     """Return the conservation plugin root directory."""
@@ -255,24 +268,6 @@ def sample_performance_metrics():
         "response_time_seconds": 1.2,
         "context_compression_ratio": 0.85,
         "tool_calls_per_minute": 3.2,
-    }
-
-
-@pytest.fixture
-def sample_growth_analysis():
-    """Sample resource growth analysis results."""
-    return {
-        "analysis_period": "7_days",
-        "baseline_tokens": 1000,
-        "current_tokens": 2500,
-        "growth_percentage": 150.0,
-        "growth_trend": "increasing",
-        "peak_usage_hour": "14:00",
-        "efficiency_score": 0.75,
-        "recommendations": [
-            "Consider context optimization techniques",
-            "Monitor token usage during peak hours",
-        ],
     }
 
 

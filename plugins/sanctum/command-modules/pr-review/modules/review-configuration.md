@@ -271,7 +271,7 @@ pr_review:
 
 ### Version Validation Enforcement (NEW)
 
-**MANDATORY on every PR** unless explicitly bypassed:
+**Runs on every PR** unless bypassed:
 - Runs in Phase 1.5 (after scope, before code analysis)
 - Checks version consistency across:
   - **Claude marketplace plugins** (source of truth: pyproject.toml):

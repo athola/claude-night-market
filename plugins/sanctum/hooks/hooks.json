@@ -12,7 +12,7 @@
         ]
       },
       {
-        "matcher": "TaskCreate",
+        "matcher": "TaskCreate|TaskUpdate",
         "hooks": [
           {
             "type": "command",
@@ -95,6 +95,28 @@
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/config_change_audit.py\"",
             "timeout": 2
+          }
+        ]
+      }
+    ],
+    "TaskCreated": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/task_created_tracker.py\"",
+            "timeout": 1
+          }
+        ]
+      }
+    ],
+    "TaskCompleted": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/task_created_tracker.py\"",
+            "timeout": 1
           }
         ]
       }

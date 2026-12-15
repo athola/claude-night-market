@@ -9,7 +9,16 @@ import re
 import sys
 from pathlib import Path
 
-from parseltongue.analysis.async_analysis import analyze_async_functions
+from parseltongue.analysis.async_analysis import (
+    analyze_async_functions,
+    analyze_concurrency_patterns,
+    analyze_error_handling,
+    analyze_resource_management,
+    analyze_timeouts,
+    detect_blocking_calls,
+    detect_missing_await,
+    detect_race_conditions,
+)
 from parseltongue.analysis.code_transformation import CodeTransformationSkill
 from parseltongue.analysis.compatibility_checker import CompatibilityChecker
 from parseltongue.analysis.pattern_matching import PatternMatchingSkill
@@ -124,11 +133,31 @@ def _read_directory(root: Path) -> dict[str, str]:
     return sources
 
 
+_ASYNC_DETECTORS = (
+    analyze_async_functions,
+    detect_blocking_calls,
+    detect_missing_await,
+    analyze_error_handling,
+    analyze_timeouts,
+    analyze_resource_management,
+    analyze_concurrency_patterns,
+    detect_race_conditions,
+)
+
+
+async def _analyze_async(code: str) -> dict:
+    """Merge every async detector's report; each owns one top-level key."""
+    report: dict = {}
+    for detector in _ASYNC_DETECTORS:
+        report.update(await detector(code))
+    return report
+
+
 def _run_command(
     command: str, code: str, target_version: str, test_code: str = ""
 ) -> dict:
     if command == "analyze-async":
-        return asyncio.run(analyze_async_functions(code))
+        return asyncio.run(_analyze_async(code))
 
     if command == "check-compat":
         return CompatibilityChecker().check_compatibility(code, [target_version])

@@ -1,28 +1,36 @@
 # Anti-Cargo-Cult Reasoning
 
-Prevents superficial technical artifacts created through copy-paste methodology and blind AI delegation. This module provides understanding verification protocols used across imbue skills.
+Understanding verification for code that was copied or generated rather
+than reasoned out. Other imbue skills point here when they need the
+check.
 
 ## The Cargo Cult Problem
 
-**Definition:** Cargo cult programming is the ritual inclusion of code, patterns, or practices that serve no understood purpose: code that "looks right" but nobody can explain WHY it works.
+**Definition:** cargo cult programming is including code, patterns, or
+practices that serve no understood purpose: code that looks right but
+nobody can explain why it works.
 
-**AI Amplification:** AI-generated code is syntactically correct, follows best practices, and comes with confident explanations. This makes cargo cult coding faster and far more convincing than ever before. Studies show up to 48% of AI-generated code snippets contain exploitable vulnerabilities from unexamined adoption.
+**Why generated code makes it worse:** generated code is syntactically
+correct and arrives with a confident explanation, so unexamined adoption
+is faster and more convincing than copying from a forum ever was.
 
-**Core Insight:** "If you don't understand the code, you'll have no clue how to debug it if something goes wrong."
+**The cost:** code you do not understand is code you cannot debug when it
+fails.
 
 ## Understanding Verification Protocol
 
-Before accepting ANY implementation (AI-generated or copied), apply this protocol:
+Before accepting an implementation that was generated or copied, answer
+these questions:
 
 ### The Five Whys of Understanding
 
-| Question | Purpose | Red Flag Answer |
-|----------|---------|-----------------|
-| **WHY does this approach work?** | Verify causal understanding | "It's best practice" / "The AI suggested it" |
-| **WHY this pattern over alternatives?** | Verify trade-off awareness | "It's what [big company] uses" |
-| **WHAT breaks if we change X?** | Verify constraint understanding | "I don't know, don't touch it" |
-| **HOW does this interact with existing code?** | Verify system understanding | "It shouldn't affect anything" |
-| **WHEN would this approach fail?** | Verify limitation awareness | "It should work for everything" |
+| Question | What a complete answer names |
+|----------|------------------------------|
+| **Why does this approach work?** | The mechanism, not its source ("best practice", "the AI suggested it") |
+| **Why this pattern over alternatives?** | At least one alternative and the trade-off that ruled it out |
+| **What breaks if we change X?** | The constraint X satisfies |
+| **How does this interact with existing code?** | The callers and shared state it touches |
+| **When would this approach fail?** | An input or condition where it stops working |
 
 ### Understanding Checklist
 
@@ -42,7 +50,7 @@ Before claiming understanding of any code:
 
 ### Code-Level Red Flags
 
-| Pattern | Cargo Cult Indicator | Required Action |
+| Pattern | Cargo Cult Indicator | Next step |
 |---------|---------------------|-----------------|
 | "Just copy this snippet" | No understanding verification | Apply Five Whys |
 | Configuration you don't understand | Ritualistic inclusion | Research or remove |
@@ -73,7 +81,7 @@ pattern once the reason is found and it applies to this context:
 | Confident explanation without qualification | Hallucinated certainty | Cross-reference docs |
 | "This is the standard way" | Pattern imitation | Ask for alternatives |
 | Complete solution without questions | Assumed requirements | Verify problem understanding |
-| Multiple solutions without trade-off analysis | Shotgun approach | Demand trade-offs |
+| Multiple solutions without trade-off analysis | Shotgun approach | Ask for the trade-offs |
 | Enterprise complexity for simple problem | Overengineering | Apply scope-guard |
 
 ## Integration Points
@@ -96,24 +104,20 @@ Before marking `proof:completion-proven`:
 
 **Understanding as complexity cost:**
 
-When scoring Worthiness, INCREASE Complexity score if:
+When scoring Worthiness, raise the Complexity score if:
 - Solution was copied without modification
 - Cannot explain why specific approach was chosen
 - Adding technology/pattern you haven't used before
 - Solution complexity exceeds problem complexity
 
-**Rule:** "If you can't teach it, you don't understand it. If you don't understand it, don't ship it."
+Code you could not explain to someone else counts as not understood.
 
 ### With rigorous-reasoning
 
-**Cargo cult reasoning patterns to catch:**
-
-| Sycophantic Pattern | Cargo Cult Equivalent |
-|--------------------|-----------------------|
-| "That's a great approach!" | Did you EVALUATE it? |
-| "This looks correct" | Did you VERIFY it? |
-| "I agree with this pattern" | Did you UNDERSTAND it? |
-| "That should work" | Did you TEST it? |
+Agreement without a check is the reasoning form of cargo cult code.
+Before praising an approach, evaluate it. Before calling it correct,
+verify it. Before agreeing with a pattern, understand it. Before saying
+it should work, test it.
 
 ### With iron-law-enforcement
 
@@ -124,26 +128,26 @@ When scoring Worthiness, INCREASE Complexity score if:
 | Tests pass but don't test behavior | Ritual testing | Mutation testing |
 | Tests copied from examples | Ritual inclusion | Behavior verification |
 | 100% coverage with trivial assertions | Metric gaming | Meaningful coverage |
-| Test implementation, not behavior | Wrong focus | Ask "What SHOULD happen?" |
+| Test implementation, not behavior | Wrong focus | State what should happen, in domain terms |
 
 ## Recovery Protocol
 
 When cargo cult code is detected:
 
-### Step 1: Acknowledge the Gap
+### Step 1: Record the Gap
+
+Write down, in the PR description or the working notes:
 
 ```markdown
-## Understanding Gap Acknowledged
+## Understanding Gap: [code/pattern/practice]
 
-I included [code/pattern/practice] without sufficient understanding.
-
-### What I Know
+### Known
 - [List concrete understanding]
 
-### What I Don't Know
-- [List gaps - be specific]
+### Not yet known
+- [List gaps, specifically]
 
-### Risk Assessment
+### Risk
 - Probability of hidden bugs: [Low/Medium/High]
 - Debugging difficulty if issues arise: [Low/Medium/High]
 ```
@@ -162,10 +166,10 @@ I included [code/pattern/practice] without sufficient understanding.
 
 ### Step 3: Prevent Recurrence
 
-Add to personal/project checklist:
-- "I will not copy code I cannot explain"
-- "AI suggestions require the same review as junior dev code"
-- "Complexity I don't understand is a liability, not an asset"
+Add a check where the gap got through: a review checklist item, a test
+that pins the behavior the code was copied for, or a scope-guard note
+on the dependency. Generated code gets the same review as code from a
+new contributor.
 
 ## Evidence Format
 
@@ -184,16 +188,12 @@ When documenting understanding verification:
 
 ## The Fundamental Rule
 
-> **"If you don't understand the code, don't ship it."**
-
-This applies equally to:
+Code that is not understood is not shipped. This holds for:
 - AI-generated code
 - Stack Overflow snippets
 - Tutorial code
 - "Best practice" boilerplate
 - Legacy code you inherited
-
-Understanding is not optional. It's the difference between engineering and ritual.
 
 ## Sources
 

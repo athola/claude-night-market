@@ -79,9 +79,10 @@ Expert agent for generating well-structured conventional commit messages.
 
 ## Process
 
-### Step 0: Complexity Check (MANDATORY)
+### Step 0: Complexity Check
 
-Before any work, assess if this task justifies subagent overhead:
+A subagent costs a fresh context, so work one command answers is cheaper
+done by the parent. Check that first:
 
 ```bash
 # Get diff stats

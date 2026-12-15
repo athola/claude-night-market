@@ -110,30 +110,27 @@ Current classification of existing constraints:
 
 ### Validator Invocation
 
-The three Nen Court validators are standalone scripts under
-`plugins/imbue/validators/`.  Each reads JSON on stdin and writes a
-verdict JSON on stdout, using exit codes 0 (pass), 1 (violation), and
-2 (inconclusive).  Examples:
+The three Nen Court validators are standalone scripts under the plugin's
+`validators/` directory. Each writes a verdict JSON on stdout and exits 0
+(pass), 1 (violation), or 2 (inconclusive). `iron_law.py --git-log`
+reads piped `git log` output. The others read JSON on stdin:
 
 ```bash
-# Markdown wrap audit on a list of files
-echo '{"files": ["README.md", "docs/guide.md"]}' \
-  | python plugins/imbue/validators/markdown_wrap.py
+# Iron Law audit on the current branch
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/iron_law_audit.sh"  # base: merge-base with master, then main
 
-# Iron Law audit on an explicit commit log
-echo '{"commits": [
-  {"sha": "abc", "ts": 100, "files": ["tests/test_x.py"]},
-  {"sha": "def", "ts": 200, "files": ["src/x.py"]}
-]}' | python plugins/imbue/validators/iron_law.py
+# Markdown wrap audit on a list of files
+echo '{"files": ["README.md"]}' \
+  | python3 "${CLAUDE_PLUGIN_ROOT}/validators/markdown_wrap.py"
 
 # Proof-of-work audit on agent output
 echo '{"text": "Tested foo [E1] [E2] [E3]. Status: PASS.", "min_evidence": 3}' \
-  | python plugins/imbue/validators/proof_of_work.py
+  | python3 "${CLAUDE_PLUGIN_ROOT}/validators/proof_of_work.py"
 ```
 
-Mission orchestrator integration: dispatch the appropriate validator
-at each phase boundary (see Nen Court Protocol below) and treat exit
-code 1 as a blocking gate, exit code 2 as advisory.
+`/justify` runs the Iron Law audit in its compliance step. No hook or
+orchestrator calls the other two: run them at a phase boundary and treat
+exit code 1 as blocking and exit code 2 as advisory.
 
 ## Vow Graduation Criteria
 
@@ -165,8 +162,9 @@ Hard Vows can be demoted back to Soft if:
 
 ## Nen Court Protocol
 
-Nen Court runs at phase boundaries in the mission
-orchestrator lifecycle:
+Nen Court belongs at these phase boundaries of a mission. The attune
+mission orchestrator does not dispatch it, so the session running the
+mission calls the validators above at each one:
 
 - After `specify`: validate spec completeness
 - After `plan`: validate plan feasibility

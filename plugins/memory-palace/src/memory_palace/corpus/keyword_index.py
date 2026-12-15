@@ -15,6 +15,28 @@ from typing import Any
 import yaml
 
 from memory_palace.corpus._frontmatter import parse_entry_frontmatter, split_entry
+from memory_palace.corpus.content_features import _STOP_WORDS
+
+# libyaml is optional in PyYAML wheels; the pure-Python classes accept
+# the same documents.
+_HAS_LIBYAML = hasattr(yaml, "CSafeLoader")
+_SAFE_DUMPER: Any = getattr(yaml, "CSafeDumper", yaml.SafeDumper)
+
+#: Capture statuses that mean no person has read the entry yet.
+UNREVIEWED_STATUSES = frozenset({"pending", "pending_review"})
+
+
+def is_unreviewed(metadata: dict[str, Any] | None) -> bool:
+    """Say whether an entry's frontmatter marks it as unread by a person.
+
+    The web capture hooks write ``status: pending_review`` and
+    ``auto_generated: true``. A note a person filed carries neither.
+    """
+    if not metadata:
+        return False
+    status = str(metadata.get("status") or "").strip().lower()
+    return status in UNREVIEWED_STATUSES or metadata.get("auto_generated") is True
+
 
 MIN_WORD_LEN = 3
 
@@ -131,51 +153,12 @@ class KeywordIndexer:
             return []
 
         # Remove common stop words
-        stop_words = {
-            "the",
-            "and",
-            "for",
-            "that",
-            "this",
-            "with",
-            "from",
-            "are",
-            "was",
-            "were",
-            "been",
-            "have",
-            "has",
-            "had",
-            "not",
-            "but",
-            "can",
-            "will",
-            "what",
-            "when",
-            "where",
-            "who",
-            "why",
-            "how",
-            "all",
-            "each",
-            "which",
-            "their",
-            "said",
-            "them",
-            "these",
-            "than",
-            "into",
-            "very",
-            "her",
-            "our",
-            "out",
-            "only",
-        }
+        stop_words = _STOP_WORDS
         keywords = {k for k in keywords if k not in stop_words}
 
         return sorted(keywords)
 
-    def build_index(self, save: bool = True) -> None:
+    def build_index(self, save: bool = True, reviewed_only: bool = False) -> None:
         """Build the complete keyword index from all corpus entries.
 
         Scans the corpus directory for markdown files, extracts keywords from each,
@@ -186,6 +169,10 @@ class KeywordIndexer:
                 the index without writing, so a caller can inspect the result
                 and decide. ``build_indexes.py`` uses this to refuse writing an
                 empty index over a populated one.
+            reviewed_only: Leave out entries no person has read (see
+                ``is_unreviewed``). The index the research interceptor serves
+                from is built this way, so unread web text never reaches a
+                session as cached knowledge.
 
         """
         entries = {}
@@ -210,12 +197,14 @@ class KeywordIndexer:
             # Read file once and pass content to both keyword extraction and
             # frontmatter parsing to avoid a second disk read.
             file_content = md_file.read_text(encoding="utf-8")
-            keywords = self.extract_keywords(md_file, content=file_content)
 
             title = entry_id
             tags = []
 
             metadata = parse_entry_frontmatter(file_content)
+            if reviewed_only and is_unreviewed(metadata):
+                continue
+            keywords = self.extract_keywords(md_file, content=file_content)
             if metadata:
                 title = metadata.get("title", title)
                 tags = metadata.get("tags", [])
@@ -251,17 +240,40 @@ class KeywordIndexer:
         self.index_dir.mkdir(parents=True, exist_ok=True)
 
         with open(self.index_file, "w", encoding="utf-8") as f:
-            yaml.safe_dump(self.index, f, default_flow_style=False, sort_keys=False)
+            yaml.dump(
+                self.index,
+                f,
+                Dumper=_SAFE_DUMPER,
+                default_flow_style=False,
+                sort_keys=False,
+            )
 
     def load_index(self) -> None:
-        """Load the index from disk."""
+        """Load the index from disk.
+
+        The libyaml loader reads a 400-capture index (3.5 MB) in about
+        0.5 s where the pure-Python one takes 5.8 s, which is longer than
+        the 3 s the interceptor hook is given.
+        """
         if self.index_file.exists():
             with open(self.index_file, encoding="utf-8") as f:
-                self.index = yaml.safe_load(f) or {
+                loaded = (
+                    yaml.load(f, Loader=yaml.CSafeLoader)
+                    if _HAS_LIBYAML
+                    else yaml.safe_load(f)
+                )
+                self.index = loaded or {
                     "entries": {},
                     "keywords": {},
                     "metadata": {},
                 }
+
+    def vocabulary(self) -> dict[str, Any]:
+        """Return the keyword-to-entries map, loading the index if needed."""
+        if not self.index.get("keywords"):
+            self.load_index()
+        keywords = self.index.get("keywords") or {}
+        return keywords if isinstance(keywords, dict) else {}
 
     def search(self, query: str | list[str]) -> list[dict[str, Any]]:
         """Search the index by keyword(s).

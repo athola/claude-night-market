@@ -572,3 +572,58 @@ class TestKnowledgeQueueReadsQuotedFrontmatter:
             "---\nstatus: processed\npriority: low\n---\n\n# Title\n"
         )
         assert KnowledgeQueueChecker(queue_dir=tmp_path).check_queue() == []
+
+
+class TestResearchQueueStubs:
+    """memory-palace's research_queue hook writes YAML stubs beside staging/."""
+
+    @staticmethod
+    def _stub(status: str, topic: str) -> str:
+        # The shape research_queue._render writes: frontmatter, then a body.
+        return _palace_capture(
+            {
+                "session_id": "abc",
+                "session_type": "research",
+                "topic": topic,
+                "status": status,
+            }
+        ).replace("# Title", f"# Research Session: {topic}")
+
+    @pytest.mark.unit
+    def test_a_pending_research_stub_is_reported_with_its_kind_and_topic(
+        self, tmp_path
+    ):
+        """
+        GIVEN data/staging/ with a capture and data/research-queue/ with a stub
+        WHEN the queue is checked with default directories
+        THEN both are reported, each with its kind, the stub with its topic
+        """
+        staging = tmp_path / "data" / "staging"
+        research = tmp_path / "data" / "research-queue"
+        staging.mkdir(parents=True)
+        research.mkdir()
+        (staging / "webfetch-1.md").write_text(
+            _palace_capture({"status": "pending_review"})
+        )
+        (research / "2026-12-01_abc_rust-async.yaml").write_text(
+            self._stub("pending_review", "rust async runtimes")
+        )
+        (research / "2026-11-01_def_old.yaml").write_text(
+            self._stub("processed", "old")
+        )
+
+        found = KnowledgeQueueChecker(queue_dir=staging).check_queue()
+
+        by_file = {item["file"]: item for item in found}
+        assert set(by_file) == {"webfetch-1.md", "2026-12-01_abc_rust-async.yaml"}
+        assert by_file["webfetch-1.md"]["kind"] == "capture"
+        stub = by_file["2026-12-01_abc_rust-async.yaml"]
+        assert stub["kind"] == "research-session"
+        assert stub["topic"] == "rust async runtimes"
+
+    @pytest.mark.unit
+    def test_the_research_queue_sits_beside_staging(self, tmp_path, monkeypatch):
+        monkeypatch.setenv("MEMORY_PALACE_DATA_DIR", str(tmp_path / "palace"))
+        checker = KnowledgeQueueChecker()
+        assert checker.research_dir == tmp_path / "palace" / "data" / "research-queue"
+        assert checker.directories() == [checker.queue_dir, checker.research_dir]

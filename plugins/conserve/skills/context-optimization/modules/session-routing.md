@@ -25,15 +25,17 @@ the number of areas and the nature of the work.
 
 ## Decision Logic
 
-```python
-from scripts.agent_memory import decide_session_routing
-
-decision = decide_session_routing(
-    files=["plugins/imbue/a.py", "plugins/conserve/b.py"],
-    areas=["plugins/imbue", "plugins/conserve"],
-)
-# Returns RoutingDecision.SUBAGENT (2 areas < 4 threshold)
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/agent_memory.py" route \
+  plugins/imbue plugins/conserve
+# subagent (2 areas, under the threshold of 4)
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/agent_memory.py" route --codebase-wide
+# sequential
 ```
+
+The script decides among subagent, dedicated session and sequential. The
+parent-context route is a judgment about the conversation, so the table
+above is what decides it.
 
 ## Parent Context Route
 
@@ -71,8 +73,8 @@ decision = decide_session_routing(
 
 ## Integration
 
-- `decide_session_routing()` in `scripts/agent_memory.py`
-  implements the decision logic
+- `scripts/agent_memory.py route` implements the decision logic
+  (`decide_session_routing()` for Python callers)
 - `${CLAUDE_PLUGIN_ROOT}/scripts/coordination_workspace.py`
   manages the `.coordination/` directory from the shell: `init`,
   `add-task <id> --agent <name>`, `set-status`, `pending`,

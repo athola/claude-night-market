@@ -68,39 +68,3 @@ class AgentValidator:
             result.agent_name = path.stem
 
         return result
-
-    @staticmethod
-    def extract_tools(content: str) -> list[str]:
-        """Extract tool names from agent content."""
-        tools = []
-        # Find Tools section and extract list items
-        tools_match = re.search(
-            r"^##\s+Tools\s*\n((?:[-*]\s+.+\n?)+)",
-            content,
-            re.MULTILINE | re.IGNORECASE,
-        )
-        if tools_match:
-            tool_section = tools_match.group(1)
-            for line in tool_section.split("\n"):
-                match = re.match(r"^[-*]\s+(\w+)", line)
-                if match:
-                    tools.append(match.group(1))
-        return tools
-
-    @staticmethod
-    def extract_capabilities(content: str) -> list[str]:
-        """Extract capabilities from agent content."""
-        capabilities = []
-        # Find Capabilities section and extract list items
-        caps_match = re.search(
-            r"^##\s+Capabilities\s*\n((?:[-*]\s+.+\n?)+)",
-            content,
-            re.MULTILINE | re.IGNORECASE,
-        )
-        if caps_match:
-            caps_section = caps_match.group(1)
-            for line in caps_section.split("\n"):
-                match = re.match(r"^[-*]\s+(.+)", line)
-                if match:
-                    capabilities.append(match.group(1).strip())
-        return capabilities

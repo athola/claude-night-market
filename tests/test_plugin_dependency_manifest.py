@@ -53,13 +53,18 @@ def test_manifest_names_only_real_plugins() -> None:
     assert set(committed["dependencies"]) <= plugins
 
 
-def test_the_four_edges_the_review_found_are_declared() -> None:
+def test_the_edges_the_review_found_are_declared() -> None:
+    """The review found four undeclared edges. Three still hold.
+
+    The fourth, tome on memory-palace, went with the import that made
+    it: tome's graph and retrieval modules were removed, and the
+    generator no longer reports the edge.
+    """
     committed = json.loads(MANIFEST.read_text(encoding="utf-8"))
     index = _reverse_index(committed)
     assert "leyline" in index["conserve"]
     assert "leyline" in index["gauntlet"]
     assert "gauntlet" in index["pensive"]
-    assert "memory-palace" in index["tome"]
 
 
 def test_every_runtime_edge_is_declared_by_its_consumer() -> None:

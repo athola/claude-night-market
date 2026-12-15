@@ -297,8 +297,21 @@ def _count_matches(topic_lower: str, keywords: list[str]) -> int:
     return sum(1 for kw in keywords if re.search(rf"\b{re.escape(kw)}", topic_lower))
 
 
-def classify(topic: str) -> DomainClassification:
+def known_domains() -> list[str]:
+    """Return every domain the tables cover, ``general`` included."""
+    return sorted(_TRIZ_DEPTH)
+
+
+def classify(topic: str, domain: str | None = None) -> DomainClassification:
     """Classify *topic* into a research domain.
+
+    With *domain*, the caller has picked the domain (a user override, or a
+    session that read the topic and judged the keywords wrong). The result
+    takes that domain's depth and channel weights, and ``confidence`` stays
+    the keyword reading so the record shows the pick was not the matcher's.
+
+    Raises:
+        ValueError: If *domain* is given and is not a known domain.
 
     Algorithm:
     1. Lowercase the topic and count keyword hits per domain.
@@ -311,6 +324,19 @@ def classify(topic: str) -> DomainClassification:
     Returns a DomainClassification with domain, triz_depth,
     channel_weights, and confidence.
     """
+    if domain is not None and domain not in _TRIZ_DEPTH:
+        raise ValueError(
+            f"Unknown domain {domain!r}; expected one of {known_domains()}"
+        )
+    if domain is not None:
+        return DomainClassification(
+            domain=domain,
+            triz_depth=_TRIZ_DEPTH[domain],
+            channel_weights=dict(_CHANNEL_WEIGHTS[domain]),
+            confidence=classify(topic).confidence,
+            candidates=[],
+        )
+
     topic_lower = topic.lower()
 
     scores: dict[str, int] = {

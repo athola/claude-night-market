@@ -93,7 +93,7 @@ CONFIG_DEFAULTS: dict[str, Any] = {
     },
     "index_file": "memory-palace-index.yaml",
     "indexes_dir": "data/indexes",
-    "corpus_dir": "data/wiki",  # wiki-backed corpus (run scripts/sync_wiki.py to clone)
+    "corpus_dir": "data/staging",  # captured notes, under the persistent data root
     "embedding_provider": "none",  # none|local|api
     # New governance and lifecycle controls
     "autonomy_level": 0,

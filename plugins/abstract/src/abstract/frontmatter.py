@@ -77,26 +77,6 @@ class FrontmatterProcessor:
     # Default recommended fields for skill files
     DEFAULT_RECOMMENDED_FIELDS = ["category", "tags", "dependencies", "tools"]
 
-    # Claude Code 2.1.0+ optional fields for skills (tuples for immutability)
-    CLAUDE_CODE_210_SKILL_FIELDS = (
-        "context",  # "fork" for forked sub-agent context
-        "agent",  # Agent type for skill execution
-        "user-invocable",  # Boolean: visibility in slash command menu
-        "hooks",  # PreToolUse/PostToolUse/Stop lifecycle hooks
-        "allowed-tools",  # YAML-style list or comma-separated string
-        "model",  # Model override for this skill
-    )
-
-    # Claude Code 2.1.0+ optional fields for agents (tuples for immutability)
-    CLAUDE_CODE_210_AGENT_FIELDS = (
-        "hooks",  # PreToolUse/PostToolUse/Stop lifecycle hooks
-        "skills",  # Skills to auto-load (NOT inherited from parent)
-        "escalation",  # Model escalation configuration
-        "permissionMode",  # Permission handling mode
-        "background",  # Run in background (2.1.20+)
-        "isolation",  # Git worktree isolation (2.1.33+)
-    )
-
     # Valid hook event types, shared with scripts/hook_validator.py
     VALID_HOOK_EVENTS = tuple(sorted(HOOK_EVENTS))
 
@@ -496,20 +476,3 @@ class FrontmatterProcessor:
         if isolation is not None and isolation != "worktree":
             errors.append(f"'isolation' must be 'worktree', got: {isolation}")
         return errors
-
-    @staticmethod
-    def has_210_features(frontmatter: dict) -> bool:
-        """Check if frontmatter uses any Claude Code 2.1.0+ features.
-
-        Args:
-            frontmatter: Parsed frontmatter dictionary.
-
-        Returns:
-            True if any 2.1.0+ fields are present.
-
-        """
-        all_210_fields = (
-            FrontmatterProcessor.CLAUDE_CODE_210_SKILL_FIELDS
-            + FrontmatterProcessor.CLAUDE_CODE_210_AGENT_FIELDS
-        )
-        return any(f in frontmatter for f in all_210_fields)

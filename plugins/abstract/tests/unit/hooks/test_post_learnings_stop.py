@@ -56,6 +56,8 @@ def pipeline_calls(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> list[str]
     """
     calls: list[str] = []
     monkeypatch.setenv("CLAUDE_HOME", str(tmp_path / ".claude"))
+    # Posting is opt-in; these tests exercise the opted-in pipeline.
+    monkeypatch.setenv("ABSTRACT_GITHUB_POSTING", "1")
     skills_dir = tmp_path / ".claude" / "skills"
     skills_dir.mkdir(parents=True)
     (skills_dir / "LEARNINGS.md").write_text("**Skills Analyzed**: 5\n")
@@ -292,6 +294,49 @@ def lens_env(
         lambda findings, budget_remaining: seen["ingested"].append(findings),
     )
     return seen
+
+
+class TestPostingIsOptIn:
+    """Without ABSTRACT_GITHUB_POSTING=1 the Stop hook makes no network call."""
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize("value", [None, "0", "true", ""])
+    def test_unset_or_other_value_skips_promote_and_post(
+        self,
+        value: str | None,
+        pipeline_calls: list[str],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """Given: learnings with content and the flag unset or not "1"
+        When: main() runs
+        Then: neither auto-promote nor post-learnings is called
+        """
+        if value is None:
+            monkeypatch.delenv("ABSTRACT_GITHUB_POSTING", raising=False)
+        else:
+            monkeypatch.setenv("ABSTRACT_GITHUB_POSTING", value)
+        monkeypatch.setattr("sys.stdin", io.StringIO(""))
+
+        _mod.main()
+
+        assert pipeline_calls == []
+
+    @pytest.mark.unit
+    def test_lenses_still_ingest_and_snapshot_without_posting(
+        self, lens_env: dict, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Given: findings exist and the flag is unset
+        When: main() runs
+        Then: nothing is posted, but findings reach the palace and the
+        snapshot is saved, so the local half of the engine keeps working
+        """
+        monkeypatch.delenv("ABSTRACT_GITHUB_POSTING", raising=False)
+
+        _mod.main()
+
+        assert lens_env["posted"] == []
+        assert lens_env["ingested"] == [["f1"]]
+        assert len(lens_env["registry"].saved) == 1
 
 
 class TestInsightLenses:

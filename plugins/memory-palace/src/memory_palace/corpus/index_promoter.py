@@ -112,17 +112,61 @@ def _count_orphans(entries: dict[str, Any], plugin_root: Path | None) -> int:
     return sum(1 for entry in entries.values() if _is_orphan(entry, plugin_root))
 
 
+_QUEUE_PREFIXES = ("webfetch-", "websearch-")
+
+
+def _captured_at(entry: dict[str, Any]) -> datetime | None:
+    """Return the entry's ``last_updated`` as an aware datetime, if it parses."""
+    try:
+        stamp = datetime.fromisoformat(str(entry.get("last_updated", "")))
+    except ValueError:
+        return None
+    return stamp if stamp.tzinfo else stamp.replace(tzinfo=timezone.utc)
+
+
+def _queue_pruned(entries: dict[str, Any], plugin_root: Path) -> bool:
+    """Report whether the orphans are exactly what the capture queue dropped.
+
+    The queue keeps the newest auto-captures and deletes the rest, and
+    before it forgot their index rows it left them behind: an installed
+    palace held 908 beside 357 live captures. That reads as mass rot to
+    the majority rule, but it has a shape a missing checkout cannot have.
+    At least one auto-capture is on disk, every orphan is an auto-capture,
+    and every orphan is older than the oldest auto-capture still on disk.
+    A worktree has none on disk, because auto-captures are not tracked.
+    """
+    live: list[datetime] = []
+    orphaned: list[datetime] = []
+    for entry in entries.values():
+        is_capture = Path(str(entry.get("stored_at", ""))).name.startswith(
+            _QUEUE_PREFIXES
+        )
+        orphan = _is_orphan(entry, plugin_root)
+        if orphan and not is_capture:
+            return False
+        if not is_capture:
+            continue
+        stamp = _captured_at(entry)
+        if stamp is None:
+            return False
+        (orphaned if orphan else live).append(stamp)
+    return bool(live) and (not orphaned or max(orphaned) < min(live))
+
+
 def _corpus_is_present(entries: dict[str, Any], plugin_root: Path | None) -> bool:
     """Report whether orphan status can be trusted in the scanned tree.
 
     False when most of a populated index has no backing file, which
     reports a checkout missing the corpus rather than a corpus that
-    rotted. Both consumers of orphan status consult this: pruning would
-    delete those entries, and promotion would archive them.
+    rotted, unless the orphans have the capture queue's shape. Both
+    consumers of orphan status consult this: pruning would delete those
+    entries, and promotion would archive them.
     """
     if plugin_root is None or not entries:
         return False
-    return _count_orphans(entries, plugin_root) <= _MASS_ORPHAN_RATIO * len(entries)
+    if _count_orphans(entries, plugin_root) <= _MASS_ORPHAN_RATIO * len(entries):
+        return True
+    return _queue_pruned(entries, plugin_root)
 
 
 def propose_promotions(

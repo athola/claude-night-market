@@ -104,13 +104,6 @@ class SemanticDeduplicator:
         self._index.add(arr)
         self._entry_ids.append(entry_id)
 
-    def add_text(self, _text: str) -> None:
-        """No-op. FAISS is the sole backend.
-
-        Kept for API compatibility. Use add_vector instead.
-        """
-        logger.debug("add_text is a no-op; FAISS is the only supported backend")
-
     def get_near_duplicate_count(self, entry_id: str) -> int:
         """Return the number of near-duplicates seen for entry_id.
 
@@ -122,16 +115,6 @@ class SemanticDeduplicator:
 
         """
         return self._near_duplicate_counts.get(entry_id, 0)
-
-    @property
-    def uses_faiss(self) -> bool:
-        """True, since FAISS is the only supported backend."""
-        return True
-
-    @property
-    def index_size(self) -> int:
-        """Number of vectors in the internal FAISS index."""
-        return int(self._index.ntotal)
 
     # ------------------------------------------------------------------
     # Internal helpers

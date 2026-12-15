@@ -572,30 +572,6 @@ class SkillsAuditor:
         with open(export_path, "w") as f:
             json.dump(export_data, f, indent=2)
 
-    def filter_skills(
-        self,
-        audit_results: dict[str, Any],
-        min_overall_score: float | None = None,
-        has_high_priority_issues: bool | None = None,
-    ) -> dict[str, Any]:
-        """Filter skills by criteria."""
-        skills = audit_results.get("skills", [])
-        filtered = []
-
-        for skill in skills:
-            if min_overall_score is not None:
-                if skill["overall_score"] < min_overall_score:
-                    continue
-            if has_high_priority_issues is not None:
-                has_issues = len(skill.get("issues", [])) > 0
-                if has_high_priority_issues and not has_issues:
-                    continue
-                if not has_high_priority_issues and has_issues:
-                    continue
-            filtered.append(skill)
-
-        return {"skills": filtered, "total_skills": len(filtered)}
-
     def discover_skills(self) -> list[str]:
         """Discover skill names in directory."""
         skill_files = list(self.skills_dir.rglob("SKILL.md"))

@@ -13,7 +13,7 @@
 	test-git-catchup test-integration test-merge-docs test-pr test-pr-review test-prepare-pr \
 	test-rename test-resolve-threads test-resume test-update-dependencies test-update-docs \
 	test-update-plugins test-update-readme test-update-tests test-update-tutorial test-update-version \
-	watch-test demo-sanctum-commands
+	watch-test demo-sanctum-commands validate-structure
 
 # Plugin-specific variables
 SRC_DIRS ?= src tests
@@ -195,6 +195,9 @@ demo-skills: ## Validate sanctum skill structure
 			printf '  %-21s [X]\n' "$$skill:"; fail=1; \
 		fi; \
 	done; exit $$fail
+
+validate-structure: ## Check plugin.json paths and agent, skill, command frontmatter (PLUGIN=dir)
+	uv run python -m sanctum.validators $(or $(PLUGIN),.)
 
 plugin-check: demo-commit demo-pr-prep demo-git-workspace demo-skills ## Run all demo workflows
 	@echo ""

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Union
 
 from ._results import (
     AgentValidationResult,
@@ -14,6 +15,33 @@ from .agent import AgentValidator
 from .command import CommandValidator
 from .plugin import PluginValidator
 from .skill import SkillValidator
+
+ComponentResult = Union[
+    AgentValidationResult, SkillValidationResult, CommandValidationResult
+]
+
+
+def iter_component_files(path: Path) -> list[tuple[str, Path]]:
+    """Return (kind, file) for every agent, skill and command, sorted."""
+    path = Path(path)
+    found: list[tuple[str, Path]] = []
+    found.extend(("agent", f) for f in sorted((path / "agents").glob("*.md")))
+    found.extend(
+        ("skill", d / "SKILL.md")
+        for d in sorted((path / "skills").glob("*"))
+        if (d / "SKILL.md").is_file()
+    )
+    found.extend(("command", f) for f in sorted((path / "commands").glob("*.md")))
+    return found
+
+
+def validate_component(kind: str, component: Path) -> ComponentResult:
+    """Validate one component file with the validator for its kind."""
+    if kind == "agent":
+        return AgentValidator.validate_file(component)
+    if kind == "skill":
+        return SkillValidator.validate_file(component)
+    return CommandValidator.validate_file(component)
 
 
 class SanctumValidator:
@@ -31,26 +59,13 @@ class SanctumValidator:
         skill_results: list[SkillValidationResult] = []
         command_results: list[CommandValidationResult] = []
 
-        # Validate agents
-        agents_dir = path / "agents"
-        if agents_dir.exists():
-            for agent_file in agents_dir.glob("*.md"):
-                agent_results.append(AgentValidator.validate_file(agent_file))
-
-        # Validate skills
-        skills_dir = path / "skills"
-        if skills_dir.exists():
-            for skill_dir in skills_dir.iterdir():
-                if skill_dir.is_dir():
-                    skill_file = skill_dir / "SKILL.md"
-                    if skill_file.exists():
-                        skill_results.append(SkillValidator.validate_file(skill_file))
-
-        # Validate commands
-        commands_dir = path / "commands"
-        if commands_dir.exists():
-            for command_file in commands_dir.glob("*.md"):
-                command_results.append(CommandValidator.validate_file(command_file))
+        for kind, component in iter_component_files(path):
+            if kind == "agent":
+                agent_results.append(AgentValidator.validate_file(component))
+            elif kind == "skill":
+                skill_results.append(SkillValidator.validate_file(component))
+            else:
+                command_results.append(CommandValidator.validate_file(component))
 
         # Calculate totals
         total_errors = len(plugin_result.errors)

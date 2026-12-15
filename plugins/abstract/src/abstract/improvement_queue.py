@@ -318,15 +318,6 @@ class ImprovementQueue:
             return False
         return entry.flagged_count >= self.TRIGGER_THRESHOLD
 
-    def get_improvable_skills(self) -> list[str]:
-        """Return skill refs that are ready for improvement."""
-        return [
-            ref
-            for ref, entry in self.skills.items()
-            if entry.status not in _HELD_STATUSES
-            and entry.flagged_count >= self.TRIGGER_THRESHOLD
-        ]
-
     def start_evaluation(
         self,
         skill_ref: str,

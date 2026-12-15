@@ -93,59 +93,6 @@ class DocumentationCommandExtractor:
 
         return commands
 
-    def extract_all(self) -> dict[str, list[dict[str, Any]]]:
-        """Extract commands from ALL documentation files in the project.
-
-        Scans comprehensively:
-        - Plugin READMEs
-        - Plugin documentation (docs/, guides/, tutorials/, examples/)
-        - Root docs/
-        - Wiki/ if present
-        - Any .md files with command examples
-        """
-        results: dict[str, list[dict[str, Any]]] = {}
-        seen_files: set[Path] = set()  # Track processed files to avoid duplicates
-
-        # Documentation patterns to scan
-        doc_patterns = [
-            "plugins/*/README.md",
-            "plugins/*/docs/**/*.md",
-            "plugins/*/guides/**/*.md",
-            "plugins/*/tutorials/**/*.md",
-            "plugins/*/examples/**/*.md",
-            "docs/**/*.md",
-            "guides/**/*.md",
-            "tutorials/**/*.md",
-            "examples/**/*.md",
-            "wiki/**/*.md",
-            "**/README.md",
-        ]
-
-        # Scan all documentation patterns
-        for pattern in doc_patterns:
-            for doc_file in self.root_dir.glob(pattern):
-                # Skip if already processed
-                if doc_file in seen_files:
-                    continue
-
-                # Skip hidden files and node_modules
-                if any(p.startswith(".") for p in doc_file.parts):
-                    continue
-                if "node_modules" in str(doc_file):
-                    continue
-
-                seen_files.add(doc_file)
-                rel_path = doc_file.relative_to(self.root_dir)
-                commands = self.extract_from_file(doc_file)
-
-                if commands:
-                    key = str(rel_path)
-                    if key not in results:
-                        results[key] = []
-                    results[key].extend(commands)
-
-        return results
-
 
 class MakefileAnalyzer:
     """Analyze existing Makefile targets."""
@@ -185,10 +132,6 @@ class MakefileAnalyzer:
             }
 
         return targets
-
-    def has_target(self, target_name: str) -> bool:
-        """Check if target exists."""
-        return target_name in self.targets
 
     def get_missing_targets(self, required_targets: set[str]) -> set[str]:
         """Return required targets absent, or present only as the exit-1 stub.

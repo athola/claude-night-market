@@ -3,37 +3,56 @@
 
 from __future__ import annotations
 
+import http.client
 import json
-import urllib.request
+import sys
 from functools import lru_cache
-from json import JSONDecodeError
-from urllib.error import HTTPError, URLError
-from urllib.parse import urlparse
+from typing import Any
+from urllib.parse import urlsplit
 
-# Common network/parsing exceptions for URL fetching
+# Failures that mean "could not get a version": offline, timeout, TLS or
+# protocol error, a non-2xx status, or a body missing the expected field.
+# JSONDecodeError and UnicodeDecodeError are ValueError subclasses.
 _FETCH_ERRORS = (
-    HTTPError,
-    URLError,
-    JSONDecodeError,
-    TimeoutError,
+    OSError,
+    http.client.HTTPException,
     ValueError,
     KeyError,
 )
 
+# The User-Agent urllib.request sends. GitHub's API rejects a request
+# that carries none, and http.client adds none by default.
+_USER_AGENT = f"Python-urllib/{sys.version_info.major}.{sys.version_info.minor}"
 
-def _validate_https_url(url: str) -> None:
-    """Validate that URL uses HTTPS scheme only.
 
-    Args:
-        url: URL to validate
+def _get_json(url: str, headers: dict[str, str] | None = None) -> Any:
+    """GET an https URL and decode its JSON body.
+
+    The connection is always TLS, whatever the URL says. Redirects are not
+    followed: a 3xx, like a 4xx or 5xx, raises ``http.client.HTTPException``.
 
     Raises:
-        ValueError: If URL doesn't use HTTPS scheme
+        OSError: connection failure or timeout
+        http.client.HTTPException: protocol error or a non-2xx status
+        ValueError: body is not UTF-8 JSON
 
     """
-    parsed = urlparse(url)
-    if parsed.scheme != "https":
-        raise ValueError(f"Only HTTPS URLs allowed, got: {parsed.scheme}")
+    parts = urlsplit(url)
+    path = parts.path + (f"?{parts.query}" if parts.query else "")
+    conn = http.client.HTTPSConnection(parts.netloc, timeout=5)
+    try:
+        conn.request(
+            "GET", path, headers={"User-Agent": _USER_AGENT, **(headers or {})}
+        )
+        response = conn.getresponse()
+        body = response.read()
+        if not 200 <= response.status < 300:
+            raise http.client.HTTPException(
+                f"HTTP Error {response.status}: {response.reason}"
+            )
+        return json.loads(body.decode())
+    finally:
+        conn.close()
 
 
 @lru_cache(maxsize=128)
@@ -48,22 +67,18 @@ def fetch_github_action_version(action: str) -> str | None:
 
     """
     try:
-        url = f"https://api.github.com/repos/{action}/releases/latest"
-        _validate_https_url(url)
-        req = urllib.request.Request(
-            url, headers={"Accept": "application/vnd.github.v3+json"}
+        data = _get_json(
+            f"https://api.github.com/repos/{action}/releases/latest",
+            headers={"Accept": "application/vnd.github.v3+json"},
         )
-        # URL validated above via _validate_https_url()
-        with urllib.request.urlopen(req, timeout=5) as response:  # nosec B310
-            data = json.loads(response.read().decode())
-            tag_name = data.get("tag_name", "")
+        tag_name = data.get("tag_name", "")
 
-            # Return major version (v4.1.2 -> v4)
-            if tag_name.startswith("v"):
-                major_version: str = tag_name.split(".")[0]
-                return major_version
+        # Return major version (v4.1.2 -> v4)
+        if tag_name.startswith("v"):
+            major_version: str = tag_name.split(".")[0]
+            return major_version
 
-            return str(tag_name)
+        return str(tag_name)
 
     except _FETCH_ERRORS as e:
         print(f"Warning: Could not fetch version for {action}: {e}")
@@ -125,11 +140,8 @@ def fetch_pypi_latest_version(package: str) -> str | None:
 
     """
     try:
-        url = f"https://pypi.org/pypi/{package}/json"
-        _validate_https_url(url)
-        with urllib.request.urlopen(url, timeout=5) as resp:  # nosec B310
-            data = json.loads(resp.read().decode())
-            return str(data["info"]["version"])
+        data = _get_json(f"https://pypi.org/pypi/{package}/json")
+        return str(data["info"]["version"])
     except _FETCH_ERRORS as e:
         print(f"Warning: Could not fetch PyPI version for {package}: {e}")
         return None
@@ -147,11 +159,8 @@ def fetch_npm_latest_version(package: str) -> str | None:
 
     """
     try:
-        url = f"https://registry.npmjs.org/{package}/latest"
-        _validate_https_url(url)
-        with urllib.request.urlopen(url, timeout=5) as resp:  # nosec B310
-            data = json.loads(resp.read().decode())
-            return str(data["version"])
+        data = _get_json(f"https://registry.npmjs.org/{package}/latest")
+        return str(data["version"])
     except _FETCH_ERRORS as e:
         print(f"Warning: Could not fetch npm version for {package}: {e}")
         return None

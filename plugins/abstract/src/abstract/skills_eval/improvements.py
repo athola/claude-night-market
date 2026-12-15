@@ -250,15 +250,3 @@ class ImprovementSuggester:
             results.append(analysis)
 
         return results
-
-    def prioritize_suggestions(
-        self,
-        suggestions: list[dict[str, Any]],
-    ) -> list[dict[str, Any]]:
-        """Prioritize suggestions by importance."""
-        priority_order = {"high": 0, "medium": 1, "low": 2}
-
-        return sorted(
-            suggestions,
-            key=lambda x: priority_order.get(x.get("priority", "medium"), 1),
-        )

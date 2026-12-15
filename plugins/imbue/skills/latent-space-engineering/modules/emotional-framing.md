@@ -1,58 +1,72 @@
 ---
 name: emotional-framing
-description: Guidelines for instruction tone in skills and agent prompts.
-  Replace threat language with confident framing for better agent
-  performance.
+description: Instruction tone for skills and agent prompts. Replace
+  threats and encouragement alike with the intent, the constraint, and
+  the reason behind it.
 parent_skill: imbue:latent-space-engineering
 category: methodology
-estimated_tokens: 250
+estimated_tokens: 300
 ---
 
 # Emotional Framing
 
 ## Principle
 
-Calm, confident instructions produce better results than threats or
-fear-based prompting. Agents under stress (threat-heavy prompts) rush,
-cut corners, and produce lower-quality output.
+Tone is the wrong lever. Pressure language (threats, capitals, "last
+chance") raises how often an instruction is followed, which helps only
+where the instruction fits the situation and doubles the damage where it
+does not. Encouragement ("you've got this") carries no information
+either. What changes the output is what the delegate cannot know on its
+own: the outcome wanted, the boundaries, and how the result will be
+checked. This module applies the bounded-autonomy shape to a dispatch
+prompt: intent, then constraints with their reasons, then exit criteria,
+with firm wording kept for invariants.
 
 ## Anti-Patterns (Replace These)
 
 | Threat Pattern | Problem |
 |----------------|---------|
-| "You MUST do X or the system will fail" | Creates urgency that bypasses careful reasoning |
-| "CRITICAL: failure to comply will..." | Frames task as punishment avoidance |
-| "WARNING: do NOT deviate from..." | Implies deviation is the default |
-| "NEVER do X under ANY circumstances" | Absolute prohibitions invite edge-case failures |
-| "This is your LAST CHANCE to..." | Artificial scarcity degrades quality |
+| "You MUST do X or the system will fail" | Buys compliance without saying what X protects, so a case where X is wrong gets X anyway |
+| "CRITICAL: failure to comply will..." | Names a stake instead of the constraint, and the reader still has to guess the constraint |
+| "WARNING: do NOT deviate from..." | Forecloses the deviation the situation may need, with no reason to weigh it against |
+| "NEVER do X under ANY circumstances" | An absolute with no stated reason cannot be applied to a case the author did not foresee |
+| "This is your LAST CHANCE to..." | Adds instruction load and no information |
 
 ## Preferred Patterns (Use These)
 
-| Confident Pattern | Why It Works |
-|-------------------|-------------|
-| "You've got this. Take your time with X." | Encourages careful reasoning |
-| "Focus on getting X right. The details matter here." | Directs attention without threat |
-| "This is important work. Here's what good looks like..." | Sets positive exemplar |
-| "Take a careful look at X before proceeding." | Promotes deliberation |
-| "Your goal is to produce Y. Here's the approach..." | Outcome-focused, not fear-focused |
+Each replacement says something the delegate could not derive. None of
+them is reassurance.
+
+| Pattern | What it carries |
+|---------|-----------------|
+| "The goal is Y. A good result looks like Z." | Intent and the destination |
+| "Keep X unchanged, because callers depend on its output format." | A constraint with the reason behind it |
+| "You may skip step N if the repo has no tests. Say so if you do." | A default with the stated way to deviate |
+| "Done means: the suite passes and each finding cites a file and line." | Exit criteria anyone can check afterward |
+| "The tests are in tests/unit and run with make test." | A local fact the delegate cannot find cheaply |
 
 ## Checklist for Skill Authors
 
-1. Read your prompt aloud. Does it sound threatening?
-2. Count urgency markers (MUST, NEVER, CRITICAL, WARNING). Are they
-   justified by genuine safety constraints?
-3. Replace threat language with confidence language.
-4. Keep urgency markers for genuine safety constraints only
-   (e.g., "NEVER commit secrets to git" is valid).
+1. Every sentence states intent, a constraint, an exit criterion, or a
+   local fact. Cut the rest, encouragement included.
+2. Count urgency markers. Each one guards an invariant: a trust
+   boundary, a credential, a destructive command, or a safety-critical
+   contract.
+3. Each invariant names the failure behind it, ideally an incident in
+   this repository.
+4. The route between intent and exit criteria is left to the delegate
+   unless a step is a machine contract (a hook exit code, a schema, an
+   argv).
 
 ## When Urgency IS Appropriate
 
-Some constraints are genuinely critical:
+Firm, imperative wording belongs on the invariants that are
+unrecoverable if wrong:
 
 - Security boundaries (secret handling, auth)
 - Data loss prevention (destructive operations)
 - Constitutional rules (human approval requirements)
 
-For these, urgency markers are appropriate. The test: would violating
-this instruction cause real harm? If yes, keep the strong language.
-If no, soften it.
+State these plainly and once, with the reason. The test: would violating
+the instruction cause harm that cannot be undone? If yes, keep it firm
+and say why. If no, it is a default or a fact, and it reads as one.

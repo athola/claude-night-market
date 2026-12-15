@@ -1,148 +1,72 @@
 ---
 name: hooks-eval
 description: Evaluate all hooks in a plugin for quality and compliance
-usage: /hooks-eval [plugin-path] [options]
+usage: /hooks-eval [plugin-path]
 ---
 
 # Hooks-Eval
 
-Detailed evaluation framework for analyzing all hooks within a plugin (or across project/global scopes) with advanced security scanning, performance benchmarking, and compliance validation. Built on the same principles as skills-eval but specifically tailored for Claude Code hook architecture.
+Evaluate every hook a plugin registers. Two existing validators supply
+the mechanical checks, and the playbook skill supplies the rubric the
+session scores each hook against.
 
 Invoke `Skill(abstract:hooks-eval-playbook)`, which carries the evaluation
 criteria, the SDK hook types and the integration points.
 
 ## When To Use
 
-Use this command when you need to:
-- Evaluating all hooks in a plugin comprehensively
-- Comparing multiple hooks
-- Validating quality gates across hook portfolio
-- Security scanning entire plugin's hooks
+- Evaluating all hooks in a plugin at once
+- Comparing hooks within a plugin against one rubric
+- Reviewing a plugin's hooks before a release
 
 ## When NOT To Use
 
-Avoid this command if:
-- Validating specific hook - use /validate-hook instead
-- Creating new hooks - use /create-hook instead
+- Validating one hook: use /validate-hook
+- Creating a hook: use /create-hook
 
 ## Usage
 
 ```bash
-# Evaluate all hooks in current plugin
-/hooks-eval
-
-# Evaluate specific plugin directory
-/hooks-eval /path/to/plugin
-
-# Security-focused evaluation
-/hooks-eval --security-only
-
-# Performance benchmarking
-/hooks-eval --performance-baseline
-
-# Compliance checking
-/hooks-eval --compliance-report
-
-# Generate detailed report
-/hooks-eval --detailed --format detailed
-
-# Cross-scope evaluation (plugin → project → global)
-/hooks-eval --all-scopes
-
-# CI/CD integration
-/hooks-eval --quality-gate --format json --output results.json
+/hooks-eval                  # the current plugin
+/hooks-eval plugins/sanctum  # another plugin directory
 ```
-
-## Options
-
-### Scope Selection
-- `--plugin <path>`: Specific plugin directory (default: current plugin)
-- `--scope <type>`: Evaluate specific scope (plugin, project, global)
-- `--all-scopes`: Evaluate all scopes in priority order
-- `--include-external`: Include hooks from external dependencies
-
-### Analysis Focus
-- `--security-only`: Focus exclusively on security vulnerabilities
-- `--performance-check`: Analyze execution performance and resource usage
-- `--compliance-check`: Validate against hook development standards
-- `--detailed`: Full analysis across all dimensions (default)
-
-### Output Control
-- `--format <type>`: Output format (summary, detailed, json, sarif, dashboard)
-- `--output <file>`: Write results to file
-- `--verbose`: Show detailed analysis and recommendations
-- `--quiet`: Minimal output, exit codes only
-- `--severity <level>`: Minimum severity level to report
-
-### Quality Gates
-- `--quality-gate`: Enable quality gate checking with thresholds
-- `--fail-on <level>`: Fail exit on specific severity level
-- `--baseline <file>`: Compare against previous evaluation baseline
 
 ## Implementation
 
+Run both checks against the plugin directory (default `.`):
+
 ```bash
-python3 ${CLAUDE_PLUGIN_ROOT}/scripts/hooks_eval/hooks_auditor.py \
-  --plugin-path "${1:-.}" \
-  --scope "${2:-plugin}" \
-  --analysis-type "${3:-detailed}" \
-  --format "${4:-summary}"
+PLUGIN="${1:-.}"
+# hooks.json shape, known event names, and every command's script exists
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/validate_plugin.py" "$PLUGIN"
+# hooks.json syntax and required fields
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/hook_validator.py" "$PLUGIN/hooks/hooks.json" -v
 ```
 
-## Quality Gates
+`hook_validator.py` also takes a Python file, but its Python mode checks
+SDK hooks (`AgentHooks` subclasses). For a command hook script it warns
+that no class was found, which is expected.
 
-The default thresholds, and the `quality_gates` block that overrides
-them, are in the skill's `modules/evaluation-criteria.md`.
+Then read each script that `hooks.json` registers and score it against
+the rubric in `Skill(abstract:hooks-eval-playbook)`: security,
+performance, compliance, reliability and maintainability. Report one
+row per hook with its score and the findings behind it.
 
 ## Exit Codes
 
-- `0`: Success - all quality gates passed
-- `1`: Warnings - quality gates passed but issues found
-- `2`: Quality gate failure - scores below thresholds
-- `3`: Critical issues - security vulnerabilities found
-- `4`: Execution error - analysis failed to complete
+Each validator exits 0 on success, 1 on warnings, and 2 (hook_validator)
+or 1 (validate_plugin) on errors. Report both results before the rubric
+scores.
 
 ## Related Commands
 
-- `/validate-hook` - Individual hook validation (security, performance, compliance)
+- `/validate-hook` - Individual hook validation
 - `/validate-plugin` - Complete plugin structure validation
-- `/skills-eval` - Skill quality evaluation framework
+- `/skills-eval` - Skill quality evaluation
 
 ## Related Skills
 
-For detailed guidance on hook types, SDK integration, and evaluation criteria:
-
-- **hooks-eval skill** (`skills/hooks-eval-playbook/SKILL.md`) - detailed hook evaluation framework
-  - `modules/sdk-hook-types.md` - Python SDK hook types, callbacks, matchers
-  - `modules/evaluation-criteria.md` - Detailed scoring rubric and quality gates
-- **hook-scope-guide** - Decision framework for hook placement (plugin/project/global)
-
-## Configuration
-
-Create `.hooks-eval.yaml` in plugin root for custom configuration:
-
-```yaml
-hooks_eval:
-  security_thresholds:
-    critical_score: 80
-    high_score: 70
-
-  performance_thresholds:
-    pre_tool_use_max_ms: 100
-    post_tool_use_max_ms: 200
-    max_memory_mb: 50
-
-  compliance_requirements:
-    require_documentation: true
-    require_error_handling: true
-    require_timeout_config: true
-
-  custom_rules:
-    - name: "no-hardcoded-secrets"
-      pattern: "password|secret|token"
-      severity: "high"
-    - name: "require-shebang"
-      pattern: "^#!"
-      file_types: [".sh", ".py"]
-      severity: "medium"
-```
+- `Skill(abstract:hooks-eval-playbook)` - the scoring rubric
+  (`modules/evaluation-criteria.md`) and SDK hook types
+  (`modules/sdk-hook-types.md`)
+- `Skill(abstract:hook-scope-guide)` - where a hook belongs

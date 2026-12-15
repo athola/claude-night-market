@@ -4,7 +4,7 @@ description: 'Autonomous agent for context window optimization and MECW complian
   Use when full context audits needed, skills exceed token budgets, pre-release compliance
   verification, periodic health checks. Do not use when single skill optimization
   - use abstract:modular-skills. quick token counts - use skills-eval instead.
-  PRE-INVOCATION CHECK (parent must verify BEFORE calling this agent): - Single skill token count? Parent runs `wc -w skill.md` or estimates - Quick size check? Parent reads file header - One-off query? Parent uses Read tool directly ONLY invoke this agent for: full plugin audits, growth trend analysis, optimization recommendations, or pre-release compliance verification.'
+  PRE-INVOCATION CHECK (parent must verify BEFORE calling this agent): - Single skill token count? Parent runs `wc -w skill.md` or estimates - Quick size check? Parent reads file header - One-off query? Parent uses Read tool directly ONLY invoke this agent for: full plugin audits, revision size history, optimization recommendations, or pre-release compliance verification.'
 tools:
 - Read
 - Glob
@@ -32,7 +32,7 @@ Autonomous agent specialized in analyzing and optimizing context window usage ac
 - **Context Analysis**: Deep analysis of token usage patterns
 - **MECW Assessment**: Validates compliance with Maximum Effective Context Window principles
 - **Optimization Execution**: Implements recommended optimizations
-- **Growth Monitoring**: Tracks and predicts context growth
+- **Growth Monitoring**: Measures how skill files grew across git revisions
 
 ## When To Use
 
@@ -51,9 +51,10 @@ Dispatch this agent for:
 
 ## Agent Workflow
 
-### Step 0: Complexity Check (MANDATORY)
+### Step 0: Complexity Check
 
-Before any work, assess if this task justifies subagent overhead:
+A subagent costs a fresh context, so work one command answers is cheaper
+done by the parent. Check that first:
 
 **Return early if**:
 - Single skill token count → "SIMPLE: `wc -w skill.md` or parent estimates"
@@ -62,14 +63,14 @@ Before any work, assess if this task justifies subagent overhead:
 
 **Continue if**:
 - Full plugin audit (multiple skills)
-- Growth trend analysis across time
+- Size history across git revisions
 - Optimization recommendations needed
 - Pre-release compliance verification
 
 ### Steps 1-5 (Only if Complexity Check passes)
 
 1. **Discovery**: Find all SKILL.md files in target directory
-2. **Analysis**: Calculate token usage and growth patterns for each
+2. **Analysis**: Calculate token usage, and size history from git, for each
 3. **Assessment**: Evaluate against MECW thresholds
 4. **Recommendations**: Generate prioritized optimization suggestions
 5. **Reporting**: Produce detailed context health report
@@ -86,12 +87,14 @@ and generate a prioritized list of optimization opportunities.
 The agent produces a structured report including:
 - Summary statistics (total files, total tokens, average per file)
 - Skills exceeding thresholds with specific recommendations
-- Growth trajectory predictions
+- Size history of the largest files
 - Suggested modularization opportunities
 
 ## Integration
 
 This agent uses tools from:
-- `scripts/growth_analyzer.py` - Growth pattern analysis
-- `scripts/growth_controller.py` - Optimization execution
+- Growth over time: `git log --format=%h -- <file>`, then
+  `git show <rev>:<file> | wc -w` for each revision
+- `scripts/session_cost.py TRANSCRIPT.jsonl` - where a session's tokens
+  went, including the re-read cost of each tool result
 - `abstract` plugin - Token estimation utilities

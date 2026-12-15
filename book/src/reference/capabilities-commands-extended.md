@@ -142,20 +142,18 @@ Profile code execution.
 ```
 
 ### `/parseltongue:check-async`
-Async pattern validation.
+Async pattern validation. Runs `parseltongue analyze-async` and reports
+blocking calls, missing awaits, error handling, timeouts, resource cleanup,
+concurrency patterns and race conditions as JSON. It takes a path and no
+options.
 
 ```bash
 # Usage
-/check-async [PATH] [--strict]
-
-# Options
---strict      Strict async compliance
---suggest     Suggest async improvements
---blocking    Find blocking calls in async code
+/check-async [PATH]
 
 # Examples
-/check-async src/ --strict
-/check-async --blocking --suggest
+/check-async src/api/handlers.py
+/check-async src/
 ```
 
 ---

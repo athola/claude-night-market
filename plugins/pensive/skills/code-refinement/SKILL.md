@@ -32,6 +32,7 @@ modules:
 - modules/architectural-fit.md
 - modules/insight-generation.md
 - modules/domain-terminology.md
+- modules/code-quality-analysis.md
 ---
 
 # Code Refinement Workflow

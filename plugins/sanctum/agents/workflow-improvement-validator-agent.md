@@ -30,7 +30,9 @@ effort: medium
 # Workflow Improvement Validator Agent
 
 ## Capabilities
-- Run targeted sanctum validators/tests for changed components
+- Run targeted tests for changed components, and
+  `make -C plugins/sanctum validate-structure PLUGIN=../<plugin>` when a
+  skill, agent, command or plugin.json changed
 - Replay the minimal workflow reproduction and compare metrics
 - Confirm acceptance criteria and document evidence
 - Identify regressions or missing coverage and route back to implementer

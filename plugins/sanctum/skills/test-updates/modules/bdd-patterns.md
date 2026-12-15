@@ -116,9 +116,9 @@ and they answer to different checkers:
   the first line, so opening with a bare `"""` and dropping straight
   into `GIVEN` fails the repo lint gate.
 - `scripts/quality_checker.py` scores a test file on whether each
-  docstring contains all four of `given`, `when`, `then`, and `and`.
-  The match is a case-insensitive substring, so `Given:` counts the
-  same as `GIVEN`.
+  docstring contains all three of `given`, `when`, and `then`. `AND`
+  continues a step and is not required. The match is a case-insensitive
+  substring, so `Given:` counts the same as `GIVEN`.
 
 Writing only the summary passes lint and scores poorly. Writing only
 the clauses scores well and fails lint. Both, in that order, satisfy

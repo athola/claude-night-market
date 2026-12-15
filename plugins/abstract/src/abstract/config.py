@@ -11,7 +11,6 @@ import sys
 from dataclasses import asdict, dataclass
 from enum import Enum
 from pathlib import Path
-from typing import Any
 
 import yaml
 
@@ -355,22 +354,6 @@ class AbstractConfig:
             msg = f"Unsupported format: {fmt}"
             raise ValueError(msg)
 
-    def get_path(self, path_key: str) -> str:
-        """Get a resolved path."""
-        if self.project_root is None:
-            msg = "project_root is not set"
-            raise ValueError(msg)
-        base_path = Path(self.project_root)
-
-        if path_key == "config_dir":
-            return str(base_path / self.config_dir)
-        if path_key == "scripts_dir":
-            return str(base_path / self.scripts_dir)
-        if path_key == "project_root":
-            return self.project_root
-        msg = f"Unknown path key: {path_key}"
-        raise ValueError(msg)
-
     def validate(self) -> list[str]:
         """Validate configuration and return list of issues."""
         issues = []
@@ -412,11 +395,14 @@ class AbstractConfig:
 
     def get_summary(self) -> str:
         """Get configuration summary."""
-        # __post_init__ guarantees these are never None, so assert for mypy
-        assert self.skill_validation is not None
-        assert self.skill_analyzer is not None
-        assert self.skills_eval is not None
-        assert self.context_optimizer is not None
+        if (
+            self.skill_validation is None
+            or self.skill_analyzer is None
+            or self.skills_eval is None
+            or self.context_optimizer is None
+        ):
+            msg = "AbstractConfig.__post_init__ left a sub-config unset"
+            raise RuntimeError(msg)
 
         # Get exception count safely
         exception_count = (
@@ -482,11 +468,6 @@ class ConfigFactory:
         """Reset configuration instance by name."""
         if name in cls._instances:
             del cls._instances[name]
-
-    @classmethod
-    def create_config(cls, **kwargs: Any) -> AbstractConfig:
-        """Create a new configuration with custom parameters."""
-        return AbstractConfig(**kwargs)
 
     @classmethod
     def load_config(

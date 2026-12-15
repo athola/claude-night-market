@@ -23,6 +23,7 @@ and maintaining Claude Code plugins. It's the toolkit for plugin developers.
 | `modular-skills` | Modular design patterns | Breaking large skills into modules |
 | `rules-eval-playbook` | Claude Code rules validation | Auditing `.claude/rules/` for frontmatter, glob patterns, and content quality |
 | `skills-eval-playbook` | Skill quality assessment | Auditing skills for token efficiency |
+| `scaffolding-audit` | Frontier-model fit and skill benchmark evidence | Pruning process prose; reading a skills on/off benchmark |
 | `hooks-eval-playbook` | Hook security scanning | Verifying hook safety |
 | `escalation-governance` | Model escalation decisions | Deciding when to escalate models |
 | `methodology-curator` | Expert framework curation | Grounding skills in proven methodologies |
@@ -62,9 +63,9 @@ and maintaining Claude Code plugins. It's the toolkit for plugin developers.
 
 | Hook | Type | Description |
 |------|------|-------------|
-| `homeostatic_monitor.py` | PostToolUse | Reads stability gap metrics, queues degrading skills for auto-improvement |
+| `homeostatic_monitor.py` | PostToolUse | Reads stability gap metrics, queues degrading skills for auto-improvement; the verdict line reaches the session only with `ABSTRACT_SKILL_ADVICE=1` |
 | `aggregate_learnings_daily.py` | UserPromptSubmit | Daily learning aggregation into LEARNINGS.md |
-| `pre_skill_execution.py` | PreToolUse | Skill execution tracking |
+| `pre_skill_execution.py` | PreToolUse | Skill execution tracking; with `ABSTRACT_SKILL_ADVICE=1`, also recalls experience-library exemplars into context |
 | `skill_execution_logger.py` | PostToolUse | Skill metrics logging |
 
 ## Insight Engine
@@ -73,6 +74,12 @@ The insight engine transforms raw skill execution metrics
 into diverse findings posted to GitHub Discussions. Four
 trigger points feed a pluggable lens architecture through a
 deduplication registry.
+
+Posting is opt-in: nothing reaches GitHub unless
+`ABSTRACT_GITHUB_POSTING=1` is set. Without it the Stop hook
+still runs the lenses, files findings in the memory palace and
+saves its metrics snapshot, and `post_review_insights.py`
+prints the findings it parsed.
 
 ### Architecture
 

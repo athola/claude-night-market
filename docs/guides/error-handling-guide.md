@@ -5,11 +5,16 @@ and troubleshooting strategies for Night Market plugins.
 
 ## Error Classification System
 
-Night Market uses the `leyline:error-patterns` standard for classification:
+`leyline:error-patterns` classifies failures at external-service
+boundaries (an API, a delegated CLI, the network) into four categories:
 
-- **Critical (E001-E099)**: Halt execution immediately.
-- **Recoverable (E010-E099)**: Retry using exponential backoff.
-- **Warnings (E020-E099)**: Log the event and continue execution.
+- **Transient**: retry with bounded exponential backoff.
+- **Resource**: wait for the stated reset, or route to another provider.
+- **Configuration**: stop and name the command that fixes it.
+- **Permanent**: stop and report. An unmatched error is Permanent.
+
+An exception raised by a plugin's own code is a bug, not a category:
+let it propagate.
 
 ## Plugin-Specific Patterns
 
@@ -84,14 +89,8 @@ Implement prevention measures and update relevant team documentation.
 
 ## Integration with leyline:error-patterns
 
-The error handling system uses `leyline`'s shared infrastructure for
-classification and logging.
-
-### Shared Infrastructure
-
-Implement `ErrorClassifier` for plugin-specific logic.
-For example, a skill classifier might mark `SkillNotFoundError` as critical
-and `TemporaryServiceError` as recoverable.
+The skill is a table, not a library: leyline ships no error classes.
+A plugin maps its own errors onto the four categories above.
 
 ### Unified Logging
 

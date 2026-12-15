@@ -336,3 +336,38 @@ class TestPreservationGuidelines:
         assert re.search(r"safety|warning|critical", skill_content, re.IGNORECASE), (
             "Safety info preservation not covered"
         )
+
+
+class TestCompressionKeepsRealUncertainty:
+    """The hedging example once rewrote a guess as a certainty.
+
+    "This causes the issue" manufactured confidence the original did not
+    have. The rewrite keeps the doubt, and the Preserve table says why.
+    """
+
+    @pytest.fixture
+    def skill_content(self) -> str:
+        """Return SKILL.md with whitespace collapsed."""
+        skill_dir = Path(__file__).parents[3] / "skills" / "response-compression"
+        return " ".join((skill_dir / "SKILL.md").read_text().split())
+
+    @pytest.mark.unit
+    def test_preserve_table_keeps_real_uncertainty(self, skill_content: str) -> None:
+        """A hedge that carries doubt is preserved, with the reason."""
+        assert "**Real Uncertainty**" in skill_content
+        assert "Deleting it manufactures confidence" in skill_content
+
+    @pytest.mark.unit
+    def test_hedging_example_keeps_the_doubt(self, skill_content: str) -> None:
+        """The rewritten hedge still says the cause is unconfirmed."""
+        assert "This causes the issue." not in skill_content
+        assert "(not yet reproduced)" in skill_content
+
+    @pytest.mark.unit
+    def test_routes_authored_docs_to_the_slop_detector(
+        self, skill_content: str
+    ) -> None:
+        """Authored prose belongs to the slop detector, which exists."""
+        assert "Skill(scribe:slop-detector)" in skill_content
+        scribe = Path(__file__).parents[5] / "plugins" / "scribe" / "skills"
+        assert (scribe / "slop-detector" / "SKILL.md").is_file()

@@ -1,8 +1,20 @@
-"""Convention codex loading and check engine for egregore quality stage."""
+"""Convention codex loading and check engine for egregore quality stage.
+
+Run from the project root with the changed files, for example::
+
+    git diff --name-only --diff-filter=d master...HEAD > changed.txt
+    python3 scripts/conventions.py --step code-review - < changed.txt
+
+It prints the findings and the verdict as JSON. Exit 0 is pass or
+pass-with-warnings, 1 is fix-required, 2 is a codex or input error.
+"""
 
 from __future__ import annotations
 
+import argparse
+import json
 import re
+import sys
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path, PurePath
@@ -120,11 +132,56 @@ def load_codex(path: Path) -> list[Convention]:
 
 
 def _matches_any_glob(path: Path, globs: Sequence[str]) -> bool:
-    """Check if a path matches any of the given glob patterns."""
+    """Check if a path matches any of the given glob patterns.
+
+    ``PurePath.match`` reads ``**`` as one path component, so
+    ``**/*.py`` never matched a file at the root of a relative
+    changeset (``setup.py``, or ``hooks/x.py`` against
+    ``**/hooks/*.py``). A leading ``**/`` also matches zero directories.
+    """
+    pure = PurePath(path)
     for pattern in globs:
-        if PurePath(path).match(pattern):
+        if pure.match(pattern):
+            return True
+        if pattern.startswith("**/") and pure.match(pattern[3:]):
             return True
     return False
+
+
+def _check_paths(
+    files: Sequence[Path],
+    convention: Convention,
+) -> list[Finding]:
+    """Flag changed files that are, or sit under, a forbidden path.
+
+    A ``check_paths`` entry ending in ``/`` is a directory prefix. Any
+    other entry must equal the changed path, relative to the project
+    root the changeset was taken from.
+    """
+    findings: list[Finding] = []
+    for file_path in files:
+        rel = PurePath(file_path).as_posix()
+        if rel.startswith("./"):
+            rel = rel[2:]
+        for forbidden in convention.check_paths:
+            hit = (
+                rel.startswith(forbidden)
+                if forbidden.endswith("/")
+                else rel == forbidden
+            )
+            if hit:
+                findings.append(
+                    Finding(
+                        convention_id=convention.id,
+                        convention_name=convention.name,
+                        file=file_path,
+                        line=0,
+                        message=f"{convention.name}: {rel} matches {forbidden}",
+                        severity=convention.severity,
+                    )
+                )
+                break
+    return findings
 
 
 def _check_grep(
@@ -285,16 +342,7 @@ def check_conventions(
         elif conv.check_type == "custom":
             all_findings.extend(_check_custom(files, conv, base_dir))
         elif conv.check_type == "paths":
-            all_findings.append(
-                Finding(
-                    convention_id=conv.id,
-                    convention_name=conv.name,
-                    file=Path("<skipped>"),
-                    line=0,
-                    message="Paths checks handled at orchestration level",
-                    severity="skipped",
-                )
-            )
+            all_findings.extend(_check_paths(files, conv))
         elif conv.check_type == "skill":
             all_findings.append(
                 Finding(
@@ -353,10 +401,13 @@ def calculate_verdict(findings: Sequence[Finding]) -> Verdict:
     """Calculate a verdict from a list of findings."""
     blocking = sum(1 for f in findings if f.severity == "blocking")
     warnings = sum(1 for f in findings if f.severity == "warning")
+    # A skipped check (an unreadable file, a deferred skill check) did
+    # not look, so the step cannot report a clean "pass" over it.
+    skipped = sum(1 for f in findings if f.severity == "skipped")
 
     if blocking > 0:
         status = "fix-required"
-    elif warnings > 0:
+    elif warnings > 0 or skipped > 0:
         status = "pass-with-warnings"
     else:
         status = "pass"
@@ -366,6 +417,8 @@ def calculate_verdict(findings: Sequence[Finding]) -> Verdict:
         parts.append(f"{blocking} blocking")
     if warnings:
         parts.append(f"{warnings} warning{'s' if warnings != 1 else ''}")
+    if skipped:
+        parts.append(f"{skipped} skipped")
     if not parts:
         parts.append("no findings")
     summary = ", ".join(parts)
@@ -378,25 +431,57 @@ def calculate_verdict(findings: Sequence[Finding]) -> Verdict:
     )
 
 
-def filter_steps(
-    all_steps: Sequence[str],
-    quality_config: dict[str, Any],
-) -> list[str]:
-    """Filter quality steps based on work item config.
+DEFAULT_CODEX = Path(__file__).resolve().parent.parent / "conventions" / "codex.yml"
 
-    If quality_config has "only", keep only those steps.
-    If quality_config has "skip", remove those steps.
-    "only" takes precedence over "skip".
-    Preserves pipeline order from all_steps.
-    """
-    only = quality_config.get("only")
-    if only is not None:
-        only_set = set(only)
-        return [s for s in all_steps if s in only_set]
 
-    skip = quality_config.get("skip")
-    if skip is not None:
-        skip_set = set(skip)
-        return [s for s in all_steps if s not in skip_set]
+def _read_file_args(names: Sequence[str]) -> list[Path]:
+    """Expand ``-`` into the newline-separated paths on stdin."""
+    paths: list[str] = []
+    for name in names:
+        if name == "-":
+            paths.extend(line.strip() for line in sys.stdin if line.strip())
+        else:
+            paths.append(name)
+    return [Path(p) for p in paths]
 
-    return list(all_steps)
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Check changed files against the codex for one quality step."""
+    parser = argparse.ArgumentParser(
+        description="Run egregore convention checks for one quality step"
+    )
+    parser.add_argument("--step", required=True, choices=sorted(STEP_CONVENTIONS))
+    parser.add_argument("--codex", type=Path, default=DEFAULT_CODEX)
+    parser.add_argument(
+        "files",
+        nargs="*",
+        help="changed files, relative to the project root; - reads stdin",
+    )
+    args = parser.parse_args(argv)
+
+    try:
+        conventions = conventions_for_step(args.step, load_codex(args.codex))
+    except (FileNotFoundError, ValueError) as exc:
+        print(f"conventions: {exc}", file=sys.stderr)
+        return 2
+
+    files = _read_file_args(args.files)
+    findings = check_conventions(files, conventions)
+    verdict = calculate_verdict(findings)
+    print(
+        json.dumps(
+            {
+                "step": args.step,
+                "verdict": verdict.status,
+                "summary": verdict.summary,
+                "decision": verdict.to_decision(args.step),
+                "findings": [f.to_dict() for f in findings],
+            },
+            indent=2,
+        )
+    )
+    return 1 if verdict.status == "fix-required" else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

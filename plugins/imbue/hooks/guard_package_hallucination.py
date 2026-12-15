@@ -23,12 +23,11 @@ network failure (those are reported as 'unverified', warn-only).
 
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import sys
-import urllib.error
 import urllib.parse
-import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -63,39 +62,49 @@ _HTTP_NOT_FOUND = 404
 def _registry_url(name: str, ecosystem: str) -> str | None:
     """Build the https registry URL for a package, or None if not checkable.
 
-    Returns None when network checks are disabled, the ecosystem is
-    unknown, or the resulting URL is not https (defensive scheme guard
-    that also closes the S310 audit concern).
+    Returns None when network checks are disabled or the ecosystem is
+    unknown.
     """
     if os.environ.get("IMBUE_PKG_REGISTRY_CHECK", "1").strip() in ("0", "false", "no"):
         return None
     url_template = _REGISTRY_URLS.get(ecosystem)
     if url_template is None:
         return None
-    url = url_template.format(name=urllib.parse.quote(name, safe=""))
-    return url if url.startswith("https://") else None
+    return url_template.format(name=urllib.parse.quote(name, safe=""))
+
+
+def _https_status(url: str) -> int:
+    """Send one GET over TLS and return the status, following no redirect.
+
+    ``HTTPSConnection`` speaks https and nothing else, so no scheme in
+    ``url`` can turn this into a file read or a plain-text request.
+    """
+    parts = urllib.parse.urlsplit(url)
+    connection = http.client.HTTPSConnection(parts.netloc, timeout=_REGISTRY_TIMEOUT)
+    try:
+        connection.request("GET", parts.path, headers={"User-Agent": "imbue-pkg-guard"})
+        return connection.getresponse().status
+    finally:
+        connection.close()
 
 
 def _registry_exists(name: str, ecosystem: str) -> bool | None:
     """Return True/False if the registry confirms/denies a package, else None.
 
     None means the lookup could not be completed (disabled, offline,
-    timeout, rate limit). The caller treats None as 'unverified', never
-    as a block.
+    timeout, rate limit, server error, redirect). The caller treats None
+    as 'unverified', never as a block.
     """
     url = _registry_url(name, ecosystem)
     if url is None:
         return None
-    request = urllib.request.Request(  # noqa: S310 - https-only registry hosts, scheme guarded in _registry_url
-        url, headers={"User-Agent": "imbue-pkg-guard"}
-    )
     try:
-        with urllib.request.urlopen(request, timeout=_REGISTRY_TIMEOUT) as response:  # noqa: S310 - https-only registry hosts, scheme guarded in _registry_url
-            return bool(_HTTP_OK_MIN <= response.status < _HTTP_OK_MAX)
-    except urllib.error.HTTPError as exc:
-        return False if exc.code == _HTTP_NOT_FOUND else None
-    except (urllib.error.URLError, TimeoutError, OSError, ValueError):
+        status = _https_status(url)
+    except (http.client.HTTPException, TimeoutError, OSError, ValueError):
         return None
+    if _HTTP_OK_MIN <= status < _HTTP_OK_MAX:
+        return True
+    return False if status == _HTTP_NOT_FOUND else None
 
 
 def _format_reason(findings: list[dict[str, str]], shadow: bool) -> str:

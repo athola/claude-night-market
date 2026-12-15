@@ -6,7 +6,7 @@
 
 **Skip when**: Already validated manually.
 
-## 5.1 Version Validation (MANDATORY IF APPLICABLE)
+## 5.1 Version Validation
 
 **CRITICAL: If `/pr-review` flagged any version issues (B-VERSION), you MUST verify they were fixed.**
 

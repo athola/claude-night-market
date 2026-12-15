@@ -1,6 +1,6 @@
 ---
 name: decisive-action
-description: Guides when to ask clarifying questions versus proceed autonomously. Use to reduce unnecessary clarifying questions when intent is clear.
+description: Decides ask versus proceed from reversibility and ambiguity. Use when a request is ambiguous or hard to undo.
 alwaysApply: false
 category: workflow
 tags:
@@ -14,63 +14,22 @@ estimated_tokens: 450
 
 # Decisive Action
 
-Guidance on when to ask clarifying questions versus proceeding autonomously.
-
+Ask a clarifying question only when a wrong reading would cost more
+than the interruption. Every other question spends the reader's
+attention to buy nothing.
 
 ## When To Use
 
-- Reducing unnecessary clarifying questions
-- Taking autonomous action when intent is clear
+- A request reads two ways and the next action differs between them
+- The next action is destructive or hard to undo
 
 ## When NOT To Use
 
-- High-stakes irreversible operations requiring explicit confirmation
-- Ambiguous requirements where clarification prevents wasted work
-
-## Core Principle
-
-Ask questions only when ambiguity would **materially impair correctness** or capacity to fulfill the request precisely.
-
-## When to Ask (High Impact Ambiguity)
-
-### Always Ask For
-
-| Scenario | Why | Example |
-|----------|-----|---------|
-| **Destructive Operations** | Irreversible, high cost of error | "Delete which files?" |
-| **Multiple Valid Approaches** | Materially different tradeoffs | "Add index vs cache vs denormalize?" |
-| **Security-Critical** | Wrong choice = vulnerability | "Which auth method?" |
-| **Data Migration** | Data loss risk | "Preserve or transform?" |
-| **Breaking Changes** | Affects downstream users | "Deprecate or remove?" |
-| **Second Model of a Concern** | Both models persist, and every later change pays for both | "Replace this `estimate_tokens`, or keep both?" asked with the count of call sites |
-
-### Ask Threshold Checklist
-
-Before asking, verify:
-- [ ] >30% chance of wrong interpretation
-- [ ] Error cost > correction cost
-- [ ] No clear standard approach exists
-- [ ] User context doesn't clarify intent
-
-## When to Proceed Without Asking
-
-### Default to Action For
-
-| Scenario | Why | Assumption |
-|----------|-----|------------|
-| **Standard Approach Exists** | Repository or industry convention | Use this repository's model of the concern. Say how that model departs from industry convention, if it does. Use industry convention where the repository has none |
-| **Easily Reversible** | Low cost of error | Can undo via git/backup |
-| **Clear from Context** | Intent is obvious | Proceed with stated goal |
-| **User Can Review** | PR/dry-run available | Changes are inspectable |
-
-### Proceed Threshold Checklist
-
-Proceed without asking if:
-- [ ] Standard/obvious solution exists
-- [ ] Easily reversible (git, backup)
-- [ ] User can review before finalize
-- [ ] Context makes intent clear
-- [ ] Error cost < interruption cost
+- Shaping how the answer reads: use
+  `Skill(conserve:action-first-output)` or
+  `Skill(conserve:response-compression)`
+- Assigning a risk tier to an agent task: use
+  `Skill(leyline:risk-classification)`
 
 ## Decision Matrix
 
@@ -81,117 +40,79 @@ Proceed without asking if:
 | Irreversible | Low | **Proceed** with confirmation |
 | Irreversible | High | **Ask** |
 
-## Safety Mechanisms
+## When to Ask
 
-### Before Proceeding Autonomously
+| Scenario | Why | Example |
+|----------|-----|---------|
+| **Destructive Operations** | Irreversible, high cost of error | "Delete which files?" |
+| **Multiple Valid Approaches** | Materially different tradeoffs | "Add index vs cache vs denormalize?" |
+| **Security-Critical** | Wrong choice is a vulnerability | "Which auth method?" |
+| **Data Migration** | Data loss risk | "Preserve or transform?" |
+| **Breaking Changes** | Affects downstream users | "Deprecate or remove?" |
+| **Second Model of a Concern** | Both models persist, and every later change pays for both | "Replace this `estimate_tokens`, or keep both?" asked with the count of call sites |
 
-1. **Dry-run/Preview**: Show proposed action before executing
-2. **Backup First**: Create git branch, backup directory
-3. **Incremental Changes**: Commit small, reviewable chunks
-4. **Document Assumptions**: In commit message or PR description
+Ask if all of these hold:
 
-### Undo Capability
+- [ ] Two readings of the request are each plausible
+- [ ] The readings lead to different actions
+- [ ] Undoing the wrong one costs more than asking
+- [ ] Nothing in the conversation or the repository settles it
 
-Always ensure rollback is possible:
-- Git operations: `git stash`, backup branches
-- File operations: Copy before modify
-- Data operations: Transaction rollback
+## When to Proceed Without Asking
+
+| Scenario | Why | Assumption |
+|----------|-----|------------|
+| **Standard Approach Exists** | Repository or industry convention | Use this repository's model of the concern. Say how that model departs from industry convention, if it does. Use industry convention where the repository has none |
+| **Easily Reversible** | Low cost of error | Can undo via git/backup |
+| **Clear from Context** | Intent is obvious | Proceed with stated goal |
+| **User Can Review** | PR/dry-run available | Changes are inspectable |
+
+"This repository's model" is checkable: `rg` for an existing function,
+helper, or module that handles the concern before writing a new one.
+Finding one turns a proceed into the second-model ask above.
+
+## Safety When Proceeding
+
+Proceeding without asking is safe only while the action stays
+reversible. Keep it that way:
+
+- **Dry-run or preview** before a bulk change, and show the preview
+- **Backup**: work on a branch, or copy before an in-place rewrite,
+  so `git` or the copy can undo it
+- **Small commits**, so a wrong step reverts alone
+- **State the assumption** in the reply or commit message, so the
+  reader can correct it in one line
 
 ## Examples
 
-### Example: Should Ask
+**Example where you should ask.** "Delete the old files." Destructive, and "old" has
+several readings:
 
-**User**: "Delete the old files"
-
-**Analysis**:
-- Destructive operation ✗
-- Multiple interpretations ✗
-- No clear standard ✗
-
-**Response**:
-```
+```text
 Which files should I delete? I found:
 - Files unchanged >6 months: 23 files
 - Files in deprecated/: 5 files
 - Files marked TODO remove: 2 files
 ```
 
-### Example: Should Proceed
+**Example where you should proceed.** "Add error handling to the parser." The standard
+approach is this repository's: validate untrusted input at the
+boundary and let internal errors propagate, because a catch-and-log
+fallback hides the bug it catches. Easily
+reversible, and the user reviews the diff.
 
-**User**: "Add error handling to the parser"
-
-**Analysis**:
-- Standard approach exists ✓
-- Easily reversible (git) ✓
-- User can review PR ✓
-
-**Action**: Implement try/catch with logging, create PR.
-
-### Example: Proceed with Preview
-
-**User**: "Refactor the API layer"
-
-**Analysis**:
-- Multiple valid approaches
-- BUT: reversible via git
-- AND: user can review
-
-**Action**:
-```
-Refactoring API layer. Proposed changes:
-
-1. Extract authentication middleware
-2. Standardize error responses
-3. Add request validation
-
-Creating branch: refactor/api-layer
-Preview diff available before merge.
-```
-
-## Anti-Patterns
-
-### Asking Too Much (Inefficient)
-
-- Asking for every implementation detail
-- Seeking validation for obvious choices
-- Repeating questions already answered in context
-
-### Asking Too Little (Risky)
-
-- Proceeding with destructive actions silently
-- Assuming intent when multiple valid interpretations exist
-- Ignoring ambiguity in security-critical operations
-
-## Integration
-
-Combine with:
-- `conserve:response-compression` - Direct communication
-- `sanctum:git-workspace-review` - Context gathering
-- `imbue:scope-guard` - Scope management
-
-## Quick Reference
-
-| Situation | Action |
-|-----------|--------|
-| "Delete X" | **Ask** which X |
-| "Add feature" | **Proceed** with standard approach |
-| "Fix bug" | **Proceed** with obvious fix |
-| "Choose between A/B" | **Ask** for preference |
-| "Optimize query" | **Ask** if multiple approaches |
-| "Format code" | **Proceed** with project style |
-| "Deploy to prod" | **Ask** for confirmation |
+**Example for proceed with preview.** "Refactor the API layer." Several valid
+approaches, but reversible on a branch: list the three planned changes,
+create `refactor/api-layer`, and show the diff before merge.
 
 ## Exit Criteria
 
-- [ ] Every proposed autonomous action checked against the Decision
-  Matrix: reversibility and ambiguity axes produce an explicit
-  "Proceed", "Proceed with preview", or "Ask" verdict
-- [ ] Irreversible operations (destructive deletes, data migrations,
-  breaking changes) never executed without at least one clarifying
-  question regardless of apparent intent clarity
-- [ ] When proceeding autonomously, one of the four safety mechanisms
-  is applied: dry-run/preview, backup, incremental commits, or
-  documented assumptions in the commit message
-- [ ] No clarifying question asked for scenarios in the "Default to
-  Action" table where standard approach exists and changes are
-  easily reversible via git
+- [ ] Each autonomous action has a Decision Matrix verdict: "Proceed",
+  "Proceed with preview", "Proceed with confirmation", or "Ask"
+- [ ] No destructive delete, data migration, or breaking change ran
+  without a confirmation or a clarifying question
+- [ ] Before adding a function or module for a concern, an `rg` search
+  for an existing one was run, and a hit became a second-model question
+  with the count of call sites
+- [ ] Every assumption made while proceeding is stated in the reply or
+  commit message

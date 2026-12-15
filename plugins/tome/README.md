@@ -113,8 +113,9 @@ depth and channel weights:
 
 ## Integration
 
-- **memory-palace**: Export via `/tome:export` using
-  knowledge-intake compatible format
+- **memory-palace** (optional): `/tome:export` writes the format
+  memory-palace's knowledge-intake reads. tome does not need it
+  installed.
 - **scry**: Delegate complex visualizations
 - **leyline**: Shared patterns and error handling
 

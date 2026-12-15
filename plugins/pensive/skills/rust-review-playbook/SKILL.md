@@ -154,6 +154,19 @@ Load modules as needed based on review scope:
 
 ## Core Workflow
 
+0. **Pre-pass**: run the line-level audits over the files under review
+   before reading them:
+
+   ```bash
+   python3 "${CLAUDE_PLUGIN_ROOT}/scripts/review_prepass.py" rust \
+     $(git diff --name-only -- '*.rs')
+   ```
+
+   The JSON lists, per file, every audit that matched (`mem_forget`,
+   `transmute`, `mutable_statics`, `repr_packed` and the rest of the
+   modules below), and under `crate` the `Cargo.toml` findings. Each
+   entry is a candidate. Confirm or dismiss it against the code, and
+   report only the ones that hold.
 1. **Ownership Analysis**: Check borrowing, lifetimes, clone patterns
 2. **Error Handling**: Verify Result/Option usage, propagation
 3. **Concurrency**: Review async patterns, sync primitives
@@ -289,6 +302,8 @@ the verifier rejects.
 
 ## Exit Criteria
 
+- [ ] `review_prepass.py rust` ran on the reviewed files, and each of its
+      candidates was confirmed or dismissed in the report
 - [ ] All unsafe blocks audited
 - [ ] Concurrency patterns verified
 - [ ] Dependencies scanned

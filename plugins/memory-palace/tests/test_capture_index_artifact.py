@@ -110,9 +110,9 @@ class TestLocalCaptureIndex:
     def test_no_entry_is_left_pending(self, local_index: dict) -> None:
         """The local index carries no undrained capture.
 
-        The pre-commit gate (``check_capture_index_drained.py``) enforces
-        this before a commit lands; this test enforces it on whatever
-        index is on disk.
+        The pre-commit report (``check_capture_index_drained.py``) lists
+        pending entries without blocking. This test is the enforcement,
+        for the checkout's own index.
         """
         pending = sorted(
             key

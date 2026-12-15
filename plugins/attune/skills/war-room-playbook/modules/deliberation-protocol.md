@@ -255,7 +255,13 @@ If Phase 0 classified as Type 1 but evidence suggests Type 2:
 - Aggregate scores (Borda count)
 - Top 2-3 finalists
 
-**Voting Method**: Borda count (rank-based scoring)
+**Voting Method**: Borda count (rank-based scoring). Tally with the command
+below, with `CONJURE` set as in `/attune:war-room` step 1a. It reports ties
+rather than breaking them by argument order.
+
+```bash
+cd "$CONJURE" && python3 -m scripts.war_room tally --ballots <file> COA_A COA_B
+```
 
 **Duration Target**: 30-45 seconds
 

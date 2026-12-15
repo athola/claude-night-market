@@ -154,22 +154,17 @@ in `conventions/`. The orchestrator agent manages the
 session lifecycle, while the sentinel agent monitors
 for crashes and restarts sessions as needed.
 
-## Parallel Execution
+## Manifest and Alerts
 
-Independent work items run concurrently in git worktrees,
-each on its own branch, isolated from other in-flight work.
-`detect_independent_items()` groups items by `source_ref`:
-different refs run in parallel and shared refs run in
-sequence. `max_concurrent_worktrees` (default 3) caps the
-simultaneous worktrees, and `merge_worktree_result()` merges
-each feature branch with `--no-ff` when the item completes.
+The orchestrator changes `.egregore/manifest.json` only through
+`scripts/manifest.py` (`init`, `next`, `advance`, `fail`,
+`decide`, `start-session`). Work items run one at a time, and
+each walks the pipeline steps in order. The script writes back
+the keys it does not model, and the run mode is one of them.
 
-Within the quality stage, independent steps run in parallel
-waves under the dependency-graph scheduling in
-`stage_parallel.py`. Wave 1 dispatches `code-review`,
-`unbloat` and `update-docs` together. Wave 2 runs
-`code-refinement` and `update-tests` once `code-review`
-finishes.
+Alerts go through `scripts/notify.py --event <event>`, which
+delegates to herald. It prints the alert and posts nothing
+unless the environment sets `EGREGORE_ALERTS_SEND=1`.
 
 ## Cross-Item Learning
 

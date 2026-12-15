@@ -88,16 +88,6 @@ def check_script_permissions(script_path: Path) -> bool:
     return mode in (0o755, 0o775)
 
 
-def fix_script_permissions(script_path: Path) -> None:
-    """Fix script permissions to 0755.
-
-    Args:
-        script_path: Path to the script
-
-    """
-    os.chmod(script_path, 0o755)
-
-
 class TestScriptPermissions:
     """Test suite for script permissions."""
 
@@ -153,20 +143,3 @@ class TestScriptPermissions:
                 if tool_path.is_file() and not tool_path.name.startswith("."):
                     is_exec = os.access(tool_path, os.X_OK)
                     assert is_exec, f"Tool not executable: {tool_path}"
-
-
-if __name__ == "__main__":
-    # Run tests directly for debugging
-    import sys
-
-    repo_root = Path(__file__).parent.parent
-    scripts = find_executable_scripts(repo_root)
-
-    for script in sorted(scripts):
-        permissions_ok = check_script_permissions(script)
-        status = "OK" if permissions_ok else "FAIL"
-
-    # Fix permissions if requested
-    if len(sys.argv) > 1 and sys.argv[1] == "--fix":
-        for script in scripts:
-            fix_script_permissions(script)

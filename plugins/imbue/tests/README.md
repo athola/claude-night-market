@@ -4,35 +4,9 @@ This directory contains detailed tests for the imbue plugin, following TDD/BDD p
 
 ## Test Structure
 
-```
-tests/
-├── conftest.py                          # Shared fixtures and test configuration
-├── README.md                            # This file - test documentation
-├── unit/                                # Unit tests for individual components
-│   ├── test_imbue_validator.py          # Core validation logic tests
-│   ├── skills/                          # Skill-specific unit tests
-│   │   ├── test_review_core.py          # Review workflow scaffolding
-│   │   ├── test_diff_analysis.py        # Change categorization
-│   │   ├── test_catchup.py              # Git repository catchup
-│   │   └── test_structured_output.py    # Deliverable formatting
-│   ├── commands/                        # Command-specific tests
-│   │   ├── test_structured_review_command.py  # /structured-review command
-│   │   └── test_catchup_command.py      # /catchup command
-│   └── agents/                          # Agent-specific tests
-│       └── test_review_analyst.py       # Autonomous review agent
-├── integration/                         # Workflow integration tests
-│   ├── test_review_workflow_integration.py  # End-to-end review process
-│   ├── test_evidence_chain_integration.py  # Evidence logging continuity
-│   └── test_command_skill_integration.py   # Command-skill orchestration
-├── fixtures/                            # Test data and mocks
-│   ├── sample_skills/                   # Skill file samples
-│   ├── git_repositories/                # Mock git repos
-│   ├── evidence_logs/                   # Sample evidence data
-│   └── expected_outputs/                # Expected test results
-└── performance/                         # Performance benchmarks
-    ├── test_validator_performance.py    # Validation tool performance
-    └── test_workflow_scalability.py     # Large review handling
-```
+Tests sit in `integration/`, `performance/`, `unit/`,
+plus top-level `test_*.py` files.
+Pytest collects every `test_*.py` under `tests/`.
 
 ## Running Tests
 

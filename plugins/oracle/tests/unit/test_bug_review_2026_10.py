@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
+import http.client
 import io
 import json
 import threading
-import urllib.error
-import urllib.request
 from pathlib import Path
 
 import pytest
@@ -33,17 +32,21 @@ def test_read_payload_survives_undecodable_stdin(monkeypatch) -> None:
     assert _read_payload().get("hook_event_name", "") == ""
 
 
-def _post(port: int, body: dict) -> tuple[int, dict]:
-    request = urllib.request.Request(
-        f"http://127.0.0.1:{port}/infer",
-        data=json.dumps(body).encode(),
-        headers={"Content-Type": "application/json"},
-    )
+def _post_raw(port: int, data: bytes) -> tuple[int, bytes]:
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
     try:
-        with urllib.request.urlopen(request, timeout=5) as reply:
-            return reply.status, json.loads(reply.read())
-    except urllib.error.HTTPError as exc:
-        return exc.code, json.loads(exc.read())
+        conn.request(
+            "POST", "/infer", body=data, headers={"Content-Type": "application/json"}
+        )
+        reply = conn.getresponse()
+        return reply.status, reply.read()
+    finally:
+        conn.close()
+
+
+def _post(port: int, body: dict) -> tuple[int, dict]:
+    status, raw = _post_raw(port, json.dumps(body).encode())
+    return status, json.loads(raw)
 
 
 @pytest.fixture
@@ -66,12 +69,6 @@ def test_infer_answers_400_for_non_string_model(daemon, model) -> None:
 
 @pytest.mark.unit
 def test_infer_rejects_non_finite_feature(daemon) -> None:
-    request = urllib.request.Request(
-        f"http://127.0.0.1:{daemon.port}/infer",
-        data=b'{"model": "m", "features": {"a": NaN}}',
-        headers={"Content-Type": "application/json"},
-    )
-    with pytest.raises(urllib.error.HTTPError) as caught:
-        urllib.request.urlopen(request, timeout=5)
+    status, _ = _post_raw(daemon.port, b'{"model": "m", "features": {"a": NaN}}')
 
-    assert caught.value.code == 400
+    assert status == 400

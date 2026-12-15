@@ -12,12 +12,14 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import subprocess
 import sys
 from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+from _git_repo import git_env
 
 
 @pytest.fixture
@@ -220,3 +222,127 @@ class TestImplToTestPathInMonorepo:
         result = validator_module.impl_to_test_paths("plugins/p/hooks/guard.py")
         assert "plugins/p/tests/test_guard.py" in result
         assert "plugins/p/tests/unit/test_guard.py" in result
+
+
+def _git_repo(root: Path) -> Path:
+    """A repo whose `feature` branch commits src/x.py before its test."""
+
+    def git(*args: str, ts: int | None = None) -> None:
+        dates = {}
+        if ts is not None:
+            dates = {
+                "GIT_AUTHOR_DATE": f"@{ts} +0000",
+                "GIT_COMMITTER_DATE": f"@{ts} +0000",
+            }
+        subprocess.run(
+            ["git", *args],
+            cwd=root,
+            env=git_env(root.parent, **dates),
+            check=True,
+            capture_output=True,
+        )
+
+    root.mkdir()
+    git("init", "-q", "-b", "main")
+    git("commit", "-q", "--allow-empty", "-m", "base", ts=1_700_000_000)
+    git("checkout", "-q", "-b", "feature")
+    root.joinpath("src").mkdir()
+    root.joinpath("src/x.py").write_text("x = 1\n")
+    git("add", "src/x.py")
+    git("commit", "-q", "-m", "impl", ts=1_700_000_100)
+    root.joinpath("tests").mkdir()
+    root.joinpath("tests/test_x.py").write_text("def test_x(): pass\n")
+    git("add", "tests/test_x.py")
+    git("commit", "-q", "-m", "test", ts=1_700_000_200)
+    return root
+
+
+class TestGitLogMode:
+    """Feature: audit a real branch without hand-built commit JSON.
+
+    The stdin contract needed a caller to assemble ``{sha, ts, files}``
+    records, and nothing in the repository did, so the validator was
+    documented but never run. ``--git-log`` reads the same records from
+    piped ``git log`` output.
+    """
+
+    @staticmethod
+    def _log(repo: Path, module) -> str:
+        return subprocess.run(
+            ["git", *module.GIT_LOG_ARGS, "main..feature"],
+            cwd=repo,
+            env=git_env(repo.parent),
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+
+    @pytest.mark.unit
+    def test_parse_git_log_reads_files_in_order(self, validator_module, tmp_path):
+        repo = _git_repo(tmp_path / "repo")
+        commits = validator_module.parse_git_log(self._log(repo, validator_module))
+        assert [c["files"] for c in commits] == [["src/x.py"], ["tests/test_x.py"]]
+        assert commits[0]["ts"] == 1_700_000_100
+
+    @pytest.mark.unit
+    def test_git_log_cli_reports_impl_before_test(self, validator_module, tmp_path):
+        repo = _git_repo(tmp_path / "repo")
+        script = Path(__file__).resolve().parents[3] / "validators" / "iron_law.py"
+        result = subprocess.run(
+            [sys.executable, str(script), "--git-log"],
+            input=self._log(repo, validator_module),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 1, result.stdout + result.stderr
+        assert json.loads(result.stdout)["verdict"] == "violation"
+
+    @pytest.mark.unit
+    def test_unreadable_git_log_is_inconclusive(self):
+        script = Path(__file__).resolve().parents[3] / "validators" / "iron_law.py"
+        result = subprocess.run(
+            [sys.executable, str(script), "--git-log"],
+            input="\x1enot-a-commit-line\n",
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 2
+        assert json.loads(result.stdout)["verdict"] == "inconclusive"
+
+
+@pytest.mark.unit
+def test_same_second_commits_keep_their_order(validator_module) -> None:
+    """Two commits in one second compared equal, so impl-first passed."""
+    result = validator_module.analyze_commit_order(
+        [
+            {"sha": "a", "ts": 100, "files": ["src/x.py"]},
+            {"sha": "b", "ts": 100, "files": ["tests/test_x.py"]},
+        ]
+    )
+    assert result["verdict"] == "violation"
+
+
+@pytest.mark.unit
+def test_impl_and_test_in_one_commit_pass(validator_module) -> None:
+    result = validator_module.analyze_commit_order(
+        [{"sha": "a", "ts": 100, "files": ["src/x.py", "tests/test_x.py"]}]
+    )
+    assert result["verdict"] == "pass"
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("stdin", ["", "\x1e\n"])
+def test_git_log_mode_without_commits_is_inconclusive(stdin: str) -> None:
+    """A bad range gives git log no output; that read as a clean pass."""
+    script = Path(__file__).resolve().parents[3] / "validators" / "iron_law.py"
+    result = subprocess.run(
+        [sys.executable, str(script), "--git-log"],
+        input=stdin,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert json.loads(result.stdout)["verdict"] == "inconclusive"

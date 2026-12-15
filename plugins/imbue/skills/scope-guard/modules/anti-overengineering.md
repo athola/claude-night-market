@@ -6,7 +6,8 @@ Patterns and rules to prevent overengineering during development.
 
 ### 1. Questions Before Solutions
 
-**Always ask clarifying questions BEFORE proposing solutions:**
+Ask these before proposing a solution, because the answers decide which
+solutions are in range:
 - What problem are you solving?
 - Where does the application run?
 - Who reads the output?
@@ -17,14 +18,15 @@ Patterns and rules to prevent overengineering during development.
 
 ### 2. No Abstraction Until Third Use Case
 
-**Rule:** Do NOT create abstractions until you have at least 3 concrete use cases.
+**Rule:** an abstraction waits for its third concrete use case. Before
+that, the shape it has to fit is a guess.
 
 **Examples:**
 - Two config formats? Use two simple functions.
 - Three config formats? Now consider abstraction.
-- "We might need..." is NOT a use case.
+- "We might need..." names no use case.
 
-**Explicitly refuse:**
+**Out of scope until the third case:**
 - Base classes for 1-2 implementations
 - Strategy patterns before third strategy
 - Plugin systems for hypothetical future needs
@@ -35,11 +37,9 @@ Patterns and rules to prevent overengineering during development.
 
 **Test:** If you can't answer "Why now?", defer it.
 
-**Common rationalizations to block:**
-- "Users might want this"
-- "We'll need this eventually"
-- "It's a good practice"
-- "Modern applications have this"
+A reason that names no current user, date, or requirement ("users might
+want this", "we'll need this eventually", "it's a good practice") scores
+as no business value. The scoring constraints below say how.
 
 ### 4. Stay Within Branch Budget
 
@@ -76,9 +76,8 @@ Decision: [Fits/Requires split/Requires drop]
 - The right way to do it is the simplest way that works.
 - Refactoring carries Complexity cost like any other change. Score it.
 
-## Red Flags
+## Signs of Overengineering
 
-**Red flags that indicate overengineering:**
 - Enjoying the solution more than solving the problem
 - Adding "flexibility" for unspecified future needs
 - Creating abstractions before the third use case
@@ -89,24 +88,20 @@ Decision: [Fits/Requires split/Requires drop]
 
 **Additional red flags from cargo cult programming:**
 
-| Pattern | Symptom | Reality Check |
-|---------|---------|---------------|
-| **Enterprise Cosplay** | Microservices for a CRUD app | "Does my scale require this?" |
-| **Technology Tourism** | Using Kubernetes "like Netflix" | "Do I have Netflix's problems?" |
-| **Resume-Driven Development** | Adding tech to look impressive | "Does this solve user problems?" |
-| **Complexity Signaling** | "Production-ready" without defining it | "What specific requirements?" |
-| **Pattern Worship** | Using patterns because they exist | "What problem does this solve?" |
+| Pattern | Symptom | Question it has to answer |
+|---------|---------|---------------------------|
+| **Enterprise Cosplay** | Microservices for a CRUD app | Does this project's scale require it? |
+| **Technology Tourism** | Using Kubernetes "like Netflix" | Does this project have Netflix's problems? |
+| **Resume-Driven Development** | Adding tech to look impressive | Which user problem does it solve? |
+| **Complexity Signaling** | "Production-ready" without defining it | Which specific requirements? |
+| **Pattern Worship** | Using patterns because they exist | Which problem does the pattern solve here? |
 
-### The AI Amplification Problem
+### Model-Suggested Designs
 
-AI makes cargo cult overengineering worse because:
-
-1. **Confident Explanations** - AI sounds authoritative even when wrong
-2. **Complete Solutions** - AI provides full implementations for vague requirements
-3. **Enterprise Defaults** - AI often suggests "scalable" solutions for simple problems
-4. **No Pushback** - AI won't ask "Do you really need this?"
-
-**Mitigation:** When AI suggests an approach, ask:
+A model's suggestion sounds equally confident whether or not it is
+right, arrives as a full implementation even for a vague requirement,
+leans toward "scalable" defaults, and seldom asks whether the feature is
+needed. When a model suggests an approach, ask:
 - "What simpler alternatives exist?"
 - "What are the trade-offs?"
 - "What's the minimum version that works?"
@@ -115,15 +110,16 @@ AI makes cargo cult overengineering worse because:
 
 **YAGNI (You Aren't Gonna Need It)** applies especially to:
 
-| "We might need..." | Reality |
-|-------------------|---------|
+| "We might need..." | Scoped as |
+|-------------------|-----------|
 | "...a plugin system" | Build it when you have 3 plugins |
 | "...to scale globally" | Build for current users first |
 | "...flexibility here" | Flexibility you don't use is debt |
 | "...this configuration option" | Default is right 90% of time |
 | "...enterprise features" | Define enterprise requirements first |
 
-**Rule:** If justification uses "might", "could", or "eventually" - defer to backlog.
+**Rule:** a justification whose only reason is "might", "could", or
+"eventually" goes to the backlog.
 
 See [../../proof-of-work/modules/anti-cargo-cult.md](../../proof-of-work/modules/anti-cargo-cult.md) for understanding verification protocols.
 
@@ -131,7 +127,7 @@ See [../../proof-of-work/modules/anti-cargo-cult.md](../../proof-of-work/modules
 
 **Anti-pattern:** Scope expansion because you're "already working in this area"
 
-**Examples to block:**
+**Examples:**
 - "While we're here, let's also refactor..."
 - "For consistency, we should update..."
 - "Since we're touching this file, we could..."
@@ -142,52 +138,35 @@ See [../../proof-of-work/modules/anti-cargo-cult.md](../../proof-of-work/modules
 
 **Source**: [Ronacher: Agent Psychosis](https://lucumr.pocoo.org/2026/1/18/agent-psychosis/)
 
-AI agents create unique overengineering risks through psychological dependency patterns:
+An agent reinforces whatever direction it is pushed in, which makes
+these overengineering signs more likely in agent-assisted work:
 
-### Warning Signs to Monitor
-
-| Sign | Indicator | Immediate Action |
-|------|-----------|------------------|
-| **Dopamine-driven coding** | "Just one more feature" at 2am, ignoring fatigue | STOP. Sleep. Review tomorrow with fresh eyes. |
-| **Sunk cost with AI** | "We spent 4 hours on this approach" | Re-evaluate from the current state and ignore time already invested. |
-| **Echo chamber validation** | Only showed work to AI users/communities | Get review from someone NOT using AI. |
-| **Defending slop** | "It works, why change it?" for messy code | Apply understanding verification protocol. |
-| **Parasocial attachment** | "Claude and I built this together" | It's one-directional. AI reinforces your direction. |
-
-### The One-Directional Relationship
-
-> "The relationship is one-directional. The agent reinforces whatever direction the user pushes it toward, lacking genuine critical thinking."
-
-**Reality Check Questions:**
-- "Would a skeptical senior engineer approve this?"
-- "Can I explain WHY as well as WHAT?"
-- "Have I received feedback from someone not using AI?"
+| Sign | Indicator | Next step |
+|------|-----------|-----------|
+| **Dopamine-driven coding** | "Just one more feature" late at night | Stop and review the branch the next day |
+| **Sunk cost with AI** | "We spent 4 hours on this approach" | Re-score from the current state, ignoring time already spent |
+| **Echo chamber validation** | Only agents and agent users have seen the work | Get a review from someone outside that loop |
+| **Defending slop** | "It works, why change it?" for messy code | Apply the understanding verification protocol |
 
 ### Vibe Coding Red Flags
 
-| Pattern | What It Looks Like | Why It's Dangerous |
-|---------|-------------------|-------------------|
+| Pattern | What It Looks Like | Why It Costs |
+|---------|-------------------|--------------|
 | **Massive single commits** | 500+ line additions | No incremental review opportunity |
-| **Tab-completion acceptance** | Accepting suggestions without reading | Code you don't understand is liability |
-| **Happy path only** | No error handling, no edge cases | AI optimizes for "works" not "robust" |
-| **Abstraction-first** | Interfaces before implementations | YAGNI violation with AI confidence |
+| **Tab-completion acceptance** | Accepting suggestions without reading | Code nobody read is code nobody can debug |
+| **Happy path only** | No error handling, no edge cases | The failures surface in production instead of tests |
+| **Abstraction-first** | Interfaces before implementations | The interface guesses at callers that do not exist |
 
-### The 6-Month Wall
+Accumulated, these show up as code that works by coincidence, code
+nobody can explain, and tests that pass without verifying behavior.
 
-Without rigorous oversight, AI-assisted projects hit the "6-month wall" - the point where accumulated debt becomes unmaintainable. Watch for:
+### Before Claiming Agent-Assisted Work Complete
 
-- Technical debt accumulating silently ("shadow debt")
-- "Mystery code" that works by coincidence
-- Unable to explain why certain code exists
-- Tests that pass but don't verify behavior
+1. **Understanding**: every significant line can be explained without
+   the agent's explanation.
+2. **External review**: someone outside the agent loop has reviewed it.
+3. **Refactoring balance**: old code was refactored where the new code
+   called for it, not only added to.
+4. **Test depth**: tests cover failures as well as success.
 
-### Prevention Protocol
-
-Before claiming any AI-assisted work is complete:
-
-1. **Understanding Gate**: Can you explain every significant line without referencing AI?
-2. **External Review**: Has someone NOT using AI reviewed this?
-3. **Refactoring Balance**: Did you refactor old code as well as add new?
-4. **Test Depth**: Do tests cover failures as well as success?
-
-See [../../proof-of-work/modules/anti-cargo-cult.md](../../proof-of-work/modules/anti-cargo-cult.md) for full understanding verification protocol.
+See [../../proof-of-work/modules/anti-cargo-cult.md](../../proof-of-work/modules/anti-cargo-cult.md) for the full understanding verification protocol.

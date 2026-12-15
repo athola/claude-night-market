@@ -36,10 +36,17 @@ Contract:
 
     exit code:
       0 = pass, 1 = violation, 2 = inconclusive
+
+    git mode:
+      ``git log --reverse --no-renames --format='%x1e%H %ct' --name-only
+      main..HEAD | iron_law.py --git-log`` reads the commit list from git
+      log output, so the audit runs on a real branch without hand-written
+      JSON. The validator itself starts no process.
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import sys
@@ -93,17 +100,22 @@ def analyze_commit_order(commits: list[dict[str, Any]]) -> dict[str, Any]:
     """Analyse commit ordering for Iron Law compliance.
 
     *commits* is a list of {"sha", "ts", "files"} dicts.  Order is
-    chronological by ``ts``.  Returns a verdict dict.
+    chronological by ``ts``, and commits sharing a ``ts`` keep the order
+    given, so two commits made in the same second are still ordered.
+    Returns a verdict dict.
     """
-    # Sort defensively in case caller passed unordered commits.
+    # Sort defensively in case caller passed unordered commits. The sort
+    # is stable, so equal timestamps keep their input order.
     commits = sorted(commits, key=lambda c: c.get("ts", 0))
-    # First-touch records: file -> (sha, ts).
+    # First-touch records: file -> (sha, ts), plus the commit's position.
     first_touch: dict[str, tuple[str, int]] = {}
-    for c in commits:
+    position: dict[str, int] = {}
+    for index, c in enumerate(commits):
         sha = str(c.get("sha", ""))
         ts = int(c.get("ts", 0))
         for f in c.get("files", []):
             first_touch.setdefault(f, (sha, ts))
+            position.setdefault(f, index)
 
     impl_files = [f for f in first_touch if not _is_test_path(f) and f.endswith(".py")]
     if not impl_files:
@@ -133,7 +145,7 @@ def analyze_commit_order(commits: list[dict[str, Any]]) -> dict[str, Any]:
             )
             continue
         test_sha, test_ts = first_touch[matching_test]
-        if test_ts > impl_ts:
+        if position[matching_test] > position[impl]:
             violations.append(
                 {
                     "impl_file": impl,
@@ -174,8 +186,83 @@ def analyze_commit_order(commits: list[dict[str, Any]]) -> dict[str, Any]:
     return {"verdict": "pass", "evidence": [], "recommendation": ""}
 
 
-def main() -> None:
-    """Entry point for stdin-driven validator invocation."""
+_COMMIT_MARK = "\x1e"
+
+# The git log arguments whose output parse_git_log reads, before the range.
+GIT_LOG_ARGS = (
+    "log",
+    "--reverse",
+    "--no-renames",
+    "--format=%x1e%H %ct",
+    "--name-only",
+)
+
+
+def parse_git_log(text: str) -> list[dict[str, Any]]:
+    """Return ``{sha, ts, files}`` records from ``git log`` output.
+
+    *text* is the output of ``git`` with :data:`GIT_LOG_ARGS` and a range.
+    ``ts`` is the committer time, the order the commits landed in.
+    """
+    commits: list[dict[str, Any]] = []
+    for block in text.split(_COMMIT_MARK)[1:]:
+        lines = [line for line in block.splitlines() if line.strip()]
+        sha, ts = lines[0].split()
+        commits.append({"sha": sha, "ts": int(ts), "files": lines[1:]})
+    return commits
+
+
+def _finish(result: dict[str, Any]) -> None:
+    print(json.dumps(result))
+    if result["verdict"] == "pass":
+        sys.exit(0)
+    if result["verdict"] == "violation":
+        sys.exit(1)
+    sys.exit(2)
+
+
+def main(argv: list[str] | None = None) -> None:
+    """Entry point: ``--git-log`` reads git log output, otherwise JSON.
+
+    *argv* defaults to no arguments, so a caller importing the module
+    gets the stdin contract whatever ``sys.argv`` holds.
+    """
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "--git-log",
+        action="store_true",
+        help="read git log output (see GIT_LOG_ARGS) on stdin instead of JSON",
+    )
+    args = parser.parse_args([] if argv is None else argv)
+    if args.git_log:
+        try:
+            commits = parse_git_log(sys.stdin.read())
+        except (ValueError, IndexError) as exc:
+            _finish(
+                {
+                    "verdict": "inconclusive",
+                    "evidence": [{"error": f"unreadable git log output: {exc}"}],
+                    "recommendation": (
+                        "Pipe git log --reverse --no-renames "
+                        "--format='%x1e%H %ct' --name-only <range>."
+                    ),
+                }
+            )
+        if not commits:
+            # git writes a bad range to stderr and nothing to stdout, so
+            # empty input is a failed log, not a clean branch.
+            _finish(
+                {
+                    "verdict": "inconclusive",
+                    "evidence": [{"error": "no commits on stdin"}],
+                    "recommendation": (
+                        "Check the range: the base branch may not exist, or "
+                        "the branch has no commits of its own."
+                    ),
+                }
+            )
+        _finish(analyze_commit_order(commits))
+
     try:
         raw = sys.stdin.read()
         payload = json.loads(raw) if raw.strip() else {}
@@ -206,14 +293,8 @@ def main() -> None:
         )
         sys.exit(2)
 
-    result = analyze_commit_order(list(commits))
-    print(json.dumps(result))
-    if result["verdict"] == "pass":
-        sys.exit(0)
-    if result["verdict"] == "violation":
-        sys.exit(1)
-    sys.exit(2)
+    _finish(analyze_commit_order(list(commits)))
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:])

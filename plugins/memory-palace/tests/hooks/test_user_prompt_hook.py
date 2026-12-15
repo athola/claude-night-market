@@ -53,7 +53,7 @@ def test_url_and_recall_token_merge_into_one_context(tmp_path: Path) -> None:
     response = json.loads(result.stdout)
     output = response["hookSpecificOutput"]
     assert output["hookEventName"] == "UserPromptSubmit"
-    assert "https://example.org/post" in output["additionalContext"]
+    assert "1 new URL(s)" in output["additionalContext"]
     assert "Memory Palace recall" in output["additionalContext"]
 
 
@@ -63,7 +63,7 @@ def test_recall_alone_still_reaches_the_model(tmp_path: Path) -> None:
     response = json.loads(result.stdout)
     context = response["hookSpecificOutput"]["additionalContext"]
     assert "Memory Palace recall" in context
-    assert "Detected" not in context
+    assert "new URL" not in context
 
 
 def test_hooks_json_registers_one_user_prompt_process() -> None:

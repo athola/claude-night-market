@@ -112,3 +112,43 @@ def test_a_drained_ignored_index_does_not_block_the_commit(tmp_path: Path) -> No
 
     assert result.returncode == 0, result.stderr
     assert "hashes" in (hooks / "memory-palace-index.yaml").read_text()
+
+
+def _run_with_logging_uv(tmp_path: Path, ledger: str) -> list[str]:
+    """Run the hook with a ``uv`` shim that records its arguments."""
+    plugin = tmp_path / "plugins" / "memory-palace"
+    (plugin / "data" / "indexes").mkdir(parents=True)
+    (plugin / "data" / "indexes" / "vitality-scores.yaml").write_text(ledger)
+    shims = tmp_path / "shims"
+    shims.mkdir()
+    log = tmp_path / "uv.log"
+    (shims / "uv").write_text(f'#!/bin/sh\nprintf "%s\\n" "$*" >> "{log}"\nexit 0\n')
+    (shims / "uv").chmod(0o755)
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env["PATH"] = f"{shims}:{env['PATH']}"
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, env=env, check=True)
+    result = subprocess.run(
+        ["/bin/bash", str(SCRIPT)],
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    return log.read_text().splitlines() if log.exists() else []
+
+
+def test_an_empty_vitality_ledger_starts_no_interpreter(tmp_path: Path) -> None:
+    """The vitality refresh ran on every commit against `entries: {}`."""
+    calls = _run_with_logging_uv(tmp_path, "entries: {}\nmetadata: {}\n")
+    assert not [c for c in calls if "update_vitality_scores" in c]
+
+
+def test_a_populated_ledger_is_still_refreshed(tmp_path: Path) -> None:
+    """The capability stays: a ledger with entries is decayed."""
+    calls = _run_with_logging_uv(
+        tmp_path, "entries:\n  note-a:\n    vitality: 20\nmetadata: {}\n"
+    )
+    assert [c for c in calls if "update_vitality_scores" in c]

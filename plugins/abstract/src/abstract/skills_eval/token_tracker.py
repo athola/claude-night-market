@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import functools
-import json
 import logging
 import re
 from datetime import datetime
@@ -171,34 +170,6 @@ class TokenUsageTracker:
         """Record a usage entry in history."""
         self.usage_history.append(usage_record)
 
-    def generate_usage_report(self, analysis: dict[str, Any]) -> str:
-        """Generate a formatted usage report from analysis."""
-        lines = [
-            "# Token Usage Report",
-            "",
-            "## Summary Statistics",
-            f"- **Total Skills:** {analysis.get('total_skills', 0)}",
-        ]
-
-        summary = analysis.get("summary", {})
-        if summary:
-            lines.extend(
-                [
-                    f"- **Total Tokens:** {summary.get('total_tokens', 0):,}",
-                    f"- **Average Tokens:** {summary.get('average_tokens', 0):,}",
-                ],
-            )
-
-        lines.append("")
-        lines.append("## Individual Skills")
-
-        for skill in analysis.get("skills", []):
-            name = skill.get("name", "unknown")
-            tokens = skill.get("total_tokens", 0)
-            lines.append(f"- **{name}**: {tokens:,} tokens")
-
-        return "\n".join(lines)
-
     def identify_optimization_opportunities(self) -> list[dict[str, Any]]:
         """Identify optimization opportunities for skills."""
         all_analysis = self._cached_skill_analysis
@@ -217,95 +188,6 @@ class TokenUsageTracker:
                 )
 
         return opportunities
-
-    def calculate_dependency_impact(self) -> dict[str, Any]:
-        """Calculate token impact from skill dependencies."""
-        all_analysis = self._cached_skill_analysis
-        skills_data = []
-        dependency_chains: list[list[str]] = []
-
-        for skill in all_analysis.get("skills", []):
-            skill_name = skill.get("name", "unknown")
-            direct_tokens = skill.get("total_tokens", 0)
-            # Simplified: no actual dependency tracking yet
-            skills_data.append(
-                {
-                    "name": skill_name,
-                    "direct_tokens": direct_tokens,
-                    "dependency_tokens": 0,
-                    "total_impact": direct_tokens,
-                },
-            )
-
-        return {
-            "skills": skills_data,
-            "dependency_chains": dependency_chains,
-        }
-
-    def export_analysis(self, analysis: dict[str, Any], export_path: Path) -> None:
-        """Export analysis to a JSON file."""
-        with open(export_path, "w") as f:
-            json.dump(analysis, f, indent=2, default=str)
-
-    def compare_skills(self, skill_names: list[str]) -> dict[str, Any]:
-        """Compare token usage between specified skills."""
-        comparison_table = []
-        for name in skill_names:
-            analysis = self.analyze_skill_tokens(name)
-            comparison_table.append(
-                {
-                    "name": name,
-                    "total_tokens": analysis.get("total_tokens", 0),
-                    "sections": len(analysis.get("sections", [])),
-                },
-            )
-
-        # Sort by token count
-        comparison_table.sort(key=lambda x: x["total_tokens"])
-
-        return {
-            "comparison_table": comparison_table,
-            "analysis": {
-                "smallest": comparison_table[0]["name"] if comparison_table else None,
-                "largest": comparison_table[-1]["name"] if comparison_table else None,
-            },
-            "recommendations": self._build_recommendations(comparison_table),
-        }
-
-    def _build_recommendations(self, comparison_table: list) -> list[str]:
-        """Build recommendations for skill comparison."""
-        if not comparison_table:
-            return []
-        largest = comparison_table[-1]
-        if largest["total_tokens"] > self.optimal_limit:
-            return [f"Consider modularizing {largest['name']}"]
-        return []
-
-    def monitor_budgets(self, budget: int) -> dict[str, Any]:
-        """Monitor token budgets and generate alerts."""
-        all_analysis = self._cached_skill_analysis
-        total_tokens = all_analysis.get("summary", {}).get("total_tokens", 0)
-        exceeded = total_tokens > budget
-
-        recommendations = []
-        if exceeded:
-            overage = total_tokens - budget
-            recommendations.append(
-                f"Budget exceeded by {overage} tokens. Consider optimization.",
-            )
-            # Find skills to reduce
-            for skill in all_analysis.get("skills", []):
-                if skill.get("total_tokens", 0) > self.optimal_limit:
-                    recommendations.append(
-                        f"Optimize {skill.get('name')} to reduce tokens",
-                    )
-
-        return {
-            "budget": budget,
-            "usage": total_tokens,
-            "exceeded": exceeded,
-            "recommendations": recommendations,
-        }
 
     def track_usage(self, skill_path: Path | None = None) -> dict[str, Any] | None:
         """Track token usage for a single skill."""

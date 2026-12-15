@@ -178,8 +178,9 @@ lint: ## Check linting on all plugins without rewriting anything (see `fix`)
 	@uv run ruff check plugins/ || (echo "Ruff check failed; run 'make fix'" && exit 1)
 	@echo "Ruff check passed"
 	@echo ""
-	@echo ">>> Running bandit security checks on plugins/..."
-	@uv run bandit --quiet -c pyproject.toml -r plugins/ || (echo "Bandit failed" && exit 1)
+	@echo ">>> Running bandit security checks (production, then tests)..."
+	@uv run bandit --quiet -c pyproject.toml -r . || (echo "Bandit failed" && exit 1)
+	@uv run bandit --quiet -c bandit-tests.toml -r tests plugins/*/tests || (echo "Bandit (tests) failed" && exit 1)
 	@echo "Bandit passed"
 	@echo ""
 	@$(MAKE) --no-print-directory shellcheck

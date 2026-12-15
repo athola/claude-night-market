@@ -7,9 +7,7 @@ from abstract.frontmatter import FrontmatterProcessor
 from abstract.improvement_queue import ImprovementQueue
 from abstract.paths import get_config_dir
 from abstract.skill_versioning import SkillVersionManager
-from abstract.wrapper_base import _extract_public_symbols
 from pathlib import Path
-import ast
 import subprocess
 import sys
 
@@ -108,10 +106,3 @@ def test_discussions_config_dir_honors_claude_home(tmp_path, monkeypatch) -> Non
 
     monkeypatch.setenv("CLAUDE_HOME", str(tmp_path))
     assert get_config_dir() == tmp_path / "skills" / "discussions"
-
-
-def test_breaking_change_detection_sees_async_and_posonly_params() -> None:
-
-    tree = ast.parse("async def go(a, /, b): ...\n")
-    symbols = _extract_public_symbols(tree)
-    assert symbols["go"]["params"] == ["a", "b"]

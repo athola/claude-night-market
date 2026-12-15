@@ -295,7 +295,6 @@ Bucket m_1 into bands first.
 
 ## Cross-Reference
 
-See `modules/scoring-patterns.md` for calibration of inputs,
-`modules/quality-metrics.md` for concrete metric thresholds,
-and `modules/decision-thresholds.md` for mapping aggregate
-scores to actions.
+The hub `SKILL.md` carries the weighted-sum pattern this module
+generalizes, and `modules/utility.md` applies a weighted difference
+to agent actions.

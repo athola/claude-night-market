@@ -465,10 +465,15 @@ def test_main_skips_a_cursor_payload(
     assert not (tmp_path / ".claude" / "context-archive").exists()
 
 
-def test_main_large_read_does_not_echo_the_file_back(
+def test_main_large_read_is_not_archived_or_echoed(
     summarizer, monkeypatch, tmp_path, capsys
 ):
-    # Regression: a 27K-char Read came back whole as additionalContext.
+    """A Read result is the file it read, which is still on disk after /clear.
+
+    Regression: a 27K-char Read once came back whole as additionalContext.
+    An archive of it would be a second copy of a file the model can read
+    again, and its handle note was injected on every large Read.
+    """
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("CONSERVE_CCR_THRESHOLD", str(SMALL_THRESHOLD))
     body = "\n".join(f"row {i} " + "y" * 200 for i in range(200))
@@ -480,10 +485,23 @@ def test_main_large_read_does_not_echo_the_file_back(
     rc, out = _run_main(summarizer, hook_input, monkeypatch, capsys)
 
     assert rc == 0
-    ctx = json.loads(out)["hookSpecificOutput"]["additionalContext"]
-    assert len(ctx) < len(str(summarizer.RETRIEVE_SCRIPT)) + 300
-    assert "row 0 " not in ctx
-    assert "row 100 " not in ctx
+    assert out.strip() == ""
+    assert not (tmp_path / ".claude" / "context-archive").exists()
+
+
+def test_main_still_archives_a_large_grep_result(
+    summarizer, monkeypatch, tmp_path, capsys
+):
+    """Grep has no file of its own, so a large result keeps its archive."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("CONSERVE_CCR_THRESHOLD", str(SMALL_THRESHOLD))
+    hook_input = {"tool_name": "Grep", "tool_response": {"content": "m\n" * 300}}
+
+    rc, out = _run_main(summarizer, hook_input, monkeypatch, capsys)
+
+    assert rc == 0
+    assert "ccr-" in json.loads(out)["hookSpecificOutput"]["additionalContext"]
+    assert list((tmp_path / ".claude" / "context-archive").glob("ccr-*.txt"))
 
 
 def test_main_small_output_not_archived(summarizer, monkeypatch, tmp_path, capsys):

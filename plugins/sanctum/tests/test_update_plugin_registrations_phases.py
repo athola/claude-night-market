@@ -378,3 +378,27 @@ def test_audit_all_is_silent_about_an_empty_staging_dir(tmp_path, capsys, monkey
     auditor.audit_all()
 
     assert "Knowledge queue not checked" not in capsys.readouterr().out
+
+
+def test_audit_all_reports_a_research_stub_when_staging_is_absent(
+    tmp_path, capsys, monkeypatch
+):
+    """
+    GIVEN no staging directory but a research-queue stub awaiting review
+    WHEN the audit runs
+    THEN the queue is checked and the stub is listed with its kind and topic
+    """
+    upr = _load_script()
+    staging = tmp_path / "palace" / "data" / "staging"
+    research = staging.parent / "research-queue"
+    research.mkdir(parents=True)
+    (research / "2026-12-01_abc_topic.yaml").write_text(
+        '---\nstatus: "pending_review"\ntopic: "vector search"\n---\n'
+    )
+    auditor = _quiet_auditor(upr, tmp_path, monkeypatch, staging)
+
+    auditor.audit_all()
+
+    out = capsys.readouterr().out
+    assert "Knowledge queue not checked" not in out
+    assert "research-session: 2026-12-01_abc_topic.yaml 'vector search'" in out

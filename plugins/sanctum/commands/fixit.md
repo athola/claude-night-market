@@ -64,7 +64,7 @@ Use this command when you need to:
 | 7 | Verify | Run tests and capture evidence `[E2]`; confirm regression-free | `Skill(superpowers:verification-before-completion)` and `Skill(imbue:proof-of-work)` iron-law-green | never |
 | 8 | Report | Summarize fix with evidence; optional commit | `Skill(sanctum:commit-messages)` and `/sanctum:acp` (with `--commit`) | default no-commit |
 
-## The Iron Law (non-negotiable)
+## The Iron Law
 
 ```
 NO IMPLEMENTATION WITHOUT A FAILING TEST FIRST
@@ -276,7 +276,9 @@ shape, switch to a read-only diagnostic step.
 
 **Purpose**: Confirm the fix works and nothing else broke.
 
-`Skill(superpowers:verification-before-completion)` requires running:
+Run these before claiming the fix
+(`Skill(superpowers:verification-before-completion)` covers the same
+ground, if superpowers is installed):
 
 - The new RED test (must now PASS)
 - The surrounding test file or module

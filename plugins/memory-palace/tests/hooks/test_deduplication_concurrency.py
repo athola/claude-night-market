@@ -213,3 +213,25 @@ def test_the_index_round_trips_without_libyaml(monkeypatch: pytest.MonkeyPatch) 
     }
 
     assert dedup._parse_index(dedup._dump_index(index)) == index
+
+
+@pytest.mark.parametrize("call", ["parse", "dump"])
+def test_the_index_codec_names_pyyaml_when_it_is_missing(
+    monkeypatch: pytest.MonkeyPatch, call: str
+) -> None:
+    """GIVEN PyYAML absent from the hook's interpreter
+    WHEN the index is parsed or dumped
+    THEN a RuntimeError names PyYAML, under ``python -O`` as well
+
+    An assert stood here before, and ``-O`` strips asserts, which left
+    an AttributeError on None as the only signal.
+    """
+    import shared.deduplication as dedup
+
+    monkeypatch.setattr(dedup, "yaml", None)
+
+    with pytest.raises(RuntimeError, match="PyYAML is required"):
+        if call == "parse":
+            dedup._parse_index("entries: {}")
+        else:
+            dedup._dump_index({"entries": {}})

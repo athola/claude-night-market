@@ -357,3 +357,41 @@ class TestMismatchedEmbeddingDimensions:
 
         with pytest.raises(ValueError, match="garbage"):
             cache_lookup._search_embeddings("learning machine")
+
+
+class TestKeywordScoringReachesTheMatchThresholds:
+    """Jaccard against an entry's keyword set kept every match weak.
+
+    An entry carries dozens of keywords, so a query fully covered by one
+    still scored under 0.1, and a single word the index had never seen
+    reduced the AND search to nothing.
+    """
+
+    def _lookup(self, tmp_path):
+        corpus = tmp_path / "staging"
+        corpus.mkdir()
+        (corpus / "asyncio.md").write_text(
+            "---\ntitle: Asyncio task groups\ntags: [python, asyncio]\n---\n\n"
+            "# Asyncio task groups\n\nStructured concurrency, cancellation, "
+            "exception groups, timeouts, event loops and scheduling.\n"
+        )
+        lookup = CacheLookup(str(corpus), str(tmp_path / "indexes"))
+        lookup.keyword_indexer.build_index()
+        return lookup
+
+    def test_a_fully_covered_query_is_a_strong_match(self, tmp_path) -> None:
+        """Every query word in the entry scores as a strong match."""
+        results = self._lookup(tmp_path).search("python asyncio", mode="keywords")
+        assert results[0]["match_strength"] == "strong"
+
+    def test_unseen_words_do_not_empty_a_natural_language_query(self, tmp_path) -> None:
+        """A word the index never saw no longer empties the query."""
+        results = self._lookup(tmp_path).search(
+            "how does python asyncio work", mode="keywords"
+        )
+        assert results, "one unseen word dropped every match"
+        assert 0.4 <= results[0]["match_score"] < 0.8
+
+    def test_a_query_the_corpus_does_not_know_finds_nothing(self, tmp_path) -> None:
+        """No known word means no match, not a weak one."""
+        assert self._lookup(tmp_path).search("kubernetes helm", mode="keywords") == []

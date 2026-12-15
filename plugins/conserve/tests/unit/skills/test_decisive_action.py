@@ -265,3 +265,33 @@ class TestRepositoryConventionFirst:
         """Adding a second model of an existing concern is asked, with a count."""
         assert "**Second Model of a Concern**" in skill_content
         assert "with the count of call sites" in skill_content
+
+
+class TestProceedExampleFollowsInvariantsRule:
+    """The error-handling example once said "implement try/catch with logging".
+
+    That is the catch-and-continue the repository's invariants rule
+    forbids, so the example now states the boundary rule inline instead.
+    """
+
+    @pytest.fixture
+    def skill_content(self) -> str:
+        """Return SKILL.md with whitespace collapsed."""
+        skill_file = (
+            Path(__file__).parents[3] / "skills" / "decisive-action" / "SKILL.md"
+        )
+        return " ".join(skill_file.read_text().split())
+
+    @pytest.mark.unit
+    def test_example_lets_internal_errors_propagate(self, skill_content: str) -> None:
+        """The example states the boundary rule inline, with its reason."""
+        assert "let internal errors propagate" in skill_content
+        assert "fallback hides the bug it catches" in skill_content
+        assert "try/catch with logging" not in skill_content
+
+    @pytest.mark.unit
+    def test_repository_model_is_checked_with_a_search(
+        self, skill_content: str
+    ) -> None:
+        """Finding the repository's model is a search, not a guess."""
+        assert "`rg` for an existing function" in skill_content

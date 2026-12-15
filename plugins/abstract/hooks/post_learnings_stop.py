@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """Post learnings to GitHub Discussions on session Stop.
 
+Posting is opt-in: it runs only with ABSTRACT_GITHUB_POSTING=1. Unset,
+the hook still runs the insight lenses, files their findings in the
+memory palace and saves the metrics snapshot, but makes no network call.
+
 Decoupled from the UserPromptSubmit aggregation hook to avoid the
 2-second timeout.  Stop hooks run once per session and have a
 separate timeout budget (10 s), which is enough for the 5 sequential
@@ -45,6 +49,10 @@ if str(_src) not in sys.path:
 from abstract.paths import (  # noqa: E402 - import after path setup
     get_config_dir,
     get_learnings_path,
+)
+from abstract.stdlib_helpers import (  # noqa: E402 - import after path setup
+    GITHUB_POSTING_ENV,
+    env_flag,
 )
 from shared.best_effort import best_effort  # noqa: E402 - import after path setup
 
@@ -140,6 +148,23 @@ def main() -> None:
     if not _HAS_SCRIPTS or not _learnings_have_content():
         return
 
+    if env_flag(GITHUB_POSTING_ENV):
+        _run_posting_stages()
+
+    # Run insight engine lenses if budget remains
+    remaining = _BUDGET_SECONDS - (time.monotonic() - _START)
+    if _HAS_INSIGHT_ENGINE and remaining > _MIN_LENS_SECONDS:
+        best_effort(_HOOK, "insight-engine", _run_insight_lenses)
+    elif _HAS_INSIGHT_ENGINE:
+        print(
+            f"[post_learnings_stop] skipping insight lenses "
+            f"({remaining:.1f}s remaining)",
+            file=sys.stderr,
+        )
+
+
+def _run_posting_stages() -> None:
+    """Run auto-promote and post-learnings within the Stop budget."""
     # Each gh stage needs seconds; one started near the Stop timeout is
     # killed mid-write, which can post a discussion and never record it.
     skipped: list[str] = []
@@ -155,20 +180,9 @@ def main() -> None:
         best_effort(_HOOK, label, stage)
     _record_skipped(skipped[0] if skipped else None)
 
-    # Run insight engine lenses if budget remains
-    remaining = _BUDGET_SECONDS - (time.monotonic() - _START)
-    if _HAS_INSIGHT_ENGINE and remaining > _MIN_LENS_SECONDS:
-        best_effort(_HOOK, "insight-engine", _run_insight_lenses)
-    elif _HAS_INSIGHT_ENGINE:
-        print(
-            f"[post_learnings_stop] skipping insight lenses "
-            f"({remaining:.1f}s remaining)",
-            file=sys.stderr,
-        )
-
 
 def _run_insight_lenses() -> None:
-    """Run lightweight insight lenses and post findings."""
+    """Run lightweight insight lenses, and post findings when opted in."""
     result = aggregate_logs(days_back=30)
     registry = InsightRegistry()
     previous_snapshot = registry.load_snapshot()
@@ -183,7 +197,11 @@ def _run_insight_lenses() -> None:
     if not findings:
         return
 
-    posted = post_findings(findings, registry=registry)
+    posted = (
+        post_findings(findings, registry=registry)
+        if env_flag(GITHUB_POSTING_ENV)
+        else []
+    )
 
     # Ingest findings into memory palace if available
     if _HAS_PALACE_BRIDGE:

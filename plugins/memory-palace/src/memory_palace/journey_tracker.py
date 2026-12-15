@@ -85,7 +85,3 @@ class JourneyTracker:
                 syn_id = wp.get("synapse_id")
                 if syn_id:
                     self._kg.strengthen_synapse(syn_id, delta=delta)
-
-    def get_entity_journeys(self, entity_id: str) -> list[dict[str, Any]]:
-        """Get all journeys for an entity."""
-        return self._kg.get_journeys_by_entity(entity_id)

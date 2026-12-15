@@ -443,11 +443,3 @@ class ConfigLoader:
         """
         filename = f"{self.RULE_PREFIX}{rule_name}{self.RULE_SUFFIX}"
         return self.user_rules_dir / filename
-
-    def get_bundled_rule_names(self) -> list[str]:
-        """Get names of all bundled rules.
-
-        Returns:
-            List of bundled rule names.
-        """
-        return [f.stem for f in self._iter_bundled_rule_files()]

@@ -409,34 +409,6 @@ class KnowledgeOrchestrator:
             "average_decay_score": decay_score_sum / n if n else 0.0,
         }
 
-    def get_entry_history(self, entry_id: str) -> dict[str, Any]:
-        """Get full history for an entry.
-
-        Args:
-            entry_id: ID of the knowledge entry
-
-        Returns:
-            History dictionary with events and validations
-
-        """
-        events = self.usage_tracker.get_events(entry_id)
-        validation_date = self.decay_model.get_validation_date(entry_id)
-
-        return {
-            "usage_events": [
-                {
-                    "signal": e.signal.value,
-                    "timestamp": e.timestamp.isoformat(),
-                    "context": e.context,
-                }
-                for e in events
-            ],
-            "validation_dates": [validation_date.isoformat()]
-            if validation_date
-            else [],
-            "lineage": self.lineage_manager.export_lineage().get(entry_id),
-        }
-
     def export_state(self) -> dict[str, Any]:
         """Export full orchestrator state.
 

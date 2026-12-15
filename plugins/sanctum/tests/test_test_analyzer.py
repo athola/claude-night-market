@@ -48,18 +48,6 @@ def test_test_analyzer_class_initializes():
     assert "*.py" in analyzer.source_patterns
 
 
-def test_get_test_name_adds_prefix():
-    module = _load_script()
-    a = module.TestAnalyzer(Path("/tmp"))  # noqa: S108 - test fixture path, not user input
-    assert a._get_test_name(Path("foo.py")) == "test_foo"
-
-
-def test_get_test_name_preserves_existing_prefix():
-    module = _load_script()
-    a = module.TestAnalyzer(Path("/tmp"))  # noqa: S108 - test fixture path, not user input
-    assert a._get_test_name(Path("test_foo.py")) == "test_foo"
-
-
 def test_scan_for_test_gaps_finds_uncovered_files(tmp_path):
     module = _load_script()
     _build_codebase(tmp_path)
@@ -71,7 +59,8 @@ def test_scan_for_test_gaps_finds_uncovered_files(tmp_path):
     assert "uncovered_files" in results
     assert "coverage_gaps" in results
     # uncovered.py has no test_uncovered.py
-    assert "test_uncovered" in results["uncovered_files"]
+    assert tmp_path / "src" / "uncovered.py" in results["uncovered_files"]
+    assert tmp_path / "src" / "covered.py" not in results["uncovered_files"]
 
 
 def test_scan_for_test_gaps_excludes_init_and_test_files(tmp_path):
@@ -439,3 +428,60 @@ def test_analyze_git_changes_reads_a_non_ascii_path(tmp_path: Path) -> None:
     report = module.TestAnalyzer(tmp_path).analyze_git_changes()
 
     assert any(path.endswith("café.py") for path in report["changed_files"])
+
+
+def test_scanning_src_finds_tests_beside_it(tmp_path):
+    """
+    GIVEN a project with src/ and tests/ side by side
+    WHEN only src/ is scanned, as the skill's own command does
+    THEN the tests in tests/ still count, so covered.py is not uncovered
+    """
+    module = _load_script()
+    _build_codebase(tmp_path)
+    (tmp_path / "pyproject.toml").write_text("")
+    results = module.TestAnalyzer(tmp_path / "src").scan_for_test_gaps()
+    assert [p.name for p in results["uncovered_files"]] == ["uncovered.py"]
+    assert tmp_path / "tests" / "test_covered.py" in results["test_files"]
+
+
+def test_nested_test_directories_are_matched(tmp_path):
+    """
+    GIVEN a test at tests/unit/hooks/test_mod.py
+    WHEN src/mod.py is analyzed
+    THEN that file is its test file
+    """
+    module = _load_script()
+    (tmp_path / "pyproject.toml").write_text("")
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "mod.py").write_text("def run():\n    return 1\n")
+    nested = tmp_path / "tests" / "unit" / "hooks"
+    nested.mkdir(parents=True)
+    (nested / "test_mod.py").write_text("def test_run():\n    assert True\n")
+    results = module.TestAnalyzer(tmp_path).scan_for_test_gaps()
+    assert results["uncovered_files"] == []
+    assert results["coverage_gaps"] == []
+
+
+def test_a_tool_named_test_star_is_source_not_test(tmp_path):
+    """
+    GIVEN scripts/test_helper.py, a tool with no test functions
+    WHEN the project is scanned
+    THEN it is a source file, not a test file
+    """
+    module = _load_script()
+    (tmp_path / "scripts").mkdir()
+    tool = tmp_path / "scripts" / "test_helper.py"
+    tool.write_text("def main():\n    return 0\n")
+    results = module.TestAnalyzer(tmp_path).scan_for_test_gaps()
+    assert tool in results["source_files"]
+    assert tool not in results["test_files"]
+
+
+def test_human_report_prints_each_gap_reason(tmp_path, monkeypatch, capsys):
+    module = _load_script()
+    _build_codebase(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["test_analyzer.py", "--scan", str(tmp_path)])
+    module.main()
+    out = capsys.readouterr().out
+    assert "no test file found" in out
+    assert "no details" not in out

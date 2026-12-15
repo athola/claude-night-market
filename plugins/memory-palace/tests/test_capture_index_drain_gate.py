@@ -1,4 +1,4 @@
-"""The staged capture index must carry no undrained captures.
+"""The drain gate reports undrained captures and blocks only on request.
 
 ``scripts/precommit_palace_maintenance.sh`` runs the promote and
 prune-orphans drain on every commit, then re-stages what changed. That
@@ -7,10 +7,11 @@ drain has three outcomes per entry, not two: promote, archive, and
 ``routing_type: pending``, so a converged drain does not by itself prove
 the index is empty of undrained captures.
 
-This gate closes that gap. It reads the index the commit is about to
-carry and fails when any entry is still ``pending``, naming the keys and
-the curate command. The invariant it defends: a committed
-``memory-palace-index.yaml`` has zero pending entries.
+This gate closes that gap. It reads the checkout's index and every
+installed palace's index, and names each ``pending`` key with the curate
+command. It reports and exits 0, because the live index holds personal
+web-capture state that should not block a commit in this repository.
+``--strict`` restores the blocking exit for anyone who wants it.
 
 The gate keys on ``routing_type`` alone, not on
 ``index_analytics._is_inert``, which additionally requires the default
@@ -148,17 +149,17 @@ class TestGateExitStatus:
         path = _write_index(tmp_path, {"https://example.com/a": _entry("meta")})
         assert check.main([str(path)]) == 0
 
-    def test_pending_index_exits_nonzero(
+    def test_pending_index_is_reported_without_blocking(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
     ) -> None:
         """GIVEN an index with an undrained capture
         WHEN the gate runs
-        THEN it exits nonzero and names the key.
+        THEN it exits 0 and still names the key.
         """
         check = _load_check_module()
         path = _write_index(tmp_path, {"https://example.com/b": _entry("pending")})
 
-        assert check.main([str(path)]) == 1
+        assert check.main([str(path)]) == 0
 
         output = capsys.readouterr().err
         assert "https://example.com/b" in output
@@ -194,7 +195,7 @@ class TestGateExitStatus:
         entries = {f"https://example.com/{i}": _entry("pending") for i in range(40)}
         path = _write_index(tmp_path, entries)
 
-        assert check.main([str(path)]) == 1
+        assert check.main([str(path)]) == 0
 
         output = capsys.readouterr().err
         assert output.count("https://example.com/") <= check.MAX_LISTED
@@ -211,3 +212,57 @@ class TestGateExitStatus:
         """
         check = _load_check_module()
         assert check.main([str(tmp_path / "absent.yaml")]) == 0
+
+
+class TestReportsWithoutBlocking:
+    """Report by default, block only on request, never write."""
+
+    def test_strict_restores_the_blocking_exit(self, tmp_path: Path) -> None:
+        """GIVEN a pending index
+        WHEN the gate runs with --strict
+        THEN it exits 1, as the gate did before it became a report.
+        """
+        check = _load_check_module()
+        path = _write_index(tmp_path, {"https://example.com/b": _entry("pending")})
+        assert check.main(["--strict", str(path)]) == 1
+
+    def test_strict_passes_a_drained_index(self, tmp_path: Path) -> None:
+        """GIVEN a drained index, THEN --strict still exits 0."""
+        check = _load_check_module()
+        path = _write_index(tmp_path, {"https://example.com/a": _entry("meta")})
+        assert check.main(["--strict", str(path)]) == 0
+
+    def test_installed_palace_is_reported_by_default(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """GIVEN no path and an installed palace under CLAUDE_CONFIG_DIR
+        WHEN the gate runs
+        THEN it reports that palace's pending keys and exits 0.
+
+        From a checkout the plugin's own index is not the one the capture
+        hooks write to, which is why the gate used to pass every time.
+        """
+        check = _load_check_module()
+        hooks = tmp_path / "plugins" / "data" / "memory-palace-mkt" / "hooks"
+        hooks.mkdir(parents=True)
+        _write_index(hooks, {"https://example.com/live": _entry("pending")})
+        monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
+        monkeypatch.setattr(check, "DEFAULT_INDEX", tmp_path / "absent.yaml")
+
+        assert check.main([]) == 0
+
+        output = capsys.readouterr().err
+        assert "https://example.com/live" in output
+        assert "memory-palace-mkt" in output
+
+    def test_the_gate_never_edits_an_index(self, tmp_path: Path) -> None:
+        """GIVEN a pending index, THEN its bytes are unchanged after a run."""
+        check = _load_check_module()
+        path = _write_index(tmp_path, {"https://example.com/b": _entry("pending")})
+        before = path.read_bytes()
+        check.main([str(path)])
+        check.main(["--strict", str(path)])
+        assert path.read_bytes() == before

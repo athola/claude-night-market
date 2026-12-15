@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Sync the GitHub Wiki knowledge corpus to a local clone.
 
-Clones on first run, pulls on subsequent runs. The local clone is used
-by the cache interceptor (research_interceptor.py) for search-before-web.
+Clones on first run, pulls on subsequent runs into ``data/wiki``. The
+research interceptor no longer reads that directory: it serves reviewed
+captures from the persistent data root's ``data/staging``.
 
 Usage:
     python scripts/sync_wiki.py              # clone or pull

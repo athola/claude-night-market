@@ -319,16 +319,20 @@ pruning:
 
 ## Queue Processing
 
-Research sessions and external content are automatically queued for review in `docs/knowledge-corpus/queue/`.
+Research sessions are queued for review in `research-queue/` under the
+palace's data directory (`memory_palace.paths.user_data_dir`), never in
+the project the session ran in. For an install that is
+`~/.claude/plugins/data/memory-palace-<marketplace>/data/research-queue/`,
+or `$MEMORY_PALACE_DATA_DIR/data/research-queue/` when that is set.
 
 ### Processing Queue Entries
 
 ```bash
 # List pending queue entries
-ls -1t docs/knowledge-corpus/queue/*.yaml
+ls -1t ~/.claude/plugins/data/memory-palace-*/data/research-queue/*.yaml
 
 # Review specific entry
-cat docs/knowledge-corpus/queue/2025-12-31_topic.yaml
+cat ~/.claude/plugins/data/memory-palace-*/data/research-queue/2025-12-31_topic.yaml
 
 # Process approved entry
 # 1. Create memory palace entry in docs/knowledge-corpus/

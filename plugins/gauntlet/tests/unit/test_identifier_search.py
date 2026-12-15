@@ -206,9 +206,17 @@ class TestRebuildIsAtomic:
 
     @pytest.mark.unit
     def test_insert_failure_after_the_drop_keeps_the_previous_index(
-        self, store: GraphStore
+        self, store: GraphStore, tmp_path: Path
     ) -> None:
-        """The fault lands after DROP TABLE, where only the transaction helps."""
+        """The fault lands after DROP TABLE, where only the transaction helps.
+
+        The previous index is read back through a fresh connection. The rollback
+        runs inside ``rebuild_fts`` while the fault-injecting authorizer is
+        still installed, so FTS5 re-prepares its statements for the restored
+        table under the deny rule and the faulted connection keeps them
+        (seen on SQLite 3.50). That is the injector's doing, and no
+        authorizer exists outside this test.
+        """
         store.store_file("a.js", [_node("a.js::loadAchievements")], [])
         store.store_file("b.js", [_node("b.js::saveAchievements")], [])
 
@@ -221,4 +229,13 @@ class TestRebuildIsAtomic:
         with pytest.raises(sqlite3.DatabaseError):
             store.rebuild_fts()
         store._conn.set_authorizer(None)
-        assert "a.js::loadAchievements" in _names(search(store, "load"))
+        # A plain connection, because opening a GraphStore may rebuild a
+        # short index and would hide a rebuild that failed to roll back.
+        raw = sqlite3.connect(tmp_path / "g.db")
+        try:
+            indexed = {
+                row[0] for row in raw.execute("SELECT qualified_name FROM nodes_fts")
+            }
+        finally:
+            raw.close()
+        assert indexed == {"a.js::loadAchievements", "b.js::saveAchievements"}

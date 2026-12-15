@@ -1,0 +1,90 @@
+"""Tests for the pressure-prose ratchet on shipped skills.
+
+``abstract:scaffolding-audit`` counts the forced-process phrasing that
+``.claude/rules/bounded-autonomy.md`` retires. This guard turns that count
+into a default: no skill may carry more pressure hits than the committed
+baseline allows, a skill absent from the baseline is allowed none, and
+the baseline can only be rewritten downward.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import sys
+from pathlib import Path
+from types import ModuleType
+
+import pytest
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+def _load() -> ModuleType:
+    path = REPO_ROOT / "scripts" / "check_scaffolding_drift.py"
+    spec = importlib.util.spec_from_file_location("check_scaffolding_drift", path)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["check_scaffolding_drift"] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+gate = _load()
+
+
+class TestEvaluate:
+    """A rise fails, a fall passes, a new skill gets no allowance."""
+
+    def test_a_skill_above_its_allowance_fails(self) -> None:
+        """GIVEN 3 hits against an allowance of 2 THEN one problem names it."""
+        problems = gate.evaluate({"imbue:x": 3}, {"imbue:x": 2})
+        assert len(problems) == 1
+        assert "imbue:x" in problems[0]
+
+    def test_a_new_skill_with_pressure_fails(self) -> None:
+        """GIVEN a skill the baseline does not list THEN any hit fails."""
+        assert gate.evaluate({"demo:new": 1}, {}) != []
+
+    def test_a_fall_and_a_clean_skill_pass(self) -> None:
+        """GIVEN fewer hits than allowed, or none THEN no problem."""
+        assert gate.evaluate({"imbue:x": 1, "demo:new": 0}, {"imbue:x": 2}) == []
+
+
+class TestTheTree:
+    """The committed baseline holds for the committed skills."""
+
+    def test_the_tree_is_within_its_baseline(self) -> None:
+        """Every shipped skill is at or under its allowance."""
+        current = gate.current_counts(REPO_ROOT)
+        assert gate.evaluate(current, gate.load_baseline()) == []
+
+    def test_the_baseline_lists_only_skills_with_pressure(self) -> None:
+        """No zero entries: a skill at zero needs no allowance."""
+        assert all(n > 0 for n in gate.load_baseline().values())
+
+
+class TestUpdate:
+    """``--update`` lowers the baseline and refuses to raise it."""
+
+    def test_update_refuses_while_a_skill_is_over(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """GIVEN a rise THEN --update writes nothing and exits 1."""
+        baseline = tmp_path / "baseline.json"
+        baseline.write_text(json.dumps({"max_pressure_hits": {"a:b": 1}}))
+        monkeypatch.setattr(gate, "BASELINE_FILE", baseline)
+        monkeypatch.setattr(gate, "current_counts", lambda root: {"a:b": 2})
+        assert gate.main(["--update"]) == 1
+        assert json.loads(baseline.read_text())["max_pressure_hits"] == {"a:b": 1}
+
+    def test_update_records_a_fall(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """GIVEN a fall to zero THEN --update drops the entry."""
+        baseline = tmp_path / "baseline.json"
+        baseline.write_text(json.dumps({"max_pressure_hits": {"a:b": 3, "c:d": 1}}))
+        monkeypatch.setattr(gate, "BASELINE_FILE", baseline)
+        monkeypatch.setattr(gate, "current_counts", lambda root: {"a:b": 0, "c:d": 1})
+        assert gate.main(["--update"]) == 0
+        assert json.loads(baseline.read_text())["max_pressure_hits"] == {"c:d": 1}

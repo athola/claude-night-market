@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "generated": "2026-11-07",
+  "generated": "2026-12-14",
   "dependencies": {
     "abstract": {
       "dependents": [
@@ -65,8 +65,7 @@
     },
     "memory-palace": {
       "dependents": [
-        "abstract",
-        "tome"
+        "abstract"
       ],
       "type": "runtime",
       "reason": "Shared infrastructure"
@@ -161,8 +160,7 @@
     ],
     "tome": [
       "abstract",
-      "leyline",
-      "memory-palace"
+      "leyline"
     ]
   }
 }

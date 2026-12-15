@@ -7,7 +7,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "tome"
-version = "1.10.6"
+version = "1.11.0"
 description = "Multi-source research plugin for Claude Code"
 authors = [
     {name = "Alex Thola", email = "alexthola@gmail.com"}
@@ -27,23 +27,7 @@ dev = [
     "types-pyyaml>=6.0.12.20250915",
     "pytest>=8.0",
     "pytest-cov>=7.1.0",
-    # The graph and retrieval seams are Protocols that memory-palace
-    # satisfies structurally. Without the real backend installed, every
-    # contract test guarded by importorskip skips, and the Protocols are
-    # validated only against Fakes -- @runtime_checkable compares names,
-    # not signatures, so a drifted memory-palace API still passes
-    # isinstance. Keeping the backend in the default dev group means the
-    # ordinary `pytest` run exercises the real class (issue #643).
-    "memory-palace",
 ]
-# Kept as a named group so CI can install exactly the backend set and run
-# `-m integration` on its own, without the rest of the dev toolchain.
-integration = [
-    "memory-palace",
-]
-
-[tool.uv.sources]
-memory-palace = { path = "../memory-palace" }
 
 [tool.ruff]
 extend = "../../pyproject.toml"
@@ -91,22 +75,6 @@ disallow_untyped_defs = true
 
 [[tool.mypy.overrides]]
 module = ["leyline.*"]
-ignore_missing_imports = true
-
-[[tool.mypy.overrides]]
-module = ["numpy"]
-ignore_missing_imports = true
-# tome never imports numpy; the memory-palace backend in the dev group does
-# (issue #643), so mypy reaches numpy's bundled stubs while following into
-# memory_palace. Those stubs use PEP 695 `type` statements, which mypy
-# refuses to parse under python_version < 3.12.
-# Skip following into the stubs so the third-party surface stays opaque.
-# Mirrors the same override in plugins/memory-palace/pyproject.toml.
-follow_imports = "skip"
-follow_imports_for_stubs = true
-
-[[tool.mypy.overrides]]
-module = ["memory_palace", "memory_palace.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]

@@ -220,15 +220,6 @@ User override - disabled
         assert rule.enabled is False
         assert rule.action == "warn"
 
-    def test_get_bundled_rule_names(self) -> None:
-        """Should return names of all bundled rules."""
-        loader = ConfigLoader()
-        names = loader.get_bundled_rule_names()
-
-        assert "block-force-push" in names
-        assert "warn-print-statements" in names
-        assert len(names) >= 8  # We have 8 bundled rules
-
 
 class TestFrontmatterWithoutPyYAML:
     """Hooks run under the operator's python3, which may lack PyYAML.
@@ -376,7 +367,6 @@ class TestLoaderErrorPaths:
         loader = ConfigLoader(user_rules_dir=tmp_path)
         monkeypatch.setattr(loader, "bundled_rules_dir", tmp_path / "absent")
 
-        assert loader.get_bundled_rule_names() == []
         assert loader.load_all_rules() == []
 
     def test_malformed_bundled_rule_is_skipped_and_reported(

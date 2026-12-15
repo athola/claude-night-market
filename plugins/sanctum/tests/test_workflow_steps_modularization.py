@@ -297,7 +297,7 @@ class TestNoContentLoss:
 
         # Critical sections that MUST be preserved
         critical_markers = [
-            "MANDATORY",  # Workflow guardrails
+            "Gate 1",  # Thread-resolution exit gate
             "resolveReviewThread",  # GraphQL mutation
             "addPullRequestReviewThreadReply",  # Thread reply mutation
             "gh api graphql",  # API usage

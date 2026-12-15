@@ -43,6 +43,7 @@ jobs:
       run: |
         source .venv/bin/activate
         bandit -c pyproject.toml -r . -f json -o bandit-report.json || true
+        bandit -c bandit-tests.toml -r tests plugins/*/tests -f json -o bandit-tests-report.json || true
 
     - name: Convert Bandit JSON to SARIF
       if: always()
@@ -194,3 +195,4 @@ jobs:
       run: |
         source .venv/bin/activate
         bandit -c pyproject.toml -r . -lll -iii -f txt
+        bandit -c bandit-tests.toml -r tests plugins/*/tests -lll -iii -f txt

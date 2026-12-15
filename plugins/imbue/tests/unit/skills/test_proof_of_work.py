@@ -43,7 +43,7 @@ class TestProofOfWorkSkill:
         """
         # Assert - Iron Law section exists
         assert "## The Iron Law" in skill_content
-        assert "NO IMPLEMENTATION WITHOUT A FAILING TEST FIRST" in skill_content
+        assert "no implementation without a failing test first" in skill_content.lower()
 
     @pytest.mark.bdd
     @pytest.mark.unit

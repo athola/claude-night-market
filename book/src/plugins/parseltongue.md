@@ -21,8 +21,8 @@ performance optimization, async patterns, and modern packaging with uv.
 |-------|-------------|-------------|
 | `python-testing` | Pytest and TDD workflows | Writing and running tests |
 | `python-performance` | Profiling and optimization | Debugging slow code |
-| `python-async` | Async programming patterns | Implementing asyncio |
-| `python-packaging` | Modern packaging with uv | Managing pyproject.toml |
+| `python-async` | Async review with parseltongue's analyzers | Writing or debugging asyncio |
+| `python-packaging` | Packaging with uv and the requires-python floor | Managing pyproject.toml |
 
 ## Commands
 
@@ -72,11 +72,11 @@ performance optimization, async patterns, and modern packaging with uv.
 ```bash
 /check-async src/async_module.py
 
-# Checks:
-# - Proper await usage
-# - Event loop handling
-# - Async context managers
-# - Concurrency patterns
+# Reports, as JSON:
+# - Missing awaits and blocking calls in async code
+# - Error handling and timeouts
+# - Session cleanup in classes that open one
+# - Concurrency patterns and race conditions
 ```
 
 ### Skill Invocation

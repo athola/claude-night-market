@@ -5,6 +5,7 @@ Tests the command-line interface entry point.
 
 from __future__ import annotations
 
+import json
 import tempfile
 from pathlib import Path
 
@@ -51,6 +52,41 @@ class TestCLI:
         assert result == 0
         captured = capsys.readouterr()
         assert "async_functions" in captured.out
+
+    @pytest.mark.bdd
+    @pytest.mark.unit
+    def test_analyze_async_reports_blocking_calls_and_missing_awaits(
+        self, capsys, tmp_path
+    ) -> None:
+        """Given an async function that sleeps and drops an await.
+
+        WHEN analyze-async runs on it
+        THEN the blocking call and the missing await are both reported,
+        which is what /parseltongue:check-async promises its reader.
+        """
+        source = tmp_path / "sample.py"
+        source.write_text(
+            "import time\n"
+            "async def fetch():\n"
+            "    return 1\n"
+            "async def main():\n"
+            "    time.sleep(1)\n"
+            "    fetch()\n"
+        )
+
+        assert main(["analyze-async", str(source)]) == 0
+        report = json.loads(capsys.readouterr().out)
+
+        assert "time_sleep" in report["blocking_patterns"]
+        assert report["missing_awaits"]["main"]["line_number"] == 6
+        for section in (
+            "error_handling",
+            "timeout_analysis",
+            "resource_management",
+            "concurrency_patterns",
+            "race_conditions",
+        ):
+            assert section in report
 
     @pytest.mark.bdd
     @pytest.mark.unit

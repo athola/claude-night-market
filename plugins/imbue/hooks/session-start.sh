@@ -169,22 +169,17 @@ EOF
 
 Routing only. Each skill body carries its own checklists and thresholds.
 
-\`Skill(imbue:scope-guard)\` -- after brainstorming, before finalizing a
-plan, when proposing a feature or an abstraction, or when branch metrics
-approach the limits. Worthiness is
-\`(BizValue + TimeCrit + RiskReduce) / (Complexity + TokenCost + ScopeDrift)\`:
-above 2.0 implement, 1.0 to 2.0 discuss first, below 1.0 defer. Branch
-thresholds are 1000/1500/2000 lines, 15/25/30 commits, 3/7/7+ days.
+\`Skill(imbue:scope-guard)\`: before finalizing a plan, when proposing a
+feature or an abstraction, or when branch metrics near the limits of
+1000/1500/2000 lines, 15/25/30 commits, 3/7/7+ days.
 
-\`Skill(imbue:proof-of-work)\` -- before claiming an implementation is
-complete, or recommending a solution you have not run. Evidence is command
-output cited as \`[E1]\`, from a functional test rather than a syntax check,
-reported PASS / FAIL / BLOCKED. The Iron Law it enforces: no implementation
-without a failing test first.
+\`Skill(imbue:proof-of-work)\`: before claiming work complete or
+recommending a solution you have not run. The Iron Law it enforces: no
+implementation without a failing test first.
 
-\`Skill(imbue:rigorous-reasoning)\` -- when analyzing a conflict, a contested
-claim, or competing positions, where the comfortable answer and the correct
-one may differ."
+\`Skill(imbue:rigorous-reasoning)\`: when analyzing a conflict or a
+contested claim, where the comfortable answer and the correct one may
+differ."
 
   summary_escaped=$(escape_for_json "${scope_guard_summary}")
   reminder_escaped=$(escape_for_json "${scope_guard_reminder}")

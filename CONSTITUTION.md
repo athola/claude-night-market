@@ -123,7 +123,7 @@ and prints them to stderr instead. abstract's
 
 | Rule | Checked by |
 |------|------------|
-| 1 | The outside-contributor line in the pull request template, then a reviewer. imbue's `vow_no_ai_attribution.py` keeps attribution out of commit messages, because the README carries the disclosure (warns by default) |
+| 1 | The outside-contributor line in the pull request template, then a reviewer. imbue's `vow_no_ai_attribution.py` keeps attribution out of commit messages, because the README carries the disclosure (warns by default), and denies AI footers on PR/MR comments, reviews and bodies |
 | 2 | A reviewer. `Skill(imbue:scope-guard)` reports branch size as an advisory signal and blocks nothing |
 | 3 | imbue's `tdd_bdd_gate.py` hook on implementation writes, and the repo-wide skill structure tests |
 | 4 | A reviewer, with `Skill(scribe:slop-detector)`. No automated check |

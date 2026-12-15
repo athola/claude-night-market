@@ -241,7 +241,7 @@ class TestYamlUnavailable:
             # Reload in place (same module object and __dict__) rather than
             # deleting the sys.modules entry and re-importing.  A fresh
             # import would create a divergent module object, leaving later
-            # tests that ``patch("gauntlet.ml.scorer.urlopen")`` targeting a
+            # tests that patch names in ``gauntlet.ml.scorer`` targeting a
             # different dict than the classes they imported at collection
             # time (a cross-test pollution that silently bypasses the mock).
             with pytest.MonkeyPatch.context() as m:

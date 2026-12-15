@@ -4,7 +4,7 @@
 
 ## When to Run
 
-**MANDATORY** for every PR review UNLESS:
+Runs for every PR review unless:
 - Maintainer explicitly passes `--skip-version-check` flag
 - PR is labeled with `skip-version-check` in GitHub
 - PR description contains `[skip-version-check]` marker

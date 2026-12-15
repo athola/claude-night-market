@@ -7,10 +7,9 @@ The detection-signal column uses placeholder syntax for patterns
 that the project's pre-commit security hooks block writing
 literally. The hooks exist for a reason: this doc describes the
 rules, but the regexes themselves are in code, where the safety
-review treats them as data rather than source. If a future contributor
-needs to inspect the literal patterns, see the corresponding
-detector module under `plugins/pensive/skills/harden-playbook/detectors/`
-(future work outside the v1 skill).
+review treats them as data rather than source. The literal patterns
+for the rows marked built-in below are in
+`plugins/pensive/src/pensive/harden/detectors_python.py`.
 
 ## Detection ruleset
 
@@ -61,6 +60,23 @@ library or call. The substitution table:
 | `assert is_authorized()` | explicit `if not is_authorized(): raise PermissionError(...)` | survives `python -O` |
 | `hashlib.md5/sha1` for passwords | `argon2-cffi`, `bcrypt`, or `passlib` | KDF with cost factor |
 | static API tokens for PyPI | PyPI Trusted Publishers and sigstore attestation (PEP 740) | revocable, log-traceable, no shared secret |
+
+## Built-in detector
+
+Rows PY01, PY02, PY03, PY04, PY08, PY10, PY11, PY18 and PY20 run as
+AST detectors that need no install. Run them first:
+
+```bash
+PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" python3 -m pensive.harden \
+  --path . --json > /tmp/harden-builtin.json
+```
+
+Each finding carries its row ID, file, line, severity, CWE, SSDF
+practice and proposal, and enters the report as is. PY10 (child
+process without `timeout=`) has no bandit equivalent. Exit code 3
+means no Python file was read: a clean result from that run is not a
+clean scan. `--sarif` writes SARIF 2.1.0 for code-scanning upload.
+The other rows come from the tools below or from reading the code.
 
 ## Static-analyzer integration
 

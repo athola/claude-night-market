@@ -7,7 +7,10 @@ memory: each review's findings get posted as Insight discussions so
 patterns emerge across reviews over time.
 
 Usage:
-    python3 post_review_insights.py <path-to-review.md> [--pr 417]
+    ABSTRACT_GITHUB_POSTING=1 python3 post_review_insights.py <review.md> [--pr 417]
+
+Posting is opt-in. Without ABSTRACT_GITHUB_POSTING=1 the script parses
+the review and prints the findings it would post, and calls no API.
 
 The PR number is parsed from the first heading if not given. The
 Discussions category resolves via post_insights_to_discussions
@@ -23,14 +26,20 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 _SCRIPTS_DIR = Path(__file__).resolve().parent
-if str(_SCRIPTS_DIR) not in sys.path:
-    sys.path.insert(0, str(_SCRIPTS_DIR))
+for _path in (_SCRIPTS_DIR, _SCRIPTS_DIR.parent / "src"):
+    if str(_path) not in sys.path:
+        sys.path.insert(0, str(_path))
 
 from insight_types import (  # noqa: E402 - sys.path adjusted above to discover scripts dir
     Finding,
 )
 from post_insights_to_discussions import (  # noqa: E402 - sys.path adjusted above to discover scripts dir
     post_findings,
+)
+
+from abstract.stdlib_helpers import (  # noqa: E402 - sys.path adjusted above
+    GITHUB_POSTING_ENV,
+    env_flag,
 )
 
 
@@ -246,6 +255,16 @@ def main() -> None:
             "Confirm the review uses ### B<n> blockers and an NB table.",
             file=sys.stderr,
         )
+        sys.exit(0)
+
+    if not env_flag(GITHUB_POSTING_ENV):
+        print(
+            f"{len(findings)} review findings parsed; not posted. "
+            f"Set {GITHUB_POSTING_ENV}=1 to post them to Discussions.",
+            file=sys.stderr,
+        )
+        for finding in findings:
+            print(f"[{finding.severity}] {finding.summary}")
         sys.exit(0)
 
     print(

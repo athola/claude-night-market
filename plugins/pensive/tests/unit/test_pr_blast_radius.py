@@ -12,6 +12,7 @@ import pr_blast_radius
 import pytest
 from pr_blast_radius import main
 
+from gauntlet import blast_radius as gauntlet_blast_radius
 from gauntlet.graph import GraphStore
 from gauntlet.incremental import full_build
 
@@ -159,6 +160,38 @@ class TestPrBlastRadiusHook:
         assert "8 nodes" in ctx
         assert "0.55 handle_request" in ctx
         assert "1 untested function(s)" in ctx
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize("overall", ["low", "none"])
+    def test_low_risk_change_adds_no_context(
+        self, project_with_graph: Path, overall: str
+    ) -> None:
+        """
+        Scenario: a PR whose changes score below the medium threshold
+        Given analysis returns low (or no) overall risk
+        When gh pr create is run
+        Then the hook adds nothing to the model's context
+        """
+        report = {**_MEDIUM_REPORT, "overall_risk": overall}
+        with patch("gauntlet.blast_radius.analyze_changes", return_value=report):
+            result = main({"tool_input": {"command": "gh pr create"}})
+
+        assert result is None
+
+    @pytest.mark.unit
+    def test_high_risk_change_adds_context(self, project_with_graph: Path) -> None:
+        """
+        Scenario: a PR whose changes score high
+        Given analysis returns high overall risk
+        When gh pr create is run
+        Then additionalContext names the high risk
+        """
+        report = {**_MEDIUM_REPORT, "overall_risk": "high"}
+        with patch("gauntlet.blast_radius.analyze_changes", return_value=report):
+            result = main({"tool_input": {"command": "gh pr create"}})
+
+        assert result is not None
+        assert "high risk" in result["hookSpecificOutput"]["additionalContext"]
 
     @pytest.mark.unit
     def test_skips_context_when_git_diff_failed(
@@ -341,12 +374,23 @@ class TestPrBaseRef:
             full_build(str(project_with_graph.resolve()), graph)
         assert _git(project_with_graph, "status", "--porcelain") == ""
 
-        result = main({"tool_input": {"command": "gh pr create"}})
+        reports: list[dict] = []
 
-        assert result is not None
-        context = result["hookSpecificOutput"]["additionalContext"]
-        assert "0 nodes affected" not in context
-        assert "foo" in context
+        def recording(*args: object, **kwargs: object) -> dict:
+            report = real(*args, **kwargs)
+            reports.append(report)
+            return report
+
+        real = gauntlet_blast_radius.analyze_changes
+        with patch("gauntlet.blast_radius.analyze_changes", side_effect=recording):
+            main({"tool_input": {"command": "gh pr create"}})
+
+        # A new uncalled function is low risk, so the hook stays silent;
+        # what this pins is that the committed edit reached the analysis.
+        (report,) = reports
+        assert report["total_affected"] > 0
+        names = [n["qualified_name"] for n in report["review_priorities"]]
+        assert any(name.endswith("foo") for name in names), names
 
 
 class TestScriptEntryPoint:

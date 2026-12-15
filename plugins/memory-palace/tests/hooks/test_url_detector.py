@@ -241,18 +241,22 @@ class TestMain:
         )
         assert out == ""
 
-    def test_new_url_is_flagged_for_intake(self, monkeypatch, capsys) -> None:
-        """Scenario: an unindexed URL is listed for knowledge intake."""
+    def test_new_url_gets_one_short_line(self, monkeypatch, capsys) -> None:
+        """Scenario: an unindexed URL is counted on one line.
+
+        The old block listed every URL and repeated an intake instruction:
+        152 injections, 46K characters, and the skill it named ran once.
+        """
         out = self._run(
             monkeypatch, capsys, json.dumps({"prompt": "https://example.com/post"})
         )
         context = self._context(out)
-        assert "Detected 1 new URL(s)" in context
-        assert "  - https://example.com/post" in context
-        assert "already indexed" not in context
+        assert context.startswith("Memory Palace: 1 new URL(s)")
+        assert "\n" not in context
+        assert len(context) < 120
 
-    def test_known_url_points_at_existing_knowledge(self, monkeypatch, capsys) -> None:
-        """Scenario: an indexed URL is reported as already stored."""
+    def test_known_url_says_nothing(self, monkeypatch, capsys) -> None:
+        """Scenario: a URL already captured produces no context at all."""
         url = "https://example.com/post"
         out = self._run(
             monkeypatch,
@@ -260,12 +264,10 @@ class TestMain:
             json.dumps({"prompt": url}),
             known=frozenset({url}),
         )
-        context = self._context(out)
-        assert "1 URL(s) already indexed" in context
-        assert "new URL" not in context
+        assert out.strip() == ""
 
-    def test_mixed_urls_report_both_counts(self, monkeypatch, capsys) -> None:
-        """Scenario: new and known URLs in one prompt are counted apart."""
+    def test_mixed_urls_count_only_the_new(self, monkeypatch, capsys) -> None:
+        """Scenario: new and known URLs in one prompt report the new count."""
         prompt = "https://a.example/one https://b.example/two"
         out = self._run(
             monkeypatch,
@@ -274,18 +276,16 @@ class TestMain:
             known=frozenset({"https://b.example/two"}),
         )
         context = self._context(out)
-        assert "Detected 1 new URL(s)" in context
-        assert "1 URL(s) already indexed" in context
+        assert "1 new URL(s)" in context
+        assert "already indexed" not in context
 
-    def test_more_than_five_new_urls_are_truncated(self, monkeypatch, capsys) -> None:
-        """Scenario: a long paste lists five URLs and counts the rest."""
+    def test_a_long_paste_is_still_one_line(self, monkeypatch, capsys) -> None:
+        """Scenario: seven URLs are counted, not listed."""
         urls = [f"https://example.com/post-{n}" for n in range(7)]
         out = self._run(monkeypatch, capsys, json.dumps({"prompt": " ".join(urls)}))
         context = self._context(out)
-        assert "Detected 7 new URL(s)" in context
-        assert "  - https://example.com/post-4" in context
-        assert "post-5" not in context
-        assert "... and 2 more" in context
+        assert "7 new URL(s)" in context
+        assert "post-4" not in context
 
 
 class TestSubagentReportsAreNotUserLinks:

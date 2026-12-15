@@ -20,6 +20,13 @@ from .models import (
 _PY_IMPORT_RE = re.compile(
     r"^\s*(?:from\s+([\w.]+)\s+import|import\s+([\w.]+))", re.MULTILINE
 )
+# `from . import core` names the sibling module after `import`, which
+# the pattern above does not capture, so a package's own siblings had no
+# edge to their importer.
+_PY_BARE_RELATIVE_RE = re.compile(
+    r"^[ \t]*from[ \t]+(\.+)[ \t]+import[ \t]+(?:\(([\w\s,]+)\)|([\w \t,]+))",
+    re.MULTILINE,
+)
 _JS_IMPORT_RE = re.compile(
     r"""(?:import\s+.*?\s+from\s+['"]([^'"]+)['"]|"""
     r"""import\s+['"]([^'"]+)['"]|"""
@@ -60,6 +67,12 @@ def _extract_imports_from_file(filepath: Path, root: Path) -> list[str]:
     if ext in (".py", ".pyi"):
         for m in _PY_IMPORT_RE.finditer(text):
             raw.append(m.group(1) or m.group(2))
+        for m in _PY_BARE_RELATIVE_RE.finditer(text):
+            dots = m.group(1)
+            # The first word of each item drops `as alias`.
+            listed = m.group(2) or m.group(3)
+            names = (item.split() for item in listed.split(","))
+            raw.extend(dots + words[0] for words in names if words)
     elif ext in (".js", ".jsx", ".ts", ".tsx"):
         for m in _JS_IMPORT_RE.finditer(text):
             raw.append(m.group(1) or m.group(2) or m.group(3))
@@ -95,6 +108,29 @@ def _resolve_relative_python(
                 return str(candidate.relative_to(root))
             except ValueError:
                 return None
+    return None
+
+
+def _lookup_by_name(
+    stems: tuple[str, ...],
+    source_file: Path,
+    root: Path,
+    file_index: dict[str, str],
+) -> str | None:
+    """Resolve a module name to a project file by its file name."""
+    for candidate_stem in stems:
+        for ext in (".py", ".js", ".ts", ".tsx", ".jsx", ".go", ".rs"):
+            key = candidate_stem + ext
+            # A file beside the importer wins: a script's own directory is
+            # first on its sys.path. The index keeps only the first file of
+            # each name, so a repeated name otherwise credits one copy with
+            # every importer and reports the other with none.
+            sibling = source_file.parent / key
+            if sibling.is_file():
+                return str(sibling.relative_to(root))
+            if key in file_index:
+                return file_index[key]
+
     return None
 
 
@@ -169,13 +205,7 @@ def _resolve_import(
     # Also try the first part (top-level module)
     top_module = clean.split(".")[0] if "." in clean else clean
 
-    for candidate_stem in (stem, top_module):
-        for ext in (".py", ".js", ".ts", ".tsx", ".jsx", ".go", ".rs"):
-            key = candidate_stem + ext
-            if key in file_index:
-                return file_index[key]
-
-    return None
+    return _lookup_by_name((stem, top_module), source_file, root, file_index)
 
 
 def build_import_graph(root: Path) -> ImportGraph:

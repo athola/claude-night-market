@@ -262,6 +262,14 @@ repos:
         pass_filenames: false
         stages: [pre-commit]
 
+      - id: check-scaffolding-drift
+        name: Block New Pressure Prose in Skills
+        entry: python3 scripts/check_scaffolding_drift.py
+        language: system
+        files: ^plugins/[^/]+/skills/.*\.md$
+        pass_filenames: false
+        stages: [pre-commit]
+
       # =================================================================
       # Prose Wrap Ratchet
       # Fails only when prose lines running past the 80-column wrap in
@@ -334,13 +342,21 @@ repos:
     rev: 1.8.6
     hooks:
       - id: bandit
-        args: ["-c", "pyproject.toml", "-r", "plugins/"]
+        name: bandit (production profile)
+        # pyproject.toml [tool.bandit] excludes tests/ directories.
+        args: ["-c", "pyproject.toml", "-r", "."]
         # The pinned rev controls the bandit version; this only adds the
         # `toml` extra (tomli) so bandit can read pyproject.toml config.
         # Re-requesting bandit[toml] here would conflict with the cloned
         # hook repo's own bandit install.
         additional_dependencies: ["tomli"]
         exclude: \.venv/|\.uv-cache/|__pycache__/|node_modules/|\.egg-info/
+      - id: bandit
+        name: bandit (tests profile)
+        args: ["-c", "bandit-tests.toml"]
+        additional_dependencies: ["tomli"]
+        files: (^|/)tests/.*\.py$
+        exclude: (^|/)tests/fixtures/|\.venv/|__pycache__/
 
   # =================================================================
   # Global Code Quality (Fast - Runs on All Files)

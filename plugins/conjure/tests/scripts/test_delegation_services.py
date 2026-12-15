@@ -176,7 +176,7 @@ class TestSmartDelegateModel:
     ) -> None:
         """Smart selection must emit current IDs while saved choices remain authoritative."""
         service = Delegator(config_dir=temp_config_dir).services["minimax"]
-        assert _smart_delegate_model(service, "anything") == "MiniMax-M3.1-Flash"
+        assert _smart_delegate_model(service, "anything") == "MiniMax-M4"
         assert _smart_delegate_model(service, "fast_response") == "MiniMax-M3.1-Flash"
         assert _smart_delegate_model(service, "large_context") == "MiniMax-M4"
         saved = _apply_overrides(

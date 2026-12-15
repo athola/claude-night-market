@@ -230,7 +230,7 @@ quality before work items reach SHIP. Three components:
 ```
 Orchestrator Agent
   │
-  ├── manifest.py (existing)
+  ├── manifest.py (next, advance, fail, decide)
   │     └── WorkItem.quality_config
   │
   ├── quality-gate skill
@@ -254,13 +254,16 @@ convention checks, invokes mapped skills (pensive, conserve,
 sanctum), collects findings, and calculates a verdict:
 pass, pass-with-warnings, or fix-required.
 
-**Conventions enforced** (from PR history analysis):
+**Conventions enforced** (`conventions/codex.yml`, run by
+`scripts/conventions.py --step <step>`):
 
-- **C1**: No ephemeral artifacts committed
-- **C2**: Markdown prose wraps at 80 chars
-- **C3**: No AI slop markers in documentation
-- **C4**: Python 3.9 compatibility in hooks
-- **C5**: Scope-guard compliance (line/file thresholds)
+- **C1**: Imports at module top level (blocking)
+- **C2**: No committed planning artifacts such as
+  `docs/specification.md` or `.attune/` (blocking)
+- **C3**: No destructive git operations (blocking)
+- **C4**: No `noqa`, `type: ignore` or `pylint: disable`
+  suppressions (warning)
+- **C5**: New standalone markdown is consolidated (warning)
 
 **Modes**: self-review (pre-PR, runs all 5 quality steps)
 and PR-review (invoked by other agents for cross-review).
@@ -269,8 +272,6 @@ and PR-review (invoked by other agents for cross-review).
 
 These behaviors are documented on the [book page][book]:
 
-- **Parallel execution**: worktree isolation,
-  `max_concurrent_worktrees`, and the two quality-stage waves
 - **Cross-item learning**: pattern categories and how a
   briefing is generated
 

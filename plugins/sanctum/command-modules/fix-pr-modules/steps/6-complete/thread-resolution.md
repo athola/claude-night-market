@@ -2,11 +2,11 @@
 
 > **Navigation**: [<- Issue Creation](issue-creation.md) | [Step 6 Hub](../6-complete.md) | [Next: Issue Linkage ->](issue-linkage.md)
 
-**Purpose**: Reply to and resolve every review thread. This is MANDATORY for PR authors.
+**Purpose**: Reply to and resolve every review thread. Gate 1 checks it.
 
 ---
 
-## 6.3 Thread Resolution (MANDATORY)
+## 6.3 Thread Resolution (required)
 
 **CRITICAL: You MUST reply to and resolve each review thread after fixing. This is not optional.**
 
@@ -40,11 +40,11 @@ fi
 
 ---
 
-## MANDATORY WORKFLOW CHECKPOINTS
+## Workflow checkpoints
 
 **Create TodoWrite items BEFORE starting:**
 ```markdown
-## Thread Resolution (MANDATORY for PR Authors)
+## Thread Resolution (required)
 - [ ] fix-pr:thread-preflight - Run pre-check script (must pass to continue)
 - [ ] fix-pr:thread-extract - Extract thread IDs (PRRT_*) from GraphQL API
 - [ ] fix-pr:thread-reply-count - Reply to EACH unresolved thread (count: N)
@@ -71,7 +71,7 @@ IF ANY CHECKPOINT FAILS, STOP AND FIX BEFORE PROCEEDING
 
 Before attempting resolution, confirm there are review threads to process:
 ```bash
-# Get repository info first (MANDATORY)
+# Get repository info first
 REPO_FULL=$(gh repo view --json nameWithOwner -q .nameWithOwner)
 OWNER=$(echo "$REPO_FULL" | cut -d'/' -f1)
 REPO=$(echo "$REPO_FULL" | cut -d'/' -f2)

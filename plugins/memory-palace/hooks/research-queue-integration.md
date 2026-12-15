@@ -11,7 +11,7 @@ description: |
 > Implemented by `research_queue.py` in this directory and registered
 > on `SessionEnd` in `hooks.json`. The sections below describe the
 > contract, and the script is the behavior. Thresholds are defined in
-> `research_queue.py` as `MIN_WEB_SEARCHES` and `QUEUE_DIR`.
+> `research_queue.py` as `MIN_WEB_SEARCHES` and `QUEUE_DIR_NAME`.
 
 ## Purpose
 
@@ -36,8 +36,8 @@ is where both conditions are read from. Records marked `isMeta` are
 skipped, because an expanded slash command or skill body is long
 enough to contain a research cue the user never typed. Records marked
 `isCompactSummary` are skipped too. They hold the summary `/compact`
-writes of the private session, and a queue entry under `docs/` is a
-file that may be committed.
+writes of the private session, and a queue entry outlives the session
+on disk.
 
 ## Behavior
 
@@ -61,7 +61,8 @@ When triggered, the hook:
    - Topic/focus of research
 
 2. **Generates Queue Entry**:
-   - Creates YAML file in `docs/knowledge-corpus/queue/`
+   - Creates a YAML file in `research-queue/` under the palace's data
+     directory, never inside the project the session ran in
    - Filename: `YYYY-MM-DD_HH-MM-SS_topic-slug.yaml`
    - Includes metadata, findings summary, sources
 
@@ -77,7 +78,7 @@ When triggered, the hook:
    Review the queue directly:
 
    ```bash
-   ls -1t docs/knowledge-corpus/queue/*.yaml
+   ls -1t ~/.claude/plugins/data/memory-palace-*/data/research-queue/*.yaml
    ```
 
 ### Queue Entry Template
@@ -171,7 +172,7 @@ RESEARCH_KEYWORDS = [
 ### Thresholds
 ```python
 MIN_WEB_SEARCHES = 3  # Minimum searches to trigger
-QUEUE_DIR = "docs/knowledge-corpus/queue/"
+QUEUE_DIR_NAME = "research-queue"  # under memory_palace.paths.user_data_dir
 ```
 
 ## Integration with Knowledge-Intake

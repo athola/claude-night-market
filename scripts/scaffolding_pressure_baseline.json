@@ -1,0 +1,5 @@
+{
+  "max_pressure_hits": {},
+  "_comment": "Ratchet baseline for check_scaffolding_drift.py: forced-process phrasing allowed per shipped skill, as counted by plugins/abstract/scripts/scaffolding_audit.py. A skill not listed is allowed none. Lower an entry by rewriting the skill and running the guard with --update; the guard refuses to raise one.",
+  "_recorded": "2026-12-14"
+}

@@ -71,22 +71,6 @@ class TestRecordRateLimit:
         assert abs(delta.total_seconds() - 1800) < 2
 
 
-class TestIncrementSession:
-    """Test incrementing the session count."""
-
-    def test_increments_from_zero(self) -> None:
-        b = Budget()
-        b.increment_session()
-        assert b.session_count == 1
-
-    def test_increments_multiple_times(self) -> None:
-        b = Budget()
-        b.increment_session()
-        b.increment_session()
-        b.increment_session()
-        assert b.session_count == 3
-
-
 class TestIsInCooldown:
     """Test is_in_cooldown function."""
 
@@ -173,8 +157,7 @@ class TestSaveLoadBudget:
     def test_roundtrip_preserves_recorded_state(self, tmp_path: Path) -> None:
         b = Budget()
         b.record_rate_limit(cooldown_minutes=20)
-        b.increment_session()
-        b.increment_session()
+        b.session_count = 2
         b.estimated_tokens_used = 50000
 
         path = tmp_path / "budget.json"

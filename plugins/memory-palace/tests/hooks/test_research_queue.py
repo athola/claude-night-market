@@ -97,22 +97,31 @@ def _payload(transcript: Path | str, session_id: str = "abc12345") -> dict:
     }
 
 
+def _palace_root(cwd: Path) -> Path:
+    """Return the palace data root a test run relocates to."""
+    return cwd / "palace-data"
+
+
+def _queue_dir(cwd: Path) -> Path:
+    """Return the queue directory inside the relocated palace data root."""
+    return _palace_root(cwd) / "data" / "research-queue"
+
+
 def _run(
     payload: dict,
     cwd: Path,
     *,
-    corpus: bool = True,
     project_dir: Path | None = None,
+    palace_root: Path | None = None,
 ) -> subprocess.CompletedProcess:
-    """Run the hook in ``cwd``; ``corpus`` gives it a knowledge corpus to write to.
+    """Run the hook in ``cwd`` with its palace data root under ``cwd``.
 
     ``project_dir`` is the harness's CLAUDE_PROJECT_DIR. Unset, it is removed
-    from the environment, so a test never writes into the real project.
+    from the environment. ``MEMORY_PALACE_DATA_DIR`` always points into the
+    test's tmp tree, so a test never writes into the operator's palace.
     """
-    root = project_dir or cwd
-    if corpus:
-        (root / "docs" / "knowledge-corpus").mkdir(parents=True, exist_ok=True)
     env = {k: v for k, v in os.environ.items() if k != "CLAUDE_PROJECT_DIR"}
+    env["MEMORY_PALACE_DATA_DIR"] = str(palace_root or _palace_root(cwd))
     if project_dir is not None:
         env["CLAUDE_PROJECT_DIR"] = str(project_dir)
     return subprocess.run(
@@ -159,7 +168,7 @@ def test_below_threshold_writes_nothing(tmp_path: Path) -> None:
     result = _run(_payload(transcript), tmp_path)
 
     assert result.returncode == 0
-    assert not (tmp_path / "docs" / "knowledge-corpus" / "queue").exists()
+    assert not _queue_dir(tmp_path).exists()
 
 
 def test_searches_without_a_research_cue_write_nothing(tmp_path: Path) -> None:
@@ -169,7 +178,7 @@ def test_searches_without_a_research_cue_write_nothing(tmp_path: Path) -> None:
     result = _run(_payload(transcript), tmp_path)
 
     assert result.returncode == 0
-    assert not (tmp_path / "docs" / "knowledge-corpus" / "queue").exists()
+    assert not _queue_dir(tmp_path).exists()
 
 
 def test_mcp_web_searches_count_toward_the_threshold(tmp_path: Path) -> None:
@@ -215,7 +224,7 @@ def test_a_mail_search_tool_does_not_count(tmp_path: Path) -> None:
     result = _run(_payload(transcript), tmp_path)
 
     assert result.returncode == 0
-    assert not (tmp_path / "docs" / "knowledge-corpus" / "queue").exists()
+    assert not _queue_dir(tmp_path).exists()
 
 
 def test_missing_transcript_writes_nothing(tmp_path: Path) -> None:
@@ -223,7 +232,7 @@ def test_missing_transcript_writes_nothing(tmp_path: Path) -> None:
     result = _run(_payload(tmp_path / "absent.jsonl"), tmp_path)
 
     assert result.returncode == 0
-    assert not (tmp_path / "docs" / "knowledge-corpus" / "queue").exists()
+    assert not _queue_dir(tmp_path).exists()
 
 
 def test_research_session_creates_queue_entry(tmp_path: Path) -> None:
@@ -292,23 +301,30 @@ def test_bash_input_is_not_the_topic(tmp_path: Path) -> None:
     assert "bash-input" not in _entry_text(tmp_path)
 
 
-def test_a_session_ending_in_a_subdirectory_queues_at_the_project_root(
+def test_a_project_with_a_corpus_directory_gets_no_queue_entry(
     tmp_path: Path,
 ) -> None:
-    """The cwd follows the session's last cd; one session that ended in
-    plugins/sanctum left its entry in a stray plugins/sanctum/docs tree.
+    """The queue lives in the palace's data dir, never in the project.
+
+    Entries holding the user's prompt turned up under
+    ``docs/knowledge-corpus/queue/`` in unrelated repositories: any one that
+    had that directory received a YAML stub where it could be committed.
     """
     transcript = _transcript(
         tmp_path, "deep dive research into agent memory decay", searches=5
     )
-    sub = tmp_path / "plugins" / "sanctum"
-    (sub / "docs" / "knowledge-corpus").mkdir(parents=True)
+    project = tmp_path / "other-repo"
+    sub = project / "plugins" / "sanctum"
+    for root in (project, sub):
+        (root / "docs" / "knowledge-corpus").mkdir(parents=True)
 
-    result = _run(_payload(transcript), sub, project_dir=tmp_path)
+    result = _run(
+        _payload(transcript), sub, project_dir=project, palace_root=tmp_path / "palace"
+    )
 
     assert result.returncode == 0
-    assert _entry_path(tmp_path).exists()
-    assert not list((sub / "docs" / "knowledge-corpus").rglob("*.yaml"))
+    assert list((tmp_path / "palace" / "data" / "research-queue").glob("*.yaml"))
+    assert not list(project.rglob("*.yaml"))
 
 
 def test_research_cue_in_a_later_prompt_qualifies(tmp_path: Path) -> None:
@@ -351,7 +367,7 @@ def test_injected_command_body_is_not_the_topic(tmp_path: Path) -> None:
     result = _run(_payload(transcript), tmp_path)
 
     assert result.returncode == 0
-    assert not (tmp_path / "docs" / "knowledge-corpus" / "queue").exists()
+    assert not _queue_dir(tmp_path).exists()
 
 
 def test_compaction_summary_is_not_the_topic(tmp_path: Path) -> None:
@@ -391,7 +407,7 @@ def test_compaction_summary_is_not_the_topic(tmp_path: Path) -> None:
     result = _run(_payload(transcript), tmp_path)
 
     assert result.returncode == 0
-    assert not (tmp_path / "docs" / "knowledge-corpus" / "queue").exists()
+    assert not _queue_dir(tmp_path).exists()
 
 
 def test_duplicate_session_is_not_queued_twice(tmp_path: Path) -> None:
@@ -402,7 +418,7 @@ def test_duplicate_session_is_not_queued_twice(tmp_path: Path) -> None:
     _run(payload, tmp_path)
     _run(payload, tmp_path)
 
-    entries = list((tmp_path / "docs" / "knowledge-corpus" / "queue").glob("*.yaml"))
+    entries = list(_queue_dir(tmp_path).glob("*.yaml"))
     assert len(entries) == 1
 
 
@@ -425,7 +441,7 @@ def test_disabled_by_environment(tmp_path: Path) -> None:
     )
 
     assert result.returncode == 0
-    assert not (tmp_path / "docs" / "knowledge-corpus" / "queue").exists()
+    assert not _queue_dir(tmp_path).exists()
 
 
 def test_malformed_stdin_does_not_crash(tmp_path: Path) -> None:
@@ -448,7 +464,7 @@ def test_non_object_stdin_writes_nothing(tmp_path: Path) -> None:
     result = _run(["not", "a", "payload"], tmp_path)  # type: ignore[arg-type]  # the hook must survive a payload of the wrong shape
 
     assert result.returncode == 0
-    assert not (tmp_path / "docs" / "knowledge-corpus" / "queue").exists()
+    assert not _queue_dir(tmp_path).exists()
 
 
 def test_non_object_transcript_records_are_skipped(tmp_path: Path) -> None:
@@ -465,11 +481,11 @@ def test_non_object_transcript_records_are_skipped(tmp_path: Path) -> None:
 def test_unwritable_queue_directory_exits_cleanly(tmp_path: Path) -> None:
     """Scenario: a file squatting on the queue path fails closed, exit 0."""
     transcript = _transcript(tmp_path, "research agent memory decay", searches=5)
-    blocker = tmp_path / "docs" / "knowledge-corpus"
+    blocker = _queue_dir(tmp_path)
     blocker.parent.mkdir(parents=True)
     blocker.write_text("not a directory", encoding="utf-8")
 
-    result = _run(_payload(transcript), tmp_path, corpus=False)
+    result = _run(_payload(transcript), tmp_path)
 
     assert result.returncode == 0
     assert result.stderr == ""
@@ -505,7 +521,7 @@ def test_malformed_transcript_lines_are_skipped(tmp_path: Path) -> None:
 
 def _entry_path(cwd: Path) -> Path:
     """Return the single queue entry the hook wrote, asserting exactly one."""
-    written = list((cwd / "docs" / "knowledge-corpus" / "queue").glob("*.yaml"))
+    written = list(_queue_dir(cwd).glob("*.yaml"))
     assert written, "hook wrote no queue entry"
     return written[0]
 
@@ -619,10 +635,11 @@ def test_redacts_password_assignment() -> None:
     )
 
 
-def test_queue_not_created_in_repo_without_corpus_dir(tmp_path: Path) -> None:
+def test_queue_never_creates_docs_in_the_session_directory(tmp_path: Path) -> None:
     """A research-like session ending in any directory created docs/ there
     and wrote the user's prompt into it (MP-11).
     """
     transcript = _transcript(tmp_path, "research agent memory", searches=5)
-    _run(_payload(transcript), tmp_path, corpus=False)
+    _run(_payload(transcript), tmp_path, project_dir=tmp_path)
     assert not (tmp_path / "docs").exists()
+    assert list(_queue_dir(tmp_path).glob("*.yaml"))
