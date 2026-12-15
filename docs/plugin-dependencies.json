@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "generated": "2026-12-14",
+  "generated": "2026-12-15",
   "dependencies": {
     "abstract": {
       "dependents": [
@@ -27,6 +27,13 @@
         "tome"
       ],
       "type": "build+runtime",
+      "reason": "Shared infrastructure"
+    },
+    "conjure": {
+      "dependents": [
+        "attune"
+      ],
+      "type": "runtime",
       "reason": "Shared infrastructure"
     },
     "gauntlet": {
@@ -88,6 +95,7 @@
     ],
     "attune": [
       "abstract",
+      "conjure",
       "leyline"
     ],
     "cartograph": [

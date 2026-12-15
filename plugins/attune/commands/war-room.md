@@ -149,9 +149,15 @@ Skill(attune:war-room-playbook)
 # 1a. Check which seats can answer, then dispatch the external ones.
 #     CONJURE is the conjure plugin beside this one, in a checkout
 #     (plugins/conjure) or an install (cache/<market>/conjure/<version>).
+#     Without conjure CONJURE is empty, and `cd ""` succeeds in bash, so
+#     an unguarded call would run the project's own scripts/ package.
 CONJURE=$(ls -d "${CLAUDE_PLUGIN_ROOT}/../conjure" "${CLAUDE_PLUGIN_ROOT}"/../../conjure/*/ 2>/dev/null | sort -V | tail -1)
-cd "$CONJURE" && python3 -m scripts.war_room panel --mode <mode>
-cd "$CONJURE" && python3 -m scripts.war_room consult --seat <key> --prompt-file <file>
+if [ -n "$CONJURE" ]; then
+  cd "$CONJURE" && python3 -m scripts.war_room panel --mode <mode>
+  cd "$CONJURE" && python3 -m scripts.war_room consult --seat <key> --prompt-file <file>
+else
+  echo "conjure is not installed: run every seat as a native subagent"
+fi
 
 # 2. Execute deliberation phases:
 #    - Phase 0: Reversibility Assessment (immediate)

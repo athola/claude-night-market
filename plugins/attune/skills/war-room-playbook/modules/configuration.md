@@ -30,5 +30,6 @@ matches strategic keywords against a complexity threshold of 0.7, which
 `--threshold` overrides.
 
 ```bash
-cd "$CONJURE" && python3 -m scripts.war_room suggest "<message>"
+[ -n "$CONJURE" ] || echo "conjure is not installed: judge the message yourself"
+[ -n "$CONJURE" ] && cd "$CONJURE" && python3 -m scripts.war_room suggest "<message>"
 ```

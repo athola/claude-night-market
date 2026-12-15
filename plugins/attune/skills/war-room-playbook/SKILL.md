@@ -422,7 +422,9 @@ block the war room workflow.
 - `Skill(conjure:delegation-core)` - Expert dispatch. With `CONJURE` set as
   in `/attune:war-room` step 1a, `panel --mode <mode>` shows which seats can
   answer and `consult --seat <key> --prompt-file <file>` runs the external
-  ones, both as `cd "$CONJURE" && python3 -m scripts.war_room <subcommand>`
+  ones, both as `cd "$CONJURE" && python3 -m scripts.war_room <subcommand>`.
+  When conjure is not installed, `CONJURE` is empty: run every seat as a
+  native subagent instead
 - `Skill(conjure:agent-teams)` - Agent teams coordination (Full Council / Delphi)
 
 ## Related Commands

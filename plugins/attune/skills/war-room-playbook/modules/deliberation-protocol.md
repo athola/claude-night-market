@@ -260,7 +260,8 @@ below, with `CONJURE` set as in `/attune:war-room` step 1a. It reports ties
 rather than breaking them by argument order.
 
 ```bash
-cd "$CONJURE" && python3 -m scripts.war_room tally --ballots <file> COA_A COA_B
+[ -n "$CONJURE" ] || echo "conjure is not installed: tally the Borda count by hand"
+[ -n "$CONJURE" ] && cd "$CONJURE" && python3 -m scripts.war_room tally --ballots <file> COA_A COA_B
 ```
 
 **Duration Target**: 30-45 seconds

@@ -75,5 +75,5 @@
   "license": "MIT",
   "homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/attune",
   "repository": "https://github.com/athola/claude-night-market",
-  "dependencies": ["leyline", "abstract"]
+  "dependencies": ["leyline", "abstract", "conjure"]
 }
