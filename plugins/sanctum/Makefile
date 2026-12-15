@@ -27,6 +27,7 @@ TEST_UNIT_ARGS := -m "unit or not integration"
 # Include shared configuration from abstract plugin
 ABSTRACT_DIR := ../abstract
 include $(ABSTRACT_DIR)/config/make/common.mk
+CLEAN_EXTRA := security-report.json junit.xml
 include $(ABSTRACT_DIR)/config/make/python.mk
 
 # Prevent parallel execution for targets that share resources
@@ -105,11 +106,6 @@ install-hooks: ## Install pre-commit hooks
 	fi
 
 # ---------- Maintenance ----------
-clean: ## Clean up generated files
-	rm -rf .pytest_cache htmlcov .coverage .mypy_cache .ruff_cache dist build security-report.json junit.xml 2>/dev/null || true
-	find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
-	find . -type f -name "*.pyc" -delete 2>/dev/null || true
-
 status: ## Show project overview
 	@echo "Sanctum Plugin Status:"
 	@echo "Skills:   $$(find skills/ -name 'SKILL.md' 2>/dev/null | wc -l)"

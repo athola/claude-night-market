@@ -106,12 +106,6 @@ validate-all: ## Run full validation suite
 	uv run pre-commit run --all-files
 
 # Maintenance
-clean: ## Clean cache and build files
-	@echo "Cleaning up..."
-	rm -rf .venv 2>/dev/null || true
-	find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
-	find . -type f -name "*.pyc" -delete 2>/dev/null || true
-
 # Quick commands
 status: ## Show project overview
 	@echo "Conjure Plugin Status:"

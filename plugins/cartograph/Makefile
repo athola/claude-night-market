@@ -34,9 +34,6 @@ test: ## Run tests
 check: lint type-check test ## Run all checks
 	@echo "All checks passed!"
 
-clean: ## Clean artifacts
-	rm -rf .venv .uv-cache __pycache__ .mypy_cache .pytest_cache
-
 status: ## Show project overview
 	@echo "Cartograph Plugin Status:"
 	@echo "Hooks:    $$(find hooks/ -name '*.py' 2>/dev/null | wc -l)"

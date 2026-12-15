@@ -37,9 +37,6 @@ test: ## Run tests
 check: lint type-check test ## Run all checks
 	@echo "All checks passed!"
 
-clean: ## Clean artifacts
-	rm -rf .venv .uv-cache __pycache__ .mypy_cache .pytest_cache
-
 status: ## Show project overview
 	@echo "Egregore Plugin Status:"
 	@echo "Skills:   $$(find skills/ -name 'SKILL.md' 2>/dev/null | wc -l)"

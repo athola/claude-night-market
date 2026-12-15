@@ -32,7 +32,8 @@ COV_REPORTS ?= --cov-report=term-missing --cov-report=html
 
 COV_ARGS := $(foreach dir,$(COV_DIRS),--cov=$(dir))
 
-.PHONY: format format-check lint type-check typecheck security test-unit unit-tests test-coverage test-quick
+.PHONY: format format-check lint type-check typecheck security test-unit unit-tests test-coverage test-quick \
+	clean distclean
 
 format: ## Format code with ruff
 	@echo "Formatting code..."
@@ -82,3 +83,19 @@ test-coverage: ## Run tests with coverage report
 test-quick: ## Run tests without coverage
 	@echo "Running quick tests (no coverage)..."
 	@$(PYTEST) $(TEST_QUICK_TARGETS) $(TEST_QUICK_ARGS) || { echo "[FAIL] Tests failed"; exit 1; }
+
+# One clean for every Python plugin. The paths are literal and relative:
+# an overridable variable here would let an exported value redirect
+# `rm -rf` out of the plugin. A plugin adds its own files through
+# CLEAN_EXTRA. The find skips .venv, which only distclean removes.
+CLEAN_PATHS := build dist *.egg-info .pytest_cache .ruff_cache .mypy_cache \
+	.uv-cache htmlcov .coverage coverage.xml
+CLEAN_EXTRA ?=
+
+clean: ## Remove caches and build output (keeps .venv; see distclean)
+	@rm -rf $(CLEAN_PATHS) $(CLEAN_EXTRA)
+	@find . -path ./.venv -prune -o -type d -name __pycache__ -exec rm -rf {} +
+	@find . -path ./.venv -prune -o -type f -name '*.pyc' -exec rm -f {} +
+
+distclean: clean ## Also remove the plugin's .venv
+	@rm -rf .venv

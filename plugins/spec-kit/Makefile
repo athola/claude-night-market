@@ -49,11 +49,6 @@ ci: lint test ## Run CI pipeline
 	@echo "CI pipeline completed!"
 
 # ---------- Maintenance ----------
-clean: ## Clean up generated files
-	rm -rf .pytest_cache htmlcov .coverage 2>/dev/null || true
-	find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
-	find . -type f -name "*.pyc" -delete 2>/dev/null || true
-
 status: ## Show project overview
 	@echo "Spec-Kit Plugin Status:"
 	@echo "Skills:   $$(find skills/ -name 'SKILL.md' 2>/dev/null | wc -l)"

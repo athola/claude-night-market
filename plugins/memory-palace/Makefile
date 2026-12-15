@@ -96,13 +96,6 @@ install-hooks: ## Install pre-commit hooks
 	fi
 
 # ---------- Maintenance ----------
-clean: ## Clean cache and build files
-	@echo "Cleaning up..."
-	rm -rf .venv 2>/dev/null || true
-	find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
-	find . -type f -name "*.pyc" -delete 2>/dev/null || true
-	$(UV) cache clean 2>/dev/null || true
-
 status: ## Show project overview
 	@echo "Memory Palace Plugin Status:"
 	@echo "Skills: $$(find skills/ -name 'SKILL.md' 2>/dev/null | wc -l)"

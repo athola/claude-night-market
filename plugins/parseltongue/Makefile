@@ -22,6 +22,7 @@ TEST_UNIT_ARGS := -v -m unit
 # Include shared configuration from abstract plugin
 ABSTRACT_DIR := ../abstract
 include $(ABSTRACT_DIR)/config/make/common.mk
+CLEAN_EXTRA := bandit-report.json
 include $(ABSTRACT_DIR)/config/make/python.mk
 
 # ---------- Help ----------
@@ -142,11 +143,6 @@ ci: format-check lint type-check security coverage-check ## Full CI pipeline
 	@echo "CI pipeline completed successfully!"
 
 # ---------- Maintenance ----------
-clean: ## Clean build artifacts
-	rm -rf build/ dist/ *.egg-info/ .pytest_cache/ htmlcov/ .coverage .mypy_cache/ .ruff_cache/ bandit-report.json 2>/dev/null || true
-	find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
-	find . -type f -name "*.pyc" -delete 2>/dev/null || true
-
 status: ## Show project overview
 	@echo "Parseltongue Plugin Status:"
 	@echo "Skills: $$(find skills/ -name 'SKILL.md' 2>/dev/null | wc -l)"

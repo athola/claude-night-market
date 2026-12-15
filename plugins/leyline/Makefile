@@ -40,11 +40,6 @@ ci: lint type-check test ## Run CI pipeline
 	@echo "CI pipeline completed!"
 
 # ---------- Maintenance ----------
-clean: ## Clean up generated files
-	rm -rf .pytest_cache htmlcov .coverage .mypy_cache .ruff_cache 2>/dev/null || true
-	find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
-	find . -type f -name "*.pyc" -delete 2>/dev/null || true
-
 status: ## Show project overview
 	@echo "Leyline Plugin Status:"
 	@echo "Skills:   $$(find skills/ -name 'SKILL.md' 2>/dev/null | wc -l)"

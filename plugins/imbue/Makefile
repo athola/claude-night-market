@@ -212,15 +212,3 @@ plugin-check: demo-catchup demo-validator demo-citation-verifier demo-skills dem
 # Include local overrides if they exist (before catch-all rule)
 Makefile.local:;
 -include Makefile.local
-
-# Cleanup
-clean: ## Clean up generated files
-	@echo "Cleaning up..."
-	rm -rf .pytest_cache/
-	rm -rf htmlcov/
-	rm -rf .coverage
-	rm -rf dist/
-	rm -rf build/
-	find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
-	find . -type f -name "*.pyc" -delete
-	@echo "Cleanup completed!"

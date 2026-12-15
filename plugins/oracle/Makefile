@@ -34,6 +34,3 @@ test: ## Run tests
 
 check: lint type-check test ## Run all checks
 	@echo "All checks passed!"
-
-clean: ## Clean artifacts
-	rm -rf .venv .uv-cache __pycache__ .mypy_cache .pytest_cache
