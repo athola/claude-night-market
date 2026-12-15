@@ -794,6 +794,28 @@ class TestSessionUnit:
         with pytest.raises(TypeError):
             SessionUnit(thread="", type="finding", date="2026-08-13", state="s")
 
+    @pytest.mark.parametrize(
+        "override",
+        [
+            {"thread": ["x"]},
+            {"state": None},
+            {"date": 20260813},
+            {"why": {"a": 1}},
+            {"files": "src/a.py"},
+            {"files": ["ok.py", 3]},
+            {"file_digests": ["d"]},
+        ],
+    )
+    def test_wrong_field_type_rejected(self, override: dict) -> None:
+        """A wrong-typed field fails at construction, where the loader drops it.
+
+        A list thread used to construct, then crashed the merge with an
+        unhashable key, which skipped the session record on every Stop.
+        """
+        fields = {"thread": "t", "type": "finding", "date": "d", "state": "s"}
+        with pytest.raises(TypeError):
+            SessionUnit(**{**fields, **override})
+
     def test_round_trip_preserves_all_seven_fields(self) -> None:
         """Thread, Type, Date, State, Why, Open, Ref all survive storage."""
         unit = SessionUnit(

@@ -79,8 +79,18 @@ class SessionUnit:
             raise TypeError(
                 f"type must be one of {sorted(UNIT_TYPES)}, got {self.type!r}"
             )
+        for name in ("thread", "type", "date", "state", "why", "open", "ref"):
+            value = getattr(self, name)
+            if not isinstance(value, str):
+                raise TypeError(f"{name} must be a str, got {type(value).__name__}")
         if not self.thread:
             raise TypeError("thread must be non-empty")
+        if not isinstance(self.files, list) or not all(
+            isinstance(f, str) for f in self.files
+        ):
+            raise TypeError("files must be a list of str")
+        if not isinstance(self.file_digests, dict):
+            raise TypeError("file_digests must be a dict")
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize the unit to a plain dictionary."""
