@@ -332,6 +332,13 @@ def test_quoted_or_escaped_git_is_still_detected(command: str) -> None:
         "busybox sh -c 'git commit -m x'",
         "watch -n 5 git commit -m x",
         "watch -d git commit -m x",
+        "flock /tmp/l -c 'git commit -m x'",
+        "flock -c 'git commit -m x' /tmp/l",
+        "watch 'git commit -m x'",
+        'watch -n1 "git commit -m x"',
+        "watch -x git commit -m x",
+        "busybox ash -c 'git commit -m x'",
+        "busybox hush -c 'git commit -m x'",
     ],
 )
 def test_more_process_wrappers_are_seen_through(command: str) -> None:
@@ -339,3 +346,11 @@ def test_more_process_wrappers_are_seen_through(command: str) -> None:
     treated a False here as "no commit".
     """
     assert is_git_commit(command)
+
+
+@pytest.mark.parametrize(
+    "command",
+    ["flock /tmp/l -c 'git log'", "watch 'git status'", "watch -n 2 ls"],
+)
+def test_wrapper_scripts_that_do_not_commit_stay_false(command: str) -> None:
+    assert not is_git_commit(command)

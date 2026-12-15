@@ -61,7 +61,8 @@ _WRAPPERS: dict[str, tuple[frozenset[str], int]] = {
     ),
 }
 _GIT_VALUE_OPTIONS = frozenset(("-C", "-c", "--git-dir", "--work-tree", "--namespace"))
-_SHELLS = frozenset(("sh", "bash", "zsh", "dash", "ksh"))
+# ash and hush are the shells busybox runs as `busybox ash -c '...'`.
+_SHELLS = frozenset(("sh", "bash", "zsh", "dash", "ksh", "ash", "hush"))
 _SHELL_VALUE_OPTIONS = frozenset(("-o", "+o", "-O", "+O", "--rcfile", "--init-file"))
 _UNQUOTE_RE = re.compile(r"""'([^']*)'|"((?:\\.|[^"\\])*)"|\\(.)|(.)""", re.DOTALL)
 # `bash -c "bash -c '...'"` nests; deeper than this is not a real command.
@@ -105,6 +106,30 @@ def _shell_script(words: list[str], index: int) -> str | None:
     return None
 
 
+def _wrapper_script(wrapper: str, words: list[str], index: int) -> str | None:
+    """Return the shell script a wrapper runs from a string, or None.
+
+    ``flock FILE -c 'git commit'`` and ``watch 'git commit'`` pass the
+    command as one word that the wrapper hands to ``sh -c``, so it has to
+    be read as a script, not skipped as an operand.
+    """
+    rest = words[index + 1 :]
+    if wrapper == "flock":
+        for position, word in enumerate(rest[:-1]):
+            if word in ("-c", "--command"):
+                return _unquote(rest[position + 1])
+        return None
+    if wrapper == "watch":
+        value_options = _WRAPPERS["watch"][0]
+        position = 0
+        while position < len(rest) and rest[position].startswith("-"):
+            if rest[position] in ("-x", "--exec"):
+                return None  # runs argv directly, no shell
+            position += 2 if rest[position] in value_options else 1
+        return " ".join(_unquote(word) for word in rest[position:]) or None
+    return None
+
+
 def _segment_commits(segment: str, depth: int = 0) -> bool:
     """Return True if this one shell segment runs git commit.
 
@@ -123,6 +148,9 @@ def _segment_commits(segment: str, depth: int = 0) -> bool:
         wrapper = word.rsplit("/", 1)[-1]  # /usr/bin/env is env
         if wrapper not in _WRAPPERS:
             break
+        script = _wrapper_script(wrapper, words, index)
+        if script is not None:
+            return depth < _MAX_SCRIPT_DEPTH and _commits_anywhere(script, depth + 1)
         value_options, operands = _WRAPPERS[wrapper]
         index += 1
         while index < len(words) and words[index].startswith("-"):
