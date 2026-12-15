@@ -340,6 +340,10 @@ def test_quoted_or_escaped_git_is_still_detected(command: str) -> None:
         "flock --wait 5 /tmp/l git commit -m x",
         "flock -nw 5 /tmp/l git commit -m x",
         "flock --timeout=5 /tmp/l git commit -m x",
+        # getopt: the first value letter takes the rest of the bundle.
+        "flock -wE /tmp/l git commit -m x",
+        "flock -w5 /tmp/l git commit -m x",
+        "flock -nw5 /tmp/l -c 'git commit -m x'",
         "flock /tmp/l git commit -m '-c'",
         "watch -n 1 git commit -c x",
         "watch 'git commit -m x'",

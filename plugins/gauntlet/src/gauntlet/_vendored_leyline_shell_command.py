@@ -112,18 +112,20 @@ def _shell_script(words: list[str], index: int) -> str | None:
 def _takes_value(word: str, value_options: frozenset[str]) -> bool:
     """Return True if this option word consumes the next word.
 
-    Short options bundle, so ``-nw 5`` is ``-n -w 5``: the last letter of
-    a bundle decides whether the next word is its value.
+    Short options bundle the way getopt reads them: ``-nw 5`` is
+    ``-n -w 5``, but in ``-wE`` and ``-w5`` the ``-w`` takes the rest of
+    the word as its value. So the first letter that takes a value
+    consumes the next word only when nothing follows it in the bundle.
     """
     if word in value_options:
         return True
+    if word.startswith("--") or not word.startswith("-"):
+        return False
     letters = word[1:]
-    return (
-        word.startswith("-")
-        and len(letters) > 1
-        and letters.isalpha()
-        and f"-{word[-1]}" in value_options
-    )
+    for position, letter in enumerate(letters):
+        if f"-{letter}" in value_options:
+            return position == len(letters) - 1
+    return False
 
 
 def _wrapper_script(wrapper: str, words: list[str], index: int) -> str | None:
