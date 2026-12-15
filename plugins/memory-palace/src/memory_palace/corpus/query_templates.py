@@ -15,6 +15,7 @@ from typing import Any
 import yaml
 
 from memory_palace.corpus._frontmatter import parse_entry_frontmatter
+from memory_palace.corpus.content_features import _STOP_WORDS
 
 MIN_WORD_LEN = 3
 
@@ -114,51 +115,7 @@ class QueryTemplateManager:
         words = normalized.split()
 
         # Filter stop words
-        stop_words = {
-            "the",
-            "and",
-            "for",
-            "that",
-            "this",
-            "with",
-            "from",
-            "are",
-            "was",
-            "were",
-            "been",
-            "have",
-            "has",
-            "had",
-            "not",
-            "but",
-            "can",
-            "will",
-            "what",
-            "when",
-            "where",
-            "who",
-            "why",
-            "how",
-            "all",
-            "each",
-            "which",
-            "their",
-            "said",
-            "them",
-            "these",
-            "than",
-            "into",
-            "very",
-            "her",
-            "our",
-            "out",
-            "only",
-            "does",
-            "did",
-            "should",
-            "could",
-            "would",
-        }
+        stop_words = _STOP_WORDS | {"does", "did", "should", "would", "could"}
 
         return {w for w in words if len(w) >= MIN_WORD_LEN and w not in stop_words}
 

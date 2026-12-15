@@ -15,6 +15,7 @@ from typing import Any
 import yaml
 
 from memory_palace.corpus._frontmatter import parse_entry_frontmatter, split_entry
+from memory_palace.corpus.content_features import _STOP_WORDS
 
 # libyaml is optional in PyYAML wheels; the pure-Python classes accept
 # the same documents.
@@ -152,46 +153,7 @@ class KeywordIndexer:
             return []
 
         # Remove common stop words
-        stop_words = {
-            "the",
-            "and",
-            "for",
-            "that",
-            "this",
-            "with",
-            "from",
-            "are",
-            "was",
-            "were",
-            "been",
-            "have",
-            "has",
-            "had",
-            "not",
-            "but",
-            "can",
-            "will",
-            "what",
-            "when",
-            "where",
-            "who",
-            "why",
-            "how",
-            "all",
-            "each",
-            "which",
-            "their",
-            "said",
-            "them",
-            "these",
-            "than",
-            "into",
-            "very",
-            "her",
-            "our",
-            "out",
-            "only",
-        }
+        stop_words = _STOP_WORDS
         keywords = {k for k in keywords if k not in stop_words}
 
         return sorted(keywords)
