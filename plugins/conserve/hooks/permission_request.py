@@ -158,6 +158,9 @@ DANGEROUS_PATTERNS: list[tuple[str, str]] = [
     (r"git\s+reset\s+--hard\s+origin/", "Blocked: hard reset from remote"),
 ]
 
+# A device file read as an operand or a redirect: `/dev/zero` never ends.
+_DEVICE_OPERAND = r"(?:.*[\s<])?['\"]?/dev/"
+
 # SAFE patterns - auto-approve these
 # These are read-only or low-risk operations
 SAFE_PATTERNS: list[str] = [
@@ -166,10 +169,11 @@ SAFE_PATTERNS: list[str] = [
     r"^pwd$",
     # A device file (`/dev/zero`) or follow mode never returns, so it
     # burns the Bash timeout instead of being approved.
-    r"^cat\s+(?!.*\.env|.*credentials|.*\.ssh|(?:.*[\s<])?[\'\"]?/dev/)",
-    r"^head\s+",
-    r"^tail\s+(?!(?:.*\s)?(?:-\w*[fF]|--follow))",
-    r"^wc\s+",
+    # getopt accepts any unambiguous prefix, so `--fol` is `--follow`.
+    r"^cat\s+(?!.*\.env|.*credentials|.*\.ssh|" + _DEVICE_OPERAND + ")",
+    r"^head\s+(?!" + _DEVICE_OPERAND + ")",
+    r"^tail\s+(?!(?:.*\s)?(?:-\w*[fF]|--fo?l?l?o?w?\b)|" + _DEVICE_OPERAND + ")",
+    r"^wc\s+(?!" + _DEVICE_OPERAND + ")",
     # -C/--compile writes a compiled magic file.
     r"^file\s+(?!(?:.*\s)?-\w*C|.*--compile)",
     r"^stat\s+",
@@ -177,7 +181,7 @@ SAFE_PATTERNS: list[str] = [
     r"^dirname\s+",
     r"^basename\s+",
     # Search operations (read-only)
-    r"^grep\s+",
+    r"^grep\s+(?!" + _DEVICE_OPERAND + ")",
     r"^rg\s+",
     r"^ag\s+",
     # find is read-only only without an action: -delete, -exec and friends

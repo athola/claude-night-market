@@ -1244,7 +1244,20 @@ class TestUnboundedReadsAreNotAutoApproved:
     @pytest.mark.unit
     @pytest.mark.parametrize(
         "command",
-        ["cat /dev/zero", "cat /dev/urandom", "tail -f app.log", "tail -F app.log"],
+        [
+            "cat /dev/zero",
+            "cat /dev/urandom",
+            "tail -f app.log",
+            "tail -F app.log",
+            # getopt takes any unambiguous prefix of --follow.
+            "tail --f app.log",
+            "tail --fol app.log",
+            "tail --follow=name app.log",
+            "head /dev/zero",
+            "wc -c /dev/urandom",
+            "grep x /dev/zero",
+            "tail </dev/zero",
+        ],
     )
     def test_device_and_follow_reads_fall_through(self, command: str) -> None:
         """Device files and follow mode go to the dialog."""
@@ -1254,7 +1267,16 @@ class TestUnboundedReadsAreNotAutoApproved:
         )
 
     @pytest.mark.unit
-    @pytest.mark.parametrize("command", ["tail -5 app.log", "cat notes.txt"])
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "tail -5 app.log",
+            "cat notes.txt",
+            "head src/dev/x.py",
+            "grep -n dev notes.txt",
+            "wc -l a.txt",
+        ],
+    )
     def test_bounded_reads_stay_allowed(self, command: str) -> None:
         """Bounded reads keep auto-approval."""
         decision = evaluate_permission("Bash", {"command": command})

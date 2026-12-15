@@ -50,8 +50,33 @@ logger = logging.getLogger(__name__)
 # Threshold constants for three-tier MECW warnings
 WARNING_THRESHOLD = 0.40
 CRITICAL_THRESHOLD = 0.50
-# Emergency threshold is configurable via environment variable
-EMERGENCY_THRESHOLD = float(os.environ.get("CONSERVE_EMERGENCY_THRESHOLD", "0.80"))
+_DEFAULT_EMERGENCY_THRESHOLD = 0.80
+
+
+def _emergency_threshold() -> float:
+    """Read CONSERVE_EMERGENCY_THRESHOLD, keeping it above the critical band.
+
+    The hook runs before every tool call, so a typo in the environment
+    must cost the override, not raise on each call.
+    """
+    raw = os.environ.get("CONSERVE_EMERGENCY_THRESHOLD")
+    if raw is None:
+        return _DEFAULT_EMERGENCY_THRESHOLD
+    try:
+        value = float(raw)
+    except ValueError:
+        value = float("nan")
+    if CRITICAL_THRESHOLD < value <= 1.0:
+        return value
+    logger.warning(
+        "Ignoring CONSERVE_EMERGENCY_THRESHOLD=%r: expected a number in (%s, 1]",
+        raw,
+        CRITICAL_THRESHOLD,
+    )
+    return _DEFAULT_EMERGENCY_THRESHOLD
+
+
+EMERGENCY_THRESHOLD = _emergency_threshold()
 
 # Staleness threshold: ignore session files older than this (seconds)
 STALE_SESSION_SECONDS = 60
@@ -493,6 +518,19 @@ def format_hook_output(alert: ContextAlert) -> dict[str, Any]:
     return output
 
 
+def _payload_usage(value: object) -> float | None:
+    """Read the payload's context_usage as a number, or None when it is not one."""
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        if value is not None:
+            logger.warning("Ignoring non-numeric context_usage: %r", value)
+        return None
+    try:
+        return float(value)
+    except ValueError:
+        logger.warning("Ignoring non-numeric context_usage: %r", value)
+        return None
+
+
 def main() -> int:
     """Execute hook entry point.
 
@@ -506,18 +544,20 @@ def main() -> int:
     except json.JSONDecodeError as e:
         logger.warning("Failed to parse hook input as JSON: %s", e)
         hook_input = {}
+    if not isinstance(hook_input, dict):
+        hook_input = {}
 
     # Cursor runs Claude plugin hooks too, and its transcripts carry no
     # usage data, so there is nothing to measure. tool_output_summarizer
     # makes the same exit on the same key.
-    if isinstance(hook_input, dict) and "cursor_version" in hook_input:
+    if "cursor_version" in hook_input:
         return 0
 
     # A subagent's payload carries the parent's session_id and
     # transcript_path (measured on Claude Code 2.1.347), so what this hook
     # would measure is the parent's context, and announcing it would spend
     # the parent's band on a reader whose window it does not describe.
-    if isinstance(hook_input, dict) and hook_input.get("agent_id"):
+    if hook_input.get("agent_id"):
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse"}}))
         return 0
 
@@ -526,7 +566,7 @@ def main() -> int:
 
     if usage is None:
         # Try to extract from hook input if provided
-        usage = hook_input.get("context_usage")
+        usage = _payload_usage(hook_input.get("context_usage"))
         is_estimated = False  # hook input is treated as reliable
 
     if usage is None:
