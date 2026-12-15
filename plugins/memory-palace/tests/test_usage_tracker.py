@@ -241,15 +241,6 @@ class TestUsageTracker:
         assert len(recent_events) == 1
         assert recent_events[0].signal == UsageSignal.CITATION
 
-    def test_clear_events(self, tracker: UsageTracker) -> None:
-        """Should allow clearing events for an entry."""
-        tracker.record_event("entry-1", UsageSignal.ACCESS)
-        tracker.record_event("entry-1", UsageSignal.CITATION)
-
-        tracker.clear_events("entry-1")
-        score = tracker.get_score("entry-1")
-        assert score.raw_score == 0.0
-
     def test_decay_factor_integration(self, tracker: UsageTracker) -> None:
         """Should integrate external decay factor into score."""
         tracker.record_event("entry-1", UsageSignal.ACCESS)

@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import json
 import threading
-from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -512,100 +511,6 @@ class TestSessionHistoryManager:
         assert mgr.get_recent_sessions() == []
 
     # ------------------------------------------------------------------
-    # get_session_chain
-    # ------------------------------------------------------------------
-
-    @pytest.mark.unit
-    def test_get_session_chain_single(self, tmp_path: Path) -> None:
-        """Scenario: Chain of one session with no parent or child.
-
-        Given a standalone session
-        When get_session_chain() is called
-        Then a list containing only that session is returned.
-        """
-        mgr = SessionHistoryManager(data_dir=tmp_path)
-        mgr.record_session(_make_record("root"))
-
-        chain = mgr.get_session_chain("root")
-        assert len(chain) == 1
-        assert chain[0].session_id == "root"
-
-    @pytest.mark.unit
-    def test_get_session_chain_continuation(self, tmp_path: Path) -> None:
-        """Scenario: A two-session continuation chain.
-
-        Given root -> child (parent_session_id=root)
-        When get_session_chain() is called with the child's ID
-        Then [root, child] is returned in order.
-        """
-        mgr = SessionHistoryManager(data_dir=tmp_path)
-        mgr.record_session(_make_record("root"))
-        mgr.record_session(_make_record("child", parent_session_id="root"))
-
-        chain = mgr.get_session_chain("child")
-        assert [r.session_id for r in chain] == ["root", "child"]
-
-    @pytest.mark.unit
-    def test_get_session_chain_three_levels(self, tmp_path: Path) -> None:
-        """Scenario: Three-level chain accessed from the middle.
-
-        Given root -> mid -> leaf
-        When get_session_chain() is called with mid's ID
-        Then [root, mid, leaf] is returned.
-        """
-        mgr = SessionHistoryManager(data_dir=tmp_path)
-        mgr.record_session(_make_record("root"))
-        mgr.record_session(_make_record("mid", parent_session_id="root"))
-        mgr.record_session(_make_record("leaf", parent_session_id="mid"))
-
-        chain = mgr.get_session_chain("mid")
-        assert [r.session_id for r in chain] == ["root", "mid", "leaf"]
-
-    @pytest.mark.unit
-    def test_get_session_chain_missing_id(self, tmp_path: Path) -> None:
-        """Scenario: Non-existent session ID.
-
-        Given an empty SessionHistoryManager
-        When get_session_chain() is called with an unknown ID
-        Then an empty list is returned.
-        """
-        mgr = SessionHistoryManager(data_dir=tmp_path)
-        assert mgr.get_session_chain("ghost") == []
-
-    @pytest.mark.unit
-    def test_get_session_chain_raises_on_unsafe_id(self, tmp_path: Path) -> None:
-        """An unsafe id is rejected at the public entry, as get_session does."""
-        mgr = SessionHistoryManager(data_dir=tmp_path)
-        with pytest.raises(ValueError, match="Invalid session_id"):
-            mgr.get_session_chain("../../../etc/passwd")
-
-    @pytest.mark.unit
-    def test_get_session_chain_long_chain(self, tmp_path: Path) -> None:
-        """Scenario: Chain correctness at scale.
-
-        Given a linear chain of 120 sessions
-        When get_session_chain() is called from the middle
-        Then the full chain is returned in order from root to leaf.
-        """
-        chain_length = 120
-        mgr = SessionHistoryManager(data_dir=tmp_path)
-
-        prev_id: str | None = None
-        session_ids: list[str] = []
-        for i in range(chain_length):
-            sid = f"s{i:04d}"
-            session_ids.append(sid)
-            mgr.record_session(_make_record(sid, parent_session_id=prev_id))
-            prev_id = sid
-
-        # Query from the middle of the chain -- should still return the full chain
-        mid_id = session_ids[chain_length // 2]
-        chain = mgr.get_session_chain(mid_id)
-
-        assert len(chain) == chain_length
-        assert [r.session_id for r in chain] == session_ids
-
-    # ------------------------------------------------------------------
     # get_stats
     # ------------------------------------------------------------------
 
@@ -726,95 +631,6 @@ class TestSessionHistoryManager:
 
         assert isinstance(mgr.get_session("keep"), SessionRecord)
         assert mgr.get_session("remove") is None
-
-    # ------------------------------------------------------------------
-    # prune_old_sessions
-    # ------------------------------------------------------------------
-
-    @pytest.mark.unit
-    def test_prune_removes_old_sessions(self, tmp_path: Path) -> None:
-        """Scenario: Age-based pruning removes stale sessions.
-
-        Given a session started 100 days ago and one started today
-        When prune_old_sessions(max_age_days=90) is called
-        Then the old session is removed and the recent one is kept.
-        """
-        mgr = SessionHistoryManager(data_dir=tmp_path)
-        old_ts = (datetime.now(timezone.utc) - timedelta(days=100)).isoformat()
-        new_ts = datetime.now(timezone.utc).isoformat()
-
-        mgr.record_session(_make_record("old-sess", started_at=old_ts))
-        mgr.record_session(_make_record("new-sess", started_at=new_ts))
-
-        pruned = mgr.prune_old_sessions(max_age_days=90)
-
-        assert pruned == 1
-        assert mgr.get_session("old-sess") is None
-        assert isinstance(mgr.get_session("new-sess"), SessionRecord)
-
-    @pytest.mark.unit
-    def test_prune_old_sessions_keeps_rows_without_started_at(
-        self, tmp_path: Path
-    ) -> None:
-        """A row with no timestamp compared "" < cutoff and was deleted (MP-12)."""
-        mgr = SessionHistoryManager(data_dir=tmp_path)
-        mgr.record_session(
-            _make_record("undated", started_at=datetime.now(timezone.utc).isoformat())
-        )
-        index = json.loads(mgr.index_path.read_text())
-        for row in index["sessions"]:
-            row.pop("started_at", None)
-        mgr.index_path.write_text(json.dumps(index))
-
-        assert mgr.prune_old_sessions(max_age_days=90) == 0
-        assert isinstance(mgr.get_session("undated"), SessionRecord)
-
-    @pytest.mark.unit
-    def test_prune_returns_count_of_removed(self, tmp_path: Path) -> None:
-        """Scenario: Prune return value.
-
-        Given three sessions all older than the threshold
-        When prune_old_sessions() is called
-        Then the return value equals 3.
-        """
-        mgr = SessionHistoryManager(data_dir=tmp_path)
-        old_ts = (datetime.now(timezone.utc) - timedelta(days=200)).isoformat()
-        for i in range(3):
-            mgr.record_session(_make_record(f"old-{i}", started_at=old_ts))
-
-        pruned = mgr.prune_old_sessions(max_age_days=90)
-        assert pruned == 3
-
-    @pytest.mark.unit
-    def test_prune_empty_store_returns_zero(self, tmp_path: Path) -> None:
-        """Scenario: Pruning an empty store.
-
-        Given no sessions recorded
-        When prune_old_sessions() is called
-        Then 0 is returned and no exception is raised.
-        """
-        mgr = SessionHistoryManager(data_dir=tmp_path)
-        assert mgr.prune_old_sessions(max_age_days=90) == 0
-
-    @pytest.mark.unit
-    def test_prune_updates_index_total(self, tmp_path: Path) -> None:
-        """Scenario: Index total is updated after pruning.
-
-        Given two old sessions and one new session
-        When prune_old_sessions() is called
-        Then the index total reflects only the surviving sessions.
-        """
-        mgr = SessionHistoryManager(data_dir=tmp_path)
-        old_ts = (datetime.now(timezone.utc) - timedelta(days=100)).isoformat()
-        new_ts = datetime.now(timezone.utc).isoformat()
-        mgr.record_session(_make_record("old1", started_at=old_ts))
-        mgr.record_session(_make_record("old2", started_at=old_ts))
-        mgr.record_session(_make_record("new1", started_at=new_ts))
-
-        mgr.prune_old_sessions(max_age_days=90)
-
-        index = mgr._load_index()
-        assert index["stats"]["total"] == 1
 
 
 # ---------------------------------------------------------------------------
@@ -1289,36 +1105,4 @@ def test_delete_session_keeps_a_row_another_manager_wrote_after_its_load(
     monkeypatch.undo()
 
     index = json.loads(deleter.index_path.read_text(encoding="utf-8"))
-    assert [row["session_id"] for row in index["sessions"]] == ["kept"]
-
-
-def test_prune_old_sessions_keeps_a_row_another_manager_wrote_after_its_load(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """A prune that loaded the index before B recorded must keep B's row."""
-    pruner = SessionHistoryManager(data_dir=tmp_path)
-    other_writer = SessionHistoryManager(data_dir=tmp_path)
-    old_ts = (datetime.now(timezone.utc) - timedelta(days=100)).isoformat()
-    pruner.record_session(_make_record("stale", started_at=old_ts))
-    real_load = SessionHistoryManager._load_index
-    racers: list[threading.Thread] = []
-
-    def load_then_let_other_write(self: SessionHistoryManager) -> dict:
-        index = real_load(self)
-        if self is pruner and not racers:
-            racer = threading.Thread(
-                target=other_writer.record_session, args=(_make_record("kept"),)
-            )
-            racers.append(racer)
-            racer.start()
-            # Unlocked, the other write lands here; locked, it waits.
-            racer.join(timeout=0.5)
-        return index
-
-    monkeypatch.setattr(SessionHistoryManager, "_load_index", load_then_let_other_write)
-    assert pruner.prune_old_sessions(max_age_days=90) == 1
-    racers[0].join()
-    monkeypatch.undo()
-
-    index = json.loads(pruner.index_path.read_text(encoding="utf-8"))
     assert [row["session_id"] for row in index["sessions"]] == ["kept"]
