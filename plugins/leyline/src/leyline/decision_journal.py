@@ -20,7 +20,6 @@ Plugin wrappers and ``scripts/journal_append.py`` import this module.
 from __future__ import annotations
 
 import contextlib
-import fcntl
 import hashlib
 import json
 import re
@@ -30,7 +29,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from leyline.atomic_file import write_atomic
+from leyline.atomic_file import file_lock, write_atomic
 
 # ---------------------------------------------------------------------------
 # Kind configuration
@@ -536,16 +535,11 @@ def _journal_lock(path: Path) -> Iterator[None]:
     concurrent appends are the expected case.
 
     The lock lives beside the journal rather than on it, so it survives
-    the atomic replace below.
+    the atomic replace below. ``file_lock`` carries the Windows branch a
+    bare ``fcntl`` lacked.
     """
-    path.parent.mkdir(parents=True, exist_ok=True)
-    lock_path = path.with_name(path.name + ".lock")
-    with open(lock_path, "w", encoding="utf-8") as handle:
-        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
-        try:
-            yield
-        finally:
-            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+    with file_lock(path):
+        yield
 
 
 def apply_append(

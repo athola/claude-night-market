@@ -250,3 +250,42 @@ def test_write_content_with_a_path_key_reads_the_existing_file(tmp_path):
         },
     }
     assert _decision(payload) is None
+
+
+def test_blocks_a_suppression_added_by_one_multiedit_edit():
+    """MultiEdit carries edits[], not new_string, so the guard let every
+    suppression it added through. Each edit is now compared with its own
+    old_string.
+    """
+    payload = {
+        "tool_name": "MultiEdit",
+        "tool_input": {
+            "file_path": "/x.py",
+            "edits": [
+                {"old_string": "a = 1", "new_string": "a = 2"},
+                {"old_string": "b = 1", "new_string": "b = 1  # noqa"},
+            ],
+        },
+    }
+    result = _run_stdin(payload)
+    assert result.returncode == 0, result.stderr
+    assert (
+        json.loads(result.stdout)["hookSpecificOutput"]["permissionDecision"] == "deny"
+    )
+
+
+def test_allows_a_multiedit_that_keeps_an_existing_suppression():
+    payload = {
+        "tool_name": "MultiEdit",
+        "tool_input": {
+            "edits": [
+                {
+                    "old_string": "b = 1  # noqa\nc = 1",
+                    "new_string": "b = 1  # noqa\nc = 2",
+                },
+            ],
+        },
+    }
+    result = _run_stdin(payload)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout) == {}

@@ -13,8 +13,9 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import fcntl
 import json
+import os
+import sys
 import time
 from dataclasses import dataclass, field
 
@@ -26,7 +27,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
-from leyline.atomic_file import write_atomic
+from leyline.atomic_file import file_lock, write_atomic
 from leyline.plugin_data import claude_home
 from leyline.tokens import estimate_file_tokens
 
@@ -137,11 +138,26 @@ class QuotaTracker:
                     )
                 self.usage = UsageStats(**data)
             except (json.JSONDecodeError, TypeError, ValueError):
+                # Reading a corrupt file as zero would report a healthy
+                # quota and let the next write erase the history. Keep the
+                # file for inspection and start a fresh count beside it.
+                self._set_aside_corrupt()
                 self.usage = UsageStats()
         else:
             self.usage = UsageStats()
 
         self._cleanup_old_data()
+
+    def _set_aside_corrupt(self) -> None:
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")  # noqa: UP017 - Python 3.9 import compat (see module docstring)
+        backup = self.usage_file.with_name(f"{self.usage_file.name}.corrupt-{stamp}")
+        try:
+            os.replace(self.usage_file, backup)
+        except FileNotFoundError:
+            return  # another process already moved it aside
+        sys.stderr.write(
+            f"leyline quota: corrupt usage file {self.usage_file}; moved to {backup}\n"
+        )
 
     def _save_usage(self) -> None:
         """Save usage data to storage."""
@@ -192,22 +208,18 @@ class QuotaTracker:
         construction time would overwrite whatever another process wrote
         since.
         """
-        lock_path = self.usage_file.with_suffix(".lock")
-        with lock_path.open("w") as lock_handle:
-            fcntl.flock(lock_handle, fcntl.LOCK_EX)
-            try:
-                self._load_usage()
-                self.usage.requests_this_minute += 1
-                self.usage.requests_today += 1
-                self.usage.tokens_this_minute += tokens
-                self.usage.tokens_today += tokens
-                self.usage.last_request_time = time.time()
-                self._save_usage()
-            finally:
-                fcntl.flock(lock_handle, fcntl.LOCK_UN)
+        with file_lock(self.usage_file):
+            self._load_usage()
+            self.usage.requests_this_minute += 1
+            self.usage.requests_today += 1
+            self.usage.tokens_this_minute += tokens
+            self.usage.tokens_today += tokens
+            self.usage.last_request_time = time.time()
+            self._save_usage()
 
     def get_current_usage(self) -> UsageStats:
-        """Get current usage statistics."""
+        """Get current usage statistics, as every writer has left them."""
+        self._load_usage()
         return self.usage
 
     def get_quota_status(self) -> tuple[str, list[str]]:
@@ -218,7 +230,7 @@ class QuotaTracker:
             Status levels: "healthy", "warning", "critical"
 
         """
-        self._cleanup_old_data()
+        self._load_usage()
         warnings = []
 
         # Calculate usage percentages (guard against zero config limits)
@@ -284,7 +296,7 @@ class QuotaTracker:
             Tuple of (can_proceed, list of issues)
 
         """
-        self._cleanup_old_data()
+        self._load_usage()
         issues = []
 
         # Check if tokens would exceed limits

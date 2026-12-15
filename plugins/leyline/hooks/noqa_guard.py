@@ -152,6 +152,26 @@ def _read_payload() -> dict[str, Any]:
     }
 
 
+def _replacements(tool_input: dict[str, Any]) -> list[tuple[object, object]]:
+    """Return each (new text, text it replaces) pair the tool would write.
+
+    Read the fields present, not the tool name: Cursor maps an Edit
+    matcher to Write, and its string-replace input uses `path`. MultiEdit
+    carries its pairs in ``edits``.
+    """
+    edits = tool_input.get("edits")
+    if isinstance(edits, list):
+        return [
+            (edit.get("new_string", ""), edit.get("old_string", ""))
+            for edit in edits
+            if isinstance(edit, dict)
+        ]
+    if "new_string" in tool_input:
+        return [(tool_input.get("new_string", ""), tool_input.get("old_string", ""))]
+    path = tool_input.get("file_path") or tool_input.get("path")
+    return [(tool_input.get("content", ""), _existing_text(path))]
+
+
 def main() -> None:
     """Check tool input for lint suppression directives.
 
@@ -161,31 +181,19 @@ def main() -> None:
     """
     payload = _read_payload()
     tool_name = payload.get("tool_name", "")
-    if tool_name not in ("Edit", "Write"):
-        print(json.dumps({}))
-        return
-
     tool_input = payload.get("tool_input", {})
-    if not isinstance(tool_input, dict):
+    if tool_name not in ("Edit", "Write", "MultiEdit") or not isinstance(
+        tool_input, dict
+    ):
         print(json.dumps({}))
         return
 
-    # Read the fields present, not the tool name: Cursor maps an Edit
-    # matcher to Write, and its string-replace input uses `path`.
-    if "new_string" in tool_input:
-        text_to_check = tool_input.get("new_string", "")
-        previous = tool_input.get("old_string", "")
-    else:
-        text_to_check = tool_input.get("content", "")
-        previous = _existing_text(tool_input.get("file_path") or tool_input.get("path"))
-
-    if not isinstance(text_to_check, str) or not text_to_check:
-        print(json.dumps({}))
-        return
-    if not isinstance(previous, str):
-        previous = ""
-
-    hits = added_suppressions(text_to_check, previous)
+    hits: list[str] = []
+    for text_to_check, previous in _replacements(tool_input):
+        if isinstance(text_to_check, str) and text_to_check:
+            hits += added_suppressions(
+                text_to_check, previous if isinstance(previous, str) else ""
+            )
     if not hits:
         print(json.dumps({}))
         return

@@ -29,6 +29,7 @@ def _levels_the_tracker_returns(tmp_path: Path) -> set[str]:
     for requests in (0, 85, 100):
         tracker = QuotaTracker("doc-check", config, storage_dir=tmp_path)
         tracker.usage.requests_this_minute = requests
+        tracker._save_usage()
         levels.add(tracker.get_quota_status()[0])
     return levels
 
