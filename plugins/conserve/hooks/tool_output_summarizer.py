@@ -416,7 +416,12 @@ def main() -> int:
     # Cumulative bloat warning, once per upward crossing for the session.
     # The measured tail stays above the threshold once it gets there, so an
     # unconditional warning repeated on every later Bash, Read and Grep.
-    session_file = resolve_session_file(hook_input.get("transcript_path"))
+    # A subagent's payload names the parent's transcript, so the bloat it
+    # would measure, and the band it would spend, are the parent's.
+    in_subagent = bool(hook_input.get("agent_id"))
+    session_file = (
+        None if in_subagent else resolve_session_file(hook_input.get("transcript_path"))
+    )
     if session_file:
         assessment = assess_output_bloat(session_file)
         if announce_on_rise(

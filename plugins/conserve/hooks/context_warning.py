@@ -513,6 +513,14 @@ def main() -> int:
     if isinstance(hook_input, dict) and "cursor_version" in hook_input:
         return 0
 
+    # A subagent's payload carries the parent's session_id and
+    # transcript_path (measured on Claude Code 2.1.347), so what this hook
+    # would measure is the parent's context, and announcing it would spend
+    # the parent's band on a reader whose window it does not describe.
+    if isinstance(hook_input, dict) and hook_input.get("agent_id"):
+        print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse"}}))
+        return 0
+
     # Get context usage - try environment first, then hook input
     usage, is_estimated = get_context_usage_from_env(hook_input.get("transcript_path"))
 

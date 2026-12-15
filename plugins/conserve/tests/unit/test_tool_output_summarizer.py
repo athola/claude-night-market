@@ -497,6 +497,35 @@ class TestToolOutputSummarizerMain:
         assert len(captured) == 0
 
     @pytest.mark.unit
+    def test_a_subagent_call_does_not_measure_the_parents_transcript(
+        self, monkeypatch: pytest.MonkeyPatch
+    ):
+        """A subagent's payload names the parent's transcript.
+
+        Measured on Claude Code 2.1.347. Bloat read from it is the parent's,
+        and announcing it would spend the parent's band.
+        """
+        hook_input = json.dumps(
+            {
+                "tool_name": "Bash",
+                "session_id": "s-1",
+                "transcript_path": "/parent/s-1.jsonl",
+                "agent_id": "a-1",
+            }
+        )
+        monkeypatch.setattr("sys.stdin", io.StringIO(hook_input))
+        asked: list[object] = []
+        monkeypatch.setattr(
+            summarizer,
+            "resolve_session_file",
+            lambda transcript=None: asked.append(transcript),
+        )
+        monkeypatch.setattr("builtins.print", lambda *_a, **_k: None)
+
+        assert main() == 0
+        assert asked == []
+
+    @pytest.mark.unit
     def test_main_bash_tool_ok_severity(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ):

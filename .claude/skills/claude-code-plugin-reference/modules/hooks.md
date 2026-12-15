@@ -53,6 +53,16 @@ interactive subagent spawns run in the background, so a Stop hook that
 blocks on unfinished work must check them: `egregore`'s Stop hook lets the
 session stop while an `egregore:orchestrator` subagent is in flight.
 
+A hook that fires inside a subagent receives the parent's `session_id`
+and the parent's `transcript_path`, plus the subagent's `agent_id` and
+`agent_type`. The docs name the two agent fields and say nothing of the
+other two. The rest was measured on 2.1.347 by logging PreToolUse input
+from a parent and one subagent. Per-session state therefore needs
+`agent_id` in its key, as imbue's read counter has it, or a subagent
+spends the parent's budget. conserve's context and bloat warnings skip
+subagent calls, because the transcript they would measure is the
+parent's.
+
 `SessionStart` gained a fifth source value in 2.1.212: a session opened
 as a fork reports `"fork"`. A matcher that enumerates the other four
 silently stops firing for forks, which is what
