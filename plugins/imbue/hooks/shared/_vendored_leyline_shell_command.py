@@ -46,7 +46,10 @@ _WRAPPERS: dict[str, tuple[frozenset[str], int]] = {
     "timeout": (frozenset(("-s", "-k", "--signal", "--kill-after")), 1),
     "xargs": (frozenset(("-a", "-d", "-E", "-I", "-L", "-n", "-P", "-s")), 0),
     "setsid": (frozenset(), 0),
-    "flock": (frozenset(("-w", "-E", "--timeout", "--conflict-exit-code")), 1),
+    "flock": (
+        frozenset(("-w", "-E", "--wait", "--timeout", "--conflict-exit-code")),
+        1,
+    ),
     "ionice": (frozenset(("-c", "-n", "-p", "--class", "--classdata")), 0),
     "stdbuf": (frozenset(("-i", "-o", "-e", "--input", "--output", "--error")), 0),
     "watch": (frozenset(("-n", "--interval")), 0),
@@ -106,6 +109,23 @@ def _shell_script(words: list[str], index: int) -> str | None:
     return None
 
 
+def _takes_value(word: str, value_options: frozenset[str]) -> bool:
+    """Return True if this option word consumes the next word.
+
+    Short options bundle, so ``-nw 5`` is ``-n -w 5``: the last letter of
+    a bundle decides whether the next word is its value.
+    """
+    if word in value_options:
+        return True
+    letters = word[1:]
+    return (
+        word.startswith("-")
+        and len(letters) > 1
+        and letters.isalpha()
+        and f"-{word[-1]}" in value_options
+    )
+
+
 def _wrapper_script(wrapper: str, words: list[str], index: int) -> str | None:
     """Return the shell script a wrapper runs from a string, or None.
 
@@ -124,7 +144,7 @@ def _wrapper_script(wrapper: str, words: list[str], index: int) -> str | None:
                 script = rest[position + 1]
                 position += 2
                 continue
-            position += 2 if rest[position] in value_options else 1
+            position += 2 if _takes_value(rest[position], value_options) else 1
         position += 1  # the lock file
         if (
             script is None
@@ -132,6 +152,14 @@ def _wrapper_script(wrapper: str, words: list[str], index: int) -> str | None:
             and rest[position] in ("-c", "--command")
         ):
             script = rest[position + 1]
+        if script is None:
+            # An option this parser does not know can shift the walk, so
+            # any -c still yields a candidate. The caller reads the argv
+            # too, so a wrong candidate cannot hide a commit.
+            for found, word in enumerate(rest[:-1]):
+                if word in ("-c", "--command"):
+                    script = rest[found + 1]
+                    break
         return _unquote(script) if script is not None else None
     if wrapper == "watch":
         value_options = _WRAPPERS["watch"][0]
@@ -139,7 +167,7 @@ def _wrapper_script(wrapper: str, words: list[str], index: int) -> str | None:
         while position < len(rest) and rest[position].startswith("-"):
             if rest[position] in ("-x", "--exec"):
                 return None  # runs argv directly, no shell
-            position += 2 if rest[position] in value_options else 1
+            position += 2 if _takes_value(rest[position], value_options) else 1
         return " ".join(_unquote(word) for word in rest[position:]) or None
     return None
 
@@ -173,7 +201,7 @@ def _segment_commits(segment: str, depth: int = 0) -> bool:
         value_options, operands = _WRAPPERS[wrapper]
         index += 1
         while index < len(words) and words[index].startswith("-"):
-            index += 2 if words[index] in value_options else 1
+            index += 2 if _takes_value(words[index], value_options) else 1
         index += operands
     else:
         return False
