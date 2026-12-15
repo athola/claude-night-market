@@ -222,8 +222,9 @@ class TestHomeostaticMonitorSkipPath:
         queue = ImprovementQueue(queue_file)
         queue.flag_skill("test-skill", 0.5, "exec-001")
         queue.start_evaluation("test-skill", 0.3)
-        # Simulate regression: avg gap (0.5) >= baseline (0.3)
-        queue.skills["test-skill"].eval_gaps = [0.5]
+        # Simulate regression over a full window: gap (0.5) >= baseline (0.3)
+        for _ in range(queue.skills["test-skill"].eval_target):
+            queue.record_eval_execution("test-skill", 0.5)
         queue.evaluate("test-skill")
 
         entry = queue.skills["test-skill"]

@@ -64,7 +64,9 @@ def test_start_evaluation_keeps_a_flag_written_after_it_loaded(
 
 def test_evaluate_keeps_a_flag_written_after_it_loaded(tmp_path: Path) -> None:
     queue_file = tmp_path / "improvement-queue.json"
-    _evaluating_queue(queue_file, "abstract:beta")
+    queue = _evaluating_queue(queue_file, "abstract:beta")
+    for _ in range(queue.skills["abstract:beta"].eval_target):
+        queue.record_eval_execution("abstract:beta", 0.6)
     stale_process = ImprovementQueue(queue_file)
     ImprovementQueue(queue_file).flag_skill("abstract:alpha", 0.4, "session-1")
 

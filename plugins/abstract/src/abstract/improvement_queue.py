@@ -415,8 +415,9 @@ class ImprovementQueue:
 
         Returns:
             "promote" if improved, "pending_rollback_review" otherwise,
-            "unknown" for a skill not in the queue, and "not_evaluating"
-            for one with no open window.
+            "unknown" for a skill not in the queue, "not_evaluating"
+            for one with no open window, and "not_complete" for a window
+            that has fewer than ``eval_target`` recorded runs.
 
         """
         with self._locked_reload():
@@ -430,6 +431,8 @@ class ImprovementQueue:
                     f" (status {entry.status!r})"
                 )
                 return "not_evaluating"
+            if entry.eval_executions < entry.eval_target:
+                return "not_complete"
 
             # Each recorded gap already covers every run since the window
             # opened, so the last one is the window's. Averaging them would

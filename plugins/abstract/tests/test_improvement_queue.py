@@ -405,10 +405,25 @@ class TestEvaluationTransitions:
         queue = ImprovementQueue(tmp_path / "queue.json")
         queue.flag_skill("abstract:s", 0.6, "exec-1")
         queue.start_evaluation("abstract:s", 0.6)
-        queue.record_eval_execution("abstract:s", 0.9)
+        for _ in range(queue.skills["abstract:s"].eval_target):
+            queue.record_eval_execution("abstract:s", 0.9)
 
         assert queue.evaluate("abstract:s") == "pending_rollback_review"
         assert queue.evaluate("abstract:s") == "not_evaluating"
+
+    @pytest.mark.unit
+    def test_evaluate_does_not_decide_an_unfinished_window(
+        self, tmp_path: Path
+    ) -> None:
+        """One good run is not a window: the decision waits for eval_target."""
+        queue = ImprovementQueue(tmp_path / "queue.json")
+        queue.flag_skill("abstract:s", 0.6, "exec-1")
+        queue.start_evaluation("abstract:s", 0.6)
+        queue.record_eval_execution("abstract:s", 0.0)
+
+        assert queue.evaluate("abstract:s") == "not_complete"
+        stored = ImprovementQueue(tmp_path / "queue.json").skills["abstract:s"]
+        assert stored.status == "evaluating"
 
     @pytest.mark.unit
     def test_start_evaluation_warns_when_it_restarts_an_open_window(
