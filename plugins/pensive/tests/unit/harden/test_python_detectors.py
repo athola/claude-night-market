@@ -144,6 +144,43 @@ class TestPY04ShellMode:
         severities = [getattr(f, "severity", "?") for f in _scan(src) if f.id == "PY04"]
         assert severities == ["LOW"]
 
+    @pytest.mark.parametrize("func", ["system", "popen"])
+    def test_os_shell_helpers_fire_without_a_shell_keyword(self, func: str) -> None:
+        """os.system and os.popen always run a shell and take no keyword.
+
+        The shell-keyword guard returned early for them, so the commonest
+        CWE-78 shape went unreported though both were in the chain list.
+        """
+        call = "os." + func
+        src = textwrap.dedent(f"""
+            import os
+            def run_it(x):
+                {call}("rm -rf " + x)
+                {call}("ls")
+        """)
+        severities = [getattr(f, "severity", "?") for f in _scan(src) if f.id == "PY04"]
+        assert sorted(severities) == ["HIGH", "LOW"]
+
+    def test_a_shell_flag_the_scanner_cannot_resolve_is_reported(self) -> None:
+        """shell=flag turns the shell on whenever flag is truthy."""
+        kw = "shell" + "=flag"
+        src = textwrap.dedent(f"""
+            import subprocess
+            def run_it(cmd, flag):
+                return subprocess.run(cmd, {kw})
+        """)
+        severities = [getattr(f, "severity", "?") for f in _scan(src) if f.id == "PY04"]
+        assert severities == ["MEDIUM"]
+
+    def test_a_literal_false_shell_flag_stays_silent(self) -> None:
+        kw = "shell" + "=False"
+        src = textwrap.dedent(f"""
+            import subprocess
+            def run_it(cmd):
+                return subprocess.run(cmd, {kw})
+        """)
+        assert "PY04" not in _ids(_scan(src))
+
     def test_built_command_string_stays_high_severity(self) -> None:
         """An f-string command is the CWE-78 injection case.
 
