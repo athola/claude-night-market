@@ -189,7 +189,7 @@ class TestDelegator:
             "text",
             "chat",
             "--model",
-            model or "MiniMax-M3.1-Flash",
+            model or "MiniMax-M4",
             "--message",
             "summarize this",
         ]

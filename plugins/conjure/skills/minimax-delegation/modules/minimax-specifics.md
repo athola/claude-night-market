@@ -2,16 +2,16 @@
 
 ## Model Reference
 
-`MiniMax-M3.1-Flash` is the default and fast-response selection.
-`MiniMax-M4`, the flagship, is the large-context selection. Explicit
+`MiniMax-M4`, the flagship, is the default and large-context selection.
+`MiniMax-M3.1-Flash` is the fast-response selection. Explicit
 model options and saved service overrides remain authoritative,
 including legacy IDs. MiniMax retired the M2.5 and M2.7 families on
 2026-11-18 and lists `MiniMax-M3` as legacy ([models][models]).
 
 | Model | Use Case | Context | Thinking |
 |-------|----------|---------|----------|
-| `MiniMax-M3.1-Flash` | Default delegation | 1,000,000 tokens | On, depth set by `effort` |
-| `MiniMax-M4` | Large-context selection | 1,000,000 tokens | On, depth set by `effort` |
+| `MiniMax-M4` | Default and large-context delegation | 1,000,000 tokens | On, depth set by `effort` |
+| `MiniMax-M3.1-Flash` | Fast-response selection | 1,000,000 tokens | On, depth set by `effort` |
 | `MiniMax-M3` | Legacy, still served | 1,000,000 tokens | On, depth not tunable |
 
 On M4 and M3.1-Flash, `effort` defaults to `max` when omitted, the

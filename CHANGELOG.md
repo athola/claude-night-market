@@ -13,7 +13,7 @@ Process scaffolding that a frontier model does not need is cut or made
 opt-in, and code that nothing ran is given an entry point or deleted.
 Every hook that blocks still decides as it did in 1.10.6, which
 `tests/test_hook_decisions_unchanged.py` checks against a recorded
-baseline. Across the branch: 34,144 lines removed, 17,664 added.
+baseline. Across the branch: 34,153 lines removed, 17,677 added.
 
 ### Added
 
@@ -100,6 +100,10 @@ baseline. Across the branch: 34,144 lines removed, 17,664 added.
   `leyline:progressive-loading` went from 17,388 words to 730 and
   `leyline:evaluation-framework` from 10,800 to 5,378. The always-on
   skill listing is 7,661 words, down from 7,699.
+- **MiniMax default model.** conjure's MiniMax delegation now defaults to
+  MiniMax-M4, matching the expert and large-context models. M3.1-Flash
+  stays the fast-response model. A default delegation costs more per
+  token as a result.
 
 ### Removed
 
