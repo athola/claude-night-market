@@ -180,6 +180,10 @@ python3 -m scripts.war_room consult --seat red_team --seat scout \
 
 # Borda count of ballots ({"voter": "1. COA_A - ...", ...})
 python3 -m scripts.war_room tally --ballots ballots.json COA_A COA_B
+
+# Reversibility Score (five 1-5 scores) and the mode it routes to
+python3 -m scripts.war_room assess --reversal-cost 2 --time-lock-in 3 \
+  --blast-radius 2 --information-loss 2 --reputation-impact 1
 ```
 
 ### In Claude Code

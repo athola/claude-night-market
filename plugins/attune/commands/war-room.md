@@ -87,7 +87,9 @@ The War Room automatically assesses decision reversibility using five dimensions
 | **Information Loss** | All options preserved | Critical paths closed |
 | **Reputation Impact** | Internal only | Public trust at stake |
 
-**RS = Sum / 25** → Routes to appropriate deliberation mode.
+**RS = Sum / 25**, from 0.20 to 1.0, picks the deliberation mode. The
+conjure plugin computes it: `python3 -m scripts.war_room assess` with the
+five scores and `--thresholds <profile>` prints the score, type and mode.
 
 ## Arguments
 

@@ -16,6 +16,8 @@ every time. This module exposes those parts:
   their answers, failures and unavailable seats as JSON
 - ``tally``: Borda-count a set of ballots against COA labels
 - ``suggest``: the keyword check for whether a message warrants a panel
+- ``assess``: the Reversibility Score of five dimension scores, and the
+  deliberation mode it routes to
 
 An unavailable seat is reported, not filled. The playbook says a panel
 that could not reach external models is not a panel, so the Haiku
@@ -46,6 +48,7 @@ from scripts.war_room.hooks import should_suggest_war_room
 from scripts.war_room.models import WarRoomSession
 from scripts.war_room.orchestrator import WarRoomOrchestrator
 from scripts.war_room.phases import compute_borda_scores
+from scripts.war_room.reversibility import DIMENSIONS, PROFILES, assess
 
 _PANELS = {"lightweight": LIGHTWEIGHT_PANEL, "full_council": FULL_COUNCIL}
 
@@ -194,6 +197,12 @@ def _cmd_suggest(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_assess(args: argparse.Namespace) -> int:
+    scores = {name: getattr(args, name) for name in DIMENSIONS}
+    print(json.dumps(assess(scores, args.thresholds), indent=2))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the argument parser for ``python -m scripts.war_room``."""
     parser = argparse.ArgumentParser(
@@ -242,6 +251,21 @@ def build_parser() -> argparse.ArgumentParser:
     suggest.add_argument("message")
     suggest.add_argument("--threshold", type=float, default=0.7)
     suggest.set_defaults(func=_cmd_suggest)
+
+    assess_cmd = sub.add_parser(
+        "assess", help="Reversibility Score and the mode it routes to"
+    )
+    for name in DIMENSIONS:
+        assess_cmd.add_argument(
+            f"--{name.replace('_', '-')}",
+            dest=name,
+            type=int,
+            choices=range(1, 6),
+            required=True,
+            metavar="1-5",
+        )
+    assess_cmd.add_argument("--thresholds", choices=sorted(PROFILES), default="default")
+    assess_cmd.set_defaults(func=_cmd_assess)
     return parser
 
 

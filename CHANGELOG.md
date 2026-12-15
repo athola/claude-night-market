@@ -13,7 +13,7 @@ Process scaffolding that a frontier model does not need is cut or made
 opt-in, and code that nothing ran is given an entry point or deleted.
 Every hook that blocks still decides as it did in 1.10.6, which
 `tests/test_hook_decisions_unchanged.py` checks against a recorded
-baseline. Across the branch: 34,061 lines removed, 16,289 added.
+baseline. Across the branch: 34,094 lines removed, 16,754 added.
 
 ### Added
 
@@ -28,7 +28,9 @@ baseline. Across the branch: 34,061 lines removed, 16,289 added.
   each decision.
 - **Entry points for code only tests reached:**
   - conjure `python3 -m scripts.war_room` (`panel`, `consult`, `tally`,
-    `suggest`), and the attune war-room docs now call it;
+    `suggest`, `assess`), and the attune war-room docs now call it.
+    `assess` computes the Reversibility Score and its mode, which the
+    playbook described only in prose;
   - egregore `manifest.py`, `notify.py` and `conventions.py` CLIs;
   - tome `triz --depth`, `ideation` and `research_planner` CLIs;
   - sanctum `python -m sanctum.validators` and `make validate-structure`;
@@ -89,6 +91,16 @@ baseline. Across the branch: 34,061 lines removed, 16,289 added.
 
 ### Fixed
 
+- memory-palace `index prune-orphans` refused to clean rows for captures
+  the queue pruned before `forget_stored` was wired in. It now accepts an
+  orphan set when every orphan is an auto-capture older than the oldest
+  live one.
+- conserve context warnings counted subagent tool calls against the
+  parent's bands. A subagent payload carries the parent's `session_id`
+  and transcript, so its calls spent the parent's warnings. Calls with an
+  `agent_id` no longer measure or advance the bands.
+- attune war-room docs gave the lowest Reversibility Score as 0.04. Five
+  dimensions scored at least 1 give 0.20.
 - parseltongue `check-compat` reported Python 3.0 for code the running
   interpreter could not parse. It now reports a floor above the running
   version and reads PEP 695 syntax as 3.12.

@@ -42,7 +42,7 @@ RS = (Reversal Cost + Time Lock-In + Blast Radius + Information Loss + Reputatio
 
 | RS Range | Type | Mode | Resources |
 |----------|------|------|-----------|
-| 0.04 - 0.40 | **Type 2** | Express | 1 expert, < 2 min |
+| 0.20 - 0.40 | **Type 2** | Express | 1 expert, < 2 min |
 | 0.41 - 0.60 | **Type 1B** | Lightweight | 3 experts, 5-10 min |
 | 0.61 - 0.80 | **Type 1A** | Full Council | 7 experts, 15-30 min |
 | 0.81 - 1.00 | **Type 1A+** | Delphi | 7 experts, 30-60 min |
