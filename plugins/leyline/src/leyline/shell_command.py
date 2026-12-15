@@ -113,10 +113,24 @@ def _wrapper_script(wrapper: str, words: list[str], index: int) -> str | None:
     """
     rest = words[index + 1 :]
     if wrapper == "flock":
-        for position, word in enumerate(rest[:-1]):
-            if word in ("-c", "--command"):
-                return _unquote(rest[position + 1])
-        return None
+        # flock [options] FILE -c SCRIPT, where -c may also sit among the
+        # options. Anything after the lock file that is not -c is argv.
+        value_options = _WRAPPERS["flock"][0]
+        position, script = 0, None
+        while position < len(rest) and rest[position].startswith("-"):
+            if rest[position] in ("-c", "--command") and position + 1 < len(rest):
+                script = rest[position + 1]
+                position += 2
+                continue
+            position += 2 if rest[position] in value_options else 1
+        position += 1  # the lock file
+        if (
+            script is None
+            and position + 1 < len(rest)
+            and rest[position] in ("-c", "--command")
+        ):
+            script = rest[position + 1]
+        return _unquote(script) if script is not None else None
     if wrapper == "watch":
         value_options = _WRAPPERS["watch"][0]
         position = 0
@@ -147,8 +161,13 @@ def _segment_commits(segment: str, depth: int = 0) -> bool:
         if wrapper not in _WRAPPERS:
             break
         script = _wrapper_script(wrapper, words, index)
-        if script is not None:
-            return depth < _MAX_SCRIPT_DEPTH and _commits_anywhere(script, depth + 1)
+        # A misread script must not hide the argv, so check both ways.
+        if (
+            script is not None
+            and depth < _MAX_SCRIPT_DEPTH
+            and _commits_anywhere(script, depth + 1)
+        ):
+            return True
         value_options, operands = _WRAPPERS[wrapper]
         index += 1
         while index < len(words) and words[index].startswith("-"):
