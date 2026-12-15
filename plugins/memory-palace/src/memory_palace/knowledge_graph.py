@@ -127,8 +127,11 @@ CREATE VIRTUAL TABLE IF NOT EXISTS entities_fts USING fts5(
 );
 """
 
+# entities_fts has no key, so INSERT OR REPLACE never replaced a row: each
+# upsert must drop the entity's old row before writing its new one.
+_FTS_DELETE_SQL = "DELETE FROM entities_fts WHERE entity_id = ?;"
 _FTS_SYNC_SQL = """
-INSERT OR REPLACE INTO entities_fts(entity_id, name, entity_type)
+INSERT INTO entities_fts(entity_id, name, entity_type)
 VALUES (?, ?, ?);
 """
 
@@ -172,6 +175,7 @@ class KnowledgeGraph(SqliteGraphBase):
             (entity_id, entity_type, name, meta_json, now, now),
         )
         if self._has_fts:
+            self._conn.execute(_FTS_DELETE_SQL, (entity_id,))
             self._conn.execute(_FTS_SYNC_SQL, (entity_id, name, entity_type))
         self._conn.commit()
 

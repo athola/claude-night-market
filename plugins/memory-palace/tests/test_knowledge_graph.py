@@ -300,6 +300,17 @@ class TestFTS:
         assert len(results) >= 1
         assert results[0]["entity_id"] == "e1"
 
+    def test_reupsert_and_rename_keep_one_search_row(
+        self, graph: KnowledgeGraph
+    ) -> None:
+        """An update replaces the entity's index row instead of adding one."""
+        graph.upsert_entity(entity_id="e1", entity_type="palace", name="Alpha Room")
+        graph.upsert_entity(entity_id="e1", entity_type="palace", name="Alpha Room")
+        graph.upsert_entity(entity_id="e1", entity_type="palace", name="Beta Hall")
+
+        assert graph.search("alpha") == []
+        assert [r["entity_id"] for r in graph.search("beta")] == ["e1"]
+
     def test_search_empty_query(self, graph: KnowledgeGraph) -> None:
         """An empty query returns nothing rather than everything."""
         results = graph.search("")
