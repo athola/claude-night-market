@@ -295,22 +295,6 @@ class KnowledgeGraph(SqliteGraphBase):
     # Synapses (weighted links)
     # ------------------------------------------------------------------
 
-    def get_active_triples_involving(
-        self, entity_ids: list[str], at_time: str
-    ) -> list[dict[str, Any]]:
-        """Fetch triples valid at *at_time* whose subject or object is in *entity_ids*."""
-        if not entity_ids:
-            return []
-        ids = json.dumps(entity_ids)
-        return self._rows(
-            "SELECT * FROM triples"
-            " WHERE (valid_from = '' OR valid_from IS NULL OR valid_from <= ?)"
-            "   AND (valid_to = '' OR valid_to IS NULL OR valid_to > ?)"
-            "   AND (subject_id IN (SELECT value FROM json_each(?))"
-            "        OR object_id IN (SELECT value FROM json_each(?)))",
-            (at_time, at_time, ids, ids),
-        )
-
     def create_synapse(
         self,
         source_id: str,
@@ -384,25 +368,6 @@ class KnowledgeGraph(SqliteGraphBase):
         )
         self._conn.commit()
         return cur.lastrowid or 0
-
-    def get_journeys_by_entity(self, entity_id: str) -> list[dict[str, Any]]:
-        """Get all journeys for an entity, oldest first."""
-        return self._rows(
-            "SELECT * FROM journeys WHERE entity_id = ? ORDER BY started_at",
-            (entity_id,),
-        )
-
-    def get_journey_waypoint_events(self, entity_id: str) -> list[dict[str, Any]]:
-        """Join an entity's journeys to their waypoints, in journey/sequence order."""
-        return self._rows(
-            """SELECT j.id AS journey_id, j.trigger,
-                      w.sequence, w.palace_id, w.entity_delta
-               FROM journeys j
-               JOIN waypoints w ON w.journey_id = j.id
-               WHERE j.entity_id = ?
-               ORDER BY j.id, w.sequence""",
-            (entity_id,),
-        )
 
     def get_journey(self, journey_id: int) -> dict[str, Any] | None:
         """Fetch a journey by ID."""
