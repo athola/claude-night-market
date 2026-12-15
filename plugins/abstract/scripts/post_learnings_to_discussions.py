@@ -281,66 +281,6 @@ def _parse_high_impact_issues(section: str) -> list[dict[str, Any]]:
     return issues
 
 
-def format_discussion_body(summary: LearningSummary) -> str:
-    """Format a Discussion post body from parsed learnings.
-
-    Args:
-        summary: Parsed learning summary
-
-    Returns:
-        Markdown-formatted discussion body
-
-    """
-    lines: list[str] = []
-
-    lines.append("## Summary Stats")
-    lines.append("")
-    lines.append(f"- **Analysis Period**: {summary.analysis_period}")
-    lines.append(f"- **Skills Analyzed**: {summary.skills_analyzed}")
-    lines.append(f"- **Total Executions**: {summary.total_executions}")
-    lines.append(f"- **Last Updated**: {summary.last_updated}")
-    lines.append("")
-
-    if summary.high_impact_issues:
-        lines.append("## Top Issues")
-        lines.append("")
-        for issue in summary.high_impact_issues[:5]:
-            severity = issue.get("severity", "unknown")
-            metric = issue.get("metric", "")
-            issue_type = issue.get("type", "")
-            lines.append(
-                f"- **{issue['skill']}** [{severity}]: {metric} ({issue_type})"
-            )
-        lines.append("")
-
-    if summary.slow_skills:
-        lines.append("## Slow Execution Patterns")
-        lines.append("")
-        for slow in summary.slow_skills[:5]:
-            lines.append(
-                f"- `{slow['skill']}`: avg {slow['avg_duration']}, "
-                f"max {slow['max_duration']} ({slow['executions']} runs)"
-            )
-        lines.append("")
-
-    if summary.low_rated_skills:
-        lines.append("## Low-Rated Skills")
-        lines.append("")
-        for low in summary.low_rated_skills[:5]:
-            lines.append(f"- `{low['skill']}`: {low['rating']}/5.0")
-        lines.append("")
-
-    lines.append("---")
-    lines.append("*Auto-posted by Phase 6a Collective Intelligence Loop (Issue #69)*")
-    lines.append("")
-    lines.append(
-        "React with \U0001f44d if you've experienced similar issues. "
-        "Items with 3+ reactions will be promoted to Issues."
-    )
-
-    return "\n".join(lines)
-
-
 def run_gh_graphql(query: str, variables: dict[str, Any] | None = None) -> Any:
     """Run a GraphQL query via gh api (AR-30).
 
@@ -598,7 +538,7 @@ def compose_enriched_body(
     """Build the full discussion body with enrichment sections.
 
     Layers (in order):
-    1. Original summary (legacy format_discussion_body output)
+    1. Summary stats (`_legacy_summary_block`)
     2. Enriched issues with Detail and Recent Errors
     3. Performance summary table
     4. Named failure modes (clustered errors)

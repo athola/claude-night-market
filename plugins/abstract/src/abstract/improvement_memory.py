@@ -220,64 +220,6 @@ class ImprovementMemory:
         hypotheses.sort(key=lambda e: e["timestamp"], reverse=True)
         return hypotheses
 
-    def get_insights_by_category(
-        self,
-        category: str,
-        skill_ref: str | None = None,
-    ) -> list:
-        """Get all insights of a given category.
-
-        If skill_ref is given, scoped to that skill. Otherwise returns
-        matching insights across all skills.
-        """
-        if skill_ref is not None:
-            entries = self.insights.get(skill_ref, [])
-        else:
-            entries = []
-            for skill_entries in self.insights.values():
-                entries.extend(skill_entries)
-        return [e for e in entries if e["category"] == category]
-
-    def synthesize_forward_plan(self, skill_ref: str) -> dict:
-        """Synthesize a forward-looking improvement plan.
-
-        Based on the Hyperagents persistent memory pattern:
-        - What worked (effective strategies)
-        - What failed (avoid these)
-        - Current hypotheses
-        - Recommended next steps
-
-        Returns dict with keys: effective_strategies, failed_strategies,
-        hypotheses, recommended_approach.
-
-        Deterministic: filters and organizes existing data only,
-        no LLM calls.
-        """
-        effective = self.get_effective_strategies(skill_ref=skill_ref)
-        failed = self.get_failed_strategies(skill_ref=skill_ref)
-        hypotheses = self.get_causal_hypotheses(skill_ref)
-
-        if effective:
-            best = effective[0]
-            recommended_approach = (
-                f"Repeat or build on: {best['change_summary']}"
-                f" (+{best['improvement']:.3f} improvement)"
-            )
-        elif hypotheses:
-            recommended_approach = f"Test hypothesis: {hypotheses[0]['insight']}"
-        else:
-            recommended_approach = (
-                "No prior data. Start with a targeted, measurable change"
-                " and record the hypothesis before applying it."
-            )
-
-        return {
-            "effective_strategies": effective,
-            "failed_strategies": failed,
-            "hypotheses": hypotheses,
-            "recommended_approach": recommended_approach,
-        }
-
     # Internal helpers
 
     def _collect_outcomes(self, skill_ref: str | None) -> list[dict[str, Any]]:

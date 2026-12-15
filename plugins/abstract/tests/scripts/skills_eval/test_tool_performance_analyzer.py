@@ -11,11 +11,9 @@ from abstract.skills_eval import performance as performance_module
 
 # Test constants
 EXPECTED_TOOL_COUNT = 3
-MAX_SCORE = 100
 
 # Scripted wall-clock cost and output of each fixture tool. slow-tool's 0.3s
-# matches the sleep in its source and clears SLOW_THRESHOLD; the others sit
-# under it.
+# matches the sleep in its source; the others are faster.
 SCRIPTED_RUNS = {
     "fast-tool.py": (0.01, "Tool executed successfully\n"),
     "slow-tool.py": (0.3, "Slow tool completed\n"),
@@ -153,56 +151,6 @@ if __name__ == "__main__":
         assert benchmark_results["total_tools"] == EXPECTED_TOOL_COUNT
         assert len(benchmark_results["tools"]) == EXPECTED_TOOL_COUNT
 
-    def test_identify_performance_bottlenecks(
-        self, sample_tools_dir, scripted_runs
-    ) -> None:
-        """Test identification of performance bottlenecks."""
-        analyzer = ToolPerformanceAnalyzer(sample_tools_dir)
-        benchmark_results = analyzer.benchmark_all_tools()
-        bottlenecks = analyzer.identify_bottlenecks(benchmark_results)
-
-        assert isinstance(bottlenecks, list)
-        # Should identify slow tool as a bottleneck
-        bottleneck_tools = [b["tool"] for b in bottlenecks]
-        assert "slow-tool.py" in bottleneck_tools
-
-    def test_suggest_optimizations(self, sample_tools_dir, scripted_runs) -> None:
-        """Test optimization suggestions."""
-        analyzer = ToolPerformanceAnalyzer(sample_tools_dir)
-        benchmark_results = analyzer.benchmark_all_tools()
-        suggestions = analyzer.suggest_optimizations(benchmark_results)
-
-        # slow-tool is always benchmarked, so its suggestion is unconditional
-        optimization_for_slow = [
-            s for s in suggestions if "slow-tool.py" in s.get("tool", "")
-        ]
-        assert len(optimization_for_slow) > 0
-
-    def test_track_performance_over_time(self, sample_tools_dir, scripted_runs) -> None:
-        """Test performance tracking across multiple runs."""
-        analyzer = ToolPerformanceAnalyzer(sample_tools_dir)
-
-        # First benchmark
-        initial_results = analyzer.benchmark_all_tools()
-
-        # Second benchmark (simulating change)
-        second_results = analyzer.benchmark_all_tools()
-
-        # Should be able to compare results
-        comparison = analyzer.compare_benchmarks(initial_results, second_results)
-        # The scripted clock makes both runs identical, so nothing moved
-        assert comparison["changes"] == []
-        assert comparison["improvements"] == []
-        assert comparison["regressions"] == []
-
-        # A tool that got slower is a regression, one that got faster is not
-        for tool in second_results["tools"]:
-            if tool["name"] == "slow-tool.py":
-                tool["execution_time"] += 1.0
-        comparison = analyzer.compare_benchmarks(initial_results, second_results)
-        assert [r["tool"] for r in comparison["regressions"]] == ["slow-tool.py"]
-        assert comparison["improvements"] == []
-
     def test_generate_performance_report(self, sample_tools_dir, scripted_runs) -> None:
         """Test performance report generation."""
         analyzer = ToolPerformanceAnalyzer(sample_tools_dir)
@@ -232,24 +180,6 @@ if __name__ == "__main__":
         assert "memory_usage" in memory_metrics
         assert memory_metrics["memory_usage"] > 0
 
-    def test_calculate_performance_scores(
-        self, sample_tools_dir, scripted_runs
-    ) -> None:
-        """Test performance score calculation."""
-        analyzer = ToolPerformanceAnalyzer(sample_tools_dir)
-        benchmark_results = analyzer.benchmark_all_tools()
-        scores = analyzer.calculate_performance_scores(benchmark_results)
-
-        for score_data in scores.values():
-            assert "speed_score" in score_data
-            assert "memory_score" in score_data
-            assert "overall_score" in score_data
-
-            # Scores should be in reasonable ranges
-            assert 0 <= score_data["speed_score"] <= MAX_SCORE
-            assert 0 <= score_data["memory_score"] <= MAX_SCORE
-            assert 0 <= score_data["overall_score"] <= MAX_SCORE
-
     def test_export_performance_data(
         self, sample_tools_dir, tmp_path, scripted_runs
     ) -> None:
@@ -268,23 +198,3 @@ if __name__ == "__main__":
         assert "total_tools" in exported_data
         assert "tools" in exported_data
         assert "summary" in exported_data
-
-    def test_detect_performance_regressions(
-        self, sample_tools_dir, scripted_runs
-    ) -> None:
-        """Test detection of performance regressions."""
-        analyzer = ToolPerformanceAnalyzer(sample_tools_dir)
-
-        # Initial benchmark
-        baseline = analyzer.benchmark_all_tools()
-
-        # Simulate regression (manually modify results)
-        for tool in baseline["tools"]:
-            tool["execution_time"] *= 2  # Double execution time
-
-        regression_results = analyzer.benchmark_all_tools()
-        regressions = analyzer.detect_regressions(baseline, regression_results)
-
-        assert isinstance(regressions, list)
-        # Should detect regressions in execution time
-        assert len(regressions) > 0

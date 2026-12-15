@@ -169,18 +169,3 @@ class AbstractScript:
 
         """
         return find_project_root(start_path or Path.cwd())
-
-    def read_file_safe(self, file_path: Path) -> str | None:
-        """Read a file safely, returning None on error.
-
-        Args:
-            file_path: Path to file to read.
-
-        Returns:
-            File content or None if read fails.
-
-        """
-        try:
-            return file_path.read_text(encoding="utf-8")
-        except (OSError, UnicodeDecodeError):
-            return None

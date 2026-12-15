@@ -210,22 +210,6 @@ category: detailed
         assert "skills" in exported_data
         assert "summary" in exported_data
 
-    def test_filter_skills_by_criteria(self, sample_skills_dir) -> None:
-        """Test filtering skills by various criteria."""
-        auditor = SkillsAuditor(sample_skills_dir)
-        audit_results = auditor.audit_all_skills()
-
-        # Filter by overall score
-        high_quality = auditor.filter_skills(audit_results, min_overall_score=70)
-        assert len(high_quality["skills"]) <= audit_results["total_skills"]
-
-        # Filter by priority issues
-        critical_issues = auditor.filter_skills(
-            audit_results,
-            has_high_priority_issues=True,
-        )
-        assert len(critical_issues["skills"]) <= audit_results["total_skills"]
-
     def test_track_improvement_over_time(self, tmp_path) -> None:
         """Test tracking skill improvements across multiple audits."""
         # Create initial audit

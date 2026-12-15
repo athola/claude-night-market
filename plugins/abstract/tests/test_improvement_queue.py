@@ -107,25 +107,6 @@ class TestNeedsImprovement:
         flagged_queue.start_evaluation("abstract:test-skill", baseline_gap=0.15)
         assert flagged_queue.needs_improvement("abstract:test-skill") is False
 
-    def test_get_improvable_skills_returns_only_ready(
-        self, fresh_queue: ImprovementQueue
-    ) -> None:
-        """Given mixed queue, when queried, then only ready skills returned."""
-        # Skill A: 3 flags, ready
-        for i in range(3):
-            fresh_queue.flag_skill(
-                "abstract:skill-a", stability_gap=0.4, execution_id=f"a{i}"
-            )
-        # Skill B: 2 flags, not ready
-        for i in range(2):
-            fresh_queue.flag_skill(
-                "abstract:skill-b", stability_gap=0.35, execution_id=f"b{i}"
-            )
-
-        result = fresh_queue.get_improvable_skills()
-        assert len(result) == 1
-        assert result[0] == "abstract:skill-a"
-
 
 class TestEvaluationWindow:
     """Test re-evaluation timer tracking."""

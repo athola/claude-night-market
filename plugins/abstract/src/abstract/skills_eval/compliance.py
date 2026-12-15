@@ -29,27 +29,6 @@ BODY_TRIGGER_PATTERNS = {
     "dont_use_when": re.compile(r"Don'?t use when:", re.IGNORECASE),
 }
 
-# Enforcement language intensity patterns
-ENFORCEMENT_PATTERNS = {
-    "maximum": [
-        re.compile(r"YOU MUST", re.IGNORECASE),
-        re.compile(r"NON-NEGOTIABLE", re.IGNORECASE),
-        re.compile(r"NEVER skip", re.IGNORECASE),
-    ],
-    "high": [
-        re.compile(r"Use.*BEFORE", re.IGNORECASE),
-        re.compile(r"Check even if", re.IGNORECASE),
-    ],
-    "medium": [
-        re.compile(r"Use when", re.IGNORECASE),
-        re.compile(r"Consider.*when", re.IGNORECASE),
-    ],
-    "low": [
-        re.compile(r"Available for", re.IGNORECASE),
-        re.compile(r"Consult when", re.IGNORECASE),
-    ],
-}
-
 
 @dataclass
 class ComplianceIssue:
@@ -156,27 +135,6 @@ def check_trigger_isolation(description: str, body: str) -> TriggerIsolationResu
         score=score,
         issues=issues,
     )
-
-
-def detect_enforcement_level(description: str) -> str:
-    """Detect the enforcement language intensity in a description.
-
-    Args:
-        description: The skill's description field.
-
-    Returns:
-        Enforcement level: 'maximum', 'high', 'medium', 'low', or 'none'.
-
-    """
-    # Handle None input gracefully
-    if not description:
-        return "none"
-
-    for level in ["maximum", "high", "medium", "low"]:
-        for pattern in ENFORCEMENT_PATTERNS[level]:
-            if pattern.search(description):
-                return level
-    return "none"
 
 
 class ComplianceChecker:

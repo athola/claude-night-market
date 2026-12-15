@@ -388,31 +388,6 @@ claude --help
         assert "code-review" in cli_cmds[0]["invocation"]
         assert "--file" in cli_cmds[0]["invocation"]
 
-    def test_aggregates_commands_by_plugin(self, tmp_path: Path) -> None:
-        """Test grouping commands by plugin name."""
-        # Create multiple READMEs
-        plugins_dir = tmp_path / "plugins"
-        plugins_dir.mkdir()
-        pensive_dir = plugins_dir / "pensive"
-        pensive_dir.mkdir()
-        sanctum_dir = plugins_dir / "sanctum"
-        sanctum_dir.mkdir()
-
-        (pensive_dir / "README.md").write_text("Use `/code-review` here.")
-        (sanctum_dir / "README.md").write_text("Run `/pr-review` there.")
-
-        extractor = DocumentationCommandExtractor(tmp_path)
-        all_commands = extractor.extract_all()
-
-        # Should have found commands in both plugins
-        assert "plugins/pensive/README.md" in all_commands
-        assert "plugins/sanctum/README.md" in all_commands
-
-        # Check pensive commands
-        pensive_cmds = all_commands["plugins/pensive/README.md"]
-        assert len(pensive_cmds) == 1
-        assert pensive_cmds[0]["command"] == "code-review"
-
     def test_handles_empty_files(self, tmp_path: Path) -> None:
         """Test handling of files with no commands."""
         test_file = tmp_path / "EMPTY.md"

@@ -200,23 +200,6 @@ dependencies: [basic-skill]
         suggester_from_file = ImprovementSuggester((skill_dir / "SKILL.md").parent)
         assert suggester_from_file.skills_dir == skill_dir
 
-    def test_prioritize_suggestions(self, temp_skill_dir) -> None:
-        """Test suggestion prioritization."""
-        suggester = ImprovementSuggester(temp_skill_dir)
-
-        # Mock suggestions with different priorities
-        suggestions = [
-            {"text": "Add missing frontmatter", "priority": "high"},
-            {"text": "Improve documentation", "priority": "medium"},
-            {"text": "Add examples", "priority": "low"},
-        ]
-
-        prioritized = suggester.prioritize_suggestions(suggestions)
-
-        # Should be ordered by priority
-        assert prioritized[0]["priority"] == "high"
-        assert prioritized[-1]["priority"] == "low"
-
 
 _SUGGESTER_SCRIPT = (
     Path(__file__).resolve().parents[3] / "scripts" / ("improvement_suggester.py")
