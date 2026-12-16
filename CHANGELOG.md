@@ -74,6 +74,18 @@ baseline. Across the branch: 41,353 lines removed, 18,015 added.
 
 ### Added
 
+- **Three deleted methods wired to the interface that documented them.**
+  They had been removed because only tests reached them. Each turned out
+  to be the missing half of something already documented:
+  - `memory_palace_cli.py review-room palaces|stats|export` backs
+    `/review-room`, which documented those subcommands with no CLI
+    behind them. It uses `list_project_palaces`,
+    `get_review_chamber_stats` and `ReviewEntry.to_markdown`.
+  - The tome research playbook answers `/tome:research-session --list`
+    with `SessionManager.list_all`, and `--resume` with `load_latest`.
+  - The abstract skill-improver loads `causal_hypotheses` in step 0.
+    Step 6 recorded them, but nothing read them back.
+
 - **`/self-improve` (abstract).** Reflects on the previous session's
   transcript and lands small tested harness fixes, then grades them in a
   later run. `scripts/self_improve.py` mines a transcript into a digest
