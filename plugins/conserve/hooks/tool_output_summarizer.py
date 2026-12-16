@@ -18,6 +18,7 @@ import json
 import logging
 import os
 import random
+import re
 import shlex
 import sys
 import time
@@ -369,6 +370,50 @@ def _already_on_disk(hook_input: dict[str, Any]) -> bool:
 
 _SEVERITY_BAND = {"ok": 0, "warning": 1, "critical": 2}
 
+# A Bash command whose last statement prints one file: `cat FILE` or
+# `sed -n A,Bp FILE`. Anything after it (a pipe, a second file) is not a
+# plain dump, so the patterns are anchored at both ends.
+_CAT_ONE = re.compile(r"^cat\s+(?P<path>[^\s|;&<>*]+)$")
+_SED_RANGE = re.compile(
+    r"^sed\s+-n\s+'?(?P<start>\d+),(?P<end>\d+)p'?\s+(?P<path>[^\s|;&<>*]+)$"
+)
+# Ranges and outputs at or under these sizes are targeted reads, not dumps.
+_DUMP_RANGE_LINES = 60
+_DUMP_OUTPUT_LINES = 80
+
+
+def file_dump_hint(hook_input: dict[str, Any], output_text: str) -> str | None:
+    """Return a one-time pointer to Read when Bash dumped a whole file.
+
+    Session 9c69433b read files through ``sed -n 1,130p`` and ``cat`` and
+    used Read three times in 585 calls. Each dump stayed in the prefix that
+    every later turn re-read. The hint is given once per file per session.
+    """
+    session_id = hook_input.get("session_id")
+    if hook_input.get("tool_name") != "Bash" or not session_id:
+        return None
+    if output_text.count("\n") <= _DUMP_OUTPUT_LINES:
+        return None
+    command = str((hook_input.get("tool_input") or {}).get("command", ""))
+    last = re.split(r"&&|;", command)[-1].strip()
+    match = _CAT_ONE.match(last) or _SED_RANGE.match(last)
+    if not match:
+        return None
+    groups = match.groupdict()
+    if (
+        "start" in groups
+        and int(groups["end"]) - int(groups["start"]) <= _DUMP_RANGE_LINES
+    ):
+        return None
+    path = groups["path"]
+    if not announce_on_rise("file-dump", f"{session_id}:{path}", 1):
+        return None
+    return (
+        f"Shell dump of {path}. For later views of this file, Read with "
+        "offset and limit returns only the lines asked for, and Edit replaces "
+        "exact text without printing the file."
+    )
+
 
 def main() -> int:
     """Execute PostToolUse hook entry point."""
@@ -396,6 +441,9 @@ def main() -> int:
     # on demand (survives /clear and continuation-agent handoffs). The hook
     # leaves the result in context and adds only the handle.
     output_text = extract_tool_response_text(hook_input)
+    dump_hint = file_dump_hint(hook_input, output_text)
+    if dump_hint:
+        context_blocks.append(dump_hint)
     if should_archive(output_text) and not _already_on_disk(hook_input):
         try:
             handle = archive_large_output(output_text)
