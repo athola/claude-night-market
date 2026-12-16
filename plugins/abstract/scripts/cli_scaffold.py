@@ -8,6 +8,7 @@ and output handling shared across CLI wrappers.
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 import sys
 from pathlib import Path
@@ -55,6 +56,17 @@ def create_parser(
     return parser
 
 
+def _json_default(value: Any) -> Any:
+    """Serialize a dataclass as its fields; anything else as its string.
+
+    ``default=str`` alone wrote a dataclass as its repr, so a field list
+    reached a JSON consumer as one opaque string.
+    """
+    if dataclasses.is_dataclass(value) and not isinstance(value, type):
+        return dataclasses.asdict(value)
+    return str(value)
+
+
 def format_result(
     data: Any,
     fmt: str = "text",
@@ -73,7 +85,7 @@ def format_result(
 
     """
     if fmt == "json":
-        return json.dumps(data, indent=2, default=str)
+        return json.dumps(data, indent=2, default=_json_default)
     if text_fn is not None:
         return str(text_fn(data))
     return str(data)
