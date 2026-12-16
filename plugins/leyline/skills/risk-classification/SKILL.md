@@ -82,6 +82,12 @@ Heuristic classifier (file patterns)
 
 **Why hybrid**: GREEN/YELLOW classification is fast and deterministic (file pattern matching). RED/CRITICAL tasks warrant the overhead of full reversibility analysis because the cost of getting them wrong is high.
 
+**When attune is not installed**: leyline declares no dependency on
+attune, and the checkpoint skill may be absent. Keep the heuristic tier, never
+downgrade it, and treat every RED or CRITICAL task as needing human
+approval before it runs. Record `RS: unavailable (attune not installed)`
+in place of a score.
+
 ## Task Metadata Extension
 
 Add risk tier to task metadata for downstream consumption:
@@ -164,7 +170,8 @@ if task.risk_tier in ["RED", "CRITICAL"]:
 ## Exit Criteria
 
 - [ ] Every task has a risk tier assigned (explicit or default GREEN)
-- [ ] RED/CRITICAL tasks have war-room-checkpoint RS scores
+- [ ] RED/CRITICAL tasks have war-room-checkpoint RS scores, or carry
+  `RS: unavailable` and a recorded human approval when attune is absent
 - [ ] Verification gates passed for the assigned tier
 - [ ] No parallel execution of prohibited tier combinations
 - [ ] Each task carries an automation tier, and downgrades are recorded
