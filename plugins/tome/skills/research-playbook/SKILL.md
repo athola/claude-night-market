@@ -288,6 +288,25 @@ half-run search as a finding about the topic.
 Then offer interactive refinement:
 "Use `/tome:dig \"subtopic\"` to explore specific areas."
 
+### Listing and resuming sessions
+
+`--list` prints the saved sessions, newest first, and runs no research:
+
+```python
+from pathlib import Path
+
+from tome.session import SessionManager
+
+for s in SessionManager(Path.cwd()).list_all():
+    day = s.created_at.date() if s.created_at else "-"
+    print(f"{s.id}  {day}  {s.domain}  {s.finding_count} findings  {s.topic}")
+```
+
+`--resume` takes `SessionManager(Path.cwd()).load_latest()`, which is
+`None` when no readable session exists, and continues it from Step 4
+with its stored `channels`. Report a `None` instead of starting a new
+session.
+
 ## Error Handling
 
 - If an agent fails, continue with remaining agents
