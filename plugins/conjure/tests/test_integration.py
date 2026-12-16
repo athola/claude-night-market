@@ -275,6 +275,8 @@ class TestUsageLoggerIntegration:
         # Counts belong to the day of the last request; without one they
         # date from 1970 and the status read resets them as a past day.
         tracker.usage.last_request_time = time.time()
+        # The status read reloads the shared usage file, so persist first.
+        tracker._save_usage()
 
         status, warnings = tracker.get_quota_status()
 

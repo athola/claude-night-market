@@ -131,6 +131,8 @@ class TestGeminiQuotaTracker:
         tracker.usage = UsageStats(
             requests_today=9, last_request_time=now, minute_window_start=now
         )
+        # The status read reloads the shared usage file, so persist first.
+        tracker._save_usage()
 
         status, warnings = tracker.get_quota_status()
 
