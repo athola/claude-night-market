@@ -13,17 +13,17 @@ Monitoring and enforcement of branch size thresholds.
 
 ## Check Command
 
-Quick threshold check using git:
+Run the plugin's script, which measures all four metrics from the
+merge-base and finds the base branch (`main`, else `master`) itself:
 
 ```bash
-# Quick threshold check
-lines=$(git diff main --stat | tail -1 | awk '{print $4}')
-files=$(git diff main --name-only --diff-filter=A | wc -l)
-commits=$(git rev-list --count main..HEAD)
-days=$(( ($(date +%s) - $(git log -1 --format=%ct $(git merge-base main HEAD))) / 86400 ))
-
-echo "Lines: $lines | Files: $files | Commits: $commits | Days: $days"
+plugins/imbue/scripts/pre_pr_scope_check.sh            # default base
+plugins/imbue/scripts/pre_pr_scope_check.sh develop    # named base
 ```
+
+Exit 0 is green or yellow, 1 is red, 3 means no base branch was found.
+Do not hand-roll the check against `main`: in a repository whose
+default branch is `master` every command fails.
 
 ## Zone Responses
 

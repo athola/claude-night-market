@@ -50,8 +50,9 @@ Tiered quality review of plugins with dependency-aware scoping.
 
 ## Scope Detection
 
-Affected plugins: `git diff main --name-only` filtered to
-`plugins/*/`.
+Affected plugins: `git diff --name-only` against the merge-base with
+the base branch, filtered to `plugins/*/`. The base branch is detected,
+not assumed to be `main` (see `modules/dependency-detection.md`).
 
 Related plugins: load `docs/plugin-dependencies.json`,
 look up each affected plugin's reverse index to find
@@ -139,9 +140,10 @@ usage examples.
 
 - [ ] The output includes a per-plugin table with columns: test, lint, type, reg, verdict, and
   an aggregate PASS / PASS-WITH-WARNINGS / FAIL verdict.
-- [ ] Scope detection identifies affected plugins via `git diff main --name-only` filtered to
-  `plugins/*/`; if git diff is unavailable, the skill falls back to all-plugin scope and
-  states this explicitly.
+- [ ] Scope detection identifies affected plugins by diffing against the
+  merge-base with the detected base branch, filtered to `plugins/*/`; if
+  no base branch or merge-base is found, the skill falls back to
+  all-plugin scope and states this explicitly.
 - [ ] Any plugin scoring below the `structure_min` (default 80) or `skills_min` (default 75)
   threshold is listed as a FAIL, not a warning.
 - [ ] `--quality-gate` mode returns exit code 2 for blocking failures and exit code 1 for

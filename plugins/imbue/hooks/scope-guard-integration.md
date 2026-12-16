@@ -43,7 +43,14 @@ Add to your `~/.claude/hooks/session-start.sh`:
 
 # Only check if we're in a git repo with uncommitted work
 if git rev-parse --git-dir > /dev/null 2>&1; then
-    DAYS_ON_BRANCH=$(( ($(date +%s) - $(git log -1 --format=%ct $(git merge-base main HEAD 2>/dev/null) 2>/dev/null || echo $(date +%s))) / 86400 ))
+    # Find the base branch rather than assuming main. Without one there
+    # is nothing to measure, and the check stays quiet.
+    BASE=$(git rev-parse --verify --quiet main >/dev/null && echo main) \
+      || BASE=$(git rev-parse --verify --quiet master >/dev/null && echo master) \
+      || BASE=""
+    FORK=$([ -n "$BASE" ] && git merge-base "$BASE" HEAD 2>/dev/null)
+    DAYS_ON_BRANCH=0
+    [ -n "$FORK" ] && DAYS_ON_BRANCH=$(( ($(date +%s) - $(git log -1 --format=%ct "$FORK")) / 86400 ))
 
     if [ "$DAYS_ON_BRANCH" -gt 3 ]; then
         echo "scope-guard: Branch is $DAYS_ON_BRANCH days old. Consider running threshold check."

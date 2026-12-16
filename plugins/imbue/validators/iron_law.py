@@ -39,9 +39,10 @@ Contract:
 
     git mode:
       ``git log --reverse --no-renames --format='%x1e%H %ct' --name-only
-      main..HEAD | iron_law.py --git-log`` reads the commit list from git
-      log output, so the audit runs on a real branch without hand-written
-      JSON. The validator itself starts no process.
+      <base>..HEAD | iron_law.py --git-log`` reads the commit list from
+      git log output, so the audit runs on a real branch without
+      hand-written JSON. ``<base>`` is the branch the work forked from:
+      ``main`` or ``master``, whichever the repository uses. The validator itself starts no process.
 """
 
 from __future__ import annotations
