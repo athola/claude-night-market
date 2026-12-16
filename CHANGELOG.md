@@ -74,6 +74,20 @@ baseline. Across the branch: 41,353 lines removed, 18,015 added.
 
 ### Added
 
+- **`/self-improve` (abstract).** Reflects on the previous session's
+  transcript and lands small tested harness fixes, then grades them in a
+  later run. `scripts/self_improve.py` mines a transcript into a digest
+  of typed signals that cite their transcript line, scores recurrence
+  across sessions with `dream`, and keeps a ledger that marks each
+  applied change `effective`, `recurred` or `pending`. The
+  `self-improve-reflect` workflow runs four read-only lenses, a verifier
+  per lens and a proposal stage. The `self-improve-playbook` skill
+  carries the constraints, and `.claude/skills/self-improve` adds this
+  repository's gates. Rationale and rejected alternatives: ADR-0033.
+- **Listing offset.** `sanctum:workflow-improvement-planner-agent`'s
+  description is cut from 63 words to 24, which pays for the two new
+  listing entries under the word ceiling.
+
 - **Superpowers replication package.** `benchmarks/superpowers_replication/`
   recomputes the rhiever/superpowers-benchmark results from its own
   `scores.csv` with clustered bootstrap intervals, exact sign tests and
