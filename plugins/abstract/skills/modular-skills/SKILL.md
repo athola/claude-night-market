@@ -72,9 +72,10 @@ python scripts/skill_analyzer.py --file path/to/SKILL.md --threshold 100
 From Python, use `analyze_skill` from `abstract.skill_tools`.
 
 ### Token Usage Planning
-Estimate token consumption to verify your skill stays within budget. Run this from the skill directory:
+Estimate token consumption to verify your skill stays within budget. Run
+this from the abstract plugin root:
 ```bash
-python scripts/tokens.py
+python scripts/token_estimator.py --file path/to/SKILL.md
 ```
 
 ### Module Validation
@@ -127,5 +128,5 @@ Detailed guides for implementation and maintenance:
   `skills/<skill-name>/modules/`.
 - [ ] `python scripts/abstract_validator.py --scan` exits 0 with no structural warnings on the
   affected skill directory.
-- [ ] `python scripts/tokens.py` reports total estimated tokens within the declared
-  `estimated_tokens` budget for the hub SKILL.md.
+- [ ] `python scripts/token_estimator.py --file <hub SKILL.md>` reports total
+  estimated tokens within the hub's declared `estimated_tokens` budget.

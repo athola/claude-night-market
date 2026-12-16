@@ -27,15 +27,13 @@ modular-skills/
 │   ├── core-workflow.md (for designing new skills)
 │   ├── implementation-patterns.md (for implementing skills)
 │   └── antipatterns-and-migration.md (for migrating existing skills)
-├── scripts/
-│   ├── analyze.py (Python wrapper for skill analysis)
-│   └── tokens.py (Python wrapper for token estimation)
-└── examples/
-    ├── basic-implementation/
-    └── advanced-patterns/
+└── README.md
 ```
 
-Note: The scripts directory contains Python wrappers that use the shared `abstract.skill_tools` module, eliminating code duplication while providing convenient CLI access from within skill directories.
+The analysis and token CLIs are plugin-level, not per skill:
+`plugins/abstract/scripts/skill_analyzer.py` and
+`plugins/abstract/scripts/token_estimator.py`. From Python, call
+`abstract.skill_tools`.
 
 This modular structure reduces token usage. The core workflow consumes approximately 300 tokens, loading other modules on-demand.
 
