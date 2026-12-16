@@ -74,6 +74,10 @@ try:
     improvement_context = {
         "effective_strategies": effective,
         "failed_strategies": failed,
+        # What step 6 recorded as the likely cause, newest first per skill
+        "causal_hypotheses": {
+            ref: memory.get_causal_hypotheses(ref) for ref in memory.insights
+        },
         "effectiveness_rate": (
             len(effective) / (len(effective) + len(failed))
             if (effective or failed)
@@ -116,6 +120,8 @@ except ImportError:
   `failed_strategies`)
 - Prefer strategies that previously worked (check
   `effective_strategies`)
+- Start from a skill's `causal_hypotheses` before re-deriving a
+  cause: test the newest one first
 - Prioritize skills with degrading trends higher
 - Skip skills that are already top performers
 

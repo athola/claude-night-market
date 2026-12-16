@@ -209,6 +209,17 @@ class ImprovementMemory:
         candidates = self._collect_outcomes(skill_ref)
         return [o for o in candidates if o["improvement"] < 0]
 
+    def get_causal_hypotheses(self, skill_ref: str) -> list:
+        """Get all causal hypotheses for a skill.
+
+        Returns insights with category 'causal_hypothesis', sorted by
+        timestamp (most recent first).
+        """
+        entries = self.insights.get(skill_ref, [])
+        hypotheses = [e for e in entries if e["category"] == "causal_hypothesis"]
+        hypotheses.sort(key=lambda e: e["timestamp"], reverse=True)
+        return hypotheses
+
     # Internal helpers
 
     def _collect_outcomes(self, skill_ref: str | None) -> list[dict[str, Any]]:
