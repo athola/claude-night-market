@@ -98,10 +98,10 @@ to it.
 
 Every other plugin's Makefile sets `ABSTRACT_DIR := ../abstract` and
 includes `config/make/common.mk` (or `base.mk` directly, as phantom
-does). That is a build-time edge to abstract from all 23 plugins. It
-is not declared in plugin.json, which records runtime edges only, and
-it does not need an import guard, because make fails loudly when the
-fragment is missing.
+does). That is a build-time edge to abstract from the other 22
+plugins. It is not declared in plugin.json, which records runtime
+edges only, and it does not need an import guard, because make fails
+loudly when the fragment is missing.
 
 One cycle follows and is accepted: abstract depends on memory-palace
 at runtime, and memory-palace includes abstract's make fragments at
