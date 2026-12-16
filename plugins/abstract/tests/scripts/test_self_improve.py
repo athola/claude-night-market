@@ -22,6 +22,7 @@ from self_improve import (
     Improvement,
     aggregate,
     assess_ledger,
+    command_head,
     fingerprint,
     main,
     mine,
@@ -209,6 +210,15 @@ class TestMine:
 
         assert digest["signals"] == []
 
+    def test_a_chain_after_a_search_can_still_fail(self, tmp_path: Path) -> None:
+        records = [
+            _assistant_tool("g1", "Bash", {"command": "rg -l x src && make test"}),
+            _result("g1", "Exit code 1", is_error=True),
+        ]
+        digest = mine(_write(tmp_path / "s.jsonl", records))
+
+        assert [s["kind"] for s in digest["signals"]] == ["bash_failure"]
+
 
 class TestDogfoodGaps:
     """Scenario: shapes found by running the miner on a real session."""
@@ -245,6 +255,35 @@ class TestDogfoodGaps:
 
     def test_test_runs_are_counted(self, transcript: Path) -> None:
         assert mine(transcript)["outcomes"]["test_runs"] == 1
+
+
+class TestCommandHead:
+    """Scenario: a failure is filed under the command that set the status."""
+
+    def test_a_sequence_is_named_by_its_last_statement(self) -> None:
+        # From session 9c69433b: rg succeeded, the trailing ls set exit 2.
+        command = (
+            'cd /repo && rg -n "^X" */Makefile | head -3; ls a/missing 2>/dev/null'
+        )
+
+        assert command_head(command) == "ls a/missing"
+
+    def test_an_and_chain_names_every_link(self) -> None:
+        # Either link can stop the chain, so neither alone is the culprit.
+        assert (
+            command_head("cd /r && make lint && make test") == "make lint && make test"
+        )
+
+    def test_a_pipeline_is_named_by_its_producer(self) -> None:
+        assert command_head("uv run pytest tests -q | tail -5") == "uv run pytest"
+
+    def test_a_heredoc_body_is_not_a_statement(self) -> None:
+        command = "python3 - <<'EOF'\nimport json; print(1)\nEOF"
+
+        assert command_head(command) == "python3"
+
+    def test_a_trailing_cd_does_not_hide_the_command(self) -> None:
+        assert command_head("pytest x; cd /tmp") == "pytest x"
 
 
 class TestFingerprint:

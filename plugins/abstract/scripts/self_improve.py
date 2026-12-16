@@ -102,6 +102,10 @@ _COMMAND_ARGS = re.compile(r"<command-args>(.*?)</command-args>", re.DOTALL)
 _PASSED = re.compile(r"(\d+) passed")
 _FAILED = re.compile(r"(\d+) failed")
 _ENV_ASSIGN = re.compile(r"^(?:\w+=\S*\s+)+")
+# A heredoc's body is input to its command, not further statements.
+_HEREDOC_BODY = re.compile(
+    r"<<-?\s*['\"]?(\w+)['\"]?.*?\n.*?^\s*\1\s*$", re.DOTALL | re.MULTILINE
+)
 
 
 def _store_root() -> Path:
@@ -123,17 +127,39 @@ def fingerprint(kind: str, text: str) -> str:
     return f"{kind}:{norm[:80]}"
 
 
-def command_head(command: str) -> str:
-    """Reduce a shell command to the part that identifies what it runs."""
-    segments = [s.strip() for s in re.split(r"&&|;|\|\|?", command) if s.strip()]
-    meaningful = [s for s in segments if not s.startswith("cd ")] or segments or [""]
+def _simple_head(segment: str) -> str:
+    """Name one simple command by its first words, without flags or redirects."""
+    producer = segment.split("|", maxsplit=1)[0]
     words = [
-        w for w in _ENV_ASSIGN.sub("", meaningful[0]).split() if not w.startswith("-")
+        w
+        for w in _ENV_ASSIGN.sub("", producer.strip()).split()
+        if not w.startswith("-") and "<" not in w and ">" not in w
     ]
     if not words:
         return ""
     keep = 3 if words[0] in _RUNNERS else 2
     return " ".join(words[:keep])
+
+
+def command_head(command: str) -> str:
+    """Name the part of a shell command that set its exit status.
+
+    A sequence exits with its last statement's status, so earlier
+    statements are dropped. Any link of an ``&&``/``||`` chain can be the
+    one that stopped it, so a chain is named by all of its links. A
+    pipeline exits with its last command's status, but that is usually a
+    filter such as ``tail``, so it is named by its producer.
+    """
+    body = _HEREDOC_BODY.sub("", command)
+    statements = [s.strip() for s in re.split(r"[;\n]", body) if s.strip()]
+    links: list[str] = []
+    for statement in reversed(statements):
+        parts = [p.strip() for p in re.split(r"&&|\|\|", statement) if p.strip()]
+        links = [p for p in parts if not p.startswith("cd ")]
+        if links:
+            break
+    heads = [h for h in (_simple_head(link) for link in links) if h]
+    return " && ".join(heads)
 
 
 def project_dir_for(cwd: Path, home: Path | None = None) -> Path:
@@ -379,7 +405,7 @@ class _Miner:
             return
         head = command_head(command)
         code = int(code_match.group(1))
-        if code == 1 and head.split(" ")[0] in _QUIET_ONE:
+        if code == 1 and " && " not in head and head.split(" ")[0] in _QUIET_ONE:
             return
         lines = text.strip().splitlines()
         tail = lines[-1] if len(lines) > 1 else ""
