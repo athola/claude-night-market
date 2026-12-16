@@ -72,6 +72,11 @@ depcheck() {
 # counts. A missing or older one means the recipe stopped measuring, and
 # reading data left by an earlier run would pass it anyway. The report runs
 # in the plugin's own environment, which installed coverage through pytest-cov.
+_mtime() {
+  # GNU stat gives nanoseconds, BSD stat whole seconds.
+  stat -c '%y' "${1}" 2>/dev/null || stat -f '%Sm' -t '%Y-%m-%d %H:%M:%S' "${1}" 2>/dev/null
+}
+
 enforce_coverage_threshold() {
   local plugin_dir="${1}" fail_under="${2}" marker="${3}"
   case "${fail_under}" in
@@ -79,7 +84,11 @@ enforce_coverage_threshold() {
   esac
   case "$(find "${plugin_dir}/.coverage" -prune -newer "${marker}" 2>/dev/null)" in
     "")
+      # This has failed on suites that had just written coverage, with no
+      # cause found, so the failure carries the two times being compared.
       log 5 "Coverage check: no ${plugin_dir}/.coverage written by this run"
+      log 5 "  .coverage $(_mtime "${plugin_dir}/.coverage" || echo absent)"
+      log 5 "  marker ${marker} $(_mtime "${marker}")"
       return 1
       ;;
   esac
