@@ -168,7 +168,7 @@ Signs your knowledge base needs KonMari tidying:
 - Knowledge you keep "just in case" but never use
 - Outdated information creating confusion
 - Difficulty finding what you actually need
-- Feeling overwhelmed rather than empowered
+- Feeling overwhelmed rather than in control
 
 **When you notice these signs, SUGGEST tidying. Never act without curator approval.**
 

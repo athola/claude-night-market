@@ -40,7 +40,7 @@ The diversity rationale and method evidence grades draw on:
   chain-of-thought reduces fixation, and diverse personas restore collective
   diversity.
 - The originality and SCAMPER / morphological-analysis education
-  literature underpins the per-method evidence grades.
+  literature is the basis for the per-method evidence grades.
 - Innovation Paradox (Shi et al., Design Science 2024): patent
   analysis of 4M+ concepts found originality declined 31% from
   1981-2016 as concept space expanded. Cognitive burden drives

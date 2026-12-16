@@ -108,12 +108,44 @@ class TestTier1VocabularyPatterns:
         assert _findings(sentence, "tier1") == [word]
 
     @pytest.mark.unit
+    @pytest.mark.parametrize(
+        ("sentence", "category", "word"),
+        [
+            ("The team is delving into the logs.", "tier1", "delving"),
+            ("This fosters reuse across plugins.", "tier1", "fosters"),
+            ("Two caches underpinned the release.", "tier1", "underpinned"),
+            ("A new flag empowered every reviewer.", "tier1", "empowered"),
+            ("Leveraging the cache halves the run.", "tier2", "leveraging"),
+        ],
+    )
+    def test_an_inflected_form_is_scored(
+        self, sentence: str, category: str, word: str
+    ) -> None:
+        """The lists matched only the bare form, so "delving" passed."""
+        assert _findings(sentence, category) == [word]
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize(
+        "sentence",
+        [
+            "Run the installer with elevated privileges.",
+            "The lock file is unlocked on exit.",
+            "An optimized build strips debug symbols.",
+            "The parser forged no tokens.",
+        ],
+    )
+    def test_a_term_of_art_inflection_is_not_scored(self, sentence: str) -> None:
+        """Forms that are ordinary technical words stay out of the lists."""
+        assert _findings(sentence, "tier1") == []
+        assert _findings(sentence, "tier2") == []
+
+    @pytest.mark.unit
     def test_tier1_match_ignores_case(self) -> None:
         assert _findings("Tapestry is the wrong word here.", "tier1") == ["tapestry"]
 
     @pytest.mark.unit
     def test_tier1_word_inside_a_longer_word_is_not_scored(self) -> None:
-        assert _findings("The delved-for coins stayed buried.", "tier1") == []
+        assert _findings("Delveworth is a made-up name.", "tier1") == []
         assert _findings("Surrealm is a made-up name.", "tier1") == []
 
     @pytest.mark.unit

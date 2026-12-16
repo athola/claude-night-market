@@ -70,6 +70,36 @@ class TestScoringSourcesFromTheYaml:
             assert score_text(base + phrase).score > score_text(base).score
 
     @pytest.mark.unit
+    def test_a_phrase_from_the_phrases_section_scores(self) -> None:
+        """Scenario: the phrases section reached no gate before."""
+        base = "The exporter emits JSON. " * 10
+        result = score_text(base + "When it comes to caching, the exporter waits.")
+        assert "phrase" in {finding.category for finding in result.findings}
+
+    @pytest.mark.unit
+    def test_a_phrase_another_rule_already_scores_counts_once(self) -> None:
+        """Scenario: no phrase is scored twice under two categories.
+
+        "cannot be overstated" is tier5 vacuous negation, and "in the realm
+        of" carries the tier1 word "realm". Both stay with that rule.
+        """
+        base = "The exporter emits JSON. " * 10
+        for text in (
+            "Its value cannot be overstated.",
+            "It goes without saying the cache is warm.",
+            "It is in the realm of IO.",
+        ):
+            categories = [f.category for f in score_text(base + text).findings]
+            assert "phrase" not in categories
+            assert len(categories) == 1
+
+    @pytest.mark.unit
+    def test_an_audit_reports_a_phrase(self) -> None:
+        """Scenario: the audit and the gate read the same phrase rules."""
+        hits = audit_text("At the end of the day the exporter waits.\n")
+        assert [hit.category for hit in hits] == ["phrase"]
+
+    @pytest.mark.unit
     def test_clean_prose_scores_zero(self) -> None:
         """Scenario: plain technical prose is not penalized."""
         text = "The cache stores one entry per transcript path. " * 8

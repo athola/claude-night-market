@@ -357,7 +357,7 @@ The command integrates with minister's project tracking:
 
 ### GitHub CLI Features
 
-Leverages `gh` CLI capabilities:
+Uses these `gh` CLI capabilities:
 - Uses user's authenticated session
 - Respects repository defaults (labels, milestones)
 - Supports GitHub Projects v2 via `gh project`

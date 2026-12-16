@@ -50,6 +50,7 @@ from scribe.negation import (  # noqa: E402 - path must be set before import
 from scribe.pattern_loader import (  # noqa: E402 - path must be set before import
     detect_language,
     get_calibration_factor,
+    get_phrase_patterns,
     get_sycophantic_patterns,
     get_tier1_words,
     get_tier2_words,
@@ -232,12 +233,45 @@ def _rules(language: str = "en") -> list:
                 entry["score"],
             )
         )
+    # The phrases section had a getter and no caller, so it reached no
+    # gate. Literals, high confidence, like the sycophantic openers above.
+    for regex, score in _phrase_rules(patterns):
+        rules.append(("phrase", regex, score))
     rules.append(("em_dash", re.compile("—"), EM_DASH_WEIGHT))
     # `slop-scan-for-docs.md` rule 2a calls the spaced double dash a
     # high-confidence tell and always-fix. It reached `_audit_rules`
     # only, and CI runs gate and ratchet mode, never `--audit`, so the
     # category had no enforcement path anywhere in the pipeline.
     rules.append(("double_dash", _DOUBLE_DASH, EM_DASH_WEIGHT))
+    return rules
+
+
+def _phrase_rules(patterns: dict) -> list:
+    """(regex, score) for each ``phrases:`` literal no other rule scores.
+
+    A phrase that a tier5 pattern already matches, or that carries a tier1
+    or tier2 word, is left to that rule: spans are deduplicated within a
+    category only, so the same words would otherwise score twice.
+    """
+    tier5 = [
+        re.compile(pattern, re.IGNORECASE if entry["ignore_case"] else 0)
+        for entry in get_tier5_patterns(patterns, include_optional=True)
+        for pattern in entry["patterns"]
+    ]
+    words = {
+        word.lower() for word in get_tier1_words(patterns) + get_tier2_words(patterns)
+    }
+    rules = []
+    for entry in get_phrase_patterns(patterns):
+        phrase = entry["pattern"]
+        # Several tier5 patterns anchor on a leading "it" ("it goes without
+        # saying") that the phrases list leaves off, so try both framings.
+        framings = (phrase, f"it {phrase}")
+        if any(regex.search(text) for regex in tier5 for text in framings):
+            continue
+        if words & set(re.findall(r"[\w-]+", phrase.lower())):
+            continue
+        rules.append((re.compile(rf"\b{re.escape(phrase)}\b", re.I), entry["score"]))
     return rules
 
 
@@ -271,6 +305,7 @@ def _audit_rules(language: str = "en") -> list:
             rules.append(
                 (entry["category"], re.compile(pattern, flags), entry["confidence"])
             )
+    rules += [("phrase", regex, "high") for regex, _ in _phrase_rules(patterns)]
     rules.append(("em_dash", re.compile("—"), "high"))
     rules.append(("double_dash", _DOUBLE_DASH, "high"))
     return rules
@@ -283,6 +318,7 @@ _DEFAULT_FIXES = {
     "tier2": "Delete the word, or replace it with a specific one.",
     "em_dash": "Rewrite the sentence with a period or a comma, without parentheses.",
     "double_dash": "Use a colon, or rewrite the sentence.",
+    "phrase": "Delete the phrase and start at the claim it delays.",
 }
 _FIXES_CACHE: dict[str, dict[str, str]] = {}
 

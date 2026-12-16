@@ -23,6 +23,59 @@ tier1:
     - underpin
     - unravel
     - demystify
+  # Inflected forms, listed rather than generated: a suffix rule would
+  # also catch terms of art (elevated privileges, an unlocked file, a
+  # forged token, galvanized steel), and the gate matches whole words.
+  power_word_forms:
+    - delves
+    - delved
+    - delving
+    - embarks
+    - embarked
+    - embarking
+    - unleashes
+    - unleashed
+    - unleashing
+    - revolutionizes
+    - revolutionized
+    - revolutionizing
+    - spearheads
+    - spearheaded
+    - spearheading
+    - fosters
+    - fostered
+    - fostering
+    - transcends
+    - transcended
+    - transcending
+    - ignites
+    - ignited
+    - igniting
+    - propels
+    - propelled
+    - propelling
+    - catalyzes
+    - catalyzed
+    - catalyzing
+    - galvanizes
+    - galvanizing
+    - supercharges
+    - supercharged
+    - supercharging
+    - democratizes
+    - democratized
+    - democratizing
+    - underpins
+    - underpinned
+    - underpinning
+    - unravels
+    - unraveled
+    - unraveling
+    - demystifies
+    - demystified
+    - demystifying
+    - empowered
+    - empowering
   sophistication_signals:
     - multifaceted
     - vibrant
@@ -109,6 +162,9 @@ tier2:
     - vastly
   business_jargon:
     - leverage
+    - leverages
+    - leveraged
+    - leveraging
     - synergy
     - optimize
     - streamline
