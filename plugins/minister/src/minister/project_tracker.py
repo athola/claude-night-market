@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from minister._vendored_leyline_atomic_file import write_atomic
-from minister._vendored_leyline_sibling_plugins import version_key
+from minister._vendored_leyline_sibling_plugins import sibling_plugin_dir
 
 
 @dataclass
@@ -52,25 +52,17 @@ class InitiativeTracker:
 
 
 def _leyline_src(plugin_root: Path) -> Path | None:
-    """Locate leyline's ``src`` in either layout, or None.
+    """Locate leyline's ``src`` beside this plugin, in either layout, or None.
 
-    A checkout puts sibling plugins next to each other
-    (``plugins/leyline/src``). An install nests them under a version
-    (``plugins/cache/<marketplace>/leyline/<version>/src``), which is why
-    ``leyline.bootstrap.add_plugin_src_to_path`` cannot be used here: it
-    resolves the checkout layout only, and in any case its own docstring
-    notes it cannot bootstrap leyline itself. That paradox is why this
-    handful of lines is duplicated rather than shared.
+    The layout search (checkout sibling, then the newest installed version
+    in the plugin cache) is the vendored ``sibling_plugin_dir``, which
+    needs no leyline on the path to run.
     """
-    sibling = plugin_root.parent / "leyline" / "src"
-    if sibling.is_dir():
-        return sibling
-
-    versions = sorted(
-        (plugin_root.parent.parent / "leyline").glob("*/src"),
-        key=lambda path: version_key(path.parent),
-    )
-    return versions[-1] if versions else None
+    leyline = sibling_plugin_dir(plugin_root, "leyline")
+    if leyline is None:
+        return None
+    src = leyline / "src"
+    return src if src.is_dir() else None
 
 
 def _load_shared_resolver(plugin_root: Path) -> Any | None:

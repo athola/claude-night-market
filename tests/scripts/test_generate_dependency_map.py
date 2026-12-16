@@ -327,6 +327,29 @@ class TestScanPythonImports:
         deps = scan_python_imports(tmp_path / "alpha", "alpha", ["alpha", "beta"])
         assert [d["plugin"] for d in deps] == ["beta"]
 
+    def test_detects_an_import_module_literal(self, tmp_path: Path) -> None:
+        """importlib.import_module("beta.x") is an import the AST walk misses.
+
+        minister and memory-palace load leyline.plugin_data this way, after
+        putting leyline on sys.path at runtime.
+        """
+        src = tmp_path / "alpha" / "src"
+        src.mkdir(parents=True)
+        (src / "loader.py").write_text(
+            "import importlib\nmodule = importlib.import_module('beta.plugin_data')\n"
+        )
+        deps = scan_python_imports(tmp_path / "alpha", "alpha", ["alpha", "beta"])
+        assert [d["plugin"] for d in deps] == ["beta"]
+
+    def test_a_computed_import_module_name_is_not_guessed(self, tmp_path: Path) -> None:
+        """Only a string literal names a plugin; a variable is left alone."""
+        src = tmp_path / "alpha" / "src"
+        src.mkdir(parents=True)
+        (src / "loader.py").write_text(
+            "import importlib\nname = 'beta'\nimportlib.import_module(name)\n"
+        )
+        assert scan_python_imports(tmp_path / "alpha", "alpha", ["alpha", "beta"]) == []
+
     def test_prose_naming_a_plugin_is_not_an_import(self, tmp_path: Path) -> None:
         """Docstring text like 'cannot import beta' gave vendored copies a phantom edge."""
         src = tmp_path / "alpha" / "src"

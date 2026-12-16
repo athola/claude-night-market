@@ -88,8 +88,11 @@ and abstract's plugin.json declares the edge. tome imported the
 embedding index under ADR-0018 until its graph and retrieval modules
 were removed. Its export to memory-palace writes markdown for the
 knowledge-intake skill to read.
-`tests/test_plugin_dependency_manifest.py` pins every runtime edge, so
-an undeclared one fails there first.
+`tests/test_plugin_dependency_manifest.py` pins every edge the
+generator can see: import statements, `import_module` with a string
+literal, and `sibling_plugin_dir` calls. An undeclared edge of those
+kinds fails there first. A module name computed at runtime is invisible
+to it.
 
 ### Build-time edges (not covered by the rules above)
 
