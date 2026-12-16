@@ -486,6 +486,16 @@ Records skill execution completion and metrics.
 
 ## Conserve Hooks
 
+### `checkout_guard.py`
+**Type**: PreToolUse
+**Matcher**: `Edit|Write|MultiEdit|Bash`
+
+Adds one note when an edit, or a Bash command's leading `cd`, works in a
+different git checkout from the one the session started in, such as a
+worktree. Commands, skills and rules load from the session's checkout,
+so the note says to read the target tree's own files. Once per foreign
+checkout per session. It never blocks and does not call git.
+
 ### `context_warning.py`
 **Type**: PreToolUse
 **Matcher**: `Write|Edit|Bash|Skill|Agent|Task`

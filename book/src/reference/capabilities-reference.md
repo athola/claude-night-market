@@ -465,6 +465,7 @@ A workflow only runs when it is asked for. None starts implicitly.
 | `auto-star-repo.sh` | leyline | SessionStart | Ask Claude to offer a repo star when not starred (async) |
 | `background_agent_notice.py` | conserve | Notification | Record notifications so a stalled background agent is visible |
 | `brainstorm_session_warn.py` | sanctum | SessionStart | Warn about abandoned brainstorm sessions |
+| `checkout_guard.py` | conserve | PreToolUse | Note when a call works in a different git checkout from the session's |
 | `config_change_audit.py` | sanctum | ConfigChange, PreToolUse | Audit configuration changes |
 | `context_warning.py` | conserve | PreToolUse | Context utilization monitoring |
 | `daemon_lifecycle.py` | oracle | SessionStart, SessionEnd | Oracle daemon lifecycle management |

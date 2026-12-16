@@ -32,6 +32,16 @@
             "timeout": 1
           }
         ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/checkout_guard.py\"",
+            "timeout": 1
+          }
+        ]
       }
     ],
     "PostToolUse": [
@@ -92,5 +102,7 @@
       }
     ]
   },
-  "modules": ["./context-band.tsx"]
+  "modules": [
+    "./context-band.tsx"
+  ]
 }
