@@ -49,6 +49,11 @@ leyline by runtime path detection with an ImportError fallback, which
 is the ADR-0001 pattern. The exception this ADR granted itself was
 therefore never exercised. Conjure follows ADR-0001 as written.
 
+Amendment, 2026-12-15: the path detection is no longer inline. It goes
+through `sibling_plugin_dir` in the vendored
+`scripts/_vendored_leyline_sibling_plugins.py`, which finds leyline in
+both the repository and the installed-plugin cache layout.
+
 ## Architecture
 
 ### Before (Duplicated Implementation)
