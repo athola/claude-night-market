@@ -106,11 +106,18 @@ def pytest_ignore_collect(collection_path: Path, config) -> bool | None:
 
     Returns True to ignore, None to let pytest decide.
     """
-    path_str = str(collection_path)
-
-    # Always ignore virtual environments and caches
-    ignore_patterns = [".venv", ".uv-cache", "__pycache__", ".worktrees"]
-    if any(pattern in path_str for pattern in ignore_patterns):
+    # Only the parts below the root are tested. A substring test on the
+    # absolute path ignored every test in a checkout that sits under a
+    # ``.worktrees`` directory, and any name that merely contained one.
+    try:
+        parts = collection_path.relative_to(config.rootpath).parts
+    except ValueError:
+        return None
+    if _IGNORED_PARTS.intersection(parts):
         return True
 
     return None
+
+
+# Virtual environments, caches and nested worktrees.
+_IGNORED_PARTS = frozenset({".venv", ".uv-cache", "__pycache__", ".worktrees"})

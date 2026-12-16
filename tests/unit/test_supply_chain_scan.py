@@ -456,3 +456,34 @@ class TestScanScopedToRepo:
             '[[package]]\nname = "badpkg"\nversion = "1.0.0"\n'
         )
         assert scan_lockfiles(tmp_path, SAMPLE_BLOCKLIST) == []
+
+
+class TestWhereCompromisesActuallyLand:
+    """Installed packages live in .venv, and names compare by PEP 503."""
+
+    @pytest.mark.unit
+    def test_artifact_in_a_venv_site_packages_is_found(self, tmp_path: Path) -> None:
+        site = tmp_path / ".venv" / "lib" / "python3.12" / "site-packages"
+        site.mkdir(parents=True)
+        (site / "evil.pth").write_text("import os")
+        findings = scan_artifacts(tmp_path, SAMPLE_BLOCKLIST)
+        assert len(findings) == 1
+        assert "site-packages" in findings[0]
+
+    @pytest.mark.unit
+    def test_a_prose_indicator_is_not_used_as_a_glob(self, tmp_path: Path) -> None:
+        blocklist = {
+            "badpkg": [{**SAMPLE_BLOCKLIST["badpkg"][0], "indicators": ["modified *"]}]
+        }
+        (tmp_path / "modified notes.txt").write_text("x")
+        assert scan_artifacts(tmp_path, blocklist) == []
+
+    @pytest.mark.unit
+    def test_package_names_compare_after_pep503_normalization(
+        self, tmp_path: Path
+    ) -> None:
+        (tmp_path / "uv.lock").write_text(
+            '[[package]]\nname = "bad-pkg"\nversion = "0.9.9"\n'
+        )
+        blocklist = {"Bad_Pkg": SAMPLE_BLOCKLIST["badpkg"]}
+        assert len(scan_lockfiles(tmp_path, blocklist)) == 1

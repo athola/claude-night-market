@@ -38,11 +38,12 @@ def _norm(entry) -> str:
         hooks//hooks.json      missed
         ./hooks/./hooks.json   missed
 
-    posixpath.normpath collapses "//", "/./" and a leading "./". Stripping
-    leading "." and "/" characters on top of that made "../hooks/hooks.json"
-    and ".hooks/hooks.json" compare equal to the auto-loaded file. Plugin
-    manifests use forward slashes on every platform, so posixpath is correct
-    here rather than os.path.
+    posixpath.normpath collapses "//", "/./" and a leading "./", and nothing
+    more is stripped: removing leading "." and "/" characters as well would
+    make "../hooks/hooks.json" and ".hooks/hooks.json", which name other
+    files, compare equal to the auto-loaded one. Plugin manifests use
+    forward slashes on every platform, so posixpath is correct here rather
+    than os.path.
     """
     return posixpath.normpath(str(entry).strip())
 

@@ -431,6 +431,7 @@ def score_text(
 _SKIP_PARTS = {
     ".git",
     "worktrees",
+    ".worktrees",
     "node_modules",
     "__pycache__",
     ".venv",
@@ -805,6 +806,10 @@ def main(argv: list | None = None) -> int:
         ),
     )
     args = parser.parse_args(argv)
+    if args.ratchet and args.max_over is not None:
+        # The ratchet returns before the ceiling is read, so accepting both
+        # would gate on one and report nothing about the other.
+        parser.error("--max-over cannot be combined with --ratchet")
 
     allow = load_allowlist()
     try:

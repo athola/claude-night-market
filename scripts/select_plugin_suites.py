@@ -76,7 +76,8 @@ def main(argv: list[str]) -> int:
     discovered = [line.strip() for line in sys.stdin if line.strip()]
     changed = None
     if args.changed_files is not None:
-        changed = args.changed_files.read_text(encoding="utf-8").split()
+        lines = args.changed_files.read_text(encoding="utf-8").splitlines()
+        changed = [line.strip() for line in lines if line.strip()]
     print(json.dumps(select(discovered, changed, load_dependents(MANIFEST))))
     return 0
 

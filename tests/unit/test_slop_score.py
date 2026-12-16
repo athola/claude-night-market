@@ -1457,6 +1457,20 @@ class TestFileCountCeiling:
         assert slop_score.main([str(root), "--max-over", "2"]) == 0
         assert "lower --max-over to 1" in capsys.readouterr().out
 
+    def test_max_over_with_ratchet_is_refused_not_ignored(self, tmp_path: Path) -> None:
+        """--ratchet returns before the ceiling is read, so both is a mistake."""
+        root = self._tree(tmp_path, 1)
+        with pytest.raises(SystemExit) as exit_info:
+            slop_score.main([str(root), "--max-over", "2", "--ratchet", "HEAD"])
+        assert exit_info.value.code == 2
+
+    def test_a_dot_worktrees_checkout_is_not_scored(self, tmp_path: Path) -> None:
+        nested = tmp_path / ".worktrees" / "feature"
+        nested.mkdir(parents=True)
+        self._tree(nested, 3)
+        (tmp_path / "clean.md").write_text("The parser reads one line.\n" * 20)
+        assert slop_score.main([str(tmp_path), "--max-over", "0"]) == 0
+
     @pytest.mark.integration
     def test_the_ci_ceiling_equals_the_plugins_count(self) -> None:
         """A ceiling above the real count is slack nobody granted."""
