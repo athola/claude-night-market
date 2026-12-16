@@ -155,13 +155,14 @@ def _has_feeder_trailer(feeders: str) -> bool:
     return _verb_then_tool(_FEEDER_VERB_RE, _TOOL_NAME_RE, _visible(feeders))
 
 
-# Forge posts: comments, reviews, review replies, and PR/MR bodies. These
-# are published under the user's account and cannot be unsent, so a
-# footer here is denied whatever the shadow mode says.
+# Forge posts: comments, reviews, review replies, PR/MR bodies, and the
+# message a forge merge writes into history. These are published under
+# the user's account and cannot be unsent, so a footer here is denied
+# whatever the shadow mode says.
 _FORGE_POST_RE = re.compile(
-    r"\bgh\s+(?:pr|issue)\s+(?:comment|review|create|edit)\b"
+    r"\bgh\s+(?:pr|issue)\s+(?:comment|review|create|edit|merge)\b"
     r"|\bgh\s+api\b[^\n;&|]*/(?:comments|reviews|replies|issues|pulls)\b"
-    r"|\bglab\s+(?:mr|issue)\s+(?:note|comment|create|update)\b"
+    r"|\bglab\s+(?:mr|issue)\s+(?:note|comment|create|update|merge)\b"
     r"|\bglab\s+api\b[^\n;&|]*/(?:notes|discussions|merge_requests|issues)\b"
 )
 _MCP_POST_TOOL_RE = re.compile(

@@ -630,6 +630,9 @@ class TestForgePostAttribution:
             "\U0001f916 Generated with [Claude Code](https://claude.ai/code)'",
             "glab mr note 12 -m 'Addressed." + FOOTER + "'",
             "glab api projects/1/merge_requests/12/notes -f body='ok." + FOOTER + "'",
+            # The merge commit's message is the body: it lands in history.
+            "gh pr merge 7 --squash --body 'Squashed." + FOOTER + "'",
+            "glab mr merge 12 --squash-message 'Squashed." + FOOTER + "'",
         ],
         ids=[
             "gh-api-issue-comment-escaped-newlines",
@@ -641,6 +644,8 @@ class TestForgePostAttribution:
             "gh-pr-create-robot-footer",
             "glab-mr-note",
             "glab-api-notes",
+            "gh-pr-merge-body",
+            "glab-mr-merge-message",
         ],
     )
     def test_footer_on_forge_post_is_denied_even_in_shadow_mode(
