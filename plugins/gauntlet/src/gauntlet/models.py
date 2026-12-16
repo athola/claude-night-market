@@ -260,10 +260,25 @@ class KnowledgeEntry:
     consumers: list[str] = field(default_factory=list)
 
     def __post_init__(self) -> None:
-        """Reject a difficulty outside the supported 1-4 scale."""
+        """Reject a difficulty outside 1-4, and normalize the list fields.
+
+        A hand-written annotation says ``related_files: a.py``, which YAML
+        reads as a string. Kept as one, ``f in related_files`` would match
+        any substring of the path, so a lone string becomes a one-item
+        list and anything else that is not a list of strings is refused.
+        """
         if not _MIN_DIFFICULTY <= self.difficulty <= _MAX_DIFFICULTY:
             msg = f"difficulty must be 1-4, got {self.difficulty}"
             raise ValueError(msg)
+        for name in ("related_files", "tags", "consumers"):
+            value = getattr(self, name)
+            if isinstance(value, str):
+                setattr(self, name, [value])
+            elif not isinstance(value, list) or not all(
+                isinstance(item, str) for item in value
+            ):
+                msg = f"{name} must be a list of strings, got {value!r}"
+                raise TypeError(msg)
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize to a JSON-compatible dictionary."""

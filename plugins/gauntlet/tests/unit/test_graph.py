@@ -798,3 +798,58 @@ class TestResolveCallTargetsScope:
             )
         )
         assert store.resolve_call_targets() == 0
+
+
+class TestSearchInputIsData:
+    """A search string is text to find, never FTS5 or LIKE syntax."""
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize("query", ["UserService:", "UserService^", "(UserService"])
+    def test_punctuation_does_not_turn_the_search_into_a_syntax_error(
+        self, store: GraphStore, query: str
+    ) -> None:
+        store.upsert_node(_make_node("app.py::UserService", kind=NodeKind.CLASS))
+        store.rebuild_fts()
+        names = [n.qualified_name for n in store.search_fts(query)]
+        assert names == ["app.py::UserService"]
+
+    @pytest.mark.unit
+    def test_match_expression_quotes_every_token(self) -> None:
+        assert (
+            graph_mod._fts_match_expression('a.b NOT c:"d') == '"a" "b" "NOT" "c" "d"'
+        )
+
+    @pytest.mark.unit
+    def test_like_fallback_treats_wildcards_as_literal(self, store: GraphStore) -> None:
+        store.upsert_node(_make_node("m.py::a_c", file_path="m.py"))
+        store.upsert_node(_make_node("m.py::abc", file_path="m.py"))
+        store.upsert_node(_make_node("m.py::rate50%", file_path="m.py"))
+        underscore = [n.qualified_name for n in store._fallback_like_search("a_c")]
+        percent = [n.qualified_name for n in store._fallback_like_search("50%")]
+        assert underscore == ["m.py::a_c"]
+        assert percent == ["m.py::rate50%"]
+
+
+class TestDeletesLeaveNoSearchRows:
+    """Deleting a file's nodes removes their search rows too."""
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize("method", ["delete_files", "delete_nodes_in_file"])
+    def test_deleted_nodes_leave_no_fts_rows(
+        self, store: GraphStore, method: str
+    ) -> None:
+        store.upsert_node(_make_node("gone.py::f", file_path="gone.py"))
+        store.upsert_node(_make_node("kept.py::g", file_path="kept.py"))
+        store.rebuild_fts()
+        if method == "delete_files":
+            store.delete_files(["gone.py"])
+        else:
+            store.delete_nodes_in_file("gone.py")
+        rows = store._conn.execute(
+            "SELECT COUNT(*) FROM nodes_fts WHERE file_path = ?", ("gone.py",)
+        ).fetchone()
+        assert rows[0] == 0
+        kept = store._conn.execute(
+            "SELECT COUNT(*) FROM nodes_fts WHERE file_path = ?", ("kept.py",)
+        ).fetchone()
+        assert kept[0] == 1

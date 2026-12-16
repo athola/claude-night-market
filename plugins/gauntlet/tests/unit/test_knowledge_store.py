@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -336,3 +337,63 @@ class TestQuery:
 
         assert len(result) == 1
         assert result[0].difficulty == 3
+
+
+# ---------------------------------------------------------------------------
+# Malformed stores: one bad entry must not cost the rest
+# ---------------------------------------------------------------------------
+
+
+def _good_dict(entry_id: str) -> dict[str, object]:
+    return _make_entry(entry_id=entry_id).to_dict()
+
+
+@pytest.mark.unit
+def test_one_malformed_entry_does_not_drop_the_others(tmp_path: Path) -> None:
+    bad_difficulty = {**_good_dict("ke-bad"), "difficulty": 9}
+    missing_key = {"id": "ke-partial"}
+    (tmp_path / "knowledge.json").write_text(
+        json.dumps([_good_dict("ke-1"), bad_difficulty, missing_key, "text", 3])
+    )
+    ids = [e.id for e in KnowledgeStore(tmp_path).load()]
+    assert ids == ["ke-1"]
+
+
+@pytest.mark.unit
+def test_a_store_that_is_not_a_list_loads_as_empty(tmp_path: Path) -> None:
+    (tmp_path / "knowledge.json").write_text('{"id": "ke-1"}')
+    assert KnowledgeStore(tmp_path).load() == []
+
+
+@pytest.mark.unit
+def test_corrupt_json_is_reported(tmp_path: Path, capsys) -> None:
+    (tmp_path / "knowledge.json").write_text("{not json")
+    assert KnowledgeStore(tmp_path).load() == []
+    assert "knowledge.json" in capsys.readouterr().err
+
+
+@pytest.mark.unit
+def test_a_string_related_files_is_one_file_not_its_characters() -> None:
+    entry = _make_entry(related_files="billing/tax.py", tags="money")
+    assert entry.related_files == ["billing/tax.py"]
+    assert entry.tags == ["money"]
+
+
+@pytest.mark.unit
+def test_a_string_related_files_does_not_match_a_substring(tmp_path: Path) -> None:
+    pytest.importorskip("yaml")
+    annotations = tmp_path / "annotations"
+    annotations.mkdir()
+    (annotations / "a.yaml").write_text(
+        "module: billing\nconcept: c\nrelated_files: billing/tax.py\n"
+    )
+    store = KnowledgeStore(tmp_path)
+    assert store.query(files=["tax"]) == []
+    assert len(store.query(files=["billing/tax.py"])) == 1
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("value", [3, {"a": 1}, [1, 2]])
+def test_a_non_list_related_files_is_rejected(value: object) -> None:
+    with pytest.raises(TypeError):
+        _make_entry(related_files=value)

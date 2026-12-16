@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -41,10 +42,21 @@ class KnowledgeStore:
         if self._knowledge_path.exists():
             try:
                 raw: Any = json.loads(self._knowledge_path.read_text())
-            except (json.JSONDecodeError, OSError):
+            except (json.JSONDecodeError, OSError) as exc:
+                print(
+                    f"gauntlet: cannot read {self._knowledge_path}: {exc}",
+                    file=sys.stderr,
+                )
+                raw = []
+            if not isinstance(raw, list):
                 raw = []
             for item in raw:
-                entries.append(KnowledgeEntry.from_dict(item))
+                if not isinstance(item, dict):
+                    continue
+                try:
+                    entries.append(KnowledgeEntry.from_dict(item))
+                except (KeyError, TypeError, ValueError):
+                    continue
 
         if include_annotations:
             entries.extend(self._load_annotations())
@@ -131,8 +143,8 @@ class KnowledgeStore:
                 + hashlib.sha256(f"{module}:{concept}".encode()).hexdigest()[:12]
             )
 
-            entries.append(
-                KnowledgeEntry(
+            try:
+                entry = KnowledgeEntry(
                     id=entry_id,
                     category=data.get("category", "business_logic"),
                     module=module,
@@ -145,6 +157,8 @@ class KnowledgeStore:
                     tags=data.get("tags", []),
                     consumers=data.get("consumers", []),
                 )
-            )
+            except (TypeError, ValueError):
+                continue
+            entries.append(entry)
 
         return entries

@@ -357,8 +357,16 @@ class GraphStore(SqliteGraphBase):
         """Delete the nodes and edges of every listed file in one transaction."""
         with self._conn:
             for path in file_paths:
+                self._delete_fts_rows(path)
                 self._conn.execute("DELETE FROM nodes WHERE file_path = ?", (path,))
                 self._conn.execute("DELETE FROM edges WHERE file_path = ?", (path,))
+
+    def _delete_fts_rows(self, file_path: str) -> None:
+        """Remove a file's search rows, when this database has an FTS index."""
+        if self._has_fts:
+            self._conn.execute(
+                "DELETE FROM nodes_fts WHERE file_path = ?", (file_path,)
+            )
 
     def node_count(self) -> int:
         """Return total node count."""
@@ -367,6 +375,7 @@ class GraphStore(SqliteGraphBase):
 
     def delete_nodes_in_file(self, file_path: str) -> int:
         """Delete all nodes for a file. Returns count deleted."""
+        self._delete_fts_rows(file_path)
         cur = self._conn.execute("DELETE FROM nodes WHERE file_path = ?", (file_path,))
         self._conn.commit()
         return int(cur.rowcount)
@@ -703,7 +712,7 @@ class GraphStore(SqliteGraphBase):
         limit: int = 20,
     ) -> list[GraphNode]:
         """Search nodes via FTS5 with BM25 ranking."""
-        sanitized = _sanitize_fts_query(query)
+        sanitized = _fts_match_expression(query)
         if not sanitized:
             return []
 
@@ -749,15 +758,16 @@ class GraphStore(SqliteGraphBase):
         limit: int = 20,
     ) -> list[GraphNode]:
         """LIKE-based fallback when FTS5 fails."""
-        pattern = f"%{query}%"
+        pattern = _like_pattern(query)
         if kind:
             rows = self._conn.execute(
-                "SELECT * FROM nodes WHERE qualified_name LIKE ? AND kind = ? LIMIT ?",
+                "SELECT * FROM nodes WHERE qualified_name LIKE ? ESCAPE '\\' "
+                "AND kind = ? LIMIT ?",
                 (pattern, kind, limit),
             ).fetchall()
         else:
             rows = self._conn.execute(
-                "SELECT * FROM nodes WHERE qualified_name LIKE ? LIMIT ?",
+                "SELECT * FROM nodes WHERE qualified_name LIKE ? ESCAPE '\\' LIMIT ?",
                 (pattern, limit),
             ).fetchall()
         return [self._row_to_node(r) for r in rows]
@@ -890,6 +900,7 @@ class GraphStore(SqliteGraphBase):
 
 
 _FTS_SPECIAL_RE = re.compile(r'[+\-*()"]+')
+_FTS_TOKEN_RE = re.compile(r"\w+")
 
 
 _ALNUM_RUN_RE = re.compile(r"[A-Za-z0-9]+")
@@ -921,3 +932,24 @@ def identifier_tokens(qualified_name: str, file_path: str) -> str:
 def _sanitize_fts_query(query: str) -> str:
     """Replace FTS5 operator characters with spaces and normalise whitespace."""
     return " ".join(_FTS_SPECIAL_RE.sub(" ", query).split())
+
+
+def _fts_match_expression(query: str) -> str:
+    """Quote every word of *query*, so FTS5 reads it as terms, not syntax.
+
+    Stripping operator characters left ``:``, ``^``, ``.`` and the bare
+    words AND, OR, NOT and NEAR, each of which FTS5 parses as syntax. A
+    quoted token is always a literal term, and space-separated terms are
+    an implicit AND, which is what an unquoted plain query meant.
+    """
+    return " ".join(f'"{token}"' for token in _FTS_TOKEN_RE.findall(query))
+
+
+def _like_pattern(query: str) -> str:
+    r"""Return a LIKE pattern matching *query* as a literal substring.
+
+    Pairs with ``ESCAPE '\'``, so ``%`` and ``_`` in a name match only
+    themselves.
+    """
+    escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{escaped}%"
