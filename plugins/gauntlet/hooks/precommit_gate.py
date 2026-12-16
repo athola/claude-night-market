@@ -28,6 +28,7 @@ _src_path = Path(__file__).parent.parent / "src"
 if str(_src_path) not in sys.path:
     sys.path.insert(0, str(_src_path))
 
+from _gauntlet_config import get_gauntlet_dir as _get_gauntlet_dir
 from _gauntlet_config import load_config
 
 from gauntlet._vendored_leyline_shell_command import git_commit_spans, is_git_commit
@@ -206,15 +207,6 @@ _GIT_FAILURES = (
     FileNotFoundError,
     OSError,
 )
-
-
-def _get_gauntlet_dir() -> Path | None:
-    """Return the .gauntlet directory for the current working directory."""
-    cwd = Path(os.getcwd())
-    candidate = cwd / ".gauntlet"
-    if candidate.is_dir():
-        return candidate
-    return None
 
 
 def _get_staged_hash(deadline: float | None = None) -> str:
