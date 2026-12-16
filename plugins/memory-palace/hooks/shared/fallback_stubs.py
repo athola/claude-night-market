@@ -81,6 +81,9 @@ class AutonomyStateStore:
     def build_profile(self, *args: Any, **kwargs: Any) -> AutonomyProfile:
         return AutonomyProfile()
 
+    def record_decision(self, *args: Any, **kwargs: Any) -> None:
+        """No-op: degraded mode keeps no autonomy metrics."""
+
 
 class ResearchTelemetryEvent:
     @staticmethod

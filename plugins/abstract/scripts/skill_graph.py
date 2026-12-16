@@ -235,7 +235,20 @@ def _resolve_dep_to_skill_ref(
 
 
 def _fm_refs_from_text(text: str, default_plugin: str) -> set[tuple[str, str]]:
-    """Extract frontmatter dep refs from already-read SKILL.md text."""
+    """Extract skill references declared in frontmatter dep arrays.
+
+    Two fields contribute, with different bare-name semantics:
+
+    - `dependencies:` -- bare names resolve to same-plugin sibling skills
+      (the canonical hub-loads-sibling pattern).
+    - `modules:` -- bare names refer to local module file basenames in
+      the skill's own ``modules/`` directory and are NOT skill refs.
+      Only fully-qualified ``plugin:name`` entries in this field
+      contribute edges.
+
+    File-path entries (e.g. ``modules/usage.md``) are filtered out
+    everywhere.
+    """
     fm = _parse_frontmatter(text)
     refs: set[tuple[str, str]] = set()
     for field_name, allow_bare in _FRONTMATTER_DEP_FIELDS:
