@@ -415,7 +415,7 @@ class Delegator:
                 stdout=result.stdout,
                 stderr=result.stderr,
                 exit_code=result.returncode,
-                duration=time.time() - spec.start_time,
+                duration=time.perf_counter() - spec.start_time,
                 tokens_used=estimate_tokens(spec.files or [], spec.prompt),
                 service=spec.service_name,
             )
@@ -425,7 +425,7 @@ class Delegator:
                 stdout="",
                 stderr=f"Command timed out after {spec.timeout} seconds",
                 exit_code=124,
-                duration=time.time() - spec.start_time,
+                duration=time.perf_counter() - spec.start_time,
                 service=spec.service_name,
             )
         except FileNotFoundError as e:
@@ -434,7 +434,7 @@ class Delegator:
                 stdout="",
                 stderr=f"Command not found: {e}",
                 exit_code=127,
-                duration=time.time() - spec.start_time,
+                duration=time.perf_counter() - spec.start_time,
                 service=spec.service_name,
             )
         except Exception as e:
@@ -444,7 +444,7 @@ class Delegator:
                 stdout="",
                 stderr=str(e),
                 exit_code=1,
-                duration=time.time() - spec.start_time,
+                duration=time.perf_counter() - spec.start_time,
                 service=spec.service_name,
             )
 
@@ -457,7 +457,7 @@ class Delegator:
         timeout: int = 300,
     ) -> ExecutionResult:
         """Execute delegation command."""
-        start_time = time.time()
+        start_time = time.perf_counter()
         service = self.services[service_name]
         delivered = _delivered_prompt(service, prompt, files)
         command = self.build_command(
@@ -473,7 +473,7 @@ class Delegator:
                 stderr=f"{service_name}: environment overlay needs "
                 f"{', '.join(missing)}, which is not set",
                 exit_code=2,
-                duration=time.time() - start_time,
+                duration=time.perf_counter() - start_time,
                 service=service_name,
             )
         execution_result = self._launch_process(

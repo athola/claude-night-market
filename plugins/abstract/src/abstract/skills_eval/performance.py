@@ -80,7 +80,7 @@ class ToolPerformanceAnalyzer:
             raise FileNotFoundError(msg)
 
         try:
-            start_time = time.time()
+            start_time = time.perf_counter()
             # tool_path validated
             result = subprocess.run(  # nosec B603
                 [str(tool_path), *self.PROBE_ARGS],
@@ -89,7 +89,7 @@ class ToolPerformanceAnalyzer:
                 text=True,
                 timeout=5,
             )
-            execution_time = time.time() - start_time
+            execution_time = time.perf_counter() - start_time
 
             # Estimate memory usage from output length (rough heuristic)
             output_len = len(result.stdout) + len(result.stderr)

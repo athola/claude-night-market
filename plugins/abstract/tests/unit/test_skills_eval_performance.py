@@ -410,3 +410,22 @@ class TestToolsWithTheSameName:
 
         by_path = {Path(t["path"]).parent.name: t["exit_code"] for t in report["tools"]}
         assert by_path == {"a": 0, "b": 3}
+
+
+class TestMonotonicTiming:
+    """Feature: execution time survives wall-clock adjustments."""
+
+    @pytest.mark.unit
+    def test_execution_time_ignores_wall_clock_step_back(
+        self, skills_dir: Path
+    ) -> None:
+        """Scenario: the system clock steps back mid-run.
+
+        Given the wall clock jumps backwards while a tool runs
+        When its performance is measured
+        Then the execution time is still non-negative
+        """
+        analyzer = ToolPerformanceAnalyzer(skills_dir)
+        with patch("time.time", side_effect=[1000.0, 997.0]):
+            metrics = analyzer.measure_tool_performance("my-tool")
+        assert metrics["execution_time"] >= 0

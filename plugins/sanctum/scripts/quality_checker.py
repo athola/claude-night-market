@@ -531,7 +531,7 @@ class TestQualityChecker:
 
         try:
             # Run pytest with JSON output
-            start_time = time.time()
+            start_time = time.perf_counter()
             # Prefer the interpreter the target project defines, falling back
             # to the one running this checker. Never resolve `python` from
             # PATH: bare `python` does not exist on Debian/WSL boxes.
@@ -605,7 +605,7 @@ class TestQualityChecker:
                 timeout=30,
                 cwd=str(project_root) if project_root else None,
             )
-            validation["test_duration"] = time.time() - start_time
+            validation["test_duration"] = time.perf_counter() - start_time
             validation["execution_result"] = result.returncode
 
             parsed = self._parse_test_report(

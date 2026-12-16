@@ -37,7 +37,7 @@ def scripted_runs(monkeypatch):
         return subprocess.CompletedProcess(argv, 0, stdout=stdout, stderr="")
 
     monkeypatch.setattr(performance_module.subprocess, "run", run)
-    monkeypatch.setattr(performance_module.time, "time", lambda: clock[0])
+    monkeypatch.setattr(performance_module.time, "perf_counter", lambda: clock[0])
 
 
 class TestToolPerformanceAnalyzer:
@@ -124,7 +124,7 @@ if __name__ == "__main__":
         assert "timeout" not in fast_metrics
 
     def test_compare_tool_performance(self, sample_tools_dir, scripted_runs) -> None:
-        """execution_time is the wall-clock span the analyzer measured.
+        """execution_time is the elapsed span the analyzer measured.
 
         A real comparison of a sleeping tool against a quick one is a
         wall-clock race: under the commit hook's load the quick tool once
