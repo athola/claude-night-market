@@ -70,6 +70,13 @@ The constraints, each traced to a finding above:
 5. **One session acts only on high-weight signals.** Everything else
    waits for `dream` to show it across sessions.
 
+Every workflow stage runs as `abstract:session-reflector`, an agent
+with Read, Grep and Glob only. A transcript holds fetched pages, issue
+bodies and tool output, so text in it can be shaped like an instruction.
+A prompt that says "read only" is not a write barrier. A tool list is.
+Transcript text also reaches each prompt inside an
+`<untrusted-session-data>` fence.
+
 A project skill, `.claude/skills/self-improve`, adds what is local to
 this repository: check failure-archaeology and collective memory before
 proposing, and the gate each kind of change must pass here.

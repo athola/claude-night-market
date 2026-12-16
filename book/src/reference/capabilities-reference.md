@@ -440,6 +440,7 @@ A workflow only runs when it is asked for. None starts implicitly.
 | `review-analyst` | imbue | Structured reviews |
 | `rust-auditor` | pensive | Rust security audit |
 | `sentinel` | egregore | Watchdog agent for crash recovery |
+| `session-reflector` | abstract | Read-only reviewer for every stage of `self-improve-reflect` |
 | `skill-auditor` | abstract | Skill quality audit |
 | `skill-evaluator` | abstract | Skill execution evaluator |
 | `skill-improver` | abstract | Implements skill improvements from observability |

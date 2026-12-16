@@ -10,10 +10,8 @@ tools:
 escalation: none
 isolation: worktree
 description: |
-  Implements skill improvements based on observability data from LEARNINGS.md.
-  Prioritizes by frequency × impact / ease, generates proposals, validates changes.
-  Enhanced with Hyperagents patterns: consults PerformanceTracker for trend data
-  and ImprovementMemory for causal hypotheses before proposing changes.
+  Implements skill improvements from LEARNINGS.md, ranked by frequency ×
+  impact / ease, and validates each change.
 model: opus
 effort: high
 ---

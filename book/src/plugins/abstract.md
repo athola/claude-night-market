@@ -59,6 +59,7 @@ and maintaining Claude Code plugins. It's the toolkit for plugin developers.
 |-------|-------------|
 | `meta-architect` | Designs plugin ecosystem architectures |
 | `plugin-validator` | Validates plugin structure |
+| `session-reflector` | Read-only reviewer for the self-improve workflow |
 | `skill-auditor` | Audits skills for quality and compliance |
 
 ## Hooks

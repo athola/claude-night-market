@@ -73,3 +73,4 @@ agents:
 - agents/skill-evaluator.md
 - agents/skill-improver.md
 - agents/insight-engine.md
+- agents/session-reflector.md

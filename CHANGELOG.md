@@ -81,12 +81,14 @@ baseline. Across the branch: 41,353 lines removed, 18,015 added.
   across sessions with `dream`, and keeps a ledger that marks each
   applied change `effective`, `recurred` or `pending`. The
   `self-improve-reflect` workflow runs four read-only lenses, a verifier
-  per lens and a proposal stage. The `self-improve-playbook` skill
+  per lens and a proposal stage, each run as the read-only
+  `session-reflector` agent. The `self-improve-playbook` skill
   carries the constraints, and `.claude/skills/self-improve` adds this
   repository's gates. Rationale and rejected alternatives: ADR-0033.
-- **Listing offset.** `sanctum:workflow-improvement-planner-agent`'s
-  description is cut from 63 words to 24, which pays for the two new
-  listing entries under the word ceiling.
+- **Listing offset.** The descriptions of
+  `sanctum:workflow-improvement-planner-agent` (63 words to 24) and
+  `abstract:skill-improver` (38 to 16) are cut, which pays for the three
+  new listing entries under the word ceiling.
 
 - **Superpowers replication package.** `benchmarks/superpowers_replication/`
   recomputes the rhiever/superpowers-benchmark results from its own
