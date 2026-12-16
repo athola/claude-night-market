@@ -18,12 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **conjure `DEFAULT_LIMITS`.** It repeated `GEMINI_QUOTA_CONFIG`; read
   the config, or a tracker's `limits`, instead.
 - **Code only tests reached**, in abstract (`optimize_suggestions`,
-  `identify_optimization_opportunities`, `compare_versions`,
-  `get_causal_hypotheses`), parseltongue (the DDD pattern mixin and the
-  coverage-gap and test-structure analyzers), sanctum (the command
-  validator's skill-reference checks), spec-kit (the category
-  invalidators), tome (`SessionManager.list_all`) and three
-  project-palace methods in memory-palace.
+  `identify_optimization_opportunities`, `compare_versions`),
+  parseltongue (the DDD pattern mixin and the coverage-gap and
+  test-structure analyzers), sanctum (the command validator's
+  skill-reference checks) and spec-kit (the category invalidators).
+  Five more removed in the same pass are wired in instead (see Added).
 
 ### Changed
 

@@ -79,6 +79,7 @@ def test_export_renders_entries_as_markdown(palace: tuple[Path, str]) -> None:
     assert result.returncode == 0, result.stderr
     assert "## JWT over sessions" in result.stdout
     assert "Chose JWT tokens for stateless scaling" in result.stdout
+    assert "palace_location: review-chamber/decisions\n" in result.stdout
 
 
 def test_unknown_palace_fails_loudly(palace: tuple[Path, str]) -> None:

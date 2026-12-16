@@ -169,7 +169,7 @@ class ReviewEntry:
             f'source_pr: "{self.source_pr}"',
             f"date: {self.created[:10]}",
             f"participants: {self.participants}",
-            f"palace_location: review-chamber/{self.room_type}",
+            f"palace_location: review-chamber/{ReviewSubroom(self.room_type).value}",
             f"related_rooms: {self.related_rooms}",
             f"tags: {self.tags}",
             f"importance_score: {self.importance_score}",
