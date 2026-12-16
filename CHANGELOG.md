@@ -15,6 +15,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `parse_yaml_frontmatter`) were announced for removal in 1.11.0 and are
   now gone. Use `abstract.tokens.estimate_text_tokens` and
   `abstract.frontmatter.FrontmatterProcessor`.
+- **conjure `DEFAULT_LIMITS`.** It repeated `GEMINI_QUOTA_CONFIG`; read
+  the config, or a tracker's `limits`, instead.
+
+### Changed
+
+- **`make clean` keeps the plugin's `.venv`.** Every Python plugin now
+  shares one `clean`, confined to the plugin directory. Use
+  `make distclean` to remove the virtualenv as well.
+- **The slop gate scores more.** Inflected forms of the tier1 power words
+  and of "leverage" now count, and the `phrases:` section of `en.yaml`
+  reaches the gate and `--audit`. The `plugins/` ceiling in
+  `slop-check.yml` is now 0.
+- **minister and memory-palace find leyline through the vendored
+  `sibling_plugin_dir`.** A leyline directory with no `.claude-plugin`
+  manifest is no longer taken for an install.
+
+### Fixed
+
+- **leyline's commit guard** sees `git commit` behind `setsid`, `flock`
+  (including its lock-file operand, `--wait` and bundled short options),
+  `ionice`, `stdbuf`, `watch` and `busybox`.
+- **Malformed input no longer crashes hooks** in conserve, memory-palace,
+  tome and egregore. A corrupt budget or usage file is set aside and
+  replaced, and a non-feed arXiv reply is reported.
+- **gauntlet** reads search text as literals in FTS and LIKE queries,
+  deletes a file's search rows with its nodes, and no longer passes a
+  vocabulary dump as an open-ended answer.
+- **imbue's footer check** also reads the message a forge merge writes.
+- **pensive PY04** reports `os.system`, `os.popen` and non-literal shell
+  flags.
+- **Root `scripts/`**: the supply-chain scan reads site-packages and
+  normalizes package names per PEP 503, and the root `conftest.py`
+  matches ignored directories by path part.
 
 ## [1.11.0] - 2026-12-14
 
