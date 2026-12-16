@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **conserve notes a tool call into another git checkout.**
+  `checkout_guard.py` (PreToolUse) adds one note when an edit, or a Bash
+  command's leading `cd`, works in a different checkout from the
+  session's, such as a worktree. Commands, skills and rules load from the
+  session's checkout. Once per checkout per session, never blocking.
+- **conserve points a whole-file Bash dump at Read.**
+  `tool_output_summarizer.py` adds one line, once per file per session,
+  when `cat` of one file or a `sed -n` range over 60 lines prints more
+  than 80 lines.
+
 ### Removed
 
 - **abstract deprecated shims (breaking).** `abstract.estimate_tokens` and
@@ -59,6 +71,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   manifest is no longer taken for an install.
 
 ### Fixed
+
+- **`self_improve.py` files a shell failure under the command that set
+  its status.** A sequence exits with its last statement's status, but
+  failures were filed under the first, so `rg ...; ls missing` was
+  reported as an `rg` failure. An `&&` chain is now named by every link.
+- **`run-plugin-tests.sh` reports both timestamps** when its coverage
+  freshness check fails. It has rejected coverage from suites that had
+  just passed, with no cause found, and now prints the evidence.
 
 - **leyline's commit guard** sees `git commit` behind `setsid`, `flock`
   (including its lock-file operand, `--wait` and bundled short options),
