@@ -209,7 +209,9 @@ class TestUnparseableResponses:
         report = fetch.search_academic("x", fetch=_html_fetch)
 
         sources = {e["source"] for e in report["errors"] if e["kind"] == "source_error"}
-        assert {"semantic_scholar", "openalex"} <= sources
+        # arXiv answers in Atom, and a page that is not a feed is an error,
+        # not a search that found nothing.
+        assert sources == {"semantic_scholar", "openalex", "arxiv"}
         assert len(report["queries"]) == 3
 
     @pytest.mark.unit
@@ -218,10 +220,11 @@ class TestUnparseableResponses:
     ) -> None:
         monkeypatch.setenv("TOME_CONTACT_EMAIL", "a@example.com")
 
-        report = fetch.find_full_text(doi="10.1/x", fetch=_html_fetch)
+        report = fetch.find_full_text(doi="10.1/x", title="x", fetch=_html_fetch)
 
         statuses = {t["source"]: t["status"] for t in report["tried"]}
         assert statuses["openalex"] == "unparseable response"
+        assert statuses["arxiv"] == "unparseable response"
         assert "unpaywall" in statuses
         assert report["candidates"] == []
 
