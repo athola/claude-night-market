@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import re
 import sys
-import warnings
 
 from ._vendored_leyline_sibling_plugins import add_sibling_src_to_path
 from .frontmatter import FrontmatterProcessor
@@ -70,22 +69,6 @@ def estimate_text_tokens(text: str) -> int:
     # estimate_tokens accepts (files, prompt). Pass the text as the prompt
     # with no files for a pure-text estimate.
     return int(_leyline_estimate_tokens([], text))
-
-
-def estimate_tokens(text: str) -> int:
-    """Estimate token count for text.
-
-    .. deprecated::
-        Use :func:`estimate_text_tokens` to avoid name collision with
-        ``leyline.tokens.estimate_tokens(files, prompt)``.
-    """
-    warnings.warn(
-        "estimate_tokens is deprecated and will be removed in 1.11.0; "
-        "use estimate_text_tokens instead",
-        DeprecationWarning,
-        stacklevel=2,
-    )
-    return estimate_text_tokens(text)
 
 
 def extract_code_blocks(content: str) -> list[str]:

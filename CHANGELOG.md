@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- **abstract deprecated shims (breaking).** `abstract.estimate_tokens` and
+  the four `abstract.utils` frontmatter wrappers (`extract_frontmatter`,
+  `parse_frontmatter_fields`, `validate_skill_frontmatter`,
+  `parse_yaml_frontmatter`) were announced for removal in 1.11.0 and are
+  now gone. Use `abstract.tokens.estimate_text_tokens` and
+  `abstract.frontmatter.FrontmatterProcessor`.
+
 ## [1.11.0] - 2026-12-14
 
 Process scaffolding that a frontier model does not need is cut or made

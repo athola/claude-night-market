@@ -5,17 +5,16 @@ Covers filesystem utilities, frontmatter helpers, and analysis utilities.
 
 from __future__ import annotations
 
-import warnings
 from pathlib import Path
 
 import pytest
 
 from abstract.config import AbstractConfig, SkillValidationConfig
+import abstract.utils
 from abstract.utils import (
     check_meta_skill_indicators,
     count_sections,
     extract_dependencies,
-    extract_frontmatter,
     find_dependency_file,
     find_project_root,
     find_skill_files,
@@ -25,10 +24,7 @@ from abstract.utils import (
     get_skill_name,
     load_config_with_defaults,
     load_skill_file,
-    parse_frontmatter_fields,
-    parse_yaml_frontmatter,
     safe_json_load,
-    validate_skill_frontmatter,
 )
 
 # ---------------------------------------------------------------------------
@@ -171,145 +167,24 @@ class TestSafeJsonLoad:
 
 
 # ---------------------------------------------------------------------------
-# extract_frontmatter (deprecated wrapper)
+# Removed in the release after 1.11.0, as their warnings announced
 # ---------------------------------------------------------------------------
 
 
-class TestExtractFrontmatter:
-    """extract_frontmatter emits deprecation warning."""
-
-    @pytest.mark.unit
-    def test_emits_deprecation_warning(self):
-        """Calling extract_frontmatter emits DeprecationWarning."""
-        content = "---\nname: test\n---\n\n## Body\n"
-        with warnings.catch_warnings(record=True) as w:
-            warnings.simplefilter("always")
-            extract_frontmatter(content)
-        assert any(issubclass(warning.category, DeprecationWarning) for warning in w)
-
-    @pytest.mark.unit
-    def test_returns_frontmatter_and_body(self):
-        """Returns (frontmatter, body) tuple."""
-        content = "---\nname: test\n---\n\n## Body\n"
-        with warnings.catch_warnings(record=True):
-            warnings.simplefilter("always")
-            fm, body = extract_frontmatter(content)
-
-        assert "name" in fm
-        assert "Body" in body
-
-
-# ---------------------------------------------------------------------------
-# parse_frontmatter_fields (deprecated wrapper)
-# ---------------------------------------------------------------------------
-
-
-class TestParseFrontmatterFields:
-    """parse_frontmatter_fields emits deprecation warning."""
-
-    @pytest.mark.unit
-    def test_emits_deprecation_warning(self):
-        """Calling parse_frontmatter_fields emits DeprecationWarning."""
-        with warnings.catch_warnings(record=True) as w:
-            warnings.simplefilter("always")
-            parse_frontmatter_fields("---\nname: test\n---")
-        assert any(issubclass(warning.category, DeprecationWarning) for warning in w)
-
-    @pytest.mark.unit
-    def test_parses_simple_fields(self):
-        """Parses key: value pairs from frontmatter."""
-        with warnings.catch_warnings(record=True):
-            warnings.simplefilter("always")
-            fields = parse_frontmatter_fields(
-                "---\nname: myskill\ncategory: testing\n---"
-            )
-
-        assert fields.get("name") == "myskill"
-        assert fields.get("category") == "testing"
-
-
-# ---------------------------------------------------------------------------
-# validate_skill_frontmatter (deprecated wrapper)
-# ---------------------------------------------------------------------------
-
-
-class TestValidateSkillFrontmatter:
-    """validate_skill_frontmatter checks for required fields."""
-
-    @pytest.mark.unit
-    def test_valid_frontmatter_no_issues(self):
-        """Content with all required fields returns no issues."""
-        content = "---\nname: test\ndescription: A test skill\n---\n\n## Body\n"
-        config = SkillValidationConfig()
-
-        with warnings.catch_warnings(record=True):
-            warnings.simplefilter("always")
-            issues = validate_skill_frontmatter(content, config)
-
-        errors = [i for i in issues if i.startswith("ERROR")]
-        assert errors == []
-
-    @pytest.mark.unit
-    def test_missing_required_field_is_error(self):
-        """Content missing a required field returns ERROR issue."""
-        content = "---\nname: test\n---\n\n## Body\n"
-        config = SkillValidationConfig()
-        # description is required but absent
-
-        with warnings.catch_warnings(record=True):
-            warnings.simplefilter("always")
-            issues = validate_skill_frontmatter(content, config)
-
-        errors = [i for i in issues if "description" in i.lower() or "ERROR" in i]
-        assert len(errors) >= 1
-
-    @pytest.mark.unit
-    def test_missing_frontmatter_returns_error(self):
-        """Content without frontmatter delimiters returns ERROR."""
-        content = "# No Frontmatter Here\n\nJust body.\n"
-        config = SkillValidationConfig()
-
-        with warnings.catch_warnings(record=True):
-            warnings.simplefilter("always")
-            issues = validate_skill_frontmatter(content, config)
-
-        assert any("ERROR" in i for i in issues)
-
-
-# ---------------------------------------------------------------------------
-# parse_yaml_frontmatter (deprecated wrapper)
-# ---------------------------------------------------------------------------
-
-
-class TestParseYamlFrontmatter:
-    """parse_yaml_frontmatter emits deprecation warning."""
-
-    @pytest.mark.unit
-    def test_emits_deprecation_warning(self):
-        """Calling parse_yaml_frontmatter emits DeprecationWarning."""
-        with warnings.catch_warnings(record=True) as w:
-            warnings.simplefilter("always")
-            parse_yaml_frontmatter("---\nname: test\n---\n")
-        assert any(issubclass(warning.category, DeprecationWarning) for warning in w)
-
-    @pytest.mark.unit
-    def test_returns_parsed_dict(self):
-        """Returns dictionary of frontmatter fields."""
-        content = "---\nname: myskill\ncategory: testing\n---\n\n# Body\n"
-        with warnings.catch_warnings(record=True):
-            warnings.simplefilter("always")
-            result = parse_yaml_frontmatter(content)
-
-        assert result.get("name") == "myskill"
-
-    @pytest.mark.unit
-    def test_returns_empty_dict_when_no_frontmatter(self):
-        """Returns empty dict when no frontmatter is present."""
-        with warnings.catch_warnings(record=True):
-            warnings.simplefilter("always")
-            result = parse_yaml_frontmatter("# No Frontmatter\n\nContent.")
-
-        assert result == {}
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "name",
+    [
+        "extract_frontmatter",
+        "parse_frontmatter_fields",
+        "validate_skill_frontmatter",
+        "parse_yaml_frontmatter",
+    ],
+)
+def test_the_deprecated_frontmatter_wrappers_are_gone(name: str) -> None:
+    """FrontmatterProcessor is the one parser, so the wrappers stay removed."""
+    assert not hasattr(abstract.utils, name)
+    assert name not in abstract.utils.__all__
 
 
 # ---------------------------------------------------------------------------

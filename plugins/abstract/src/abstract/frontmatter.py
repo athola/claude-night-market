@@ -63,12 +63,8 @@ class FrontmatterResult:
 class FrontmatterProcessor:
     """Single source of truth for frontmatter parsing and validation.
 
-    Consolidate all frontmatter handling logic that was previously
-    scattered across multiple modules:
-    - src/abstract/base.py (check_frontmatter_exists, extract_frontmatter)
-    - src/abstract/utils.py (extract_frontmatter, parse_frontmatter_fields,
-      validate_skill_frontmatter, parse_yaml_frontmatter)
-    - scripts/check_frontmatter.py (has_yaml_frontmatter)
+    Every frontmatter read, parse and field check in this package goes
+    through this class.
     """
 
     # Default required fields for skill files

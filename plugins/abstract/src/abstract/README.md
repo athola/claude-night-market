@@ -53,11 +53,8 @@ Common utilities for skill file processing. All scripts use these functions to e
 - `find_project_root(start_path)`: Find project root by locating config/ or pyproject.toml
 - `load_config_with_defaults(project_root)`: Load configuration with automatic defaults
 
-**Frontmatter Processing**:
-- `extract_frontmatter(content)`: Extract frontmatter and body from skill content
-- `parse_frontmatter_fields(frontmatter)`: Parse YAML frontmatter into dictionary
-- `parse_yaml_frontmatter(content)`: Full YAML parsing of frontmatter
-- `validate_skill_frontmatter(content, config)`: Validate frontmatter fields against config
+**Frontmatter Processing**: use `abstract.frontmatter.FrontmatterProcessor`
+(`parse`, `parse_file`, `validate`, `extract_raw`, `get_field`).
 
 **Skill File Operations**:
 - `find_skill_files(directory)`: Find all SKILL.md files recursively
@@ -65,31 +62,25 @@ Common utilities for skill file processing. All scripts use these functions to e
 - `get_skill_name(frontmatter, skill_path)`: Get skill name from frontmatter or filename
 
 **Analysis Functions**:
-- `estimate_tokens(text)`: Estimate token count for text (~1.3 tokens per character)
+- `abstract.tokens.estimate_text_tokens(text)`: Estimate the token count of a text
 - `check_meta_skill_indicators(content, config, skill_name)`: Check for meta-skill indicators
 - `format_score(score, max_score)`: Format score for display
 
 **Usage Example**:
 ```python
-from abstract.utils import (
-    find_skill_files,
-    load_skill_file,
-    estimate_tokens,
-    parse_yaml_frontmatter,
-    validate_skill_frontmatter,
-)
-from abstract.config import AbstractConfig
+from abstract.frontmatter import FrontmatterProcessor
+from abstract.tokens import estimate_text_tokens
+from abstract.utils import find_skill_files, load_skill_file
 
 # Find all skills
 skill_files = find_skill_files(Path("skills/"))
 
 # Load and analyze a skill
 content, frontmatter = load_skill_file(skill_files[0])
-tokens = estimate_tokens(content)
+tokens = estimate_text_tokens(content)
 
-# Validate frontmatter
-config = AbstractConfig()
-issues = validate_skill_frontmatter(content, config.skill_validation)
+# Validate frontmatter (name and description are required by default)
+issues = FrontmatterProcessor.parse(content).missing_fields
 ```
 
 ## Complete Usage Example
@@ -104,13 +95,15 @@ from pathlib import Path
 # Import with fallback for non-installed package
 try:
     from abstract.config import AbstractConfig
-    from abstract.utils import find_skill_files, load_skill_file, estimate_tokens
+    from abstract.tokens import estimate_text_tokens
+    from abstract.utils import find_skill_files, load_skill_file
 except ImportError:
     src_path = Path(__file__).parent.parent / "src"
     if src_path.exists():
         sys.path.insert(0, str(src_path))
         from abstract.config import AbstractConfig
-        from abstract.utils import find_skill_files, load_skill_file, estimate_tokens
+        from abstract.tokens import estimate_text_tokens
+        from abstract.utils import find_skill_files, load_skill_file
     else:
         print("ERROR: Cannot import abstract package", file=sys.stderr)
         sys.exit(1)
@@ -126,7 +119,7 @@ def main():
     for skill_path in skill_files:
         try:
             content, frontmatter = load_skill_file(skill_path)
-            tokens = estimate_tokens(content)
+            tokens = estimate_text_tokens(content)
             print(f"{skill_path}: {tokens} tokens")
         except (OSError, ValueError) as e:
             print(f"Failed to load {skill_path}: {e}", file=sys.stderr)
