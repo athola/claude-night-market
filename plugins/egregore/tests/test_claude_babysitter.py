@@ -52,6 +52,23 @@ def envelope(verdict: str, reason: str = "ok", nxt: str = "") -> str:
 class TestVerdictParsing:
     """A structured answer in, a three-tuple out."""
 
+    def test_a_notice_on_stderr_does_not_block_the_verdict(self) -> None:
+        answer = envelope("PASS", "diff matches the task")
+
+        class NoisyCli(FakeCli):
+            def run(self, command, cwd=None, timeout=0, env=None):
+                super().run(command, cwd=cwd, timeout=timeout, env=env)
+                return night_run.Completed(
+                    returncode=0,
+                    output=answer + "\nwarning: update available\n",
+                    stdout=answer,
+                )
+
+        verdict, _, _ = ClaudeBabysitter(runner=NoisyCli(0, answer))(
+            task={"id": "T1", "change": "x"}, diff="d", test_output="1 passed"
+        )
+        assert verdict == "PASS"
+
     def test_a_pass_is_read(self) -> None:
         cli = FakeCli(0, envelope("PASS", "diff matches the task"))
         verdict, reason, _ = ClaudeBabysitter(runner=cli)(

@@ -156,7 +156,7 @@ class ClaudeBabysitter:
             # it parked one task and the next item ran into the same limit.
             _raise_if_usage_limited(result)
             return ("BLOCKED", self._why_it_failed(result), "")
-        return self._read(result.output)
+        return self._read(result.answer)
 
     @staticmethod
     def _why_it_failed(result: Completed) -> str:

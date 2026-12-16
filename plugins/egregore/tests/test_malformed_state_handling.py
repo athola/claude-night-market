@@ -87,6 +87,19 @@ class TestSubprocessRunnerDecoding:
         assert completed.returncode == 0
         assert completed.output.startswith("ok")
 
+    def test_stdout_is_kept_apart_from_stderr(self):
+        """A notice on stderr must not corrupt an answer read from stdout."""
+        completed = night_run.SubprocessRunner().run(
+            [
+                sys.executable,
+                "-c",
+                "import sys; print('{}'); print('warning: x', file=sys.stderr)",
+            ]
+        )
+
+        assert completed.stdout == "{}\n"
+        assert "warning: x" in completed.output
+
 
 class TestGitQuotedPaths:
     """Porcelain output quotes unusual names; the fence needs the real name."""
@@ -152,6 +165,31 @@ class TestRateLimitHookBadConfig:
         assert exit_info.value.code == 0
         recorded = json.loads((egregore_dir / "budget.json").read_text())
         assert recorded["cooldown_until"] is not None
+
+
+class TestRateLimitHookBadBudget:
+    """A corrupt budget.json must not stop the cooldown being recorded."""
+
+    @pytest.mark.parametrize("budget", ["{broken", "[]", "null"])
+    def test_cooldown_is_recorded_over_a_corrupt_budget(
+        self, tmp_path, monkeypatch, budget
+    ):
+        egregore_dir = tmp_path / ".egregore"
+        egregore_dir.mkdir()
+        (egregore_dir / "manifest.json").write_text(
+            json.dumps({"work_items": [{"id": "wrk_001", "status": "active"}]})
+        )
+        (egregore_dir / "budget.json").write_text(budget)
+        monkeypatch.chdir(tmp_path)
+        monkeypatch.setattr("sys.stdin", StringIO(json.dumps({"error": "rate_limit"})))
+
+        with pytest.raises(SystemExit):
+            rate_limit_main()
+
+        recorded = json.loads((egregore_dir / "budget.json").read_text())
+        assert recorded["cooldown_until"] is not None
+        kept = list(egregore_dir.glob("budget.json.corrupt-*"))
+        assert [path.read_text() for path in kept] == [budget]
 
 
 class TestSaveManifestKeepsLastGoodCopy:

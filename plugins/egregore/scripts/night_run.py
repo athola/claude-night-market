@@ -87,10 +87,23 @@ _NUMSTAT_COUNT_FIELDS = 2
 
 @dataclass
 class Completed:
-    """The result of one command."""
+    """The result of one command.
+
+    ``output`` is stdout and stderr together, which is what a person or a
+    refusal classifier reads. ``stdout`` is the stream alone, for a caller
+    that parses it: a notice on stderr broke the babysitter's JSON and
+    became a "changed file" in ``git diff --name-only``. None means the
+    runner did not keep the streams apart.
+    """
 
     returncode: int
     output: str = ""
+    stdout: str | None = None
+
+    @property
+    def answer(self) -> str:
+        """What the command printed to stdout, for a caller that parses it."""
+        return self.output if self.stdout is None else self.stdout
 
 
 def _argv_from_text(text: str) -> list[str]:
@@ -188,7 +201,9 @@ class SubprocessRunner:
                 returncode=TIMEOUT_EXIT,
                 output=f"{partial}\n{note}" if partial else note,
             )
-        return Completed(returncode=proc.returncode, output=stdout + stderr)
+        return Completed(
+            returncode=proc.returncode, output=stdout + stderr, stdout=stdout
+        )
 
 
 #: Seconds to collect output after the process group is killed.
@@ -650,7 +665,7 @@ def _git_query(runner: Runner, workdir: Path, *args: str) -> str:
     observed = _git(runner, workdir, *args)
     if observed.returncode != 0:
         raise GitFailed(["git", *args], observed)
-    return observed.output
+    return observed.answer
 
 
 def _untracked(runner: Runner, workdir: Path) -> list[str]:

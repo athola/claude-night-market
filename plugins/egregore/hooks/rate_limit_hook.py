@@ -27,7 +27,7 @@ from _manifest_utils import (  # noqa: E402 - sibling module on the hook's own p
     has_active_work,
     read_stdin_payload,
 )
-from budget import load_budget, save_budget  # noqa: E402 - scripts/ added above
+from budget import Budget, load_budget, save_budget  # noqa: E402 - scripts/ added above
 from config import BudgetConfig, load_config  # noqa: E402 - scripts/ added above
 from window import parse_rfc3339  # noqa: E402 - scripts/ added above
 
@@ -47,6 +47,26 @@ def _padding_minutes(config_path: Path) -> int:
         return BudgetConfig().cooldown_padding_minutes
 
 
+def _load_or_set_aside(budget_path: Path) -> Budget:
+    """Load the budget, moving a corrupt file aside and starting fresh.
+
+    Raising here would drop the cooldown this hook exists to record, and
+    the watchdog would relaunch straight into the limit. The corrupt copy
+    is kept beside it for whoever wants to know what it said.
+    """
+    try:
+        return load_budget(budget_path)
+    except (ValueError, TypeError, AttributeError) as exc:
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+        aside = budget_path.with_name(f"{budget_path.name}.corrupt-{stamp}")
+        budget_path.replace(aside)
+        print(
+            f"egregore: corrupt {budget_path.name} moved to {aside.name}: {exc}",
+            file=sys.stderr,
+        )
+        return Budget()
+
+
 def main() -> None:
     """Record the cooldown when an active loop's turn hit a rate limit."""
     payload = read_stdin_payload()
@@ -57,7 +77,7 @@ def main() -> None:
         sys.exit(0)
     budget_path = manifest_path.parent / "budget.json"
     try:
-        budget = load_budget(budget_path)
+        budget = _load_or_set_aside(budget_path)
         recorded = budget.cooldown_until
         budget.record_rate_limit(_padding_minutes(manifest_path.parent / "config.json"))
         padded = budget.cooldown_until
