@@ -164,6 +164,7 @@ def trace_flows(
 
     # Sort by criticality descending
     flows.sort(key=lambda f: f["criticality"], reverse=True)
+    graph.store_flows(flows)
     return flows
 
 

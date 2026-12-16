@@ -192,6 +192,19 @@ class TestTraceFlows:
         assert len(flows) >= 1
         assert flows[0]["file_count"] >= 3
 
+    @pytest.mark.unit
+    def test_persists_flows_for_blast_radius(self, store: GraphStore) -> None:
+        """
+        Scenario: Traced flows are stored in the graph
+        Given a call chain
+        When I trace flows
+        Then each member node reports the flow it belongs to
+        """
+        _add_chain(store, ["a.py::start", "b.py::middle", "c.py::end"])
+        trace_flows(store, max_depth=15)
+        stored = store.get_flows_containing("b.py::middle")
+        assert [f["entry_point"] for f in stored] == ["a.py::start"]
+
 
 class TestComputeCriticality:
     """
