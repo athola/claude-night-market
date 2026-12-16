@@ -23,6 +23,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   test-structure analyzers), sanctum (the command validator's
   skill-reference checks) and spec-kit (the category invalidators).
   Five more removed in the same pass are wired in instead (see Added).
+  These stay removed because something shipped already does the work.
+  The monitor hook records before and after scores that
+  `ImprovementMemory` classifies, which covers `compare_versions`.
+  abstract `scripts/skill_graph.py` classifies dangling skill references
+  in commands and agents. `test-guide` lists the same untested functions
+  as the coverage-gap analyzer. The DDD mixin and the spec-kit cache have
+  no caller and no document that promises them.
+- **pensive api, math and architecture analyzers stay out of
+  `review_prepass.py`.** Each was run on planted defects and on clean
+  files from this branch. math found one of four planted numeric defects
+  (float equality, not `np.linalg.inv`, `math.log` of a ratio or division
+  by `len`) and named no line. architecture missed `pickle.loads` and SQL
+  built by concatenation, and reported "should use polymorphism" on all
+  three clean Python scripts. api returned nothing on Python, with six
+  undocumented public functions and an unvalidated request handler in
+  front of it, and nothing on Rust. On TypeScript it does work: on a
+  planted file it flagged two of three undocumented exports, all three
+  unguarded `fetch` calls and one of three unvalidated inputs, and on the
+  repository's four TypeScript files it made one hit, which was correct.
+  Restoring it for TypeScript and JavaScript alone would bring back about
+  650 lines and the deleted `content_parser`, so it waits on that
+  decision.
 
 ### Changed
 
