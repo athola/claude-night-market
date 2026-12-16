@@ -38,6 +38,7 @@ skills:
 - skills/modular-skills
 - skills/rules-eval-playbook
 - skills/scaffolding-audit
+- skills/self-improve-playbook
 - skills/skill-authoring
 - skills/skills-eval-playbook
 - skills/subagent-testing
@@ -60,6 +61,7 @@ commands:
 - commands/plugin-review.md
 - commands/promote-discussions.md
 - commands/rules-eval.md
+- commands/self-improve.md
 - commands/skills-eval.md
 - commands/test-skill.md
 - commands/validate-hook.md

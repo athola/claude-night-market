@@ -1,0 +1,112 @@
+"""The self-improve workflow must keep the boundaries its design rests on.
+
+Feature: a reflection workflow that cannot change what it reflects on
+    As a maintainer letting a harness improve itself
+    I want the reflective half to propose, never apply, and never be
+    allowed to win by moving its own scale
+    So that a better next score means a better harness
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import pytest
+
+PLUGIN_ROOT = Path(__file__).resolve().parents[1]
+WORKFLOW = PLUGIN_ROOT / "workflows" / "self-improve-reflect.js"
+
+
+@pytest.fixture(scope="module")
+def script() -> str:
+    return WORKFLOW.read_text(encoding="utf-8")
+
+
+@pytest.mark.unit
+def test_it_refuses_to_start_without_a_digest(script: str) -> None:
+    """Scenario: started with no digest.
+
+    Given no args.digest
+    When the workflow starts
+    Then it refuses and names the command that produces one
+    """
+    assert "reason: 'no-digest'" in script
+    assert "/abstract:self-improve" in script
+    assert "Do not hand-write a digest" in script
+
+
+@pytest.mark.unit
+def test_every_agent_is_fenced_read_only(script: str) -> None:
+    """Scenario: subagents run in the session's permission mode.
+
+    Given an accept-edits session
+    When a lens, verifier or proposer runs
+    Then its prompt forbids writes, because nothing here can test an edit
+    """
+    assert "Do not edit, write, or run anything that changes state" in script
+    assert script.count("${READ_ONLY}") >= 3
+    assert "isolation:" not in script
+
+
+@pytest.mark.unit
+def test_the_verifier_refutes_fixes_that_silence_the_signal(script: str) -> None:
+    """Scenario: a proposal would make the next run look better by hiding.
+
+    Given a finding whose fix is to remove a hook or skip a test
+    When the verifier reads it
+    Then it is told to refute it (the Darwin Godel Machine failure)
+    """
+    assert "Refute any finding whose implied fix would silence its signal" in script
+    assert "Never propose editing the measurement" in script
+
+
+@pytest.mark.unit
+def test_proposals_are_deltas_with_falsifiable_predictions(script: str) -> None:
+    """Scenario: proposals feed the efficacy ledger.
+
+    Given a verified finding
+    When it becomes a proposal
+    Then the proposal is a delta to one file and predicts a fingerprint
+    """
+    assert "never a rewrite of a whole skill or rules file" in script
+    for field in ("'delta'", "'prediction'", "'fingerprint'", "'acceptance'"):
+        assert field in script
+    assert "must name an offset" in script
+
+
+@pytest.mark.unit
+def test_a_recurred_change_is_handled_before_new_work(script: str) -> None:
+    """Scenario: the recursive step.
+
+    Given a ledger entry whose fingerprint recurred
+    When proposals are ranked
+    Then reverting or reworking it comes first
+    """
+    assert "A recurred ledger entry gets a revert or rework proposal" in script
+    assert "'revert'" in script
+
+
+@pytest.mark.unit
+def test_the_fan_out_stays_under_the_spend_guideline(script: str) -> None:
+    """Scenario: the repository pins workflowSizeGuideline to medium.
+
+    Given four lenses, one verifier per lens and one proposer
+    When the workflow runs
+    Then it dispatches fewer than ten agents
+    """
+    lenses = re.findall(r"^\s+key: '([a-z-]+)',$", script, re.MULTILINE)
+    assert len(lenses) == 4, lenses
+    assert 2 * len(lenses) + 1 < 10
+
+
+@pytest.mark.unit
+def test_capped_signals_are_reported_not_hidden(script: str) -> None:
+    """Scenario: a digest larger than the lenses can read.
+
+    Given more signals than the cap
+    When the workflow trims them
+    Then the count it dropped is logged and returned
+    """
+    assert "droppedSignals" in script
+    assert "The rest are listed as dropped" in script

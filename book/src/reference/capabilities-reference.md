@@ -38,6 +38,7 @@ A workflow only runs when it is asked for. None starts implicitly.
 | `quality-bench` | [oracle](../plugins/oracle.md) | Score a set of skills through the oracle in parallel and report each score against the distribution rather than alone |
 | `research` | [tome](../plugins/tome.md) | Fan out one research question across tome channels and merge the findings into a ranked, per-channel report |
 | `rule-sweep` | [hookify](../plugins/hookify.md) | Check each catalog rule against the codebase it governs and report the ones that no longer describe it |
+| `self-improve-reflect` | [abstract](../plugins/abstract.md) | Reflect on a mined session digest through four lenses, refute what the evidence does not support, and rank the harness changes that remain |
 | `skill-audit` | [abstract](../plugins/abstract.md) | Audit a set of skills across four independent quality dimensions, then verify each finding before reporting it |
 | `skill-library` | [attune](../plugins/attune.md) | Discover what a project knows, author one skill per topic in parallel, and review each adversarially |
 | `spec-review` | [spec-kit](../plugins/spec-kit.md) | Read one specification through four independent lenses and report what must be settled before planning starts |
@@ -193,6 +194,7 @@ A workflow only runs when it is asked for. None starts implicitly.
 | `safety-critical-patterns` | [pensive](../plugins/pensive.md) | NASA Power of 10 rules for verifiable code |
 | `scaffolding-audit` | [abstract](../plugins/abstract.md) | Judge whether skills earn their context on frontier models; weigh skill benchmarks |
 | `scope-guard` | [imbue](../plugins/imbue.md) | Anti-overengineering |
+| `self-improve-playbook` | [abstract](../plugins/abstract.md) | Mine the previous session transcript, verify its lessons, and land small tested harness fixes graded by later runs |
 | `sem-integration` | [leyline](../plugins/leyline.md) | Semantic diff CLI detection and fallback |
 | `service-registry` | [leyline](../plugins/leyline.md) | Service discovery, quotas, and usage logging |
 | `session-handoff` | [memory-palace](../plugins/memory-palace.md) | Typed session handoff units and on-demand recall |
@@ -338,6 +340,7 @@ A workflow only runs when it is asked for. None starts implicitly.
 | `/rules-eval` | abstract | Evaluate Claude Code rules for frontmatter, glob patterns, and content quality |
 | `/run-profiler` | parseltongue | Profile code execution |
 | `/rust-review` | pensive | Rust-specific review |
+| `/self-improve` | abstract | Reflect on the previous session and apply tested harness improvements, grading earlier ones first |
 | `/session-replay` | scribe | Generate GIF/MP4/WebM replay from session JSONL |
 | `/session-to-post` | scribe | Convert session into blog post or case study |
 | `/shell-review` | pensive | Shell script safety and portability review |

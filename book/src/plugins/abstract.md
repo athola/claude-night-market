@@ -24,6 +24,7 @@ and maintaining Claude Code plugins. It's the toolkit for plugin developers.
 | `rules-eval-playbook` | Claude Code rules validation | Auditing `.claude/rules/` for frontmatter, glob patterns, and content quality |
 | `skills-eval-playbook` | Skill quality assessment | Auditing skills for token efficiency |
 | `scaffolding-audit` | Frontier-model fit and skill benchmark evidence | Pruning process prose; reading a skills on/off benchmark |
+| `self-improve-playbook` | Mine the previous session transcript into tested harness fixes | After a session, or to consolidate several with `--dream` |
 | `hooks-eval-playbook` | Hook security scanning | Verifying hook safety |
 | `escalation-governance` | Model escalation decisions | Deciding when to escalate models |
 | `methodology-curator` | Expert framework curation | Grounding skills in proven methodologies |
@@ -46,6 +47,7 @@ and maintaining Claude Code plugins. It's the toolkit for plugin developers.
 | `/plugin-review` | Tiered plugin quality review: branch, pr, release |
 | `/promote-discussions` | Promote highly voted Discussions to Issues |
 | `/rules-eval` | Evaluate Claude Code rules quality |
+| `/self-improve` | Reflect on the previous session and land graded harness fixes |
 | `/skills-eval` | Run skill quality assessment |
 | `/test-skill` | Skill testing with TDD methodology |
 | `/validate-hook` | Validate hook compliance |

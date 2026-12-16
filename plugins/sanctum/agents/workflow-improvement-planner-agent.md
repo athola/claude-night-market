@@ -1,12 +1,8 @@
 ---
 name: workflow-improvement-planner-agent
-description: 'Converges on the best workflow improvement approach, defines acceptance
-  criteria, and produces an execution plan coordinating implementer and validator
-  subagents. Use when selecting best approach from analysis, defining acceptance criteria,
-  creating bounded execution plan, coordinating implementer/validator agents. Do not
-  use when still analyzing approaches - use workflow-improvement-analysis-agent. ready
-  to implement - use workflow-improvement-implementer-agent. Third step in /fix-workflow:
-  produces bounded plan with acceptance criteria.'
+description: 'Picks one workflow improvement from analyzed options and writes a
+  bounded plan with acceptance criteria. Use after workflow-improvement-analysis-agent.
+  Do not use for implementing (workflow-improvement-implementer-agent).'
 tools:
 - Read
 - Write

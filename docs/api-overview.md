@@ -11,13 +11,13 @@ details follow in the next section.
 
 ## API Inventory
 
-The ecosystem includes 135 CLI commands, 201 modular
+The ecosystem includes 136 CLI commands, 202 modular
 skills, 57 specialized agents, and 13 Python packages
 with public APIs. We also maintain 58 executable hooks.
 
 | Plugin | Version | Commands | Skills | Agents | Python Package | CLI Entry |
 |--------|---------|----------|--------|--------|----------------|-----------|
-| abstract | 1.11.0 | 17 | 15 | 6 | Yes | abstract-skills |
+| abstract | 1.11.0 | 18 | 16 | 6 | Yes | abstract-skills |
 | archetypes | 1.11.0 | 0 | 15 | 0 | No | - |
 | attune | 1.11.0 | 11 | 14 | 2 | No | - |
 | cartograph | 1.11.0 | 1 | 7 | 1 | No | - |

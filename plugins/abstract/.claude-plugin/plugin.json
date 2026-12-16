@@ -16,6 +16,7 @@
     "./commands/plugin-review.md",
     "./commands/promote-discussions.md",
     "./commands/rules-eval.md",
+    "./commands/self-improve.md",
     "./commands/skills-eval.md",
     "./commands/test-skill.md",
     "./commands/validate-hook.md",
@@ -32,8 +33,9 @@
     "./skills/modular-skills",
     "./skills/plugin-review-playbook",
     "./skills/rules-eval-playbook",
-    "./skills/skill-authoring",
     "./skills/scaffolding-audit",
+    "./skills/self-improve-playbook",
+    "./skills/skill-authoring",
     "./skills/skill-graph-audit",
     "./skills/skills-eval-playbook",
     "./skills/subagent-testing"
