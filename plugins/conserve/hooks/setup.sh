@@ -134,12 +134,10 @@ main() {
 - [ ] Criteria 1
 - [ ] Criteria 2
 TEMPLATE
-        # Replace timestamp placeholder
-        if sed -i.bak "s/{{timestamp}}/$(date -Iseconds)/" "${SESSION_STATE_FILE}" 2>/dev/null; then
-          rm -f "${SESSION_STATE_FILE}.bak" 2>/dev/null || true
-        else
-          sed -i '' "s/{{timestamp}}/$(date -Iseconds)/" "${SESSION_STATE_FILE}" 2>/dev/null || true
-        fi
+        # Replace timestamp placeholder. -i.bak and this date format work
+        # on both GNU and BSD tools.
+        sed -i.bak "s/{{timestamp}}/$(date -u +%Y-%m-%dT%H:%M:%SZ)/" "${SESSION_STATE_FILE}" 2>/dev/null || true
+        rm -f "${SESSION_STATE_FILE}.bak" 2>/dev/null || true
         setup_tasks+=("Created session state template: ${SESSION_STATE_FILE}")
       fi
 

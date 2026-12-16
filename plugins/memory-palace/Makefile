@@ -103,16 +103,16 @@ status: ## Show project overview
 	@echo "Tests:  $$(find tests/ -name 'test_*.py' 2>/dev/null | wc -l)"
 
 # ---------- Plugin control ----------
-enable:
+enable: ## Enable the memory-palace plugin
 	$(PY) scripts/memory_palace_cli.py enable
 
-disable:
+disable: ## Disable the memory-palace plugin
 	$(PY) scripts/memory_palace_cli.py disable
 
-skills:
+skills: ## List the plugin's skills
 	$(PY) scripts/memory_palace_cli.py skills
 
-install:
+install: ## Install the plugin into Claude Code
 	$(PY) scripts/memory_palace_cli.py install
 
 # ---------- Palace management (PALACES_DIR scoped) ----------
@@ -141,10 +141,10 @@ import: ## Import a palace bundle from SOURCE
 
 # ---------- Garden utilities ----------
 garden-metrics: ## Report knowledge-garden metrics for GARDEN_FILE
-	GARDEN_FILE=$(GARDEN_FILE) $(CLI) garden metrics --path "$(GARDEN_FILE)" --format brief
+	GARDEN_FILE="$(GARDEN_FILE)" $(CLI) garden metrics --path "$(GARDEN_FILE)" --format brief
 
-garden-tend:
-	GARDEN_FILE=$(GARDEN_FILE) $(CLI) garden tend --path "$(GARDEN_FILE)" --prometheus
+garden-tend: ## Print garden tending actions for GARDEN_FILE as Prometheus metrics
+	GARDEN_FILE="$(GARDEN_FILE)" $(CLI) garden tend --path "$(GARDEN_FILE)" --prometheus
 
 # ---------- Test cleanup ----------
 # Override test-unit to clean up queue files created during hook tests

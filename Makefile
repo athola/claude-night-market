@@ -292,6 +292,16 @@ SKRILLS_VERSION_FILE := plugins/abstract/bin/.skrills-version
 
 .PHONY: skrills-build skrills-install skrills-verify skrills-clean
 
+# Record the installed binary's version and hash for skrills-verify. A
+# binary that cannot print its version fails here rather than being
+# recorded: build and install both end with this, so verify never
+# compares against a hash from an earlier binary.
+define SKRILLS_RECORD
+@"$(SKRILLS_BIN)" --version | head -1 > "$(SKRILLS_VERSION_FILE)"
+@$(SHA256) "$(SKRILLS_BIN)" | cut -d' ' -f1 >> "$(SKRILLS_VERSION_FILE)"
+@echo "Recorded: $(SKRILLS_BIN) ($$(head -1 "$(SKRILLS_VERSION_FILE)"))"
+endef
+
 skrills-build: ## Build skrills from source (requires Rust toolchain)
 	@if [ ! -d "$(SKRILLS_REPO)" ]; then \
 		echo "Error: skrills repo not found at $(SKRILLS_REPO)"; \
@@ -304,9 +314,7 @@ skrills-build: ## Build skrills from source (requires Rust toolchain)
 	@cargo build --manifest-path "$(SKRILLS_REPO)/Cargo.toml" --release -p skrills
 	@cp "$(SKRILLS_REPO)/target/release/skrills" "$(SKRILLS_BIN)"
 	@chmod +x "$(SKRILLS_BIN)"
-	@$(SKRILLS_BIN) --version 2>/dev/null | head -1 > "$(SKRILLS_VERSION_FILE)" || true
-	@$(SHA256) "$(SKRILLS_BIN)" | cut -d' ' -f1 >> "$(SKRILLS_VERSION_FILE)"
-	@echo "Installed: $(SKRILLS_BIN) ($$(cat $(SKRILLS_VERSION_FILE) | head -1))"
+	$(SKRILLS_RECORD)
 
 skrills-install: ## Copy pre-built skrills binary to plugin bin/
 	@if [ -x "$(SKRILLS_REPO)/target/release/skrills" ]; then \
@@ -321,8 +329,9 @@ skrills-install: ## Copy pre-built skrills binary to plugin bin/
 		echo "No skrills binary found. Run 'make skrills-build' or 'cargo install skrills'"; \
 		exit 1; \
 	fi
+	$(SKRILLS_RECORD)
 
-skrills-verify: ## Verify skrills binary hash against pinned version
+skrills-verify: ## Check the skrills binary still matches the hash recorded at build or install
 	@if [ ! -f "$(SKRILLS_VERSION_FILE)" ]; then \
 		echo "No version file. Run 'make skrills-build' first."; exit 1; \
 	fi

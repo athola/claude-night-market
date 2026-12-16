@@ -130,8 +130,8 @@ main() {
 }
 INDEX
         # Replace timestamp
-        sed -i.bak "s/{{timestamp}}/$(date -u +%Y-%m-%dT%H:%M:%SZ)/" "${INDEX_FILE}" 2>/dev/null ||
-          sed -i '' "s/{{timestamp}}/$(date -u +%Y-%m-%dT%H:%M:%SZ)/" "${INDEX_FILE}" 2>/dev/null || true
+        # -i.bak works on both GNU and BSD sed.
+        sed -i.bak "s/{{timestamp}}/$(date -u +%Y-%m-%dT%H:%M:%SZ)/" "${INDEX_FILE}" 2>/dev/null || true
         rm -f "${INDEX_FILE}.bak" 2>/dev/null || true
         init_tasks+=("Created garden index: ${INDEX_FILE}")
       fi

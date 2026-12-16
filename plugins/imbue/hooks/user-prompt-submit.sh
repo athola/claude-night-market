@@ -337,9 +337,14 @@ main() {
   levels="${levels} zone=${zone_level}"
 
   # Cache the measurement for future invocations (reduces git overhead).
-  cache_tmp=$(mktemp "${CACHE_DIR}/scope-guard-cache.XXXXXX" 2>/dev/null) && {
-    printf '%s\n%s\n' "${levels}" "${context}" >"${cache_tmp}" && mv -f "${cache_tmp}" "${CACHE_FILE}"
-  } 2>/dev/null || true
+  # A failed write or rename removes the temp file, which otherwise
+  # stays behind once per prompt.
+  if cache_tmp=$(mktemp "${CACHE_DIR}/scope-guard-cache.XXXXXX" 2>/dev/null); then
+    if ! { printf '%s\n%s\n' "${levels}" "${context}" >"${cache_tmp}" &&
+      mv -f "${cache_tmp}" "${CACHE_FILE}"; } 2>/dev/null; then
+      rm -f "${cache_tmp}"
+    fi
+  fi
 
   if _should_announce "${announce_key}" "${levels}"; then
     _emit "${context}"

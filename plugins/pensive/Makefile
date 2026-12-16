@@ -121,12 +121,12 @@ demo-makefile-review: ## Demo Makefile review on this plugin's Makefile
 	@echo "Has help target: $$(grep -q '^help:' Makefile && echo 'yes' || echo 'no')"
 	@echo ""
 	@echo "Step 2: Pattern Analysis"
-	@out=$$(grep -E '^\s*\$$(MAKE)' Makefile) || out=""; \
+	@out=$$(grep -E '^[[:space:]]*\$$\(MAKE\)' Makefile) || out=""; \
 	if [ -n "$$out" ]; then printf '%s\n' "$$out" | sed -n '1,5p'; \
 	else echo "  (no recursive make calls)"; fi
 	@echo ""
 	@echo "Step 3: Quality Checks"
-	@echo "Uses SHELL directive: $$(grep -q '^SHELL' Makefile && echo 'yes' || echo 'no')"
+	@echo "Recipe shell: $(SHELL) $(.SHELLFLAGS) (set by the shared includes)"
 	@echo "Tab indentation: $$(awk '/^\t/{n++} END{print n+0}' Makefile) recipe lines"
 	@echo ""
 	@echo "Makefile review demo complete. Use /pensive:makefile-review for full analysis."
