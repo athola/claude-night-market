@@ -103,9 +103,12 @@ def check_dependencies(digests: dict[str, str], root: Path) -> dict[str, Signal]
             continue
         current = digest_path(path, root)
         if current is None:
-            # The dependency is gone. Deletion is a change, and it is
-            # the change most likely to invalidate the claim.
-            signals[path] = Signal.CHANGED
+            # Deletion is a change, and the one most likely to invalidate
+            # the claim. A path that escapes the root, is now a directory,
+            # or cannot be read was not inspected, which is UNKNOWN.
+            resolved = _resolve(path, root)
+            gone = resolved is not None and not resolved.exists()
+            signals[path] = Signal.CHANGED if gone else Signal.UNKNOWN
         elif current != stored:
             signals[path] = Signal.CHANGED
         else:
