@@ -530,7 +530,7 @@ def clear_notification_state(session_id: str | None = None) -> None:
             session_id = get_session_id()
         state = NotificationState.load(session_id)
         state.clear_input_flag()
-    except (OSError, json.JSONDecodeError, ValueError) as e:
+    except (OSError, ValueError) as e:
         print(
             f"[session_complete_notify] clear_notification_state: {e}", file=sys.stderr
         )
@@ -593,7 +593,7 @@ def run_notification(session_id: str, cwd: str) -> None:
             # Record successful notification
             state.record_notification(msg_hash)
 
-    except (OSError, json.JSONDecodeError, ValueError) as e:
+    except (OSError, ValueError) as e:
         print(f"[session_complete_notify] run_notification: {e}", file=sys.stderr)
 
 

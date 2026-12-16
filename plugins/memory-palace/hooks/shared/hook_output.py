@@ -125,7 +125,7 @@ def queue_for_intake(
             f.write(json.dumps(queue_entry) + "\n")
     except TimeoutError:  # an OSError, so caught before the I/O handler
         logger.warning("research_interceptor: intake queue busy; entry not queued")
-    except (PermissionError, OSError) as e:
+    except OSError as e:
         logger.error(
             "research_interceptor: Failed to queue intake entry (I/O error): %s", e
         )

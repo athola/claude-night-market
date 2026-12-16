@@ -102,7 +102,7 @@ def extract_recent_content(
 
         return entries[-max_turns:]
 
-    except (OSError, PermissionError) as e:
+    except OSError as e:
         logger.debug("Could not read session file: %s", e)
         return []
 

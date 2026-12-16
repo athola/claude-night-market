@@ -272,7 +272,7 @@ def _read_state(fd: int) -> tuple[float, bool, list[str]]:
         count = float(state.get("count", 0))
         escape_used = state.get("escape_used") is True
         seen = [key for key in state.get("seen", []) if isinstance(key, str)]
-    except (json.JSONDecodeError, ValueError, TypeError, AttributeError):
+    except (ValueError, TypeError, AttributeError):
         return 0.0, False, []
     try:
         if (time.time() - os.fstat(fd).st_mtime) > _COUNTER_TTL_SECONDS:

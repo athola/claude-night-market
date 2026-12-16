@@ -520,7 +520,7 @@ def main() -> None:
         _emit(output)
         sys.exit(0)
 
-    except (json.JSONDecodeError, OSError, KeyError, TypeError, ValueError) as e:
+    except (OSError, KeyError, TypeError, ValueError) as e:
         # TypeError and ValueError were missing while sibling hooks catch
         # them: a payload whose fields have the wrong type reaches this
         # code as a TypeError, and an unparseable field as a ValueError.

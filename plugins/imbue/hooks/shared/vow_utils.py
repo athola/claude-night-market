@@ -204,7 +204,7 @@ def lock_fd(fd: int, where: str = "") -> None:
         return
     try:
         _fcntl.flock(fd, _fcntl.LOCK_EX)
-    except (OSError, RuntimeError, NotImplementedError) as exc:
+    except (OSError, RuntimeError) as exc:
         print(
             f"[vow-bounded-reads] WARN: flock unavailable{where}, "
             f"falling back to unlocked access: {exc}",
@@ -222,7 +222,7 @@ def unlock_fd(fd: int, where: str = "") -> None:
         return
     try:
         _fcntl.flock(fd, _fcntl.LOCK_UN)
-    except (OSError, RuntimeError, NotImplementedError) as exc:
+    except (OSError, RuntimeError) as exc:
         print(
             f"[vow-bounded-reads] WARN: flock unlock failed{where}: {exc}",
             file=sys.stderr,

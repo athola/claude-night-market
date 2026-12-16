@@ -142,7 +142,7 @@ def main() -> None:
         raw = sys.stdin.read()
         if raw.strip():
             json.loads(raw)
-    except (json.JSONDecodeError, ValueError, OSError, EOFError):
+    except (ValueError, OSError, EOFError):
         pass  # Hook protocol: stdin may be empty, closed, or malformed
 
     if not _HAS_SCRIPTS or not _learnings_have_content():

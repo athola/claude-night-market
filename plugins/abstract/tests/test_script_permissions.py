@@ -66,7 +66,7 @@ def _has_shebang(file_path: Path) -> bool:
         with open(file_path, encoding="utf-8") as f:
             first_line = f.readline().strip()
             return first_line.startswith("#!") and "python" in first_line.lower()
-    except (UnicodeDecodeError, PermissionError, OSError):
+    except (UnicodeDecodeError, OSError):
         return False
 
 

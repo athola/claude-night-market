@@ -344,7 +344,7 @@ def estimate_context_from_session(transcript_path: object = None) -> float | Non
         )
         return usage
 
-    except (OSError, PermissionError) as e:
+    except OSError as e:
         logger.debug("Could not estimate context from session files: %s", e)
         return None
 
@@ -405,7 +405,7 @@ def _estimate_from_recent_turns(session_file: Path) -> float | None:
                 # Skip partial first line after seeking
                 fh.readline()
             content = fh.read()
-    except (OSError, PermissionError):
+    except OSError:
         return None
 
     turn_count = 0

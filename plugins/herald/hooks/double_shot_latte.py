@@ -234,7 +234,7 @@ def extract_last_assistant_text(transcript: str) -> str:
             continue
         try:
             entry = json.loads(line)
-        except (json.JSONDecodeError, ValueError):
+        except ValueError:
             continue
         if not isinstance(entry, dict):
             continue
@@ -404,7 +404,7 @@ def _llm_second_shot(text: str) -> tuple[bool, str] | None:
             payload = json.loads(payload["result"])
         should = bool(payload["should_continue"])
         reason = str(payload.get("reasoning", "LLM second shot"))
-    except (json.JSONDecodeError, KeyError, ValueError, TypeError, AttributeError):
+    except (KeyError, ValueError, TypeError, AttributeError):
         # AttributeError: valid JSON that is not an object (a list, a number)
         # has no .get, and must fall back like any other malformed reply.
         return None
@@ -498,7 +498,7 @@ def main() -> None:
         event = json.load(sys.stdin)
         if not isinstance(event, dict):
             event = {}
-    except (json.JSONDecodeError, ValueError):
+    except ValueError:
         event = {}
 
     try:

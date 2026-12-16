@@ -263,7 +263,7 @@ class _LifecycleMixin(_CLIBase):
                 domains = stats.get("domains", {})
                 for domain, count in domains.items():
                     self.print_status(f"  {domain}: {count} palaces")
-            except (OSError, json.JSONDecodeError, ValueError) as e:
+            except (OSError, ValueError) as e:
                 self.print_warning(f"Could not get palace statistics: {e}")
 
             garden_path = Path(
@@ -273,7 +273,7 @@ class _LifecycleMixin(_CLIBase):
                 self.print_status(f"Digital Garden Metrics ({garden_path}):")
                 try:
                     compute_garden_metrics(garden_path)
-                except (OSError, json.JSONDecodeError, ValueError) as e:
+                except (OSError, ValueError) as e:
                     self.print_warning(f"Could not compute garden metrics: {e}")
 
 
@@ -322,7 +322,7 @@ class _GardenMixin(_CLIBase):
                     )
             else:
                 print(json.dumps(metrics, indent=2, default=str))
-        except (OSError, json.JSONDecodeError, ValueError) as e:
+        except (OSError, ValueError) as e:
             self.print_error(f"Metrics failed: {e}")
 
     def garden_tend(self, opts: TendingOptions, include_palaces: bool = False) -> None:
@@ -725,7 +725,7 @@ class _PalaceMixin(_CLIBase):
                                 self.print_status(f"  {skill_dir.name}: {desc}")
                                 break
 
-                    except (OSError, json.JSONDecodeError, ValueError) as e:
+                    except (OSError, ValueError) as e:
                         self.print_warning(
                             f"Could not read skill {skill_dir.name}: {e}"
                         )
@@ -752,7 +752,7 @@ class _PalaceMixin(_CLIBase):
             manager = self._manager()
             manager.create_palace(name, domain, metaphor)
             return True
-        except (OSError, json.JSONDecodeError, ValueError) as e:
+        except (OSError, ValueError) as e:
             self.print_error(f"Failed to create palace: {e}")
             return False
 
@@ -775,7 +775,7 @@ class _PalaceMixin(_CLIBase):
                     "No palaces found. Create one with: /palace create <name> <domain>"
                 )
             return True
-        except (OSError, json.JSONDecodeError, ValueError) as e:
+        except (OSError, ValueError) as e:
             self.print_error(f"Failed to list palaces: {e}")
             return False
 
@@ -860,7 +860,7 @@ class _PalaceMixin(_CLIBase):
             print()
             print("Run '/palace prune --apply' to clean up (requires approval)")
             return True
-        except (OSError, json.JSONDecodeError, ValueError) as e:
+        except (OSError, ValueError) as e:
             self.print_error(f"Failed to check palaces: {e}")
             return False
 
@@ -878,7 +878,7 @@ class _PalaceMixin(_CLIBase):
             print(f"  Stale removed: {removed['stale']}")
             print(f"  Low quality removed: {removed['low_quality']}")
             return True
-        except (OSError, json.JSONDecodeError, ValueError) as e:
+        except (OSError, ValueError) as e:
             self.print_error(f"Failed to apply prune: {e}")
             return False
 

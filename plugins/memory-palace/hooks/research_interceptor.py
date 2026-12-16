@@ -72,7 +72,7 @@ try:
     )
 
     _HAS_MEMORY_PALACE = True
-except (ImportError, ModuleNotFoundError) as e:
+except ImportError as e:
     logger.debug("memory_palace package not available: %s", e)
     _MISSING_MODULE = getattr(e, "name", None)
     from shared.fallback_stubs import (  # type: ignore[assignment]  # conditional stubs for graceful degradation

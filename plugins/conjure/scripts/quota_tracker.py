@@ -315,7 +315,7 @@ class GeminiQuotaTracker(QuotaTracker):  # ty: ignore[unsupported-base]
                 elif path.is_dir():
                     for p in iter_source_files(path):
                         yield str(p)
-            except (OSError, PermissionError):
+            except OSError:
                 continue
 
 

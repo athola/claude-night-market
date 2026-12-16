@@ -336,7 +336,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     try:
         findings = load_findings(args.findings)
-    except (json.JSONDecodeError, ValueError) as exc:
+    except ValueError as exc:
         print(f"ERROR: could not parse findings file: {exc}", file=sys.stderr)
         return 2
 

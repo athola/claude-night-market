@@ -162,7 +162,7 @@ def main() -> None:
     """Read a hook payload from stdin and append a ledger entry."""
     try:
         input_data = json.loads(sys.stdin.read())
-    except (json.JSONDecodeError, ValueError):
+    except ValueError:
         sys.exit(0)
 
     if not isinstance(input_data, dict):

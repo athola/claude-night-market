@@ -113,7 +113,7 @@ def main() -> None:
     """Run the SessionStart hook entry point."""
     try:
         json.load(sys.stdin)  # Drain the event payload. We key off config + index.
-    except (json.JSONDecodeError, ValueError):
+    except ValueError:
         sys.exit(0)
 
     try:

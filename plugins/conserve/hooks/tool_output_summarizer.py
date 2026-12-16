@@ -247,7 +247,7 @@ def get_session_output_size(session_file: Path, max_bytes: int = 512_000) -> int
             start = max(0, size - max_bytes)
             f.seek(start)
             data = f.read().decode("utf-8", errors="replace")
-    except (OSError, PermissionError) as e:
+    except OSError as e:
         logger.warning("Could not read session file: %s", e)
         return 0
 

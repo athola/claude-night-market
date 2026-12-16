@@ -492,7 +492,7 @@ def prune_queue(directory: Path, keep: int = QUEUE_KEEP) -> int:
         removed.add(_stored_at(stale))
     try:
         forget_stored(removed)
-    except (OSError, TimeoutError) as exc:
+    except OSError as exc:
         logger.warning("web_research_handler: index not pruned: %s", exc)
     return len(removed)
 
@@ -580,7 +580,7 @@ def _store_to_queue(  # noqa: PLR0913 - one queue entry carries this many fields
 
         return str(queue_path)
 
-    except (PermissionError, OSError) as e:
+    except OSError as e:
         logger.error("web_research_handler: Failed to store content (I/O): %s", e)
         return None
     except Exception as e:

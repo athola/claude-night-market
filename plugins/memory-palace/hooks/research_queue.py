@@ -225,7 +225,7 @@ def main() -> None:
         sys.exit(0)
     try:
         payload = json.load(sys.stdin)
-    except (json.JSONDecodeError, ValueError):
+    except ValueError:
         sys.exit(0)
     if not isinstance(payload, dict):
         sys.exit(0)

@@ -135,7 +135,7 @@ def main() -> None:
 
     try:
         blocklist = json.loads(blocklist_path.read_text())
-    except (json.JSONDecodeError, ValueError) as exc:
+    except ValueError as exc:
         print(
             f"supply_chain_check: failed to parse blocklist {blocklist_path}: {exc}",
             file=sys.stderr,

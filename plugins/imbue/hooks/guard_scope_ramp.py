@@ -169,7 +169,7 @@ def _explicit_stakes() -> str | None:
         return env
     try:
         return Path(".imbue/stakes").read_text().strip() or None
-    except (FileNotFoundError, OSError):
+    except OSError:
         return None
 
 
@@ -204,7 +204,7 @@ def _consume_ramp_token() -> None:
     """Remove the on-disk token so a demonstration ramps the rung once."""
     try:
         Path(_RAMP_OK_FILE).unlink()
-    except (FileNotFoundError, OSError):
+    except OSError:
         pass  # no file token. The env token is spent via env_notch_used
 
 

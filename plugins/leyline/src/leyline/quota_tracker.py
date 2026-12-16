@@ -137,7 +137,7 @@ class QuotaTracker:
                         "minute_window_start", data.get("last_request_time", 0.0)
                     )
                 self.usage = UsageStats(**data)
-            except (json.JSONDecodeError, TypeError, ValueError):
+            except (TypeError, ValueError):
                 # Reading a corrupt file as zero would report a healthy
                 # quota and let the next write erase the history. Keep the
                 # file for inspection and start a fresh count beside it.

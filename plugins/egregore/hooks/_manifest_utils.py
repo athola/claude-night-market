@@ -15,7 +15,7 @@ def consume_stdin() -> None:
     """Consume and discard stdin JSON payload."""
     try:
         json.load(sys.stdin)
-    except (json.JSONDecodeError, ValueError):
+    except ValueError:
         pass
 
 
@@ -28,7 +28,7 @@ def read_stdin_payload() -> dict:
     """
     try:
         payload = json.load(sys.stdin)
-    except (json.JSONDecodeError, ValueError):
+    except ValueError:
         return {}
     return payload if isinstance(payload, dict) else {}
 
@@ -37,7 +37,7 @@ def load_manifest_data(manifest_path: Path) -> dict | None:
     """Load and parse manifest JSON, returning None on failure."""
     try:
         data = json.loads(manifest_path.read_text())
-    except (json.JSONDecodeError, OSError, ValueError):
+    except (OSError, ValueError):
         return None
     return data if isinstance(data, dict) else None
 

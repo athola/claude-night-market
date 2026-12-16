@@ -48,7 +48,7 @@ try:
     )
 
     _HAS_SESSION_HISTORY = True
-except (ImportError, ModuleNotFoundError) as _import_err:
+except ImportError as _import_err:
     logging.getLogger(__name__).debug(
         "session_lifecycle: memory_palace.session_history not available: %s",
         _import_err,

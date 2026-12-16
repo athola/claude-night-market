@@ -102,7 +102,7 @@ def _preview_session(path: Path) -> tuple[str, int]:
                     continue
                 try:
                     record = json.loads(line)
-                except (json.JSONDecodeError, ValueError):
+                except ValueError:
                     continue
 
                 if not isinstance(record, dict) or record.get("type") != "user":

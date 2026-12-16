@@ -81,7 +81,7 @@ class SessionManager:
         text = path.read_text(encoding="utf-8")
         try:
             return ResearchSession.from_dict(json.loads(text))
-        except (json.JSONDecodeError, KeyError, ValueError, TypeError) as exc:
+        except (KeyError, ValueError, TypeError) as exc:
             raise ValueError(f"corrupt session file {path}: {exc}") from exc
 
     def load(self, session_id: str) -> ResearchSession:

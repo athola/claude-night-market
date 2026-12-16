@@ -262,7 +262,7 @@ class UsageLogger:
                 entry_time = datetime.fromisoformat(entry["timestamp"].rstrip("Z"))
                 if entry_time >= cutoff:
                     operations.append(entry)
-            except (json.JSONDecodeError, KeyError, ValueError):
+            except (KeyError, ValueError):
                 continue
 
         return operations

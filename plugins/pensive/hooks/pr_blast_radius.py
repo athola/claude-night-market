@@ -115,7 +115,7 @@ def _analyze(db_path: Path, base_ref: str, deadline: float) -> dict[str, Any] | 
                 timeout=max(deadline - time.monotonic(), 0.0),
                 weights=_br.load_weights(db_path.parent),
             )
-    except (ImportError, ModuleNotFoundError):
+    except ImportError:
         return None
     except (OSError, ValueError) as exc:
         print(f"pr_blast_radius: analysis failed: {exc}", file=sys.stderr)

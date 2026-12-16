@@ -175,7 +175,7 @@ class ContextOptimizerCLI(AbstractCLI):
                         "optimizer": optimizer,
                     },
                 )
-        except (FileNotFoundError, OSError, ValueError) as e:
+        except (OSError, ValueError) as e:
             return CLIResult(success=False, error=str(e))
 
         # Handle unknown commands

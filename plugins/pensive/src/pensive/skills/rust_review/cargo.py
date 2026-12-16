@@ -177,7 +177,7 @@ class CargoBuildMixin(LineCacheMixin):
         """
         try:
             content = context.get_file_content("Cargo.toml")
-        except (AttributeError, FileNotFoundError, OSError):
+        except (AttributeError, OSError):
             return {
                 "dependencies": [],
                 "version_issues": [],
@@ -238,7 +238,7 @@ class CargoBuildMixin(LineCacheMixin):
                         "description": ("Using selective features for dependencies"),
                     }
                 )
-        except (FileNotFoundError, OSError):
+        except OSError:
             pass
 
         try:
@@ -260,7 +260,7 @@ class CargoBuildMixin(LineCacheMixin):
                         "description": "Custom linker configured",
                     }
                 )
-        except (FileNotFoundError, OSError):
+        except OSError:
             pass
 
         if optimization_level == "default":

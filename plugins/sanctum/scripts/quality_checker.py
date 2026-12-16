@@ -557,7 +557,7 @@ class TestQualityChecker:
                 if report_path is not None:
                     try:
                         os.unlink(report_path)
-                    except (OSError, FileNotFoundError):
+                    except OSError:
                         pass
 
         except Exception as e:
@@ -649,7 +649,7 @@ class TestQualityChecker:
                 "errors": summary.get("error", 0),
                 "skipped": summary.get("skipped", 0),
             }
-        except (json.JSONDecodeError, FileNotFoundError, OSError, TypeError):
+        except (json.JSONDecodeError, OSError, TypeError):
             counted = _parse_pytest_summary(stdout)
             if counted is not None and fallback_returncode in (0, 1):
                 return counted

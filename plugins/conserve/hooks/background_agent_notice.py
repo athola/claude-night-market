@@ -70,7 +70,7 @@ def main() -> None:
     """Append one record per event, then get out of the way."""
     try:
         payload = json.loads(sys.stdin.read())
-    except (json.JSONDecodeError, ValueError, UnicodeDecodeError):
+    except ValueError:
         sys.exit(0)
 
     entry = build_entry(payload)
