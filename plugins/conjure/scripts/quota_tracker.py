@@ -14,7 +14,7 @@ import logging
 import shlex
 import sys
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, fields, replace
 from functools import lru_cache
 from pathlib import Path
 from types import ModuleType
@@ -109,14 +109,6 @@ GEMINI_QUOTA_CONFIG = QuotaConfig(
     tokens_per_day=1000000,
 )
 
-# Default limits dict for backward compatibility with tests
-DEFAULT_LIMITS = {
-    "requests_per_minute": 60,
-    "requests_per_day": 1000,
-    "tokens_per_minute": 32000,
-    "tokens_per_day": 1000000,
-}
-
 # Named per-service quota limit dicts for use by delegation_executor
 DEFAULT_GEMINI_LIMITS: dict[str, int] = {
     "requests_per_minute": 60,
@@ -190,16 +182,14 @@ class GeminiQuotaTracker(QuotaTracker):  # ty: ignore[unsupported-base]
                    GEMINI_QUOTA_CONFIG defaults.
 
         """
-        # Convert limits dict to QuotaConfig if provided
-        if limits:
-            config = QuotaConfig(
-                requests_per_minute=limits.get("requests_per_minute", 60),
-                requests_per_day=limits.get("requests_per_day", 1000),
-                tokens_per_minute=limits.get("tokens_per_minute", 32000),
-                tokens_per_day=limits.get("tokens_per_day", 1000000),
-            )
-        else:
-            config = GEMINI_QUOTA_CONFIG
+        # Overrides start from the Gemini config. replace() copies it, so
+        # the shared module-level config is never mutated. Keys that are
+        # not quota fields are ignored, as they always were.
+        known = {field.name for field in fields(QuotaConfig)}
+        config = replace(
+            GEMINI_QUOTA_CONFIG,
+            **{key: value for key, value in (limits or {}).items() if key in known},
+        )
 
         # Use Gemini-specific storage location
         storage_dir = Path.home() / ".claude" / "hooks" / "gemini"
@@ -217,13 +207,8 @@ class GeminiQuotaTracker(QuotaTracker):  # ty: ignore[unsupported-base]
 
     @property
     def limits(self) -> dict[str, int]:
-        """Backward compatibility property for limits dict."""
-        return {
-            "requests_per_minute": self.config.requests_per_minute,
-            "requests_per_day": self.config.requests_per_day,
-            "tokens_per_minute": self.config.tokens_per_minute,
-            "tokens_per_day": self.config.tokens_per_day,
-        }
+        """Return the quota config as a plain dict."""
+        return asdict(self.config)
 
     def estimate_task_tokens(
         self,
