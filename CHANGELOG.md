@@ -38,13 +38,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   built by concatenation, and reported "should use polymorphism" on all
   three clean Python scripts. api returned nothing on Python, with six
   undocumented public functions and an unvalidated request handler in
-  front of it, and nothing on Rust. On TypeScript it does work: on a
-  planted file it flagged two of three undocumented exports, all three
-  unguarded `fetch` calls and one of three unvalidated inputs, and on the
-  repository's four TypeScript files it made one hit, which was correct.
-  Restoring it for TypeScript and JavaScript alone would bring back about
-  650 lines and the deleted `content_parser`, so it waits on that
-  decision.
+  front of it, and nothing on Rust. On TypeScript it flagged unguarded
+  `fetch` calls and exported functions with no comment before them, and
+  little else that generalizes: input validation is checked only for
+  parameters named `userData`, `email`, `query` or `userId`, and breaking
+  changes only where a comment announces one. Two regexes a reviewing
+  model already covers do not justify restoring about 650 lines.
 
 ### Changed
 
