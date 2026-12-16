@@ -631,6 +631,8 @@ def assess_ledger(path: Path, digests: Iterable[dict]) -> list[dict]:
     ``recurred``: the targeted fingerprint appeared again, so the change did
     not do what it predicted. ``effective``: it stayed absent across
     ``EFFECTIVE_AFTER`` later sessions. ``pending``: too few later sessions.
+    ``manual``: the fingerprint is of a kind the miner never emits, so its
+    absence proves nothing and a person checks the prediction.
     """
     digests = list(digests)
     verdicts = []
@@ -649,7 +651,9 @@ def assess_ledger(path: Path, digests: Iterable[dict]) -> list[dict]:
                 for s in d.get("signals", [])
             )
         ]
-        if hits:
+        if entry["fingerprint"].split(":", 1)[0] not in WEIGHTS:
+            verdict = "manual"
+        elif hits:
             verdict = "recurred"
         elif len(later) >= EFFECTIVE_AFTER:
             verdict = "effective"

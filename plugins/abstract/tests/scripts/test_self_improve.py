@@ -390,6 +390,22 @@ class TestLedger:
 
         assert verdicts == {"hook_block:x": "effective", "reread:y": "recurred"}
 
+    def test_a_fingerprint_the_miner_cannot_emit_is_manual(
+        self, tmp_path: Path
+    ) -> None:
+        """Absence of a signal nothing produces is not evidence the change worked."""
+        ledger = tmp_path / "ledger.json"
+        record_ledger(
+            ledger,
+            Improvement("metric:bash share", "hint at Read", "share falls", "abc"),
+            when="2026-12-10T00:00:00+00:00",
+        )
+        later = [_digest(f"s{i}", [], 1) for i in range(5)]
+
+        (verdict,) = assess_ledger(ledger, later)
+
+        assert verdict["verdict"] == "manual"
+
     def test_too_few_later_sessions_is_pending(self, tmp_path: Path) -> None:
         ledger = tmp_path / "ledger.json"
         record_ledger(

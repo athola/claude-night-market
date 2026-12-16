@@ -29,7 +29,7 @@ remembers after a compaction.
 | Step | Who | What leaves it |
 |------|-----|----------------|
 | Mine | `scripts/self_improve.py mine` | A digest: prompts, tools, tokens, outcomes, typed signals with transcript lines |
-| Judge earlier runs | `self_improve.py ledger assess` | `effective`, `recurred` or `pending` for every change already applied |
+| Judge earlier runs | `self_improve.py ledger assess` | `effective`, `recurred`, `pending` or `manual` for every change already applied |
 | Reflect | `abstract:self-improve-reflect` workflow | Findings from four lenses, each refuted or confirmed by a separate verifier, then ranked proposals |
 | Apply | This session | One proposal at a time, test first, committed through the hooks |
 | Record | `self_improve.py ledger record`, the decision journal | The change, the fingerprint it targets, and what it predicts |
@@ -57,7 +57,8 @@ so they stay out of the repository.
 
 - **Ledger first.** A `recurred` entry is a change that did not work.
   Revert or rework it before proposing anything new. This is what makes
-  the loop recursive rather than additive.
+  the loop recursive rather than additive. A `manual` entry targets a
+  measure the miner does not emit. Check its prediction by hand.
 - **Make deltas.** Edit the line that misled and leave the rest of its
   file alone. Rewriting a skill or rules file wholesale shrinks it into
   a thinner summary and loses what it knew (ACE, arXiv 2510.04618).
