@@ -17,6 +17,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `abstract.frontmatter.FrontmatterProcessor`.
 - **conjure `DEFAULT_LIMITS`.** It repeated `GEMINI_QUOTA_CONFIG`; read
   the config, or a tracker's `limits`, instead.
+- **Code only tests reached**, in abstract (`optimize_suggestions`,
+  `identify_optimization_opportunities`, `compare_versions`,
+  `get_causal_hypotheses`), parseltongue (the DDD pattern mixin and the
+  coverage-gap and test-structure analyzers), sanctum (the command
+  validator's skill-reference checks), spec-kit (the category
+  invalidators), tome (`SessionManager.list_all`) and three
+  project-palace methods in memory-palace.
 
 ### Changed
 
@@ -48,6 +55,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Root `scripts/`**: the supply-chain scan reads site-packages and
   normalizes package names per PEP 503, and the root `conftest.py`
   matches ignored directories by path part.
+- **gauntlet blast radius** scored its flow factor as 0 every time,
+  because `trace_flows` returned flows without storing them.
+- **Durations measured on the wall clock** in abstract, conjure and
+  sanctum use `time.perf_counter()`. A clock step during a run had
+  produced negative execution times.
+- **memory-palace degraded mode**: the autonomy store stub lacked
+  `record_decision`, so the fallback path raised where the real store
+  would record.
 
 ## [1.11.0] - 2026-12-14
 
