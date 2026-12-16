@@ -1,4 +1,4 @@
-# config/make/base.mk - Shell settings and the unknown-target guard
+# config/make/base.mk - Shell settings, shared helpers, unknown-target guard
 # Included by common.mk and markdown-only.mk, so both kinds of plugin
 # run recipes under the same shell and refuse the same unknown targets.
 
@@ -19,6 +19,17 @@ endif
 # one line per shell, and on 3.82+ it changed that: a mid-recipe exit
 # ended the recipe and a cd leaked into later lines. One semantics on
 # every make.
+
+# Helper function to check if a file exists
+define file_exists
+$(shell test -f $(1) && echo yes || echo no)
+endef
+
+# Helper macro to require TARGET argument (reduces repetition in skill analysis targets)
+# Note: We use TARGET instead of PATH because PATH is a reserved environment variable
+define require_path
+@test -n "$(TARGET)" || { echo "Usage: make $(1) TARGET=<path>"; exit 1; }
+endef
 
 # Guard against accidental file creation (catch-all for unknown targets).
 # A plugin that includes Makefile.local declares `Makefile.local:;` so this
