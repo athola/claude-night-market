@@ -70,28 +70,10 @@ def test_cached_decorator_does_not_emit_deprecation_warning(
         fn()
 
 
-def test_invalidate_prefix_leaves_longer_category_files(tmp_path: Path) -> None:
-    """Invalidating 'spec:' must not delete 'spec_extra:' disk entries."""
-    cache = SpecKitCache(cache_dir=tmp_path)
-    cache.set("spec:1", "a")
-    cache.set("spec_extra:1", "b")
-    cache.invalidate_prefix("spec:")
-    cache._memory_cache.clear()
-    cache._cache_timestamps.clear()
-    assert cache.get("spec:1") is None
-    assert cache.get("spec_extra:1") == "b"
-
-
 def test_cache_result_rejects_unknown_category() -> None:
     """A typo'd category fails instead of taking the spec_parsing TTL."""
     with pytest.raises(ValueError, match="plan_generaton"):
         CacheManager.cache_result("plan_generaton")
-
-
-def test_invalidate_category_rejects_unknown_category() -> None:
-    """A typo'd category fails instead of invalidating nothing."""
-    with pytest.raises(ValueError, match="typo_cat"):
-        CacheManager.invalidate_category("typo_cat")
 
 
 def test_calls_with_different_arguments_are_cached_apart(

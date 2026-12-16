@@ -60,8 +60,8 @@ class SpecKitCache:
     def _get_cache_path(self, key: str) -> Path:
         """Get file path for cached data.
 
-        The category (the part before the first ``:``) survives into the
-        filename so ``invalidate_prefix`` can glob it; the rest is hashed,
+        The category (the part before the first ``:``) stays readable in
+        the filename. The rest is hashed,
         because mapping every non-alphanumeric character to ``_`` made
         ``spec_parsing:plan`` and ``spec.parsing_plan`` the same file.
         """
@@ -187,28 +187,6 @@ class SpecKitCache:
             for cache_file in self.cache_dir.glob("*.json"):
                 cache_file.unlink(missing_ok=True)
 
-    def invalidate_prefix(self, prefix: str) -> None:
-        """Invalidate all cache entries whose key starts with prefix."""
-        stale_keys = [k for k in self._memory_cache if k.startswith(prefix)]
-        for k in stale_keys:
-            del self._memory_cache[k]
-            self._cache_timestamps.pop(k, None)
-
-        # On disk only the category component of a key is readable, so a
-        # prefix is matched by its category. A finer prefix clears the
-        # whole category's files and leaves the memory cache exact. A
-        # prefix with no ":" may end mid-category ("spec" for "specs:x"),
-        # so it globs open-ended rather than requiring the "_" separator.
-        if ":" in prefix:
-            category = prefix.split(":", 1)[0]
-            safe_category = "".join(c if c.isalnum() else "_" for c in category)
-            pattern = f"{safe_category}{_CATEGORY_SEP}{_DIGEST_GLOB}.json"
-        else:
-            safe_prefix = "".join(c if c.isalnum() else "_" for c in prefix)
-            pattern = f"{safe_prefix}*.json"
-        for cache_file in self.cache_dir.glob(pattern):
-            cache_file.unlink(missing_ok=True)
-
 
 # Global cache instance
 _cache_instance: SpecKitCache | None = None
@@ -323,9 +301,3 @@ class CacheManager:
         cls._require_category(category)
         ttl = cls.CACHE_CATEGORIES[category]
         return cached(ttl=ttl, key=key, key_prefix=category)
-
-    @classmethod
-    def invalidate_category(cls, category: str) -> None:
-        """Invalidate all cache entries for a category."""
-        cls._require_category(category)
-        get_cache().invalidate_prefix(f"{category}:")

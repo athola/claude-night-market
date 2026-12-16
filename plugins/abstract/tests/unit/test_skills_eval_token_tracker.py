@@ -378,35 +378,6 @@ class TestRecordUsage:
 # ---------------------------------------------------------------------------
 
 
-class TestIdentifyOptimizationOpportunities:
-    """Feature: identify_optimization_opportunities flags large skills."""
-
-    @pytest.mark.unit
-    def test_empty_dir_returns_empty_list(self, tmp_path: Path) -> None:
-        """Scenario: Empty directory returns empty opportunities list."""
-        tracker = TokenUsageTracker(tmp_path)
-        result = tracker.identify_optimization_opportunities()
-        assert result == []
-
-    @pytest.mark.unit
-    def test_large_skill_flagged(self, skill_dir: Path) -> None:
-        """Scenario: Skill over optimal limit appears in opportunities."""
-        tracker = TokenUsageTracker(skill_dir, optimal_limit=1)
-        result = tracker.identify_optimization_opportunities()
-        assert len(result) == 1
-        opp = result[0]
-        assert opp["type"] == "token_reduction"
-        assert "potential_savings" in opp
-        assert "action" in opp
-
-    @pytest.mark.unit
-    def test_small_skill_not_flagged(self, skill_dir: Path) -> None:
-        """Scenario: Skill within optimal limit not in opportunities."""
-        tracker = TokenUsageTracker(skill_dir, optimal_limit=999999)
-        result = tracker.identify_optimization_opportunities()
-        assert result == []
-
-
 # ---------------------------------------------------------------------------
 # Tests: track_usage (core paths)
 # ---------------------------------------------------------------------------
@@ -589,64 +560,6 @@ class TestGetUsageReportCoverage:
 # ---------------------------------------------------------------------------
 # Tests: optimize_suggestions (single skill path - all branches)
 # ---------------------------------------------------------------------------
-
-
-class TestOptimizeSuggestionsSingleSkill:
-    """Feature: optimize_suggestions for single skill covers all branches."""
-
-    @pytest.mark.unit
-    def test_nonexistent_skill_returns_not_found(self, tmp_path: Path) -> None:
-        """Scenario: Non-existent skill name returns 'Skill not found'."""
-        tracker = TokenUsageTracker(tmp_path)
-        suggestions = tracker.optimize_suggestions("nonexistent-skill")
-        assert suggestions == ["Skill not found"]
-
-    @pytest.mark.unit
-    def test_read_error_returns_error_message(self, skill_dir: Path) -> None:
-        """Scenario: File read error returns error message."""
-        tracker = TokenUsageTracker(skill_dir)
-        with patch("builtins.open", side_effect=OSError("denied")):
-            suggestions = tracker.optimize_suggestions("my-skill")
-        assert suggestions == ["Error reading skill file"]
-
-    @pytest.mark.unit
-    def test_memory_error_propagates(self, skill_dir: Path) -> None:
-        """MemoryError must propagate. Only OSError is expected from file I/O."""
-        tracker = TokenUsageTracker(skill_dir)
-        with patch("builtins.open", side_effect=MemoryError("oom")):
-            with pytest.raises(MemoryError):
-                tracker.optimize_suggestions("my-skill")
-
-    @pytest.mark.unit
-    def test_skill_over_optimal_returns_reduce_message(self, skill_dir: Path) -> None:
-        """Scenario: Skill over optimal_limit returns reduce message."""
-        tracker = TokenUsageTracker(skill_dir, optimal_limit=1)
-        suggestions = tracker.optimize_suggestions("my-skill")
-        assert suggestions == ["Reduce content size for better performance"]
-
-    @pytest.mark.unit
-    def test_skill_within_optimal_returns_optimal_message(
-        self, skill_dir: Path
-    ) -> None:
-        """Scenario: Skill within optimal_limit returns optimal message."""
-        tracker = TokenUsageTracker(skill_dir, optimal_limit=999999)
-        suggestions = tracker.optimize_suggestions("my-skill")
-        assert suggestions == ["Token usage is optimal"]
-
-    @pytest.mark.unit
-    def test_general_suggestions_average_high(self, skill_dir: Path) -> None:
-        """Scenario: When average tokens exceed optimal, high-avg suggestion added."""
-        # Use very low optimal so average also triggers
-        tracker = TokenUsageTracker(skill_dir, optimal_limit=1)
-        suggestions = tracker.optimize_suggestions()
-        assert any("exceed" in s.lower() or "high" in s.lower() for s in suggestions)
-
-    @pytest.mark.unit
-    def test_general_suggestions_within_optimal(self, skill_dir: Path) -> None:
-        """Scenario: General suggestions with large optimal returns 'within limits'."""
-        tracker = TokenUsageTracker(skill_dir, optimal_limit=999999)
-        suggestions = tracker.optimize_suggestions()
-        assert any("within optimal" in s.lower() for s in suggestions)
 
 
 # ---------------------------------------------------------------------------

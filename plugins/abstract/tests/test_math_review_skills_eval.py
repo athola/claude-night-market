@@ -29,14 +29,6 @@ def test_token_score_never_rises_as_tokens_grow(tmp_path: Path) -> None:
     assert past <= at
 
 
-def test_a_skill_past_the_maximum_gets_the_critical_message(tmp_path: Path) -> None:
-    """The optimal check ran first, so CRITICAL was unreachable."""
-    tracker = TokenUsageTracker(tmp_path, optimal_limit=100, max_limit=200)
-    _skill(tmp_path, "big", 2000)
-    suggestions = tracker.optimize_suggestions("big")
-    assert any(s.startswith("CRITICAL") for s in suggestions)
-
-
 def test_nested_skills_are_measured_at_their_own_path(tmp_path: Path) -> None:
     """Nested skills were looked up as skills_dir/<leaf>/SKILL.md and read
     as 0 tokens.

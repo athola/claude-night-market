@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -287,98 +287,6 @@ class TestSessionManagerLoadLatest:
         assert latest.id == second.id
 
 
-class TestSessionManagerListAll:
-    """
-    Feature: Listing all sessions
-
-    As a user browsing research history
-    I want a sorted list of session summaries
-    So that the most recent work appears first
-    """
-
-    @pytest.mark.unit
-    def test_list_all_empty_when_no_sessions(self, tmp_path: Path) -> None:
-        """
-        Scenario: No sessions returns empty list
-        Given a fresh SessionManager
-        When list_all is called
-        Then an empty list is returned
-        """
-        manager = SessionManager(tmp_path)
-
-        assert manager.list_all() == []
-
-    @pytest.mark.unit
-    def test_list_all_returns_one_summary_per_session(self, tmp_path: Path) -> None:
-        """
-        Scenario: Count of summaries matches sessions created
-        Given three sessions created via the manager
-        When list_all is called
-        Then exactly three summaries are returned
-        """
-        manager = SessionManager(tmp_path)
-        manager.create("topic a", "domain", "light", [])
-        manager.create("topic b", "domain", "light", [])
-        manager.create("topic c", "domain", "light", [])
-
-        summaries = manager.list_all()
-
-        assert len(summaries) == 3
-
-    @pytest.mark.unit
-    def test_list_all_sorted_by_created_at_descending(self, tmp_path: Path) -> None:
-        """
-        Scenario: Summaries arrive newest-first
-        Given three sessions with distinct created_at timestamps
-        When list_all is called
-        Then summaries are ordered most-recent first
-        """
-        manager = SessionManager(tmp_path)
-        base = datetime(2026, 3, 20, 12, 0, 0, tzinfo=timezone.utc)
-
-        for minutes_offset in [0, 5, 10]:
-            s = ResearchSession(
-                topic=f"topic-{minutes_offset}",
-                domain="d",
-                triz_depth="light",
-                channels=[],
-                created_at=base + timedelta(minutes=minutes_offset),
-                status="active",
-            )
-            manager.save(s)
-
-        summaries = manager.list_all()
-
-        assert summaries[0].created_at == base + timedelta(minutes=10)
-        assert summaries[1].created_at == base + timedelta(minutes=5)
-        assert summaries[2].created_at == base
-
-    @pytest.mark.unit
-    def test_list_all_summary_fields_match_session(self, tmp_path: Path) -> None:
-        """
-        Scenario: Summary fields reflect session state accurately
-        Given a session with known topic, domain, and status
-        When list_all is called
-        Then the returned summary matches those fields
-        """
-        manager = SessionManager(tmp_path)
-        session = manager.create(
-            "known topic", "algorithm", "deep", ["code", "academic"]
-        )
-        session.mark_complete()
-        manager.save(session)
-
-        summaries = manager.list_all()
-
-        assert len(summaries) == 1
-        s = summaries[0]
-        assert s.id == session.id
-        assert s.topic == "known topic"
-        assert s.domain == "algorithm"
-        assert s.status == "complete"
-        assert s.finding_count == 0
-
-
 class TestSessionManagerIdValidation:
     """
     Feature: Session ID path-traversal prevention
@@ -435,24 +343,6 @@ class TestSessionManagerCorruptFiles:
     I want corrupt files skipped with a warning
     So that valid sessions remain accessible
     """
-
-    @pytest.mark.unit
-    def test_list_all_skips_corrupt_file(self, tmp_path: Path) -> None:
-        """
-        Scenario: One corrupt file among valid sessions
-        Given a valid session and a corrupt JSON file
-        When list_all is called
-        Then only the valid session appears in results
-        """
-        manager = SessionManager(tmp_path)
-        manager.create("valid topic", "domain", "light", [])
-        corrupt_path = tmp_path / ".tome" / "sessions" / "corrupt.json"
-        corrupt_path.write_text("{invalid json", encoding="utf-8")
-
-        summaries = manager.list_all()
-
-        assert len(summaries) == 1
-        assert summaries[0].topic == "valid topic"
 
     @pytest.mark.unit
     def test_load_latest_returns_none_on_corrupt_only(self, tmp_path: Path) -> None:

@@ -170,25 +170,6 @@ class TokenUsageTracker:
         """Record a usage entry in history."""
         self.usage_history.append(usage_record)
 
-    def identify_optimization_opportunities(self) -> list[dict[str, Any]]:
-        """Identify optimization opportunities for skills."""
-        all_analysis = self._cached_skill_analysis
-        opportunities = []
-
-        for skill in all_analysis.get("skills", []):
-            tokens = skill.get("total_tokens", 0)
-            if tokens > self.optimal_limit:
-                opportunities.append(
-                    {
-                        "skill": skill.get("name"),
-                        "type": "token_reduction",
-                        "potential_savings": tokens - self.optimal_limit,
-                        "action": "Consider modularizing or compressing content",
-                    },
-                )
-
-        return opportunities
-
     def track_usage(self, skill_path: Path | None = None) -> dict[str, Any] | None:
         """Track token usage for a single skill."""
         if skill_path is None:
@@ -292,45 +273,6 @@ class TokenUsageTracker:
         ]
 
         return "\n".join(lines)
-
-    def optimize_suggestions(self, skill_name: str | None = None) -> list[str]:
-        """Generate optimization suggestions for skills."""
-        if skill_name:
-            # Single skill suggestions
-            skill_path = self.skills_dir / skill_name / "SKILL.md"
-            if not skill_path.exists():
-                return ["Skill not found"]
-
-            try:
-                with open(skill_path, encoding="utf-8") as f:
-                    content = f.read()
-            except OSError:
-                return ["Error reading skill file"]
-
-            total_tokens = estimate_text_tokens(content)
-            if total_tokens > self.max_limit:
-                return ["CRITICAL: Skill exceeds maximum token limit"]
-            if total_tokens > self.optimal_limit:
-                return ["Reduce content size for better performance"]
-            return ["Token usage is optimal"]
-        # General suggestions
-        stats = self.get_usage_statistics()
-        suggestions = []
-
-        if stats["skills_over_limit"] > 0:
-            suggestions.append(
-                f"{stats['skills_over_limit']} skills exceed optimal token limit",
-            )
-
-        if stats["average_tokens"] > self.optimal_limit:
-            suggestions.append(
-                "Average token usage is high, consider content optimization",
-            )
-
-        if not suggestions:
-            suggestions.append("Token usage is within optimal limits")
-
-        return suggestions
 
     def _calculate_frontmatter_tokens(
         self,

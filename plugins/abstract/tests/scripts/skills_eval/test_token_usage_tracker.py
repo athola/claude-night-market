@@ -225,22 +225,3 @@ detailed troubleshooting guide covering common issues and their solutions.
 
         # Should have usage history
         assert len(tracker.usage_history) > 0
-
-    def test_identify_optimization_opportunities(self, sample_skills_dir) -> None:
-        """Test identification of token optimization opportunities."""
-        tracker = TokenUsageTracker(sample_skills_dir)
-        opportunities = tracker.identify_optimization_opportunities()
-
-        assert isinstance(opportunities, list)
-
-        # Should identify opportunities for large skills
-        large_opportunities = [
-            opt for opt in opportunities if opt.get("skill") == "large-skill"
-        ]
-        assert len(large_opportunities) > 0
-
-        # Opportunities should include concrete suggestions
-        for opportunity in large_opportunities:
-            assert "type" in opportunity
-            assert "potential_savings" in opportunity
-            assert "action" in opportunity

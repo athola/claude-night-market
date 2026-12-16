@@ -280,23 +280,6 @@ def test_abs009_analyze_all_skills_called_once_across_efficiency_and_modularizat
     )
 
 
-def test_abs009_analyze_all_skills_called_once_across_all_three_methods(tmp_path):
-    """All three redundant callers of analyze_all_skills use at most one traversal."""
-    tracker = TokenUsageTracker(skills_dir=tmp_path)
-
-    with patch.object(
-        tracker, "analyze_all_skills", wraps=tracker.analyze_all_skills
-    ) as spy:
-        tracker.calculate_token_efficiency()
-        tracker.suggest_modularization()
-        tracker.identify_optimization_opportunities()
-
-    assert spy.call_count == 1, (
-        f"analyze_all_skills called {spy.call_count} times across three methods; "
-        "expected 1 after caching"
-    )
-
-
 # ---------------------------------------------------------------------------
 # ABS-012/013: auditor.py:114 and token_tracker.py:372
 #               len([comprehension]) → sum(1 for ... if ...)
@@ -357,20 +340,6 @@ def test_abs003_already_satisfied_analyze_skill_tokens_catches_os_error(tmp_path
 
     assert "error" in result
     assert result["total_tokens"] == 0
-
-
-def test_abs004_already_satisfied_optimize_suggestions_catches_os_error(tmp_path):
-    """optimize_suggestions returns error message (not raises) on OSError: already fixed."""
-    skill_dir = tmp_path / "test-skill"
-    skill_dir.mkdir()
-    (skill_dir / "SKILL.md").write_text("content", encoding="utf-8")
-
-    tracker = TokenUsageTracker(skills_dir=tmp_path)
-    with patch("builtins.open", side_effect=OSError("disk error")):
-        result = tracker.optimize_suggestions("test-skill")
-
-    assert isinstance(result, list)
-    assert any("Error" in s for s in result)
 
 
 def test_abs011_018_already_satisfied_audit_all_skills_delegates_to_audit_skills(

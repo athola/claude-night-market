@@ -3,12 +3,10 @@
 
 from __future__ import annotations
 
-import contextlib
 import hashlib
 import json
 import os
 import sys
-from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -368,63 +366,6 @@ class ProjectPalaceManager(MemoryPalaceManager):
             )
 
         return results
-
-    def get_review_chamber_stats(self, palace_id: str) -> dict[str, Any]:
-        """Get statistics for a project palace's review chamber."""
-        palace = self.load_project_palace(palace_id)
-        if not palace:
-            return {}
-
-        tag_counts: Counter[str] = Counter()
-        stats: dict[str, Any] = {
-            "total_entries": 0,
-            "by_room": {},
-            "top_entries": [],
-            "top_tags": tag_counts,
-            "contributors": palace["metadata"].get("contributors", []),
-        }
-
-        review_chamber = palace["rooms"]["review-chamber"]
-        all_entries = []
-
-        for subroom_name, subroom in review_chamber.get("subrooms", {}).items():
-            entries = subroom.get("entries", [])
-            stats["by_room"][subroom_name] = len(entries)
-            stats["total_entries"] += len(entries)
-
-            for entry in entries:
-                all_entries.append(entry)
-                tag_counts.update(entry.get("tags", []))
-
-        # Sort by importance (top entries) instead of recency
-        all_entries.sort(
-            key=lambda x: x.get("importance_score", 40),
-            reverse=True,
-        )
-        stats["top_entries"] = all_entries[:5]
-        stats["top_tags"] = dict(tag_counts.most_common(10))
-
-        return stats
-
-    def list_project_palaces(self) -> list[dict[str, Any]]:
-        """List all project palaces."""
-        palaces = []
-        for _file_path, palace in self._iter_palace_files(
-            Path(self.project_palaces_dir)
-        ):
-            with contextlib.suppress(KeyError):
-                palaces.append(
-                    {
-                        "id": palace["id"],
-                        "name": palace["name"],
-                        "repo_url": palace.get("repo_url"),
-                        "created": palace["created"],
-                        "last_modified": palace["last_modified"],
-                        "total_entries": palace["metadata"]["total_entries"],
-                        "review_entries": palace["metadata"]["review_entries"],
-                    }
-                )
-        return palaces
 
     def _update_project_index(self) -> None:
         """Update the project palaces index."""

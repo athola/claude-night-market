@@ -20,7 +20,7 @@ except ImportError:  # pragma: no cover, standalone fallback
     )
 
 
-from tome.models import ResearchSession, SessionSummary
+from tome.models import ResearchSession
 
 
 class _ResearchSessionStore(SessionStore):
@@ -118,21 +118,3 @@ class SessionManager:
             except ValueError as exc:
                 print(f"tome: {exc}", file=sys.stderr)
         return None
-
-    def list_all(self) -> list[SessionSummary]:
-        """Return summaries of all sessions, sorted by created_at descending.
-
-        Sessions without a created_at timestamp sort to the end.
-        Corrupt files are logged to stderr and skipped.
-        """
-        summaries: list[SessionSummary] = []
-        for path in self._sessions_dir.glob("*.json"):
-            try:
-                summaries.append(self._read(path).to_summary())
-            except ValueError as exc:
-                print(f"tome: {exc}", file=sys.stderr)
-        summaries.sort(
-            key=lambda s: s.created_at or datetime.min.replace(tzinfo=timezone.utc),
-            reverse=True,
-        )
-        return summaries

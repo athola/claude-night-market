@@ -111,24 +111,6 @@ class TestSessionCorruption:
         with pytest.raises(FileNotFoundError):
             SessionManager(tmp_path).load("absent")
 
-    @pytest.mark.unit
-    def test_list_all_skips_session_with_bad_timestamp(
-        self, manager_with_valid_session: SessionManager
-    ) -> None:
-        body = json.dumps(
-            {
-                "id": "bad",
-                "topic": "t",
-                "domain": "d",
-                "triz_depth": "light",
-                "channels": [],
-                "created_at": "garbage",
-            }
-        )
-        _write_session(manager_with_valid_session, "bad", body, 2_000)
-
-        assert len(manager_with_valid_session.list_all()) == 1
-
 
 # --- null snippet falls through to description -----------------------
 

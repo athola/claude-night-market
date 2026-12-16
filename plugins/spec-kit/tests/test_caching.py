@@ -402,25 +402,6 @@ class TestInvalidate:
         assert cache.get("kept_b") == 2
         assert len(list(cache.cache_dir.glob("*.json"))) == 2
 
-    @pytest.mark.parametrize(
-        ("key", "prefix"),
-        [("spec_parsing:plan", "spec_pars"), ("specs:x", "spec")],
-    )
-    def test_invalidate_prefix_shorter_than_category_drops_disk_entry(
-        self, tmp_path: Path, key: str, prefix: str
-    ) -> None:
-        """
-        GIVEN an entry whose category extends past the prefix
-        WHEN invalidate_prefix() is called with that shorter prefix
-        THEN get() misses instead of reloading the stale file from disk
-        """
-        cache = SpecKitCache(cache_dir=tmp_path / "cache")
-        cache.set(key, "OLD")
-
-        cache.invalidate_prefix(prefix)
-
-        assert cache.get(key) is None
-
 
 # ============================================================================
 # get_cache singleton
@@ -710,11 +691,6 @@ class TestCacheManager:
         with pytest.raises(ValueError, match="unknown_category"):
             CacheManager.cache_result("unknown_category")
 
-    def test_invalidate_unknown_category_raises(self) -> None:
-        """A typo in a category name raises instead of invalidating nothing."""
-        with pytest.raises(ValueError, match="spec_parsng"):
-            CacheManager.invalidate_category("spec_parsng")
-
     def test_cache_result_with_custom_key(self, tmp_path: Path) -> None:
         """Should pass custom key through to the decorator."""
         original = speckit.caching._cache_instance
@@ -728,46 +704,6 @@ class TestCacheManager:
 
             plan()
             assert cache.get("plan_generation:my.plan") == "planned"
-        finally:
-            speckit.caching._cache_instance = original
-
-    def test_invalidate_category_clears_only_that_category(
-        self, tmp_path: Path
-    ) -> None:
-        """Invalidating spec_parsing removes only spec_parsing entries."""
-        original = speckit.caching._cache_instance
-        try:
-            cache = SpecKitCache(cache_dir=tmp_path / "cache")
-            speckit.caching._cache_instance = cache
-            cache.set("spec_parsing:key_a", "spec_value")
-            cache.set("task_analysis:key_b", "task_value")
-            CacheManager.invalidate_category("spec_parsing")
-            assert cache.get("spec_parsing:key_a") is None
-            assert cache.get("task_analysis:key_b") == "task_value"
-        finally:
-            speckit.caching._cache_instance = original
-
-    def test_invalidate_category_reaches_entries_keyed_by_function_name(
-        self, tmp_path: Path
-    ) -> None:
-        """cache_result without a key still puts the entry under its category."""
-        original = speckit.caching._cache_instance
-        try:
-            cache = SpecKitCache(cache_dir=tmp_path / "cache")
-            speckit.caching._cache_instance = cache
-            calls: list[int] = []
-
-            @CacheManager.cache_result("spec_parsing")
-            def parse() -> str:
-                calls.append(1)
-                return "parsed"
-
-            parse()
-            parse()
-            assert len(calls) == 1
-            CacheManager.invalidate_category("spec_parsing")
-            parse()
-            assert len(calls) == 2
         finally:
             speckit.caching._cache_instance = original
 

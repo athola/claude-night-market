@@ -29,34 +29,6 @@ class TestTestingGuideSkill:
 
     @pytest.mark.bdd
     @pytest.mark.unit
-    def test_analyzes_test_structure(self, sample_test_patterns) -> None:
-        """Given test code, when skill analyzes, then evaluates test structure."""
-        # Arrange
-        test_code = sample_test_patterns["pytest_fixture"]
-
-        # Act
-        result = self.skill.analyze_test_structure(test_code)
-
-        # Assert
-        structure = result["test_structure"]
-
-        # Should detect test class
-        assert "test_classes" in structure
-        assert "TestUserService" in structure["test_classes"]
-
-        # Should detect test methods
-        assert "test_methods" in structure
-        assert len(structure["test_methods"]) >= 1
-        assert "test_create_user" in [
-            method["name"] for method in structure["test_methods"]
-        ]
-
-        # Should detect fixtures
-        assert "fixtures" in structure
-        assert "sample_data" in structure["fixtures"]
-
-    @pytest.mark.bdd
-    @pytest.mark.unit
     def test_identifies_anti_patterns(self, testing_issues) -> None:
         """Given problematic test code, when skill analyzes, then identifies testing anti-patterns."""
         # Arrange
@@ -74,88 +46,6 @@ class TestTestingGuideSkill:
 
         # Should provide recommendations
         assert len(anti_patterns["recommendations"]) >= 1
-
-    @pytest.mark.bdd
-    @pytest.mark.unit
-    def test_analyzes_coverage_gaps(self) -> None:
-        """Given test code and source code, when skill analyzes, then identifies coverage gaps."""
-        # Arrange
-        source_code = """
-class UserService:
-    def __init__(self):
-        self.users = []
-
-    def create_user(self, name, email):
-        self.users.append({"name": name, "email": email})
-        return self.users[-1]
-
-    def get_user(self, index):
-        if 0 <= index < len(self.users):
-            return self.users[index]
-        raise IndexError("User not found")
-
-    def delete_user(self, index):
-        if 0 <= index < len(self.users):
-            return self.users.pop(index)
-        raise IndexError("User not found")
-        """
-
-        test_code = """
-def test_create_user():
-    service = UserService()
-    user = service.create_user("Alice", "alice@example.com")
-    assert user["name"] == "Alice"
-
-def test_get_user():
-    service = UserService()
-    service.create_user("Alice", "alice@example.com")
-    user = service.get_user(0)
-    assert user["name"] == "Alice"
-        """
-
-        # Act
-        result = self.skill.analyze_coverage_gaps(source_code, test_code)
-
-        # Assert
-        coverage = result["coverage_analysis"]
-
-        # Should identify uncovered methods
-        assert "uncovered_methods" in coverage
-        assert "delete_user" in coverage["uncovered_methods"]
-
-        # Should identify uncovered branches
-        assert "uncovered_branches" in coverage
-        assert "IndexError" in coverage["uncovered_branches"]
-
-        # Should calculate coverage percentage
-        assert coverage["estimated_coverage"] < 100
-        assert coverage["estimated_coverage"] > 0
-
-    @pytest.mark.unit
-    def test_many_tests_of_one_function_do_not_cover_the_others(self) -> None:
-        """Coverage counts covered source functions, not test functions.
-
-        Four tests of a() scored 100% while the
-        same result listed b and d as uncovered, and "c" escaped only as
-        a substring of "case".
-        """
-        source_code = (
-            "def a(x):\n    if x:\n        return 1\n    return 0\n\n"
-            "def b():\n    return 2\n\n"
-            "def c():\n    return 3\n\n"
-            "def d():\n    return 4\n"
-        )
-        test_code = "".join(
-            f"def test_a_case{i}():\n    assert a({i}) in (0, 1)\n\n" for i in range(4)
-        )
-
-        coverage = self.skill.analyze_coverage_gaps(source_code, test_code)[
-            "coverage_analysis"
-        ]
-
-        assert coverage["uncovered_methods"] == ["b", "c", "d"]
-        # a() and at most its one branch, of four functions plus one branch.
-        assert coverage["estimated_coverage"] <= 40
 
     @pytest.mark.bdd
     @pytest.mark.unit

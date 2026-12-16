@@ -120,12 +120,6 @@ class TestTestingGuideCoverageGaps:
         "method,code,path,expected",
         [
             (
-                "analyze_test_structure",
-                "class TestX:\n    def test_a(self):\n        assert True\n",
-                ("test_structure", "test_classes"),
-                ["TestX"],
-            ),
-            (
                 "identify_anti_patterns",
                 "def test_a():\n    pass\n",
                 ("anti_patterns", "no_assertions"),

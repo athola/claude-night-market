@@ -162,46 +162,5 @@ class ReviewEntry:
             access_count=data.get("access_count", 0),
         )
 
-    def to_markdown(self) -> str:
-        """Generate markdown representation for human readability."""
-        lines = [
-            "---",
-            f'source_pr: "{self.source_pr}"',
-            f"date: {self.created[:10]}",
-            f"participants: {self.participants}",
-            f"palace_location: review-chamber/{self.room_type}",
-            f"related_rooms: {self.related_rooms}",
-            f"tags: {self.tags}",
-            f"importance_score: {self.importance_score}",
-            "---",
-            "",
-            f"## {self.title}",
-            "",
-        ]
-
-        # Add content sections
-        if "decision" in self.content:
-            lines.extend(["### Decision", self.content["decision"], ""])
-
-        if "context" in self.content:
-            lines.extend(["### Context (from PR discussion)"])
-            for ctx in self.content["context"]:
-                lines.append(f"- {ctx}")
-            lines.append("")
-
-        if "captured_knowledge" in self.content:
-            lines.extend(["### Captured Knowledge"])
-            for key, value in self.content["captured_knowledge"].items():
-                lines.append(f"- **{key}**: {value}")
-            lines.append("")
-
-        if "connected_concepts" in self.content:
-            lines.extend(["### Connected Concepts"])
-            for concept in self.content["connected_concepts"]:
-                lines.append(f"- [[{concept}]]")
-            lines.append("")
-
-        return "\n".join(lines)
-
 
 __all__ = ["ReviewEntry"]

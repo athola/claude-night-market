@@ -48,25 +48,6 @@ async def test_async_test_functions_are_counted() -> None:
 
 
 @pytest.mark.unit
-def test_async_test_methods_appear_in_test_structure() -> None:
-    structure = skill.analyze_test_structure("async def test_load():\n    pass\n")
-
-    names = [m["name"] for m in structure["test_structure"]["test_methods"]]
-    assert names == ["test_load"]
-
-
-@pytest.mark.unit
-def test_async_source_methods_count_in_coverage_gaps() -> None:
-    result = skill.analyze_coverage_gaps(
-        "async def load():\n    return 1\n",
-        "async def test_load():\n    assert await load() == 1\n",
-    )
-
-    assert result["coverage_analysis"]["uncovered_methods"] == []
-    assert result["coverage_analysis"]["estimated_coverage"] == 100
-
-
-@pytest.mark.unit
 def test_async_test_without_assert_is_flagged() -> None:
     result = skill.identify_anti_patterns("async def test_x():\n    pass\n")
 
@@ -143,41 +124,6 @@ async def test_test_name_with_function_as_underscore_run_is_coverage() -> None:
 
 
 # --- A2-21: branch labels come from the source, not a keyword guess ---------
-
-
-@pytest.mark.unit
-def test_error_word_in_source_without_raise_adds_no_uncovered_branch() -> None:
-    source = (
-        "def f(x):\n    # ErrorCode lookup\n    if x:\n        return 1\n    return 2\n"
-    )
-
-    result = skill.analyze_coverage_gaps(source, "def test_f():\n    assert f(1)\n")
-
-    assert result["coverage_analysis"]["uncovered_branches"] == []
-
-
-@pytest.mark.unit
-def test_untested_raised_exception_is_named_as_uncovered_branch() -> None:
-    source = "def f(x):\n    if x < 0:\n        raise ValueError('neg')\n    return x\n"
-
-    result = skill.analyze_coverage_gaps(source, "def test_f():\n    assert f(1)\n")
-
-    assert result["coverage_analysis"]["uncovered_branches"] == ["ValueError"]
-
-
-@pytest.mark.unit
-def test_tested_raised_exception_is_not_uncovered() -> None:
-    source = "def f(x):\n    if x < 0:\n        raise ValueError('neg')\n    return x\n"
-    tests = (
-        "import pytest\n\n"
-        "def test_f():\n"
-        "    with pytest.raises(ValueError):\n"
-        "        f(-1)\n"
-    )
-
-    result = skill.analyze_coverage_gaps(source, tests)
-
-    assert result["coverage_analysis"]["uncovered_branches"] == []
 
 
 @pytest.mark.unit
@@ -532,22 +478,6 @@ def test_match_patterns_confidence_is_none_when_nothing_matched() -> None:
 
     assert result["patterns"] == []
     assert result["confidence"] is None
-
-
-@pytest.mark.unit
-async def test_dataclass_frozen_false_is_not_frozen() -> None:
-    code = (
-        "from dataclasses import dataclass\n\n"
-        "@dataclass(frozen=False, eq=True)\n"
-        "class Order:\n"
-        "    id: int\n"
-        "    def ship(self):\n"
-        "        pass\n"
-    )
-
-    result = PatternMatchingSkill().recognize_ddd_patterns(code)
-
-    assert "Order" in json.dumps(result["ddd_patterns"])
 
 
 @pytest.mark.unit

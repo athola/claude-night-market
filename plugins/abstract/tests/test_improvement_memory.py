@@ -302,55 +302,6 @@ class TestGetFailedStrategies:
 # ---------------------------------------------------------------------------
 
 
-class TestGetCausalHypotheses:
-    """Return only causal_hypothesis insights, most recent first."""
-
-    def test_get_causal_hypotheses(self, mem: ImprovementMemory) -> None:
-        """Scenario: Only causal_hypothesis category insights are returned
-        Given insights of multiple categories
-        When get_causal_hypotheses is called
-        Then only causal_hypothesis entries are returned
-        """
-        mem.record_insight("abstract:test-skill", "causal_hypothesis", "Hypothesis A")
-        mem.record_insight(
-            "abstract:test-skill", "strategy_success", "Not a hypothesis"
-        )
-        mem.record_insight("abstract:test-skill", "causal_hypothesis", "Hypothesis B")
-
-        results = mem.get_causal_hypotheses("abstract:test-skill")
-        assert len(results) == 2
-        assert all(r["category"] == "causal_hypothesis" for r in results)
-
-    def test_get_causal_hypotheses_sorted_by_recency(
-        self, mem: ImprovementMemory
-    ) -> None:
-        """Scenario: Results are sorted most recent first
-        Given two causal hypotheses recorded in order
-        When get_causal_hypotheses is called
-        Then the more recently recorded one appears first
-        """
-        mem.record_insight(
-            "abstract:test-skill", "causal_hypothesis", "Older hypothesis"
-        )
-        mem.record_insight(
-            "abstract:test-skill", "causal_hypothesis", "Newer hypothesis"
-        )
-
-        results = mem.get_causal_hypotheses("abstract:test-skill")
-        assert results[0]["insight"] == "Newer hypothesis"
-        assert results[1]["insight"] == "Older hypothesis"
-
-    def test_get_causal_hypotheses_empty_for_unknown_skill(
-        self, mem: ImprovementMemory
-    ) -> None:
-        """Scenario: Unknown skill returns empty list
-        Given an empty memory store
-        When get_causal_hypotheses is called for a non-existent skill
-        Then an empty list is returned
-        """
-        assert mem.get_causal_hypotheses("abstract:nonexistent") == []
-
-
 # ---------------------------------------------------------------------------
 # Persistence
 # ---------------------------------------------------------------------------
