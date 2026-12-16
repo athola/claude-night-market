@@ -29,6 +29,21 @@ Manage PR review knowledge in project memory palaces.
 /review-room stats
 ```
 
+## Reading the chamber
+
+`palaces`, `stats` and `export` have a CLI. Run it rather than reading
+the palace JSON by hand:
+
+```bash
+CLI=${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py
+python3 $CLI review-room palaces                         # ids for --palace
+python3 $CLI review-room stats --palace <id>             # counts by room, top tags
+python3 $CLI review-room export --palace <id> [--room decisions]  # markdown
+```
+
+An unknown palace id exits 1. `PALACES_DIR` overrides where palaces are
+read from.
+
 ## Subcommands
 
 ### capture

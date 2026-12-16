@@ -170,6 +170,34 @@ class TestReviewEntry:
         assert bumped.id == entry.id
         assert bumped.title == entry.title
 
+    def test_entry_to_markdown(self):
+        """An entry renders to markdown.
+
+        GIVEN an entry with a decision, context, knowledge and concepts
+        WHEN it is rendered to markdown
+        THEN the title, source PR, decision and connected concept all appear
+        """
+        entry = ReviewEntry(
+            source_pr="#42 - Add auth",
+            title="JWT Decision",
+            room_type="decisions",
+            content={
+                "decision": "Use JWT tokens",
+                "context": ["Discussion about sessions"],
+                "captured_knowledge": {"pattern": "JWT + refresh tokens"},
+                "connected_concepts": ["auth-patterns"],
+            },
+            participants=["alice"],
+            tags=["security"],
+        )
+
+        md = entry.to_markdown()
+
+        assert "JWT Decision" in md
+        assert "#42 - Add auth" in md
+        assert "Use JWT tokens" in md
+        assert "auth-patterns" in md
+
 
 class TestProjectPalaceManager:
     """Tests for ProjectPalaceManager class."""
@@ -320,6 +348,51 @@ class TestProjectPalaceManager:
         results = manager.search_review_chamber(palace["id"], "", tags=["security"])
         assert len(results) == 1
 
+    def test_get_review_chamber_stats(self, manager):
+        """Review chamber stats count entries, rooms, contributors and tags.
+
+        GIVEN three decision entries with shared tags and one contributor
+        WHEN stats are requested
+        THEN totals, per-room counts, contributors and tag counts are reported
+        """
+        palace = manager.create_project_palace("owner/repo")
+
+        # Add entries
+        for i in range(3):
+            entry = ReviewEntry(
+                source_pr=f"#{i}",
+                title=f"Entry {i}",
+                room_type="decisions",
+                content={},
+                tags=["tag1", "tag2"] if i < 2 else ["tag3"],
+                participants=["alice"],
+            )
+            manager.add_review_entry(palace["id"], entry)
+
+        stats = manager.get_review_chamber_stats(palace["id"])
+
+        assert stats["total_entries"] == 3
+        assert stats["by_room"]["decisions"] == 3
+        assert "alice" in stats["contributors"]
+        assert stats["top_tags"]["tag1"] == 2
+
+    def test_list_project_palaces(self, manager):
+        """All project palaces are listed.
+
+        GIVEN two project palaces
+        WHEN palaces are listed
+        THEN both are returned
+        """
+        manager.create_project_palace("owner/repo1")
+        manager.create_project_palace("owner/repo2")
+
+        palaces = manager.list_project_palaces()
+
+        assert len(palaces) == 2
+        names = [p["name"] for p in palaces]
+        assert "owner/repo1" in names
+        assert "owner/repo2" in names
+
 
 class TestCaptureFunction:
     """Tests for the capture_pr_review_knowledge function."""
@@ -444,6 +517,16 @@ class TestEdgeCases:
         """
         results = manager.search_review_chamber("nonexistent-id", "query")
         assert results == []
+
+    def test_get_review_chamber_stats_nonexistent_palace(self, manager):
+        """Stats for an unknown palace are empty.
+
+        GIVEN no palace with the requested id
+        WHEN its stats are requested
+        THEN an empty dict is returned
+        """
+        stats = manager.get_review_chamber_stats("nonexistent-id")
+        assert stats == {}
 
 
 class TestFindingClassification:
@@ -613,6 +696,18 @@ class TestReviewEntryImportance:
 
         restored = ReviewEntry.from_dict(data)
         assert restored.importance_score == 85
+
+    def test_importance_in_markdown(self) -> None:
+        """Importance score appears in markdown output."""
+        entry = ReviewEntry(
+            source_pr="#1 - Test",
+            title="Test",
+            room_type="decisions",
+            content={"decision": "test"},
+            importance_score=90,
+        )
+        md = entry.to_markdown()
+        assert "importance_score: 90" in md
 
 
 class TestSearchSortByImportance:
@@ -805,6 +900,45 @@ class TestSemanticSearchSortByImportance:
         # Similarity order preserved: low-importance first
         scores = [r["entry"]["importance_score"] for r in results]
         assert scores == [10, 99]
+
+
+class TestGetReviewChamberStatsTopEntries:
+    """Test that get_review_chamber_stats returns top_entries by importance."""
+
+    def test_stats_returns_top_entries_key(self, manager):
+        """Stats dict uses top_entries instead of recent_entries."""
+        palace = manager.create_project_palace("owner/stats-repo")
+
+        entry = ReviewEntry(
+            source_pr="#1",
+            title="Entry",
+            room_type="decisions",
+            content={},
+            importance_score=80,
+        )
+        manager.add_review_entry(palace["id"], entry)
+
+        stats = manager.get_review_chamber_stats(palace["id"])
+        assert "top_entries" in stats
+        assert "recent_entries" not in stats
+
+    def test_top_entries_sorted_by_importance(self, manager):
+        """top_entries are sorted by importance_score descending."""
+        palace = manager.create_project_palace("owner/top-repo")
+
+        for score in [30, 90, 50]:
+            entry = ReviewEntry(
+                source_pr=f"#{score}",
+                title=f"Entry {score}",
+                room_type="decisions",
+                content={},
+                importance_score=score,
+            )
+            manager.add_review_entry(palace["id"], entry)
+
+        stats = manager.get_review_chamber_stats(palace["id"])
+        scores = [e.get("importance_score", 40) for e in stats["top_entries"]]
+        assert scores == [90, 50, 30]
 
 
 class TestRoomStructure:

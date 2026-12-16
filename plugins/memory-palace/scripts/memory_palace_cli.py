@@ -41,6 +41,7 @@ from memory_palace.garden_metrics import (
 from memory_palace.migration import PalaceMigrator, migrate_sensory_to_computational
 from memory_palace.palace_manager import MemoryPalaceManager
 from memory_palace.paths import persistent_root
+from memory_palace.project_palace import ProjectPalaceManager, ReviewEntry
 from memory_palace.session_history import SessionUnit
 
 
@@ -107,6 +108,10 @@ class _CLIBase:
 
     def _manager(self, palaces_dir: str | None = None) -> MemoryPalaceManager:
         """Create a palace manager (implemented by the coordinator)."""
+        raise NotImplementedError
+
+    def _palaces_dir(self, override: str | None = None) -> str | None:
+        """Resolve the palaces directory (implemented by the coordinator)."""
         raise NotImplementedError
 
     def print_status(self, message: str) -> None:
@@ -1066,8 +1071,68 @@ class _HandoffMixin(_CLIBase):
         self.print_success(f"Staged {len(units)} unit(s) in {path}")
 
 
+class _ReviewRoomMixin(_CLIBase):
+    """Read the review chamber for ``/review-room``.
+
+    Capture writes through ``capture_pr_review_knowledge``. These are the
+    read side the command documents: which project palaces exist, what a
+    chamber holds, and the chamber rendered as markdown.
+    """
+
+    def _project_palace(
+        self, palace_id: str
+    ) -> tuple[ProjectPalaceManager, dict[str, Any] | None]:
+        manager = ProjectPalaceManager(str(self.config_file), self._palaces_dir())
+        palace = manager.load_project_palace(palace_id)
+        if palace is None:
+            self.print_error(f"No project palace with id {palace_id!r}")
+        return manager, palace
+
+    def review_room(self, args: argparse.Namespace) -> bool:
+        """Run one review-room subcommand. Return False when none was named."""
+        if args.review_cmd == "palaces":
+            self.review_room_palaces()
+        elif args.review_cmd == "stats":
+            self.review_room_stats(args.palace)
+        elif args.review_cmd == "export":
+            self.review_room_export(args.palace, args.room)
+        else:
+            return False
+        return True
+
+    def review_room_palaces(self) -> None:
+        """Print every project palace as JSON."""
+        manager = ProjectPalaceManager(str(self.config_file), self._palaces_dir())
+        print(json.dumps(manager.list_project_palaces(), indent=2))
+
+    def review_room_stats(self, palace_id: str) -> None:
+        """Print one chamber's counts by room, top entries and top tags."""
+        manager, palace = self._project_palace(palace_id)
+        if palace is not None:
+            print(json.dumps(manager.get_review_chamber_stats(palace_id), indent=2))
+
+    def review_room_export(self, palace_id: str, room: str | None) -> None:
+        """Print a chamber's entries as markdown, one section each."""
+        _, palace = self._project_palace(palace_id)
+        if palace is None:
+            return
+        subrooms = palace["rooms"]["review-chamber"].get("subrooms", {})
+        sections = [
+            ReviewEntry.from_dict(entry).to_markdown()
+            for name, subroom in subrooms.items()
+            if room is None or name == room
+            for entry in subroom.get("entries", [])
+        ]
+        print("\n".join(sections))
+
+
 class MemoryPalaceCLI(
-    _LifecycleMixin, _GardenMixin, _IndexMixin, _PalaceMixin, _HandoffMixin
+    _LifecycleMixin,
+    _GardenMixin,
+    _IndexMixin,
+    _PalaceMixin,
+    _HandoffMixin,
+    _ReviewRoomMixin,
 ):
     """Provide the main entrypoint for all command-line operations."""
 
@@ -1439,6 +1504,20 @@ def _add_handoff_command(subparsers: Any) -> None:
     )
 
 
+def _add_review_room_command(subparsers: Any) -> None:
+    """Register the read side of ``/review-room``."""
+    review = subparsers.add_parser(
+        "review-room", help="Read project palace review chambers"
+    )
+    review_sub = review.add_subparsers(dest="review_cmd", help="Review room commands")
+    review_sub.add_parser("palaces", help="List project palaces as JSON")
+    stats = review_sub.add_parser("stats", help="Counts for one review chamber")
+    stats.add_argument("--palace", required=True, help="Project palace id")
+    export = review_sub.add_parser("export", help="Render a chamber as markdown")
+    export.add_argument("--palace", required=True, help="Project palace id")
+    export.add_argument("--room", help="Only this room, e.g. decisions")
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Construct and return the CLI argument parser.
 
@@ -1469,6 +1548,7 @@ Examples:
     _add_migrate_command(subparsers)
     _add_manager_command(subparsers)
     _add_handoff_command(subparsers)
+    _add_review_room_command(subparsers)
     return parser
 
 
@@ -1557,6 +1637,7 @@ def main() -> None:
         "index": handle_index,
         "migrate": handle_migrate,
         "handoff": handle_handoff,
+        "review-room": lambda: None if cli.review_room(args) else parser.print_help(),
         "export": lambda: cli.export_palaces(args.destination, args.palaces_dir),
         "import": lambda: cli.import_palaces(
             args.source,
