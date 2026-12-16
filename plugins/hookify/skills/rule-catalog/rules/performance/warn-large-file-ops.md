@@ -17,7 +17,7 @@ You're writing a large amount of data (>10KB) in a single operation.
 - High token usage in context
 - Slower Claude responses
 - Memory pressure
-- Network bandwidth
+- Slow transfer when the file crosses a network mount
 
 **Better approaches:**
 
