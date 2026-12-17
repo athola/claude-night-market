@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   command's leading `cd`, works in a different checkout from the
   session's, such as a worktree. Commands, skills and rules load from the
   session's checkout. Once per checkout per session, never blocking.
+  A Bash read of a `plugins/<p>/skills/<x>/` path that does not exist
+  gets the names of the skill directories that do.
 - **conserve points a whole-file Bash dump at Read.**
   `tool_output_summarizer.py` adds one line, once per file per session,
   when `cat` of one file or a `sed -n` range over 60 lines prints more

@@ -124,3 +124,70 @@ def test_bad_input_is_not_an_error(monkeypatch: pytest.MonkeyPatch) -> None:
     """A hook must never fail the tool call it watches."""
     monkeypatch.setattr("sys.stdin", io.StringIO("not json"))
     assert checkout_guard.main() == 0
+
+
+@pytest.fixture
+def renamed_skill(trees: tuple[Path, Path]) -> Path:
+    """Build a worktree whose plugin-review skill is plugin-review-playbook."""
+    _, worktree = trees
+    skill = worktree / "plugins" / "abstract" / "skills" / "plugin-review-playbook"
+    skill.mkdir(parents=True)
+    (skill / "SKILL.md").write_text("---\nname: plugin-review-playbook\n---\n")
+    return worktree
+
+
+def _bash(cwd: Path, command: str) -> dict[str, object]:
+    return {
+        "session_id": "s",
+        "cwd": str(cwd),
+        "tool_name": "Bash",
+        "tool_input": {"command": command},
+    }
+
+
+@pytest.mark.unit
+def test_a_read_of_a_missing_skill_directory_names_the_real_one(
+    renamed_skill: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Session 9c69433b read plugin-review/ in a tree that renamed it."""
+    command = (
+        f"cd {renamed_skill} && cat plugins/abstract/skills/plugin-review/SKILL.md"
+        " 2>/dev/null | head -150"
+    )
+
+    first = _run(monkeypatch, _bash(renamed_skill, command))
+    again = _run(monkeypatch, _bash(renamed_skill, command))
+
+    assert len(first) == 1
+    context = json.loads(first[0])["hookSpecificOutput"]["additionalContext"]
+    assert "plugins/abstract/skills/plugin-review" in context
+    assert "plugin-review-playbook" in context
+    assert again == []
+
+
+@pytest.mark.unit
+def test_an_absolute_missing_skill_path_is_checked_where_it_points(
+    renamed_skill: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """An absolute path is resolved as written, whatever the cwd."""
+    command = f"ls {renamed_skill}/plugins/abstract/skills/plugin-review/modules"
+
+    printed = _run(monkeypatch, _bash(renamed_skill, command))
+
+    assert "plugin-review-playbook" in printed[0]
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "command",
+    [
+        "cat plugins/abstract/skills/plugin-review-playbook/SKILL.md",
+        "cat plugins/nosuchplugin/skills/x/SKILL.md",
+        "rg -n plugin-review plugins/abstract/skills",
+    ],
+)
+def test_existing_or_unknown_skill_trees_stay_quiet(
+    renamed_skill: Path, monkeypatch: pytest.MonkeyPatch, command: str
+) -> None:
+    """A path that exists, or a plugin with no skills/ to compare, says nothing."""
+    assert _run(monkeypatch, _bash(renamed_skill, command)) == []

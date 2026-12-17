@@ -492,9 +492,12 @@ Records skill execution completion and metrics.
 
 Adds one note when an edit, or a Bash command's leading `cd`, works in a
 different git checkout from the one the session started in, such as a
-worktree. Commands, skills and rules load from the session's checkout,
-so the note says to read the target tree's own files. Once per foreign
-checkout per session. It never blocks and does not call git.
+worktree. Commands, skills and rules load from the session's checkout.
+The note says to read the target tree's own files. Once per foreign
+checkout per session. A Bash read of a missing
+`plugins/<p>/skills/<x>/` path gets the skill directories that exist
+there, which catches a skill renamed in the tree being edited. It never
+blocks and does not call git.
 
 ### `context_warning.py`
 **Type**: PreToolUse
