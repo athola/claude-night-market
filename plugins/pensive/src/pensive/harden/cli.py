@@ -151,21 +151,7 @@ def run_cli(argv: list[str] | None = None) -> int:
     # Python produced the clean line and exit 0, including under
     # --strict, so the gate passed exactly when it had nothing to check.
     if not sources:
-        message = (
-            f"harden: nothing was scanned under {args.path}: no Python sources found"
-        )
-        if args.json:
-            print(
-                json.dumps(
-                    {"success": False, "error": message, "data": {"files_scanned": 0}}
-                )
-            )
-        elif args.sarif:
-            # stdout is parsed as SARIF; an upload step must fail on the
-            # exit code, not on a parse error.
-            sys.stderr.write(message + "\n")
-        else:
-            sys.stdout.write(message + "\n")
+        _report_nothing_scanned(args)
         return 3
 
     if args.sarif:
@@ -189,16 +175,36 @@ def run_cli(argv: list[str] | None = None) -> int:
     else:
         sys.stdout.write(_render_text(findings, args.path))
 
-    if args.strict:
-        # Strict mode: any HIGH-or-above finding is an exit-non-zero condition.
-        high_or_above = [
-            f for f in findings if _SEVERITY_RANK[f.severity] >= _SEVERITY_RANK["HIGH"]
-        ]
-        if high_or_above:
-            return 2
-        # A file that was not analyzed could hold a HIGH finding.
-        if any(f.id == "PYSX" for f in findings):
-            return 3
+    return _strict_exit_code(findings) if args.strict else 0
+
+
+def _report_nothing_scanned(args: argparse.Namespace) -> None:
+    """Say that no Python source was found, in the requested output format."""
+    message = f"harden: nothing was scanned under {args.path}: no Python sources found"
+    if args.json:
+        print(
+            json.dumps(
+                {"success": False, "error": message, "data": {"files_scanned": 0}}
+            )
+        )
+    elif args.sarif:
+        # stdout is parsed as SARIF; an upload step must fail on the
+        # exit code, not on a parse error.
+        sys.stderr.write(message + "\n")
+    else:
+        sys.stdout.write(message + "\n")
+
+
+def _strict_exit_code(findings: list[Finding]) -> int:
+    """Return the --strict exit code: 2 on HIGH or above, 3 on an unscanned file.
+
+    A file that was not analyzed (PYSX) could hold a HIGH finding, so it
+    fails strict mode too. Anything else passes with 0.
+    """
+    if any(_SEVERITY_RANK[f.severity] >= _SEVERITY_RANK["HIGH"] for f in findings):
+        return 2
+    if any(f.id == "PYSX" for f in findings):
+        return 3
     return 0
 
 

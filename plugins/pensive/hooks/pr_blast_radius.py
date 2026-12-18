@@ -157,6 +157,23 @@ def main(hook_input: dict[str, Any]) -> dict[str, Any] | None:
     if report is None:
         return None
 
+    context = _risk_context(report)
+    if context is None:
+        return None
+    return {
+        "hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "additionalContext": context,
+        }
+    }
+
+
+def _risk_context(report: dict[str, Any]) -> str | None:
+    """Summarize a medium or high risk report, or return None below that.
+
+    Lists the overall risk and node count, up to five top risk nodes by
+    their short name, and the count of untested functions.
+    """
     overall = report.get("overall_risk", "none")
     if overall not in _RISKY:
         return None
@@ -178,12 +195,7 @@ def main(hook_input: dict[str, Any]) -> dict[str, Any] | None:
     if untested:
         lines.append(f"{len(untested)} untested function(s) in blast radius")
 
-    return {
-        "hookSpecificOutput": {
-            "hookEventName": "PreToolUse",
-            "additionalContext": "\n".join(lines),
-        }
-    }
+    return "\n".join(lines)
 
 
 if __name__ == "__main__":
