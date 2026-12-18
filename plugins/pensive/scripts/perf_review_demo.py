@@ -7,7 +7,8 @@ skill detects. Used by `make demo-performance-review`.
 from __future__ import annotations
 
 from pathlib import Path
-from unittest.mock import Mock
+
+from review_prepass import FileContext
 
 from pensive.skills.performance_review import PerformanceReviewSkill
 
@@ -30,9 +31,8 @@ def main() -> int:
         "LOW": 0,
     }
     total = 0
+    ctx = FileContext(Path(), [str(path) for path in files])
     for path in files:
-        ctx = Mock()
-        ctx.get_file_content.return_value = path.read_text(encoding="utf-8")
         result = skill.analyze(ctx, str(path))
         if not result.issues:
             continue
