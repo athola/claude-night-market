@@ -93,7 +93,7 @@ file passes three layers before it is done:
 3. **Sentence-level tiers**: banned vocabulary, negative parallelism,
    throat-clearing openers, participial tails, and the 2026 pattern
    set. Catalog: `scribe:slop-detector` module
-   `vocabulary-patterns.md` and the rule file's tier lists.
+   `research-markers.md` and the rule file's tier lists.
 
 ### Slop-check CI
 

@@ -104,7 +104,7 @@ repos:
         # hook's outcome exactly like a pyproject does. A UV_PYTHON name
         # collision in common.mk broke every make-based plugin while this
         # hook stayed silent, because .mk matched nothing here.
-        files: ^(plugins/.*(\.py|/pyproject\.toml|/Makefile)|plugins/abstract/config/make/.*\.mk|pyproject\.toml|scripts/run-plugin-typecheck\.sh)$
+        files: ^(plugins/.*(\.py|/pyproject\.toml|/Makefile)|plugins/abstract/config/make/.*\.mk|pyproject\.toml|scripts/run-plugin-typecheck\.sh|scripts/plugin_runner\.sh)$
         verbose: true
 
       - id: run-plugin-tests

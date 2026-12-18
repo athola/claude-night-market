@@ -1,8 +1,8 @@
 # tome
 
 Multi-source research plugin for code archaeology,
-community discourse, academic literature, and TRIZ
-cross-domain analysis.
+community discourse, academic literature, the open web,
+and TRIZ cross-domain analysis.
 
 ## Overview
 

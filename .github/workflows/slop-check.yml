@@ -110,5 +110,5 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           gh pr comment "$PR_NUMBER" --body "$(printf \
-            '**Slop check failed** (threshold: 3.0)\n\n```\n%s\n```\n\nPatterns come from `plugins/scribe/data/languages/en.yaml`. See slop-detector `structural-patterns.md` and `vocabulary-patterns.md` for remediation. A word that is a term of art here belongs in `.slop-config.yaml` with a reason.' \
+            '**Slop check failed** (threshold: 3.0)\n\n```\n%s\n```\n\nPatterns come from `plugins/scribe/data/languages/en.yaml`. See slop-detector `structural-patterns.md`, `vocabulary-patterns.md`, `punctuation-patterns.md`, `shape-patterns.md` and `research-markers.md` for remediation. A word that is a term of art here belongs in `.slop-config.yaml` with a reason.' \
             "$(cat scan.txt)")"
