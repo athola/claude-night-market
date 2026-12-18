@@ -12,6 +12,7 @@ modules:
 - modules/memory-tiers.md
 - modules/session-routing.md
 - modules/subagent-coordination.md
+- modules/agent-teams.md
 - modules/belief-clarity.md
 - modules/cache-aligned-prefixes.md
 - modules/compression-strategies.md
