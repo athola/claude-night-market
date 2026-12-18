@@ -115,15 +115,6 @@ Agents with `isolation: worktree` in their frontmatter run in a temporary git wo
 - **First-launch fix (2.1.53+)**: `--worktree` was sometimes silently ignored on first launch, now reliable
 - **Config and memory sharing (2.1.63+)**: Project configs and auto-memory are now shared across git worktrees of the same repository. Worktree-isolated agents inherit the parent repo's `.claude/` settings and memory.
 
-### Tool Result Disk Persistence (Claude Code 2.1.51+)
-
-Tool results larger than 50K characters are persisted to
-disk instead of kept inline in conversation context
-(previously 100K). This halves the threshold, meaning
-more tool outputs are offloaded from the context window.
-Subagent-heavy workflows benefit most: each agent's tool
-results consume less parent context when aggregated.
-
 ### Best Practice: State Preservation
 
 For subagents handling complex, multi-step workflows:
