@@ -130,7 +130,7 @@ Run the `queries` tome built rather than composing them
 freehand. The record is then what tome asked, which is the
 only version of it worth anything downstream.
 
-Envelope rules, identical across all four channel agents:
+Envelope rules, identical across all channel agents:
 
 - `errors` entries are objects, never bare strings.
   `kind` is `rate_limit` or `source_error`. A rate limit

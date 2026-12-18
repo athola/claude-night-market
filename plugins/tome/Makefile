@@ -1,5 +1,5 @@
 # Tome Plugin Makefile
-# Multi-source research: code archaeology, discourse, academic, TRIZ
+# Multi-source research: code archaeology, discourse, academic, web, TRIZ
 #
 # Uses shared Make includes from abstract plugin for DRY compliance
 
