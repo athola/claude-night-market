@@ -22,6 +22,7 @@ import json
 import logging
 import re
 import sys
+from collections.abc import Iterator
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -107,26 +108,34 @@ def extract_recent_content(
         return []
 
 
+def _entry_texts(entry: dict) -> Iterator[str]:
+    """Yield every non-empty piece of text in one conversation entry.
+
+    ``content`` is a string or a list of blocks, and a block is a bare
+    string or a dict whose text ``block_text`` reads, including the
+    list-shaped output of a ``tool_result``.
+    """
+    content = entry.get("content", "")
+    if isinstance(content, str):
+        if content:
+            yield content
+        return
+    if not isinstance(content, list):
+        return
+    for block in content:
+        text = block_text(block) if isinstance(block, dict) else block
+        if isinstance(text, str) and text:
+            yield text
+
+
 def extract_file_paths(entries: list[dict]) -> list[str]:
     """Extract file paths mentioned in conversation."""
-    file_paths = set()
-
-    for entry in entries:
-        content = entry.get("content", "")
-        if isinstance(content, list):
-            # Handle content blocks
-            for block in content:
-                if isinstance(block, dict):
-                    text = block_text(block)
-                    if text:
-                        matches = _FILE_PATH_PATTERN.findall(text)
-                        file_paths.update(matches)
-                elif isinstance(block, str):
-                    matches = _FILE_PATH_PATTERN.findall(block)
-                    file_paths.update(matches)
-        elif isinstance(content, str):
-            matches = _FILE_PATH_PATTERN.findall(content)
-            file_paths.update(matches)
+    file_paths = {
+        match
+        for entry in entries
+        for text in _entry_texts(entry)
+        for match in _FILE_PATH_PATTERN.findall(text)
+    }
 
     # Filter to existing files and limit
     valid_paths: list[str] = []
@@ -142,44 +151,23 @@ def extract_file_paths(entries: list[dict]) -> list[str]:
     return valid_paths
 
 
+def _extract_matches(entries: list[dict], pattern: re.Pattern[str]) -> list[str]:
+    """Collect up to two matches per text block, ten in total."""
+    found: list[str] = []
+    for entry in entries:
+        for text in _entry_texts(entry):
+            found.extend(pattern.findall(text)[:2])
+    return found[:10]
+
+
 def extract_decisions(entries: list[dict]) -> list[str]:
     """Extract key decisions from conversation."""
-    decisions = []
-
-    for entry in entries:
-        content = entry.get("content", "")
-        if isinstance(content, list):
-            for block in content:
-                if isinstance(block, dict):
-                    text = block.get("text", "")
-                    if text:
-                        matches = _DECISION_PATTERN.findall(text)
-                        decisions.extend(matches[:2])  # Limit per entry
-        elif isinstance(content, str):
-            matches = _DECISION_PATTERN.findall(content)
-            decisions.extend(matches[:2])
-
-    return decisions[:10]  # Total limit
+    return _extract_matches(entries, _DECISION_PATTERN)
 
 
 def extract_errors(entries: list[dict]) -> list[str]:
     """Extract error patterns from conversation."""
-    errors = []
-
-    for entry in entries:
-        content = entry.get("content", "")
-        if isinstance(content, list):
-            for block in content:
-                if isinstance(block, dict):
-                    text = block.get("text", "")
-                    if text:
-                        matches = _ERROR_PATTERN.findall(text)
-                        errors.extend(matches[:2])
-        elif isinstance(content, str):
-            matches = _ERROR_PATTERN.findall(content)
-            errors.extend(matches[:2])
-
-    return errors[:10]
+    return _extract_matches(entries, _ERROR_PATTERN)
 
 
 def save_preserved_context(
