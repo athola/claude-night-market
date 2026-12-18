@@ -77,3 +77,10 @@ def test_extract_decisions_reads_string_blocks_inside_a_list() -> None:
     entry = {"role": "assistant", "content": ["decided: keep the flock in place"]}
 
     assert extract_decisions([entry]) == ["keep the flock in place"]
+
+
+def test_extract_decisions_skips_tool_output() -> None:
+    """File contents that say "selected" are not decisions anyone made."""
+    entry = _tool_result_entry("selected: the first matching row of the table")
+
+    assert extract_decisions([entry]) == []

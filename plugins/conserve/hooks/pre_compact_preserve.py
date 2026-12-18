@@ -108,12 +108,13 @@ def extract_recent_content(
         return []
 
 
-def _entry_texts(entry: dict) -> Iterator[str]:
+def _entry_texts(entry: dict, tool_output: bool = True) -> Iterator[str]:
     """Yield every non-empty piece of text in one conversation entry.
 
     ``content`` is a string or a list of blocks, and a block is a bare
-    string or a dict whose text ``block_text`` reads, including the
-    list-shaped output of a ``tool_result``.
+    string or a dict. With *tool_output*, a dict block is read through
+    ``block_text``, which includes the list-shaped output of a
+    ``tool_result``. Without it, only the block's own ``text`` is read.
     """
     content = entry.get("content", "")
     if isinstance(content, str):
@@ -123,7 +124,10 @@ def _entry_texts(entry: dict) -> Iterator[str]:
     if not isinstance(content, list):
         return
     for block in content:
-        text = block_text(block) if isinstance(block, dict) else block
+        if isinstance(block, dict):
+            text = block_text(block) if tool_output else block.get("text")
+        else:
+            text = block
         if isinstance(text, str) and text:
             yield text
 
@@ -151,23 +155,29 @@ def extract_file_paths(entries: list[dict]) -> list[str]:
     return valid_paths
 
 
-def _extract_matches(entries: list[dict], pattern: re.Pattern[str]) -> list[str]:
+def _extract_matches(
+    entries: list[dict], pattern: re.Pattern[str], tool_output: bool
+) -> list[str]:
     """Collect up to two matches per text block, ten in total."""
     found: list[str] = []
     for entry in entries:
-        for text in _entry_texts(entry):
+        for text in _entry_texts(entry, tool_output):
             found.extend(pattern.findall(text)[:2])
     return found[:10]
 
 
 def extract_decisions(entries: list[dict]) -> list[str]:
-    """Extract key decisions from conversation."""
-    return _extract_matches(entries, _DECISION_PATTERN)
+    """Extract key decisions from conversation.
+
+    Tool output is skipped: file contents and search hits say "selected"
+    and "will use" often enough to fill the cap with text nobody decided.
+    """
+    return _extract_matches(entries, _DECISION_PATTERN, tool_output=False)
 
 
 def extract_errors(entries: list[dict]) -> list[str]:
-    """Extract error patterns from conversation."""
-    return _extract_matches(entries, _ERROR_PATTERN)
+    """Extract error patterns from conversation, tool output included."""
+    return _extract_matches(entries, _ERROR_PATTERN, tool_output=True)
 
 
 def save_preserved_context(
