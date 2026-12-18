@@ -7,6 +7,8 @@ import asyncio
 from typing import Any
 
 from ._base import is_call_to, parse_code
+from .error_timeout import analyze_error_handling
+from .resource_performance import analyze_resource_management
 
 __all__ = [
     "analyze_event_loop_usage",
@@ -142,17 +144,11 @@ async def analyze_event_loop_usage(code: str) -> dict[str, Any]:
     }
 
 
-async def validate_best_practices(
-    code: str,
-    analyze_error_handling_fn: Any,
-    analyze_resource_management_fn: Any,
-) -> dict[str, Any]:
+async def validate_best_practices(code: str) -> dict[str, Any]:
     """Validate async code against best practices.
 
     Args:
         code: Python code to analyze
-        analyze_error_handling_fn: Coroutine function for error handling analysis
-        analyze_resource_management_fn: Coroutine function for resource management
 
     Returns:
         Dictionary containing validation results
@@ -183,8 +179,8 @@ async def validate_best_practices(
         recommendations.append("Use async context managers for resources")
 
     error_result, resource_result = await asyncio.gather(
-        analyze_error_handling_fn(code, _tree=tree),
-        analyze_resource_management_fn(code, _tree=tree),
+        analyze_error_handling(code, _tree=tree),
+        analyze_resource_management(code, _tree=tree),
     )
 
     if error_result["error_handling"].get("try_catch_blocks"):

@@ -20,12 +20,9 @@ Provides detailed analysis of async Python code including:
 
 from __future__ import annotations
 
-from typing import Any
-
 from ._base import is_call_to, parse_code
 from .blocking_detection import detect_blocking_calls, detect_missing_await
-from .complex_scenarios import analyze_complex_scenarios
-from .complex_scenarios import suggest_improvements as _suggest_improvements_impl
+from .complex_scenarios import analyze_complex_scenarios, suggest_improvements
 from .error_timeout import analyze_error_handling, analyze_timeouts
 from .function_analysis import (
     analyze_async_functions,
@@ -37,31 +34,8 @@ from .resource_performance import analyze_performance, analyze_resource_manageme
 from .testing_eventloop import (
     analyze_event_loop_usage,
     analyze_testing_patterns,
+    validate_best_practices,
 )
-from .testing_eventloop import (
-    validate_best_practices as _validate_best_practices_impl,
-)
-
-
-async def suggest_improvements(code: str) -> dict[str, Any]:
-    """Suggest improvements for async code with default dependency injection."""
-    return await _suggest_improvements_impl(
-        code,
-        detect_blocking_calls_fn=detect_blocking_calls,
-        analyze_performance_fn=analyze_performance,
-        detect_race_conditions_fn=detect_race_conditions,
-        detect_missing_await_fn=detect_missing_await,
-    )
-
-
-async def validate_best_practices(code: str) -> dict[str, Any]:
-    """Validate async code against best practices with default dependency injection."""
-    return await _validate_best_practices_impl(
-        code,
-        analyze_error_handling_fn=analyze_error_handling,
-        analyze_resource_management_fn=analyze_resource_management,
-    )
-
 
 __all__ = [
     "analyze_async_functions",

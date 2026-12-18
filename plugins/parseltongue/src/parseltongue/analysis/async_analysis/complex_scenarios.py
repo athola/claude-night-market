@@ -6,6 +6,9 @@ import ast
 from typing import Any
 
 from ._base import parse_code
+from .blocking_detection import detect_blocking_calls, detect_missing_await
+from .race_conditions import detect_race_conditions
+from .resource_performance import analyze_performance
 
 __all__ = ["analyze_complex_scenarios", "suggest_improvements"]
 
@@ -192,21 +195,11 @@ def _collect_race_conditions(
     ]
 
 
-async def suggest_improvements(
-    code: str,
-    detect_blocking_calls_fn: Any,
-    analyze_performance_fn: Any,
-    detect_race_conditions_fn: Any,
-    detect_missing_await_fn: Any,
-) -> dict[str, Any]:
+async def suggest_improvements(code: str) -> dict[str, Any]:
     """Suggest improvements for async code.
 
     Args:
         code: Python code to analyze
-        detect_blocking_calls_fn: Coroutine function for blocking call detection
-        analyze_performance_fn: Coroutine function for performance analysis
-        detect_race_conditions_fn: Coroutine function for race condition detection
-        detect_missing_await_fn: Coroutine function for missing await detection
 
     Returns:
         Dictionary containing improvement suggestions
@@ -219,10 +212,10 @@ async def suggest_improvements(
     if tree is None:
         return {"improvements": [], **(err or {})}
 
-    blocking = await detect_blocking_calls_fn(code, _tree=tree)
-    performance = await analyze_performance_fn(code, _tree=tree)
-    race_conditions = await detect_race_conditions_fn(code, _tree=tree)
-    missing_await = await detect_missing_await_fn(code, _tree=tree)
+    blocking = await detect_blocking_calls(code, _tree=tree)
+    performance = await analyze_performance(code, _tree=tree)
+    race_conditions = await detect_race_conditions(code, _tree=tree)
+    missing_await = await detect_missing_await(code, _tree=tree)
 
     improvements: list[dict[str, str]] = [
         *_collect_blocking_issues(blocking, missing_await),
