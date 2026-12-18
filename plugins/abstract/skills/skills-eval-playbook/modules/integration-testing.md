@@ -219,8 +219,8 @@ python3 scripts/skills_auditor.py skills/ --format json --output results.json
 
 ### Integration with CI/CD
 
-The compliance gate and the CI steps are in `integration.md` under
-Continuous Integration.
+The compliance gate and the CI steps are under Continuous Integration
+in the integration module listed in `SKILL.md`.
 
 ## Best Practices
 
@@ -276,6 +276,6 @@ def test_with_specialist_agents(skill_path: str) -> Dict:
 
 ### Performance Testing
 
-Load time, memory use and token efficiency are covered by
-`performance-benchmarking.md`, which carries the benchmark classes and
-the regression check.
+Load time, memory use and token efficiency are covered by the
+performance-benchmarking module listed in `SKILL.md`, which carries the
+benchmark classes and the regression check.

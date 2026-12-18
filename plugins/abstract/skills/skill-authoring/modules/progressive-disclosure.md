@@ -189,8 +189,8 @@ High-level task list with module pointers:
 
 ### What Goes in Modules
 
-Everything the 80/20 cut left out, one topic per file: deep dives
-(`modules/tdd-methodology.md`), advanced techniques such as multi-skill
+Everything the 80/20 cut left out, one topic per file: deep dives (the
+TDD methodology module, for one), advanced techniques such as multi-skill
 composition or conditional loading, edge cases and troubleshooting
 (symptoms, causes, fixes), and extended examples. Each module opens with
 its own title and stands alone. Loading it needs no other module.
