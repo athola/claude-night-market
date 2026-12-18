@@ -306,6 +306,15 @@ def _post(url: str, payload: dict[str, str]) -> bool:
         return False
 
 
+def _chat_payload(webhook_format: str, text: str) -> dict[str, str] | None:
+    """Wrap *text* in the Slack or Discord message field, else return None."""
+    if webhook_format == "slack":
+        return {"text": text}
+    if webhook_format == "discord":
+        return {"content": text}
+    return None
+
+
 def send_webhook(
     url: str,
     event: AlertEvent,
@@ -328,16 +337,11 @@ def send_webhook(
     """
     prefix = f"[{source}] {event.value}"
     message = f"{prefix}: {detail}" if detail else prefix
-    if webhook_format == "slack":
-        payload = {"text": message}
-    elif webhook_format == "discord":
-        payload = {"content": message}
-    else:
-        payload = {
-            "event": event.value,
-            "detail": detail,
-            "source": source,
-        }
+    payload = _chat_payload(webhook_format, message) or {
+        "event": event.value,
+        "detail": detail,
+        "source": source,
+    }
     return _post(url, payload)
 
 
@@ -353,12 +357,10 @@ def send_text(
     such as a release countdown goes through here instead of adding one.
     """
     text = f"[{source}] {message}"
-    if webhook_format == "slack":
-        payload = {"text": text}
-    elif webhook_format == "discord":
-        payload = {"content": text}
-    else:
-        payload = {"detail": message, "source": source}
+    payload = _chat_payload(webhook_format, text) or {
+        "detail": message,
+        "source": source,
+    }
     return _post(url, payload)
 
 
