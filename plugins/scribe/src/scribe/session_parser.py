@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 import logging
 import textwrap
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
@@ -400,17 +400,26 @@ def parse_session(
     return all_turns
 
 
-def _parse_claude_lines(lines: list[str], cols: int, rows: int) -> list[Turn]:
-    """Parse Claude Code session lines into raw turns."""
-    all_turns: list[Turn] = []
+def _records(lines: list[str]) -> Iterator[dict[str, Any]]:
+    """Yield each line decoded as a JSON object, warning on malformed lines.
+
+    A line that decodes to something other than an object is skipped
+    without a warning, as both session formats carry only objects.
+    """
     for line in lines:
         try:
             record = json.loads(line)
         except json.JSONDecodeError:
             logger.warning("Skipping malformed JSONL line: %s", line[:80])
             continue
-        if not isinstance(record, dict):
-            continue
+        if isinstance(record, dict):
+            yield record
+
+
+def _parse_claude_lines(lines: list[str], cols: int, rows: int) -> list[Turn]:
+    """Parse Claude Code session lines into raw turns."""
+    all_turns: list[Turn] = []
+    for record in _records(lines):
         record_type = record.get("type")
 
         if record_type not in ("user", "assistant"):
@@ -436,15 +445,7 @@ def _parse_claude_lines(lines: list[str], cols: int, rows: int) -> list[Turn]:
 def _parse_codex_lines(lines: list[str], cols: int, rows: int) -> list[Turn]:
     """Parse Codex session lines into raw turns."""
     all_turns: list[Turn] = []
-    for line in lines:
-        try:
-            record = json.loads(line)
-        except json.JSONDecodeError:
-            logger.warning("Skipping malformed JSONL line: %s", line[:80])
-            continue
-        if not isinstance(record, dict):
-            continue
-
+    for record in _records(lines):
         if record.get("type") != "message":
             continue
 

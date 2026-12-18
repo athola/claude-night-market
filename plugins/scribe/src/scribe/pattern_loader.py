@@ -250,6 +250,35 @@ def get_sycophantic_patterns(patterns: dict[str, Any]) -> list[dict[str, Any]]:
     ]
 
 
+def _regex_categories(
+    section: dict[str, Any], include_optional: bool
+) -> list[dict[str, Any]]:
+    """Flatten one regex section of a language pack into category dicts.
+
+    The ``tier5`` and ``ste`` sections share one shape, so their getters
+    share this reader. Non-dict entries are skipped, and a category with
+    ``default_enabled: false`` is left out unless ``include_optional``.
+    """
+    result: list[dict[str, Any]] = []
+    for category_name, category_data in section.items():
+        if not isinstance(category_data, dict):
+            continue
+        default_enabled = bool(category_data.get("default_enabled", True))
+        if not default_enabled and not include_optional:
+            continue
+        result.append(
+            {
+                "category": category_name,
+                "patterns": list(category_data.get("patterns", [])),
+                "score": category_data.get("score", 2),
+                "confidence": category_data.get("confidence", "high"),
+                "ignore_case": bool(category_data.get("ignore_case", False)),
+                "default_enabled": default_enabled,
+            }
+        )
+    return result
+
+
 def get_tier5_patterns(
     patterns: dict[str, Any], include_optional: bool = False
 ) -> list[dict[str, Any]]:
@@ -282,25 +311,7 @@ def get_tier5_patterns(
         ``patterns`` (list of regex strings), ``score``, ``confidence``,
         ``ignore_case``, and ``default_enabled``.
     """
-    tier5 = patterns.get("tier5", {})
-    result: list[dict[str, Any]] = []
-    for category_name, category_data in tier5.items():
-        if not isinstance(category_data, dict):
-            continue
-        default_enabled = bool(category_data.get("default_enabled", True))
-        if not default_enabled and not include_optional:
-            continue
-        result.append(
-            {
-                "category": category_name,
-                "patterns": list(category_data.get("patterns", [])),
-                "score": category_data.get("score", 2),
-                "confidence": category_data.get("confidence", "high"),
-                "ignore_case": bool(category_data.get("ignore_case", False)),
-                "default_enabled": default_enabled,
-            }
-        )
-    return result
+    return _regex_categories(patterns.get("tier5", {}), include_optional)
 
 
 def detect_language(text: str) -> str:
@@ -389,25 +400,7 @@ def get_ste_patterns(
         ``patterns`` (list of regex strings), ``score``, ``confidence``,
         ``ignore_case``, and ``default_enabled``.
     """
-    ste = patterns.get("ste", {})
-    result: list[dict[str, Any]] = []
-    for category_name, category_data in ste.items():
-        if not isinstance(category_data, dict):
-            continue
-        default_enabled = bool(category_data.get("default_enabled", True))
-        if not default_enabled and not include_optional:
-            continue
-        result.append(
-            {
-                "category": category_name,
-                "patterns": list(category_data.get("patterns", [])),
-                "score": category_data.get("score", 2),
-                "confidence": category_data.get("confidence", "high"),
-                "ignore_case": bool(category_data.get("ignore_case", False)),
-                "default_enabled": default_enabled,
-            }
-        )
-    return result
+    return _regex_categories(patterns.get("ste", {}), include_optional)
 
 
 LANGUAGE_NAMES: dict[str, str] = {
