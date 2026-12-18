@@ -18,6 +18,8 @@ readonly MYDIR
 
 # shellcheck source=scripts/logging.sh
 . "${MYDIR%/}/logging.sh"
+# shellcheck source=scripts/plugin_runner.sh
+. "${MYDIR%/}/plugin_runner.sh"
 
 PROJECT_ROOT="$(cd "${MYDIR%/}/.." && pwd)"
 readonly PROJECT_ROOT
@@ -51,19 +53,6 @@ usage() {
   printf '  --all       Test every plugin (default when no argument is given)\n'
   printf '  --changed   Test only plugins with staged changes\n'
   printf '  PLUGIN...   Test the named plugins under plugins/\n'
-}
-
-depcheck() {
-  local missing="" utility
-  for utility in ${REQUIRED_DEPENDENCIES}; do
-    command -v "${utility}" >/dev/null 2>&1 ||
-      missing="${missing:+"${missing} "}${utility}"
-  done
-  case "${missing}" in
-    "") return 0 ;;
-  esac
-  log 5 "Required utilities not found: ${missing}"
-  return 1
 }
 
 # Checks the .coverage that `make test` wrote in the plugin directory against
@@ -225,31 +214,18 @@ run_plugin_tests() {
   return 1
 }
 
-# A plugin is what carries a manifest, not whatever happens to sit in plugins/.
-# The bare plugins/*/ glob also matched the gitignored plugins/__pycache__ left
-# behind by a root-level pytest run, and the loop dutifully announced
-# "Testing __pycache__...".
-is_plugin_dir() {
-  local dir="${1}"
-  [ -f "${dir}/.claude-plugin/plugin.json" ] || [ -f "${dir}/openpackage.yml" ]
-}
-
 # Runs from PROJECT_ROOT (main enters it in a subshell), so every plugin
 # path below is relative to the repository root.
 run_selected() {
   trap _cleanup_temp EXIT
 
-  local plugin_dir plugin_name changed_files changed_plugins
+  local changed_files
   case "${1:-}" in
     "" | --all)
       # Run all plugin tests
       banner "Running All Plugin Tests"
 
-      for plugin_dir in plugins/*/; do
-        if [ -d "${plugin_dir}" ] && is_plugin_dir "${plugin_dir}"; then
-          run_plugin_tests "${plugin_dir}" || true
-        fi
-      done
+      run_each_plugin run_plugin_tests
       ;;
     --changed)
       # Run tests for plugins with staged changes
@@ -265,58 +241,17 @@ run_selected() {
           ;;
       esac
 
-      # Extract unique plugin directories
-      changed_plugins=$(printf '%s\n' "${changed_files}" | { grep "^plugins/" || :; } | cut -d/ -f1-2 | sort -u)
-
-      case "${changed_plugins}" in
-        "")
-          log "No plugin changes detected"
-          exit 0
-          ;;
-      esac
-
-      # Run tests for each changed plugin
-      while IFS= read -r plugin_dir; do
-        if [ -d "${plugin_dir}" ]; then
-          run_plugin_tests "${plugin_dir}" || true
-        fi
-      done <<<"${changed_plugins}"
+      run_changed_plugins run_plugin_tests "${changed_files}"
       ;;
     *)
       # Run tests for specified plugins
       banner "Running Tests for Specified Plugins"
 
-      for plugin_name in "$@"; do
-        plugin_dir="plugins/${plugin_name}"
-        if [ -d "${plugin_dir}" ]; then
-          run_plugin_tests "${plugin_dir}" || true
-        else
-          log "✗ Plugin not found: ${plugin_name}"
-          FAILED_PLUGINS+=("${plugin_name}")
-        fi
-      done
+      run_named_plugins run_plugin_tests "$@"
       ;;
   esac
 
-  # Summary
-  banner "Test Summary"
-
-  if [ ${#PASSED_PLUGINS[@]} -gt 0 ]; then
-    log "✓ Passed (${#PASSED_PLUGINS[@]}): ${PASSED_PLUGINS[*]}"
-  fi
-
-  if [ ${#SKIPPED_PLUGINS[@]} -gt 0 ]; then
-    log "⊘ Skipped (${#SKIPPED_PLUGINS[@]}): ${SKIPPED_PLUGINS[*]}"
-  fi
-
-  if [ ${#FAILED_PLUGINS[@]} -gt 0 ]; then
-    log "✗ Failed (${#FAILED_PLUGINS[@]}): ${FAILED_PLUGINS[*]}"
-    log "ERROR: Some tests failed!"
-    exit 1
-  fi
-
-  log "All tests passed!"
-  exit 0
+  report_summary "Test Summary" "ERROR: Some tests failed!" "All tests passed!"
 }
 
 main() {
@@ -338,7 +273,7 @@ main() {
     1) set -x ;;
   esac
 
-  depcheck || exit 1
+  depcheck "${REQUIRED_DEPENDENCIES}" || exit 1
   # The subshell scopes the cd; its exit status is the script's.
   (cd "${PROJECT_ROOT}" && run_selected "$@")
 }

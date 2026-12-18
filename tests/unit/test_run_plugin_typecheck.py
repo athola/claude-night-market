@@ -46,7 +46,7 @@ def _fake_repo(tmp_path: Path, plugins: tuple[str, ...]) -> Path:
     """A committed repo whose scripts/ copy resolves PROJECT_ROOT to it."""
     scripts = tmp_path / "scripts"
     scripts.mkdir()
-    for name in ("run-plugin-typecheck.sh", "logging.sh"):
+    for name in ("run-plugin-typecheck.sh", "logging.sh", "plugin_runner.sh"):
         target = scripts / name
         target.write_bytes((REPO_ROOT / "scripts" / name).read_bytes())
         target.chmod(0o755)

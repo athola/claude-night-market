@@ -392,7 +392,12 @@ def _fake_repo(tmp_path: Path) -> Path:
     """
     scripts = tmp_path / "scripts"
     scripts.mkdir()
-    for name in ("run-plugin-tests.sh", "without-git-env.sh", "logging.sh"):
+    for name in (
+        "run-plugin-tests.sh",
+        "without-git-env.sh",
+        "logging.sh",
+        "plugin_runner.sh",
+    ):
         target = scripts / name
         target.write_bytes((REPO_ROOT / "scripts" / name).read_bytes())
         target.chmod(0o755)

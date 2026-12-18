@@ -19,6 +19,8 @@ readonly MYDIR
 
 # shellcheck source=scripts/logging.sh
 . "${MYDIR%/}/logging.sh"
+# shellcheck source=scripts/plugin_runner.sh
+. "${MYDIR%/}/plugin_runner.sh"
 
 PROJECT_ROOT="$(cd "${MYDIR%/}/.." && pwd)"
 readonly PROJECT_ROOT
@@ -38,7 +40,7 @@ export UV_PYTHON
 readonly REQUIRED_DEPENDENCIES="uv make"
 # Staged paths that change every plugin's typecheck outcome: --changed widens
 # to all plugins when one of these is staged.
-readonly SHARED_CONFIG='^(pyproject\.toml|plugins/abstract/config/make/.*|scripts/run-plugin-typecheck\.sh)$'
+readonly SHARED_CONFIG='^(pyproject\.toml|plugins/abstract/config/make/.*|scripts/run-plugin-typecheck\.sh|scripts/plugin_runner\.sh)$'
 XTRACE=0
 
 FAILED_PLUGINS=()
@@ -53,19 +55,6 @@ usage() {
   printf '  --changed   Type check plugins with staged changes (all when shared config is staged)\n'
   printf '  PLUGIN...   Type check the named plugins under plugins/\n'
   printf '  TYPECHECK_PYTHON (env) interpreter uv builds venvs with (default: 3.12)\n'
-}
-
-depcheck() {
-  local missing="" utility
-  for utility in ${REQUIRED_DEPENDENCIES}; do
-    command -v "${utility}" >/dev/null 2>&1 ||
-      missing="${missing:+"${missing} "}${utility}"
-  done
-  case "${missing}" in
-    "") return 0 ;;
-  esac
-  log 5 "Required utilities not found: ${missing}"
-  return 1
 }
 
 # Type check a plugin's hooks/ directory under its own (strict) mypy config.
@@ -180,32 +169,14 @@ run_plugin_typecheck() {
   return 1
 }
 
-# A plugin is what carries a manifest, not whatever happens to sit in plugins/.
-# The bare plugins/*/ glob also matched the gitignored plugins/__pycache__ left
-# behind by a root-level pytest run, which then showed up in the summary as a
-# skipped plugin. Mirrors is_plugin_dir in run-plugin-tests.sh.
-is_plugin_dir() {
-  local dir="${1}"
-  [ -f "${dir}/.claude-plugin/plugin.json" ] || [ -f "${dir}/openpackage.yml" ]
-}
-
-run_all_plugins() {
-  local plugin_dir
-  for plugin_dir in plugins/*/; do
-    if [ -d "${plugin_dir}" ] && is_plugin_dir "${plugin_dir}"; then
-      run_plugin_typecheck "${plugin_dir}" || true
-    fi
-  done
-}
-
 # Runs from PROJECT_ROOT (main enters it in a subshell), so every plugin
 # path below is relative to the repository root.
 run_selected() {
-  local plugin_dir plugin_name changed_files changed_plugins
+  local changed_files
   case "${1:-}" in
     "" | --all)
       banner "Running Type Checks Across All Plugins"
-      run_all_plugins
+      run_each_plugin run_plugin_typecheck
       ;;
     --changed)
       # Run type checking for plugins with staged changes
@@ -228,61 +199,20 @@ run_selected() {
       # pipefail the writer's SIGPIPE would turn that match into a miss.
       if grep -qE "${SHARED_CONFIG}" <<<"${changed_files}"; then
         log "Shared type-check configuration is staged; checking every plugin"
-        run_all_plugins
+        run_each_plugin run_plugin_typecheck
       else
-        # grep exits 1 on no match; under pipefail that would end the script.
-        changed_plugins=$(printf '%s\n' "${changed_files}" | { grep "^plugins/" || :; } | cut -d/ -f1-2 | sort -u)
-
-        case "${changed_plugins}" in
-          "")
-            log "No plugin changes detected"
-            exit 0
-            ;;
-        esac
-
-        # Run type checking for each changed plugin
-        while IFS= read -r plugin_dir; do
-          if [ -d "${plugin_dir}" ]; then
-            run_plugin_typecheck "${plugin_dir}" || true
-          fi
-        done <<<"${changed_plugins}"
+        run_changed_plugins run_plugin_typecheck "${changed_files}"
       fi
       ;;
     *)
       # Run type checking for specified plugins
       banner "Running Type Checks for Specified Plugins"
 
-      for plugin_name in "$@"; do
-        plugin_dir="plugins/${plugin_name}"
-        if [ -d "${plugin_dir}" ]; then
-          run_plugin_typecheck "${plugin_dir}" || true
-        else
-          log "✗ Plugin not found: ${plugin_name}"
-          FAILED_PLUGINS+=("${plugin_name}")
-        fi
-      done
+      run_named_plugins run_plugin_typecheck "$@"
       ;;
   esac
 
-  # Summary
-  banner "Type Checking Summary"
-
-  if [ ${#PASSED_PLUGINS[@]} -gt 0 ]; then
-    log "✓ Passed (${#PASSED_PLUGINS[@]}): ${PASSED_PLUGINS[*]}"
-  fi
-
-  if [ ${#SKIPPED_PLUGINS[@]} -gt 0 ]; then
-    log "⊘ Skipped (${#SKIPPED_PLUGINS[@]}): ${SKIPPED_PLUGINS[*]}"
-  fi
-
-  if [ ${#FAILED_PLUGINS[@]} -gt 0 ]; then
-    log "✗ Failed (${#FAILED_PLUGINS[@]}): ${FAILED_PLUGINS[*]}"
-    log "ERROR: Type checking failed!"
-    exit 1
-  fi
-
-  log "All type checks passed!"
-  exit 0
+  report_summary "Type Checking Summary" "ERROR: Type checking failed!" "All type checks passed!"
 }
 
 main() {
@@ -304,7 +234,7 @@ main() {
     1) set -x ;;
   esac
 
-  depcheck || exit 1
+  depcheck "${REQUIRED_DEPENDENCIES}" || exit 1
   # The subshell scopes the cd; its exit status is the script's.
   (cd "${PROJECT_ROOT}" && run_selected "$@")
 }
