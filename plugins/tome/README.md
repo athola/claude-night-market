@@ -2,11 +2,11 @@
 
 Multi-source research plugin for Claude Code.
 
-Tome runs autonomous research sessions across four
+Tome runs autonomous research sessions across five
 channels (code repositories, community discourse,
-academic literature, and cross-domain analogical
-reasoning via TRIZ), then synthesizes findings into
-domain-appropriate reports.
+academic literature, the open web, and cross-domain
+analogical reasoning via TRIZ), then synthesizes
+findings into domain-appropriate reports.
 
 ## Commands
 

@@ -135,15 +135,10 @@ def _authority_bonus(source: str, meta: dict[str, Any]) -> float:
 
 
 def compute_relevance_score(finding: Finding) -> float:
-    """Compute composite relevance from base relevance + source authority.
+    """Compute composite relevance from base relevance and source authority.
 
-    Authority bonuses:
-    - github: stars > 1000 -> +0.1, stars > 5000 -> +0.2
-    - hn: score > 100 -> +0.1, score > 500 -> +0.2
-    - arxiv/academic/semantic_scholar/openalex: citations > 50 -> +0.1, citations > 200 -> +0.2
-    - reddit: score > 50 -> +0.05, score > 200 -> +0.1
-
-    Recency bonus: metadata "year" within 2 calendar years -> +0.05
+    The authority bonus per source is in ``_AUTHORITY_TIERS``. A finding
+    whose metadata "year" is within 2 calendar years gains 0.05 more.
 
     Result is capped at 1.0.
     """
