@@ -23,9 +23,11 @@ import re
 from pathlib import Path
 
 CONJURE_ROOT = Path(__file__).resolve().parent.parent
-SHARED_MODULE = (
-    CONJURE_ROOT / "skills" / "delegation-core" / "shared-shell-execution.md"
-)
+DELEGATION_CORE = CONJURE_ROOT / "skills" / "delegation-core"
+SHARED_MODULE = DELEGATION_CORE / "shared-shell-execution.md"
+# The measured failure shapes moved out of the shared module into this one
+# and still cite executor internals, so the gate follows them.
+GATED_DOCS = (SHARED_MODULE, DELEGATION_CORE / "modules" / "observed-failures.md")
 SCRIPTS_ROOT = CONJURE_ROOT / "scripts"
 
 # Backticked tokens that look like Python: they carry an underscore or a
@@ -40,7 +42,7 @@ _EXTERNAL_NAMES = frozenset({"GOOGLE_CLOUD_PROJECT"})
 
 
 def _cited_identifiers() -> set[str]:
-    text = SHARED_MODULE.read_text(encoding="utf-8")
+    text = "\n".join(doc.read_text(encoding="utf-8") for doc in GATED_DOCS)
     return {
         name
         for name in _IDENTIFIER_RE.findall(text)
@@ -73,6 +75,7 @@ def test_every_cited_identifier_exists_in_conjure_scripts() -> None:
         if not re.search(rf"\b{re.escape(name.split('.')[-1])}\b", source)
     )
     assert not phantoms, (
-        f"{SHARED_MODULE.name} cites {len(phantoms)} identifier(s) that "
+        f"{', '.join(doc.name for doc in GATED_DOCS)} cite {len(phantoms)} "
+        "identifier(s) that "
         f"exist nowhere under plugins/conjure/scripts/: {', '.join(phantoms)}"
     )
