@@ -1814,3 +1814,23 @@ class TestImpossibleDurationsAreNotSamples:
             ],
         )
         assert metrics.max_duration_ms == 500
+
+
+class TestSuggestionOrder:
+    """Improvement suggestions keep a stable order across runs."""
+
+    def test_suggestions_are_unique_in_first_seen_order(self) -> None:
+        """Scenario: duplicates drop out and the rest keep their log order.
+
+        ``list(set(...))`` ordered them by string hash, which varies per
+        process, so LEARNINGS.md reshuffled on every regeneration.
+        """
+        wanted = [f"suggestion {n:02d}" for n in range(12)]
+        entries = [
+            _make_entry(suggestions=wanted[:6]),
+            _make_entry(suggestions=[wanted[0], *wanted[6:]]),
+        ]
+
+        metrics = calculate_skill_metrics("myplugin:my-skill", entries)
+
+        assert metrics.improvement_suggestions == wanted
