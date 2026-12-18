@@ -275,7 +275,7 @@ class TestStructureMixin:
         )
 
         # Check assertion variety
-        if len(test_info.get("assertion_types", set())) <= 1:
+        if len(test_info.get("assertion_types", [])) <= 1:
             recommendations.append(
                 _advice("assertion_variety", "medium", "Low assertion variety.")
             )
@@ -309,7 +309,7 @@ class TestStructureMixin:
     ) -> dict[str, Any]:
         info: dict[str, Any] = {
             "tested_functions": [],
-            "assertion_types": set(),
+            "assertion_types": [],
             "uses_fixtures": False,
             "uses_parametrize": False,
             "uses_mocks": False,
@@ -340,16 +340,15 @@ class TestStructureMixin:
                     if isinstance(dec, ast.Name) and dec.id == "fixture":
                         info["uses_fixtures"] = True
 
-        # Check assertions via regex
-        for pattern, name in _ASSERTION_PATTERNS:
-            if re.search(pattern, test_code):
-                info["assertion_types"].add(name)
+        # Pattern order, not set order: the JSON list must not vary by hash seed.
+        info["assertion_types"] = [
+            name
+            for pattern, name in _ASSERTION_PATTERNS
+            if re.search(pattern, test_code)
+        ]
 
         # Check for mock usage
         if re.search(r"Mock\(|patch\(|MagicMock\(|AsyncMock\(", test_code):
             info["uses_mocks"] = True
-
-        # Convert set to list for JSON serialization
-        info["assertion_types"] = list(info["assertion_types"])
 
         return info
