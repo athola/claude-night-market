@@ -191,13 +191,20 @@ def build_tools(
     return tools
 
 
-def _error_tool_result(tool_use_id: str, message: str) -> dict[str, Any]:
-    return {
+def _tool_result(
+    tool_use_id: str,
+    content: str | list[dict[str, Any]],
+    is_error: bool = False,
+) -> dict[str, Any]:
+    """Build a ``tool_result`` block, flagging ``is_error`` only when set."""
+    result: dict[str, Any] = {
         "type": "tool_result",
         "tool_use_id": tool_use_id,
-        "content": message,
-        "is_error": True,
+        "content": content,
     }
+    if is_error:
+        result["is_error"] = True
+    return result
 
 
 @dataclass
@@ -278,13 +285,15 @@ def _run_tool_block(
     if not ctx.action_filter.is_allowed(block.input):
         result.actions_blocked += 1
         return (
-            _error_tool_result(block.id, "Action blocked: restricted region"),
+            _tool_result(block.id, "Action blocked: restricted region", is_error=True),
             False,
         )
     if not ctx.gate.check(block.input):
         result.actions_blocked += 1
         return (
-            _error_tool_result(block.id, "Action rejected by confirmation gate"),
+            _tool_result(
+                block.id, "Action rejected by confirmation gate", is_error=True
+            ),
             False,
         )
 
@@ -381,12 +390,11 @@ def _process_iteration(
             # resent: keep the one that tripped the abort, and answer the
             # blocks after it without running them.
             tool_results.extend(
-                {
-                    "type": "tool_result",
-                    "tool_use_id": later.id,
-                    "content": "Not run: the loop stopped on a stuck screen.",
-                    "is_error": True,
-                }
+                _tool_result(
+                    later.id,
+                    "Not run: the loop stopped on a stuck screen.",
+                    is_error=True,
+                )
                 for later in response_content[index + 1 :]
                 if getattr(later, "type", None) == "tool_use"
             )
@@ -519,40 +527,22 @@ def _execute_tool(
             failed = proc.returncode != 0
             if failed and not output.strip():
                 output = f"Command exited {proc.returncode} with no output"
-            result: dict[str, Any] = {
-                "type": "tool_result",
-                "tool_use_id": tool_use_id,
-                "content": output or "(no output)",
-            }
-            if failed:
-                result["is_error"] = True
-            return result
+            return _tool_result(tool_use_id, output or "(no output)", is_error=failed)
         except subprocess.TimeoutExpired:
-            return {
-                "type": "tool_result",
-                "tool_use_id": tool_use_id,
-                "content": "Command timed out after 30s",
-                "is_error": True,
-            }
+            return _tool_result(
+                tool_use_id, "Command timed out after 30s", is_error=True
+            )
         except OSError as e:
-            return {
-                "type": "tool_result",
-                "tool_use_id": tool_use_id,
-                "content": f"Could not run the command: {e}",
-                "is_error": True,
-            }
+            return _tool_result(
+                tool_use_id, f"Could not run the command: {e}", is_error=True
+            )
 
     elif name == "str_replace_based_edit_tool":
         # Text editor - delegate to a simple file operation
         return _handle_text_editor(tool_use_id, tool_input)
 
     else:
-        return {
-            "type": "tool_result",
-            "tool_use_id": tool_use_id,
-            "content": f"Unknown tool: {name}",
-            "is_error": True,
-        }
+        return _tool_result(tool_use_id, f"Unknown tool: {name}", is_error=True)
 
 
 def _format_tool_result(
@@ -562,12 +552,7 @@ def _format_tool_result(
 ) -> dict[str, Any]:
     """Format an ActionResult as a Claude tool_result."""
     if not result.success:
-        return {
-            "type": "tool_result",
-            "tool_use_id": tool_use_id,
-            "content": result.error or "Action failed",
-            "is_error": True,
-        }
+        return _tool_result(tool_use_id, result.error or "Action failed", is_error=True)
 
     content: list[dict[str, Any]] = []
 
@@ -590,27 +575,7 @@ def _format_tool_result(
     if not content:
         content.append({"type": "text", "text": "Action completed"})
 
-    return {
-        "type": "tool_result",
-        "tool_use_id": tool_use_id,
-        "content": content,
-    }
-
-
-def _editor_result(
-    tool_use_id: str,
-    content: str,
-    is_error: bool = False,
-) -> dict[str, Any]:
-    """Build a text-editor ``tool_result`` block."""
-    result: dict[str, Any] = {
-        "type": "tool_result",
-        "tool_use_id": tool_use_id,
-        "content": content,
-    }
-    if is_error:
-        result["is_error"] = True
-    return result
+    return _tool_result(tool_use_id, content)
 
 
 def _run_editor_command(
@@ -622,16 +587,14 @@ def _run_editor_command(
     """Execute a single text-editor command and return its result block."""
     if command == "view":
         if not path:
-            return _editor_result(
-                tool_use_id, "path is required for view", is_error=True
-            )
-        return _editor_result(tool_use_id, Path(path).read_text())
+            return _tool_result(tool_use_id, "path is required for view", is_error=True)
+        return _tool_result(tool_use_id, Path(path).read_text())
 
     if command == "create":
         file_text = tool_input.get("file_text", "")
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         Path(path).write_text(file_text)
-        return _editor_result(tool_use_id, f"Created {path}")
+        return _tool_result(tool_use_id, f"Created {path}")
 
     if command == "str_replace":
         old_str = tool_input.get("old_str", "")
@@ -639,19 +602,17 @@ def _run_editor_command(
         text = Path(path).read_text()
         occurrences = text.count(old_str)
         if occurrences == 0:
-            return _editor_result(
-                tool_use_id, "old_str not found in file", is_error=True
-            )
+            return _tool_result(tool_use_id, "old_str not found in file", is_error=True)
         if occurrences > 1:
-            return _editor_result(
+            return _tool_result(
                 tool_use_id,
                 f"old_str occurs {occurrences} times in file; it must be unique",
                 is_error=True,
             )
         Path(path).write_text(text.replace(old_str, new_str, 1))
-        return _editor_result(tool_use_id, f"Replaced in {path}")
+        return _tool_result(tool_use_id, f"Replaced in {path}")
 
-    return _editor_result(
+    return _tool_result(
         tool_use_id, f"Unknown editor command: {command}", is_error=True
     )
 
@@ -667,7 +628,7 @@ def _handle_text_editor(
     try:
         return _run_editor_command(tool_use_id, command, path, tool_input)
     except Exception as e:
-        return _editor_result(tool_use_id, str(e), is_error=True)
+        return _tool_result(tool_use_id, str(e), is_error=True)
 
 
 def _block_to_dict(block: Any) -> dict[str, Any]:
