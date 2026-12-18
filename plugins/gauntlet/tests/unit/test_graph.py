@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 import gauntlet.graph as graph_mod
-from gauntlet.graph import GraphStore, _sanitize_fts_query
+from gauntlet.graph import GraphStore, _sanitize_fts_query, bare_name
 from gauntlet.models import EdgeKind, GraphEdge, GraphNode, NodeKind
 
 
@@ -853,3 +853,24 @@ class TestDeletesLeaveNoSearchRows:
             "SELECT COUNT(*) FROM nodes_fts WHERE file_path = ?", ("kept.py",)
         ).fetchone()
         assert kept[0] == 1
+
+
+@pytest.mark.parametrize(
+    ("qualified_name", "expected"),
+    [
+        ("pkg/mod.py::Class.method", "method"),
+        ("pkg/mod.py::func", "func"),
+        ("Class.method", "method"),
+        ("plain", "plain"),
+    ],
+)
+def test_bare_name_keeps_the_part_after_the_last_separator(
+    qualified_name: str, expected: str
+) -> None:
+    """Scenario: a qualified name reduces to its short name.
+
+    Given a name with ``::``, ``.``, both, or neither
+    When bare_name reads it
+    Then it returns the part after the last separator, or the name itself.
+    """
+    assert bare_name(qualified_name) == expected

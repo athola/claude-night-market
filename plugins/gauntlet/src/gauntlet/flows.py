@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections import deque
 
 from gauntlet.constants import SECURITY_KEYWORDS
-from gauntlet.graph import GraphStore
+from gauntlet.graph import GraphStore, bare_name
 from gauntlet.models import EdgeKind, GraphEdge, GraphNode, NodeKind
 
 _CONVENTIONAL_ENTRY_NAMES = {
@@ -49,18 +49,15 @@ def detect_entry_points(graph: GraphStore) -> list[GraphNode]:
             entries.append(node)
             continue
 
-        # Extract bare name from qualified name
-        bare_name = node.qualified_name.rsplit("::", 1)[-1]
-        if "." in bare_name:
-            bare_name = bare_name.rsplit(".", 1)[-1]
+        short = bare_name(node.qualified_name)
 
         # Conventional names
-        if bare_name in _CONVENTIONAL_ENTRY_NAMES:
+        if short in _CONVENTIONAL_ENTRY_NAMES:
             entries.append(node)
             continue
 
         # Name prefixes
-        if any(bare_name.startswith(p) for p in _ENTRY_PREFIXES):
+        if any(short.startswith(p) for p in _ENTRY_PREFIXES):
             entries.append(node)
             continue
 

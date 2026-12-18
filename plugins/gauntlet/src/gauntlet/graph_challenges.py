@@ -5,7 +5,7 @@ from __future__ import annotations
 import random
 import uuid
 
-from gauntlet.graph import GraphStore
+from gauntlet.graph import GraphStore, bare_name
 from gauntlet.models import (
     Challenge,
     ChallengeType,
@@ -17,14 +17,6 @@ from gauntlet.models import (
 
 def _make_id() -> str:
     return "gch-" + uuid.uuid4().hex[:12]
-
-
-def _bare_name(qualified_name: str) -> str:
-    """Extract the short name from a qualified name."""
-    tail = (
-        qualified_name.rsplit("::", 1)[-1] if "::" in qualified_name else qualified_name
-    )
-    return tail.rsplit(".", 1)[-1] if "." in tail else tail
 
 
 def generate_graph_challenges(
@@ -86,13 +78,13 @@ def _impact_prediction(
     graph: GraphStore,
 ) -> Challenge:
     """Generate: 'If you change X, what downstream code is affected?'."""
-    name = _bare_name(node.qualified_name)
+    name = bare_name(node.qualified_name)
 
     # BFS to find full downstream impact
     affected = graph.impact_radius([node.file_path], depth=2)
     affected_names = sorted(
         {
-            _bare_name(n.qualified_name)
+            bare_name(n.qualified_name)
             for n in affected
             if n.qualified_name != node.qualified_name
         }
@@ -102,7 +94,7 @@ def _impact_prediction(
     difficulty = min(max(1, len(affected_names) // 2), 4)
 
     answer = ", ".join(affected_names) if affected_names else "no downstream impact"
-    direct_targets = [_bare_name(t) for t in call_targets[:3]]
+    direct_targets = [bare_name(t) for t in call_targets[:3]]
 
     return Challenge(
         id=_make_id(),
@@ -133,8 +125,8 @@ def _dependency_trace(
     graph: GraphStore,
 ) -> Challenge:
     """Generate: 'What calls X? / What does X depend on?'."""
-    name = _bare_name(node.qualified_name)
-    caller_names = sorted({_bare_name(c) for c in callers})[:5]
+    name = bare_name(node.qualified_name)
+    caller_names = sorted({bare_name(c) for c in callers})[:5]
 
     # Difficulty scales with caller count
     difficulty = min(max(1, len(caller_names)), 4)

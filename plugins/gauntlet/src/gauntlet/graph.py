@@ -140,6 +140,15 @@ CREATE VIRTUAL TABLE IF NOT EXISTS nodes_fts USING fts5(
 """
 
 
+def bare_name(qualified_name: str) -> str:
+    """Return the short name: the part after the last ``::`` and the last ``.``.
+
+    ``pkg/mod.py::Class.method`` gives ``method``; a name with neither
+    separator comes back unchanged.
+    """
+    return qualified_name.rsplit("::", 1)[-1].rsplit(".", 1)[-1]
+
+
 def _module_stem(file_path: str) -> str:
     """Return the module name a file is imported as (``pkg/__init__.py`` is ``pkg``)."""
     parts = file_path.replace("\\", "/").split("/")
@@ -430,7 +439,7 @@ class GraphStore(SqliteGraphBase):
             "SELECT qualified_name, file_path FROM nodes WHERE kind != ?",
             (str(NodeKind.FILE),),
         ):
-            bare = qualified_name.rsplit("::", 1)[-1].rsplit(".", 1)[-1]
+            bare = bare_name(qualified_name)
             by_bare.setdefault(bare, []).append((qualified_name, file_path))
 
         unresolved = self._conn.execute(
