@@ -363,7 +363,6 @@ processed → [Archive] → queue/archive/
 - The CLI runs marginal value filter, creates palace entries (`docs/knowledge-corpus/*.md`),
   developer drafts (`docs/developer-drafts/`), and appends audit rows to `docs/curation-log.md`.
 - Use `--output-root` in tests or sandboxes to avoid mutating the main corpus.
-- **Queue Processing**: Use `--process-queue` flag to review and process queued entries interactively.
 
 ## Detailed Resources
 

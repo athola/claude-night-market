@@ -75,7 +75,7 @@ Returns search results with:
 
 ## Integration
 
-Uses the palace_manager.py search functionality:
+Uses the `search` subcommand of the plugin CLI:
 ```bash
-python scripts/palace_manager.py search "<query>" --type <type>
+python scripts/memory_palace_cli.py search "<query>" --type <semantic|exact|fuzzy>
 ```
