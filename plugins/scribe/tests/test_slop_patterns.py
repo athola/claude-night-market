@@ -215,16 +215,19 @@ class TestPhrasePatterns:
 
 
 class TestStructuralPatterns:
-    """Feature: structural thresholds in structural-patterns.md hold when run.
+    """Feature: structural thresholds in the slop-detector modules hold when run.
 
-    The module ships shell snippets that count em dashes and bullet
-    lines. These tests execute those snippets on fixture files and pin
-    the signal tables beside them.
+    punctuation-patterns.md and shape-patterns.md ship shell snippets
+    that count em dashes and bullet lines. These tests execute those
+    snippets on fixture files and pin the signal tables beside them.
     """
 
     @staticmethod
     def _module() -> str:
-        return (MODULES / "structural-patterns.md").read_text(encoding="utf-8")
+        return "\n".join(
+            (MODULES / name).read_text(encoding="utf-8")
+            for name in ("punctuation-patterns.md", "shape-patterns.md")
+        )
 
     def _run_snippet(self, heading: str, text: str, tmp_path: Path, var: str) -> int:
         section = re.search(

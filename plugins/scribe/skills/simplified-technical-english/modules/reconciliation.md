@@ -38,7 +38,7 @@ not point at itself.
 
 This is the one real contradiction, and it is head-on.
 
-`Skill(scribe:slop-detector)`, in its structural-patterns module,
+`Skill(scribe:slop-detector)`, in its shape-patterns module,
 names **15-25 words per sentence** as the specific AI cluster, and
 scores a document as machine-written when more than 70% of its
 sentences fall in that band. Its prevention rule says to let some
