@@ -34,8 +34,11 @@ BASELINE = Path(__file__).parent / "baseline.json"
 SEED = 20261214
 FUZZ_PER_TOOL = 4
 TIMEOUT_S = 30
+# A hook can block through a shared emitter, so a call to one counts. imbue's
+# vow hooks hand the decision to ``emit_vow`` and keep no literal of their own.
 _BLOCK_MARKERS = re.compile(
     r'"deny"|permissionDecision.*deny|"block"|exit 2\b|sys\.exit\(2\)'
+    r"|\bemit_vow\(|\bvow_output\("
 )
 _HOOK_FILE = re.compile(r"hooks/[A-Za-z0-9_./-]+\.(?:py|sh)")
 _PROJECT_HOOK = re.compile(r"\.claude/hooks/[A-Za-z0-9_.-]+\.py")
