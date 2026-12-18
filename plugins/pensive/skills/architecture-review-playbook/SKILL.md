@@ -34,7 +34,9 @@ modules:
 
 ## Testing
 
-Run `pytest plugins/pensive/tests/skills/test_architecture_review.py` to verify review logic.
+The review itself is manual. Run
+`pytest plugins/pensive/tests/skills/test_ceremony_audit.py` to check the
+ceremony-audit module contract.
 
 
 # Architecture Review Workflow
