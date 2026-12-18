@@ -225,7 +225,7 @@ management (`summon`), pre-merge validation
 
 ### Tome (v1.11.0)
 Multi-source research plugin for code archaeology,
-community discourse, academic literature, and TRIZ
+community discourse, academic literature, the open web, and TRIZ
 cross-domain analysis.
 Commands include `research` (multi-source research),
 `dig` (code archaeology), `cite` (citation management),

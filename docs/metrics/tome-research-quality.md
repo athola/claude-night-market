@@ -33,7 +33,7 @@ external metrics.
 | Metric | Formula / source | Status |
 |--------|------------------|--------|
 | nDCG@k, MRR, recall@k | standard IR, vs. a labeled gold set | new (harness) |
-| Adjusted relevance | `compute_relevance_score` (relevance + authority + recency) | exists (`ranker.py:134`) |
+| Adjusted relevance | `compute_relevance_score` (relevance + authority + recency) | exists (`ranker.py:137`) |
 | Triangulation-weighted relevance | fold dormant `compute_triangulation_bonus` into the rank | wire-up (`ranker.py:30`) |
 | Query-embedding cosine | `EmbeddingIndex` cosine(finding, query) | wire-up (memory-palace) |
 | Faithfulness (optional) | RAGAS-style claim grounding | new, optional, labeled |
