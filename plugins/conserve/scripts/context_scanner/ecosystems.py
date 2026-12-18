@@ -317,6 +317,24 @@ def _parse_pyproject_scripts(text: str) -> list[EntryPoint]:
     return entry_points
 
 
+def _match_frameworks(
+    deps: list[Dependency], table: dict[str, str]
+) -> list[FrameworkMatch]:
+    """Name the frameworks in *table* whose package is among *deps*."""
+    dep_names = {d.name for d in deps}
+    return [FrameworkMatch(name=fw) for pkg, fw in table.items() if pkg in dep_names]
+
+
+def _package_manager(
+    root: Path, default: str, lockfiles: tuple[tuple[str, str], ...]
+) -> str:
+    """Return the manager of the first lockfile present in *root*, else *default*."""
+    for lockfile, manager in lockfiles:
+        if (root / lockfile).exists():
+            return manager
+    return default
+
+
 def detect_python(root: Path) -> EcosystemResult | None:
     """Detect Python ecosystem from project files."""
     pyproject = root / "pyproject.toml"
@@ -343,21 +361,12 @@ def detect_python(root: Path) -> EcosystemResult | None:
 
     all_deps = deps + dev_deps
 
-    # Detect package manager
-    pm = "pip"
-    if (root / "uv.lock").exists():
-        pm = "uv"
-    elif (root / "poetry.lock").exists():
-        pm = "poetry"
-    elif (root / "Pipfile.lock").exists():
-        pm = "pipenv"
-
-    # Detect frameworks
-    frameworks = []
-    dep_names = {d.name for d in all_deps}
-    for pkg, fw_name in PYTHON_FRAMEWORKS.items():
-        if pkg in dep_names:
-            frameworks.append(FrameworkMatch(name=fw_name))
+    pm = _package_manager(
+        root,
+        "pip",
+        (("uv.lock", "uv"), ("poetry.lock", "poetry"), ("Pipfile.lock", "pipenv")),
+    )
+    frameworks = _match_frameworks(all_deps, PYTHON_FRAMEWORKS)
 
     return EcosystemResult(
         name="Python",
@@ -373,7 +382,7 @@ def detect_python(root: Path) -> EcosystemResult | None:
 # ---------------------------------------------------------------------------
 
 
-def detect_node(root: Path) -> EcosystemResult | None:  # noqa: PLR0912 - branches per framework and entry-point detection pattern
+def detect_node(root: Path) -> EcosystemResult | None:
     """Detect Node.js ecosystem from package.json."""
     pkg_json = root / "package.json"
     if not pkg_json.exists():
@@ -385,7 +394,6 @@ def detect_node(root: Path) -> EcosystemResult | None:  # noqa: PLR0912 - branch
         return None
 
     deps: list[Dependency] = []
-    frameworks: list[FrameworkMatch] = []
     entry_points: list[EntryPoint] = []
 
     # Runtime dependencies
@@ -396,11 +404,7 @@ def detect_node(root: Path) -> EcosystemResult | None:  # noqa: PLR0912 - branch
     for name, version in data.get("devDependencies", {}).items():
         deps.append(Dependency(name, version.lstrip("^~>="), "dev"))
 
-    # Detect frameworks
-    all_dep_names = {d.name for d in deps}
-    for pkg, fw_name in NODE_FRAMEWORKS.items():
-        if pkg in all_dep_names:
-            frameworks.append(FrameworkMatch(name=fw_name))
+    frameworks = _match_frameworks(deps, NODE_FRAMEWORKS)
 
     # Entry points
     if "main" in data:
@@ -412,14 +416,11 @@ def detect_node(root: Path) -> EcosystemResult | None:  # noqa: PLR0912 - branch
             for _name, path in data["bin"].items():
                 entry_points.append(EntryPoint(path=path, kind="cli"))
 
-    # Package manager
-    pm = "npm"
-    if (root / "yarn.lock").exists():
-        pm = "yarn"
-    elif (root / "pnpm-lock.yaml").exists():
-        pm = "pnpm"
-    elif (root / "bun.lockb").exists():
-        pm = "bun"
+    pm = _package_manager(
+        root,
+        "npm",
+        (("yarn.lock", "yarn"), ("pnpm-lock.yaml", "pnpm"), ("bun.lockb", "bun")),
+    )
 
     return EcosystemResult(
         name="Node",
@@ -438,7 +439,6 @@ def detect_rust(root: Path) -> EcosystemResult | None:
 
     text = cargo.read_text(errors="replace")
     deps: list[Dependency] = []
-    frameworks: list[FrameworkMatch] = []
 
     # Parse [dependencies] section
     in_deps = False
@@ -461,11 +461,7 @@ def detect_rust(root: Path) -> EcosystemResult | None:
                 version = ver_match.group(1)
             deps.append(Dependency(name, version, "runtime"))
 
-    # Detect frameworks
-    dep_names = {d.name for d in deps}
-    for pkg, fw_name in RUST_FRAMEWORKS.items():
-        if pkg in dep_names:
-            frameworks.append(FrameworkMatch(name=fw_name))
+    frameworks = _match_frameworks(deps, RUST_FRAMEWORKS)
 
     return EcosystemResult(
         name="Rust",
