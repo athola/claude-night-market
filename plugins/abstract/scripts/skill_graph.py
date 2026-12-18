@@ -327,18 +327,21 @@ def build_graph(plugins_root: Path) -> SkillGraph:
     return graph
 
 
-def rank_hubs(graph: SkillGraph, top_n: int = 10) -> list[tuple[str, int]]:
-    """Return top-N skills by inbound reference count, descending."""
-    counts = [(key, len(srcs)) for key, srcs in graph.inbound.items()]
+def _rank(adjacency: dict[str, set[str]], top_n: int) -> list[tuple[str, int]]:
+    """Return top-N keys by neighbour count, descending, ties by key."""
+    counts = [(key, len(neighbours)) for key, neighbours in adjacency.items()]
     counts.sort(key=lambda x: (-x[1], x[0]))
     return counts[:top_n]
+
+
+def rank_hubs(graph: SkillGraph, top_n: int = 10) -> list[tuple[str, int]]:
+    """Return top-N skills by inbound reference count, descending."""
+    return _rank(graph.inbound, top_n)
 
 
 def rank_orchestrators(graph: SkillGraph, top_n: int = 10) -> list[tuple[str, int]]:
     """Return top-N skills by outbound reference count, descending."""
-    counts = [(key, len(dsts)) for key, dsts in graph.outbound.items()]
-    counts.sort(key=lambda x: (-x[1], x[0]))
-    return counts[:top_n]
+    return _rank(graph.outbound, top_n)
 
 
 def detect_isolates(graph: SkillGraph) -> list[str]:
@@ -596,6 +599,15 @@ def generate_report(plugins_root: Path, top_n: int = 10) -> dict:
     }
 
 
+def _append_section(lines: list[str], header: str, items: list[str]) -> None:
+    """Append a blank line, ``header`` and indented ``items``, if any."""
+    if not items:
+        return
+    lines.append("")
+    lines.append(header)
+    lines.extend(f"  {item}" for item in items)
+
+
 def _format_text_report(report: dict) -> str:
     """Render a JSON-shaped report as a human-readable text block."""
     lines: list[str] = []
@@ -623,39 +635,33 @@ def _format_text_report(report: dict) -> str:
     lines.append("Top orchestrators (outbound references):")
     for o in report["orchestrators"]:
         lines.append(f"  {o['skill']:50s} -> {o['outbound']}")
-    if report["isolates"]:
-        lines.append("")
-        lines.append(f"Isolates -- no entry path ({len(report['isolates'])}):")
-        for i in report["isolates"]:
-            lines.append(f"  {i}")
-    if report["uncalled_libraries"]:
-        lines.append("")
-        lines.append(
-            f"Uncalled libraries -- role: library, zero inbound "
-            f"({len(report['uncalled_libraries'])}):"
-        )
-        for u in report["uncalled_libraries"]:
-            lines.append(f"  {u}")
-    if report["unearned_utilities"]:
-        lines.append("")
-        lines.append(
-            f"Utility skills short of {MIN_UTILITY_CONSUMERS} consumers after "
-            f"{UTILITY_GRACE_DAYS} days ({len(report['unearned_utilities'])}):"
-        )
-        for u in report["unearned_utilities"]:
-            lines.append(f"  {u}")
+    isolates = report["isolates"]
+    _append_section(lines, f"Isolates -- no entry path ({len(isolates)}):", isolates)
+    uncalled = report["uncalled_libraries"]
+    _append_section(
+        lines,
+        f"Uncalled libraries -- role: library, zero inbound ({len(uncalled)}):",
+        uncalled,
+    )
+    unearned = report["unearned_utilities"]
+    _append_section(
+        lines,
+        f"Utility skills short of {MIN_UTILITY_CONSUMERS} consumers after "
+        f"{UTILITY_GRACE_DAYS} days ({len(unearned)}):",
+        unearned,
+    )
     bugs = report["dangling_refs"]["bugs"]
-    if bugs:
-        lines.append("")
-        lines.append(f"Dangling references -- BUGS ({len(bugs)}):")
-        for d in bugs:
-            lines.append(f"  {d['source']} -> {d['target']}")
+    _append_section(
+        lines,
+        f"Dangling references -- BUGS ({len(bugs)}):",
+        [f"{d['source']} -> {d['target']}" for d in bugs],
+    )
     ext = report["dangling_refs"]["external"]
-    if ext:
-        lines.append("")
-        lines.append(f"Dangling references -- external plugins ({len(ext)}):")
-        for d in ext:
-            lines.append(f"  {d['source']} -> {d['target']}")
+    _append_section(
+        lines,
+        f"Dangling references -- external plugins ({len(ext)}):",
+        [f"{d['source']} -> {d['target']}" for d in ext],
+    )
     return "\n".join(lines)
 
 

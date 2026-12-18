@@ -384,22 +384,11 @@ class PluginValidator:
         """Validate plugin directory structure."""
         config = self._require_config()
         # Check that component directories exist if referenced
-        if config.get("skills"):
-            if not (self.plugin_path / "skills").exists():
+        for component in ("skills", "commands", "agents"):
+            if config.get(component) and not (self.plugin_path / component).exists():
                 self.issues["warnings"].append(
-                    "Plugin references skills but skills/ directory is missing",
-                )
-
-        if config.get("commands"):
-            if not (self.plugin_path / "commands").exists():
-                self.issues["warnings"].append(
-                    "Plugin references commands but commands/ directory is missing",
-                )
-
-        if "agents" in config and config.get("agents"):
-            if not (self.plugin_path / "agents").exists():
-                self.issues["warnings"].append(
-                    "Plugin references agents but agents/ directory is missing",
+                    f"Plugin references {component} but {component}/ directory "
+                    "is missing",
                 )
 
         # Check that component directories are at plugin root, not in .claude-plugin
