@@ -97,7 +97,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - conjure's Delphi and standard war-room runs share one finalization
     step.
   - imbue's vow hooks share `emit_vow` and `session_file_name`.
-- **egregore splits two hook scripts.** The night-run git helpers move to
+- **egregore splits two of its scripts.** The night-run git helpers move to
   `scripts/worktree_git.py` and the handoff bypass reader to
   `scripts/argv_bypass.py`. `gate-audit` lists both, so each run starts
   two more read agents.
