@@ -42,27 +42,27 @@ diagram context (what type of diagram will be generated).
   "language": "python",
   "modules": [
     {
-      "path": "plugins/sanctum/scripts/commit.py",
-      "name": "commit",
+      "path": "plugins/sanctum/scripts/update_versions.py",
+      "name": "update_versions",
       "package": "sanctum",
-      "functions": ["generate_message", "classify_change"],
+      "functions": ["find_version_files", "update_version_file"],
       "classes": [],
-      "imports_internal": ["leyline.git_platform"],
-      "imports_external": ["subprocess", "json"]
+      "imports_internal": ["update_plugins_modules.constants"],
+      "imports_external": ["argparse", "re"]
     }
   ],
   "relationships": [
     {
-      "source": "sanctum.commit",
-      "target": "leyline.git_platform",
+      "source": "sanctum.update_versions",
+      "target": "update_plugins_modules.constants",
       "type": "import",
-      "label": "uses git abstraction"
+      "label": "reads cache exclusions"
     }
   ],
   "packages": [
     {
       "name": "sanctum",
-      "modules": ["commit", "pr_prep", "workspace"],
+      "modules": ["update_versions", "pr_prep_analyze", "review_routing"],
       "description": "Git workflow automation"
     }
   ]
