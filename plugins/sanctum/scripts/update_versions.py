@@ -70,9 +70,8 @@ def find_version_files(root: Path, include_cache: bool = False) -> list[Path]:
             if any(part in SCAFFOLD_EXCLUDES for part in rel_parts):
                 continue
             # Skip exclusions unless --include-cache is specified
-            if not include_cache:
-                if any(exclude in rel_parts for exclude in excludes):
-                    continue
+            if not include_cache and any(exclude in rel_parts for exclude in excludes):
+                continue
             # Only include __init__.py files that contain __version__
             if file.name == "__init__.py":
                 try:

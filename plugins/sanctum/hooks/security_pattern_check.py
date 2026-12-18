@@ -129,11 +129,7 @@ def has_negative_context(content: str, match_pos: int, window: int = 300) -> boo
     end = min(len(content), match_pos + window)
     context = content[start:end].lower()
 
-    for word in NEGATIVE_CONTEXT_WORDS:
-        if word in context:
-            return True
-
-    return False
+    return any(word in context for word in NEGATIVE_CONTEXT_WORDS)
 
 
 def is_in_code_block(content: str, match_pos: int) -> bool:

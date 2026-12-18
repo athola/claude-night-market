@@ -394,15 +394,7 @@ def find_existing_docs(docs_dir: str = "docs") -> list[str]:
     if not docs_path.exists():
         return []
 
-    docs = []
-    for md_file in docs_path.rglob("*.md"):
-        docs.append(str(md_file))
-
-    # Also check for rst files
-    for rst_file in docs_path.rglob("*.rst"):
-        docs.append(str(rst_file))
-
-    return docs
+    return [str(path) for ext in ("md", "rst") for path in docs_path.rglob(f"*.{ext}")]
 
 
 def compute_relevance(chunk: ContentChunk, doc_path: str) -> float:

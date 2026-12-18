@@ -16,7 +16,7 @@ import traceback
 from datetime import datetime, timezone
 from pathlib import Path
 
-from _ledger_utils import get_ledger_path as _get_ledger_path
+from _ledger_utils import get_ledger_path
 from _vendored_leyline_atomic_file import file_lock
 
 # ---------------------------------------------------------------------------
@@ -62,11 +62,6 @@ _PREFIX_RE = re.compile(r"^\[Deferred\]\s*", re.IGNORECASE)
 def _normalize_title(title: str) -> str:
     """Strip any leading '[Deferred] ' prefix and surrounding whitespace."""
     return _PREFIX_RE.sub("", title).strip()
-
-
-def get_ledger_path() -> Path:
-    """Return the session ledger path, respecting CLAUDE_HOME."""
-    return _get_ledger_path()
 
 
 def read_ledger(path: Path) -> list[dict]:

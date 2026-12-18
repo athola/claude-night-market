@@ -72,7 +72,6 @@ except ModuleNotFoundError as exc:
 
     def detect_ambiguity(*args: object, **kwargs: object) -> None:
         """Stub for detect_ambiguity."""
-        return None
 
     def get_claude_code_version(*args: object, **kwargs: object) -> str:
         """Stub for get_claude_code_version."""

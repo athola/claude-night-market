@@ -364,7 +364,7 @@ class _ScanningMixin:
         hook_scripts: set[str] = set()
         hooks_obj = hooks_data.get("hooks", {})
 
-        for _event_type, matcher_configs in hooks_obj.items():
+        for matcher_configs in hooks_obj.values():
             if not isinstance(matcher_configs, list):
                 continue
             for matcher_config in matcher_configs:
