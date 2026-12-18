@@ -87,5 +87,5 @@ Avoid these anti-patterns when authoring skills:
 | Use vague language ("usually", "try to") | Explicit, mandatory language |
 | Embed large code blocks inline | Reference external tools/scripts |
 | Skip testing before deployment | Test with subagents across models |
-| Keep core skill over 500 lines | Extract complexity to modules/tools |
+| Keep core skill over 300 lines | Extract complexity to modules/tools |
 | Skip trigger activation testing | Validate with `/skills-eval` |

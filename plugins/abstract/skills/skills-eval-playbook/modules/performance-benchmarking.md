@@ -388,6 +388,8 @@ python3 scripts/tool_performance_analyzer.py skills/skills-eval-playbook
 To track a skill over time, store each suite result with a timestamp
 and compare it against the stored baseline with
 `detect_performance_regression` (under Regression Detection below).
+Raise an alert when that check returns a regression, and build a trend
+report from the last 30 days of stored results.
 
 ## Best Practices
 
