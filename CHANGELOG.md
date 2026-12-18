@@ -172,6 +172,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `.gauntlet/knowledge.json/knowledge.json`, where nothing reads it.
 - **conserve's context scanner** crashed on a `package.json` whose top
   level was not an object or whose versions were not strings.
+- **spec-kit's `cached()`** keyed a call on `repr()` of its arguments. An
+  argument with the default object repr carries its address, so the same
+  call missed the cache in every new process. It now raises `TypeError`
+  and names `data_arg` as the fix (#1307).
+- **cartograph's diagram skills** ended with nothing when the Mermaid Chart
+  connector was not connected. They now show the Mermaid source and say
+  the connector was unavailable.
 - **parseltongue's testing guide** listed a test file's assertion types in
   hash order, so the same file gave a different list on each run, and a
   file that failed to parse returned a set, which JSON cannot hold.
