@@ -7,6 +7,7 @@ import hashlib
 import inspect
 import json
 import logging
+import re
 import time
 import warnings
 from collections.abc import Callable
@@ -16,6 +17,7 @@ from typing import Any, TypeVar
 
 from speckit._vendored_leyline_atomic_file import write_atomic
 
+_ADDRESS_IN_REPR = re.compile(r" at 0x[0-9a-fA-F]+>")
 F = TypeVar("F", bound=Callable[..., Any])
 
 
@@ -252,6 +254,15 @@ def cached(
             if not data_arg:
                 if args or kwargs:
                     cache_data = repr((args, sorted(kwargs.items())))
+                    # The default object repr embeds id(), which differs in
+                    # every process, so the entry could never be hit again.
+                    if _ADDRESS_IN_REPR.search(cache_data):
+                        raise TypeError(
+                            f"{func.__name__}: an argument has no stable repr,"
+                            " so the default cache key would differ per"
+                            " process. Pass data_arg= naming a stable"
+                            " argument, or give the type a __repr__."
+                        )
             elif data_arg in kwargs:
                 cache_data = kwargs[data_arg]
             else:

@@ -831,3 +831,47 @@ def test_invalidate_with_an_empty_key_clears_only_that_key(tmp_path) -> None:
     cache.set("k", 1)
     cache.invalidate("")
     assert cache.get("k") == 1
+
+
+class TestCachedDefaultKeyStability:
+    """The default key must mean the same call in every process (#1307)."""
+
+    def test_argument_whose_repr_carries_an_address_is_refused(
+        self, tmp_path: Path
+    ) -> None:
+        """Given an argument with the default object repr, the call raises.
+
+        That repr embeds ``id()``, so an equal call in another process gets a
+        different key and misses the cache without any error.
+        """
+        original = speckit.caching._cache_instance
+        try:
+            speckit.caching._cache_instance = SpecKitCache(cache_dir=tmp_path / "c")
+
+            class Opaque:
+                pass
+
+            @cached()
+            def func(thing: object) -> str:
+                return "value"
+
+            with pytest.raises(TypeError, match="data_arg"):
+                func(Opaque())
+        finally:
+            speckit.caching._cache_instance = original
+
+    def test_plain_values_still_key_on_the_call(self, tmp_path: Path) -> None:
+        """Given arguments with stable reprs, distinct calls stay distinct."""
+        original = speckit.caching._cache_instance
+        try:
+            speckit.caching._cache_instance = SpecKitCache(cache_dir=tmp_path / "c")
+
+            @cached()
+            def func(name: str, *, n: int = 0) -> str:
+                return f"{name}-{n}"
+
+            assert func("a", n=1) == "a-1"
+            assert func("b", n=1) == "b-1"
+            assert func("a", n=1) == "a-1"
+        finally:
+            speckit.caching._cache_instance = original
