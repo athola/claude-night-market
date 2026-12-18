@@ -20,11 +20,25 @@ from ..rust_review_data import (
     TRANSMUTE_EXCLUSION_PATTERNS_RE,
     TRANSMUTE_RE,
     TRANSMUTE_REC,
-    Finding,
 )
-from .line_cache import LineCacheMixin
+from .line_cache import LineCacheMixin, LineRule
 
 __all__ = ["TransmuteAuditMixin"]
+
+# The more dangerous sibling comes first. `transmute_copy` is never
+# matched by TRANSMUTE_RE (the name is followed by `_`, not a call), so
+# the two are mutually exclusive anyway.
+_RULES: tuple[tuple[LineRule, ...], ...] = (
+    (
+        (
+            TRANSMUTE_COPY_RE,
+            "transmute_copy",
+            TRANSMUTE_COPY_REC,
+            "clippy::transmute_copy",
+        ),
+        (TRANSMUTE_RE, "transmute", TRANSMUTE_REC, "clippy::transmute_int_to_float"),
+    ),
+)
 
 
 class TransmuteAuditMixin(LineCacheMixin):
@@ -45,33 +59,8 @@ class TransmuteAuditMixin(LineCacheMixin):
             Dictionary with transmute_issues findings
         """
         content = context.get_file_content(file_path)
-        lines = self._get_lines(content)
-        issues: list[Finding] = []
-
-        for i, line in enumerate(lines):
-            if any(rx.search(line) for rx in TRANSMUTE_EXCLUSION_PATTERNS_RE):
-                continue
-
-            if TRANSMUTE_COPY_RE.search(line):
-                # Check the more dangerous sibling first: `transmute_copy`
-                # is never matched by TRANSMUTE_RE (the name is followed by
-                # `_`, not a call), so the two are mutually exclusive.
-                issues.append(
-                    {
-                        "line": i + 1,
-                        "type": "transmute_copy",
-                        "recommendation": TRANSMUTE_COPY_REC,
-                        "clippy_lint": "clippy::transmute_copy",
-                    }
-                )
-            elif TRANSMUTE_RE.search(line):
-                issues.append(
-                    {
-                        "line": i + 1,
-                        "type": "transmute",
-                        "recommendation": TRANSMUTE_REC,
-                        "clippy_lint": "clippy::transmute_int_to_float",
-                    }
-                )
-
-        return {"transmute_issues": issues}
+        return {
+            "transmute_issues": self._scan_lines(
+                content, TRANSMUTE_EXCLUSION_PATTERNS_RE, _RULES
+            )
+        }

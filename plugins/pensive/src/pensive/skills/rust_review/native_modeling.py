@@ -26,11 +26,38 @@ from ..rust_review_data import (
     NATIVE_MODELING_EXCLUSION_PATTERNS_RE,
     NATIVE_STRINGLY_COMPARISON_RE,
     NATIVE_STRINGLY_COMPARISON_REC,
-    Finding,
 )
-from .line_cache import LineCacheMixin
+from .line_cache import LineCacheMixin, LineRule
 
 __all__ = ["NativeModelingMixin"]
+
+# Rule groups for `_scan_lines`: the three checks are independent.
+_RULES: tuple[tuple[LineRule, ...], ...] = (
+    (
+        (
+            NATIVE_STRINGLY_COMPARISON_RE,
+            "stringly_typed_comparison",
+            NATIVE_STRINGLY_COMPARISON_REC,
+            "clippy::match_like_matches_macro",
+        ),
+    ),
+    (
+        (
+            NATIVE_BOOLEAN_BLINDNESS_RE,
+            "boolean_blindness",
+            NATIVE_BOOLEAN_BLINDNESS_REC,
+            "clippy::fn_params_excessive_bools",
+        ),
+    ),
+    (
+        (
+            NATIVE_INT_STATE_CONST_RE,
+            "magic_number_state_constant",
+            NATIVE_INT_STATE_CONST_REC,
+            "",
+        ),
+    ),
+)
 
 
 class NativeModelingMixin(LineCacheMixin):
@@ -55,41 +82,8 @@ class NativeModelingMixin(LineCacheMixin):
             Dictionary with native_type_modeling_issues findings
         """
         content = context.get_file_content(file_path)
-        issues: list[Finding] = []
-        lines = self._get_lines(content)
-
-        for i, line in enumerate(lines):
-            if any(rx.search(line) for rx in NATIVE_MODELING_EXCLUSION_PATTERNS_RE):
-                continue
-
-            if NATIVE_STRINGLY_COMPARISON_RE.search(line):
-                issues.append(
-                    {
-                        "line": i + 1,
-                        "type": "stringly_typed_comparison",
-                        "recommendation": NATIVE_STRINGLY_COMPARISON_REC,
-                        "clippy_lint": "clippy::match_like_matches_macro",
-                    }
-                )
-
-            if NATIVE_BOOLEAN_BLINDNESS_RE.search(line):
-                issues.append(
-                    {
-                        "line": i + 1,
-                        "type": "boolean_blindness",
-                        "recommendation": NATIVE_BOOLEAN_BLINDNESS_REC,
-                        "clippy_lint": "clippy::fn_params_excessive_bools",
-                    }
-                )
-
-            if NATIVE_INT_STATE_CONST_RE.search(line):
-                issues.append(
-                    {
-                        "line": i + 1,
-                        "type": "magic_number_state_constant",
-                        "recommendation": NATIVE_INT_STATE_CONST_REC,
-                        "clippy_lint": "",
-                    }
-                )
-
-        return {"native_type_modeling_issues": issues}
+        return {
+            "native_type_modeling_issues": self._scan_lines(
+                content, NATIVE_MODELING_EXCLUSION_PATTERNS_RE, _RULES
+            )
+        }

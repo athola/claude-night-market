@@ -25,11 +25,34 @@ from ..rust_review_data import (
     MATCH_WILDCARD_PANIC_REC,
     MATCH_WILDCARD_UNREACHABLE_RE,
     MATCH_WILDCARD_UNREACHABLE_REC,
-    Finding,
 )
-from .line_cache import LineCacheMixin
+from .line_cache import LineCacheMixin, LineRule
 
 __all__ = ["MatchWildcardMixin"]
+
+# One group: the most specific wildcard shape reports.
+_RULES: tuple[tuple[LineRule, ...], ...] = (
+    (
+        (
+            MATCH_WILDCARD_UNREACHABLE_RE,
+            "wildcard_unreachable",
+            MATCH_WILDCARD_UNREACHABLE_REC,
+            "clippy::wildcard_enum_match_arm",
+        ),
+        (
+            MATCH_WILDCARD_PANIC_RE,
+            "wildcard_panic",
+            MATCH_WILDCARD_PANIC_REC,
+            "clippy::wildcard_enum_match_arm",
+        ),
+        (
+            MATCH_WILDCARD_EMPTY_RE,
+            "wildcard_empty_arm",
+            MATCH_WILDCARD_EMPTY_REC,
+            "clippy::wildcard_enum_match_arm",
+        ),
+    ),
+)
 
 
 class MatchWildcardMixin(LineCacheMixin):
@@ -50,39 +73,8 @@ class MatchWildcardMixin(LineCacheMixin):
             Dictionary with match_wildcard_issues findings
         """
         content = context.get_file_content(file_path)
-        lines = self._get_lines(content)
-        issues: list[Finding] = []
-
-        for i, line in enumerate(lines):
-            if any(rx.search(line) for rx in MATCH_WILDCARD_EXCLUSION_PATTERNS_RE):
-                continue
-
-            if MATCH_WILDCARD_UNREACHABLE_RE.search(line):
-                issues.append(
-                    {
-                        "line": i + 1,
-                        "type": "wildcard_unreachable",
-                        "recommendation": MATCH_WILDCARD_UNREACHABLE_REC,
-                        "clippy_lint": "clippy::wildcard_enum_match_arm",
-                    }
-                )
-            elif MATCH_WILDCARD_PANIC_RE.search(line):
-                issues.append(
-                    {
-                        "line": i + 1,
-                        "type": "wildcard_panic",
-                        "recommendation": MATCH_WILDCARD_PANIC_REC,
-                        "clippy_lint": "clippy::wildcard_enum_match_arm",
-                    }
-                )
-            elif MATCH_WILDCARD_EMPTY_RE.search(line):
-                issues.append(
-                    {
-                        "line": i + 1,
-                        "type": "wildcard_empty_arm",
-                        "recommendation": MATCH_WILDCARD_EMPTY_REC,
-                        "clippy_lint": "clippy::wildcard_enum_match_arm",
-                    }
-                )
-
-        return {"match_wildcard_issues": issues}
+        return {
+            "match_wildcard_issues": self._scan_lines(
+                content, MATCH_WILDCARD_EXCLUSION_PATTERNS_RE, _RULES
+            )
+        }

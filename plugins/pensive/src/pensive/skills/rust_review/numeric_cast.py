@@ -25,11 +25,38 @@ from ..rust_review_data import (
     NUMERIC_F32_CAST_REC,
     NUMERIC_LEN_TRUNCATION_CAST_RE,
     NUMERIC_LEN_TRUNCATION_CAST_REC,
-    Finding,
 )
-from .line_cache import LineCacheMixin
+from .line_cache import LineCacheMixin, LineRule
 
 __all__ = ["NumericCastMixin"]
+
+# A `.len() as u8` is the more specific length-truncation finding, so it
+# shares a group with the byte cast and is not double-reported. The f32
+# precision check is independent.
+_RULES: tuple[tuple[LineRule, ...], ...] = (
+    (
+        (
+            NUMERIC_LEN_TRUNCATION_CAST_RE,
+            "length_truncation_cast",
+            NUMERIC_LEN_TRUNCATION_CAST_REC,
+            "clippy::cast_possible_truncation",
+        ),
+        (
+            NUMERIC_BYTE_CAST_RE,
+            "narrowing_to_byte_cast",
+            NUMERIC_BYTE_CAST_REC,
+            "clippy::cast_possible_truncation",
+        ),
+    ),
+    (
+        (
+            NUMERIC_F32_CAST_RE,
+            "precision_loss_cast",
+            NUMERIC_F32_CAST_REC,
+            "clippy::cast_precision_loss",
+        ),
+    ),
+)
 
 
 class NumericCastMixin(LineCacheMixin):
@@ -50,42 +77,8 @@ class NumericCastMixin(LineCacheMixin):
             Dictionary with numeric_cast_issues findings
         """
         content = context.get_file_content(file_path)
-        lines = self._get_lines(content)
-        issues: list[Finding] = []
-
-        for i, line in enumerate(lines):
-            if any(rx.search(line) for rx in NUMERIC_CAST_EXCLUSION_PATTERNS_RE):
-                continue
-
-            if NUMERIC_LEN_TRUNCATION_CAST_RE.search(line):
-                issues.append(
-                    {
-                        "line": i + 1,
-                        "type": "length_truncation_cast",
-                        "recommendation": NUMERIC_LEN_TRUNCATION_CAST_REC,
-                        "clippy_lint": "clippy::cast_possible_truncation",
-                    }
-                )
-            elif NUMERIC_BYTE_CAST_RE.search(line):
-                # `elif`: a `.len() as u8` is already the more specific
-                # length-truncation finding. Do not double-report it.
-                issues.append(
-                    {
-                        "line": i + 1,
-                        "type": "narrowing_to_byte_cast",
-                        "recommendation": NUMERIC_BYTE_CAST_REC,
-                        "clippy_lint": "clippy::cast_possible_truncation",
-                    }
-                )
-
-            if NUMERIC_F32_CAST_RE.search(line):
-                issues.append(
-                    {
-                        "line": i + 1,
-                        "type": "precision_loss_cast",
-                        "recommendation": NUMERIC_F32_CAST_REC,
-                        "clippy_lint": "clippy::cast_precision_loss",
-                    }
-                )
-
-        return {"numeric_cast_issues": issues}
+        return {
+            "numeric_cast_issues": self._scan_lines(
+                content, NUMERIC_CAST_EXCLUSION_PATTERNS_RE, _RULES
+            )
+        }

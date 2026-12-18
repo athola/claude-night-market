@@ -18,11 +18,16 @@ from ..rust_review_data import (
     MEM_FORGET_EXCLUSION_PATTERNS_RE,
     MEM_FORGET_RE,
     MEM_FORGET_REC,
-    Finding,
 )
-from .line_cache import LineCacheMixin
+from .line_cache import LineCacheMixin, LineRule
 
 __all__ = ["MemForgetMixin"]
+
+# Rule groups for `_scan_lines`: the two checks are independent.
+_RULES: tuple[tuple[LineRule, ...], ...] = (
+    ((MEM_FORGET_RE, "mem_forget", MEM_FORGET_REC, "clippy::mem_forget"),),
+    ((DROP_REF_RE, "drop_ref", DROP_REF_REC, "clippy::drop_ref"),),
+)
 
 
 class MemForgetMixin(LineCacheMixin):
@@ -43,31 +48,8 @@ class MemForgetMixin(LineCacheMixin):
             Dictionary with mem_forget_issues findings
         """
         content = context.get_file_content(file_path)
-        lines = self._get_lines(content)
-        issues: list[Finding] = []
-
-        for i, line in enumerate(lines):
-            if any(rx.search(line) for rx in MEM_FORGET_EXCLUSION_PATTERNS_RE):
-                continue
-
-            if MEM_FORGET_RE.search(line):
-                issues.append(
-                    {
-                        "line": i + 1,
-                        "type": "mem_forget",
-                        "recommendation": MEM_FORGET_REC,
-                        "clippy_lint": "clippy::mem_forget",
-                    }
-                )
-
-            if DROP_REF_RE.search(line):
-                issues.append(
-                    {
-                        "line": i + 1,
-                        "type": "drop_ref",
-                        "recommendation": DROP_REF_REC,
-                        "clippy_lint": "clippy::drop_ref",
-                    }
-                )
-
-        return {"mem_forget_issues": issues}
+        return {
+            "mem_forget_issues": self._scan_lines(
+                content, MEM_FORGET_EXCLUSION_PATTERNS_RE, _RULES
+            )
+        }

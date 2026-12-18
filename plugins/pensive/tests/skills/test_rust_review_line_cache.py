@@ -9,6 +9,8 @@ Feature: Line Splitting Is Cached By Content Identity
 
 from __future__ import annotations
 
+import re
+
 import pytest
 
 from pensive.skills.rust_review import RustReviewSkill
@@ -83,3 +85,47 @@ class TestRustReviewSkillUsesSharedCache:
         skill = RustReviewSkill()
         assert isinstance(skill, LineCacheMixin)
         assert skill._get_lines("p\nq\n") == ["p", "q"]
+
+
+@pytest.mark.unit
+class TestScanLines:
+    """Detector base: _scan_lines reports the first matching rule per group."""
+
+    def setup_method(self) -> None:
+        self.cache = LineCacheMixin()
+
+    def test_first_rule_in_a_group_wins(self) -> None:
+        """Two rules in one group matching a line yield one finding."""
+        group = (
+            (re.compile("a"), "first", "rec-a", "lint-a"),
+            (re.compile("ab"), "second", "rec-b", "lint-b"),
+        )
+        assert self.cache._scan_lines("ab\n", (), (group,)) == [
+            {
+                "line": 1,
+                "type": "first",
+                "recommendation": "rec-a",
+                "clippy_lint": "lint-a",
+            }
+        ]
+
+    def test_each_group_reports_independently_in_order(self) -> None:
+        """Separate groups on one line each report, in group order."""
+        groups = (
+            ((re.compile("x"), "x", "rx", "lx"),),
+            ((re.compile("y"), "y", "ry", "ly"),),
+        )
+        found = self.cache._scan_lines("y\nxy\n", (), groups)
+        assert [(f["line"], f["type"]) for f in found] == [
+            (1, "y"),
+            (2, "x"),
+            (2, "y"),
+        ]
+
+    def test_excluded_lines_are_skipped(self) -> None:
+        """A line matching any exclusion produces no finding."""
+        group = ((re.compile("bad"), "bad", "r", "l"),)
+        found = self.cache._scan_lines(
+            "// bad\nbad\n", (re.compile(r"^\s*//"),), (group,)
+        )
+        assert [f["line"] for f in found] == [2]

@@ -17,11 +17,19 @@ from ..rust_review_data import (
     FLOAT_CMP_LHS_RE,
     FLOAT_CMP_REC,
     FLOAT_CMP_RHS_RE,
-    Finding,
 )
-from .line_cache import LineCacheMixin
+from .line_cache import LineCacheMixin, LineRule
 
 __all__ = ["FloatEqualityMixin"]
+
+# The literal may be on either side. One finding per line is enough, so
+# both directions share a group and the first match reports.
+_RULES: tuple[tuple[LineRule, ...], ...] = (
+    (
+        (FLOAT_CMP_RHS_RE, "float_exact_compare", FLOAT_CMP_REC, "clippy::float_cmp"),
+        (FLOAT_CMP_LHS_RE, "float_exact_compare", FLOAT_CMP_REC, "clippy::float_cmp"),
+    ),
+)
 
 
 class FloatEqualityMixin(LineCacheMixin):
@@ -42,23 +50,8 @@ class FloatEqualityMixin(LineCacheMixin):
             Dictionary with float_cmp_issues findings
         """
         content = context.get_file_content(file_path)
-        lines = self._get_lines(content)
-        issues: list[Finding] = []
-
-        for i, line in enumerate(lines):
-            if any(rx.search(line) for rx in FLOAT_CMP_EXCLUSION_PATTERNS_RE):
-                continue
-
-            # The literal may be on either side. One finding per line is
-            # enough: report on the first direction that matches.
-            if FLOAT_CMP_RHS_RE.search(line) or FLOAT_CMP_LHS_RE.search(line):
-                issues.append(
-                    {
-                        "line": i + 1,
-                        "type": "float_exact_compare",
-                        "recommendation": FLOAT_CMP_REC,
-                        "clippy_lint": "clippy::float_cmp",
-                    }
-                )
-
-        return {"float_cmp_issues": issues}
+        return {
+            "float_cmp_issues": self._scan_lines(
+                content, FLOAT_CMP_EXCLUSION_PATTERNS_RE, _RULES
+            )
+        }
