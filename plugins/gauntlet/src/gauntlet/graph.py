@@ -641,17 +641,13 @@ class GraphStore(SqliteGraphBase):
             if current_depth >= depth:
                 continue
 
-            # Forward edges (things this node calls)
-            for edge in self.get_edges_by_source(current_qn):
-                if edge.target_qn not in visited:
-                    visited.add(edge.target_qn)
-                    queue.append((edge.target_qn, current_depth + 1))
-
-            # Reverse edges (things that depend on this node)
-            for edge in self.get_edges_by_target(current_qn):
-                if edge.source_qn not in visited:
-                    visited.add(edge.source_qn)
-                    queue.append((edge.source_qn, current_depth + 1))
+            # What this node calls, then what depends on it.
+            neighbors = [e.target_qn for e in self.get_edges_by_source(current_qn)]
+            neighbors += [e.source_qn for e in self.get_edges_by_target(current_qn)]
+            for neighbor in neighbors:
+                if neighbor not in visited:
+                    visited.add(neighbor)
+                    queue.append((neighbor, current_depth + 1))
 
         visited_list = list(visited)
         result: list[GraphNode] = []
