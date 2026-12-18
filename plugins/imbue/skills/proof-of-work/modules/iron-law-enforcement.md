@@ -119,6 +119,7 @@ The constraints below say what the RED phase protects and why:
 - Documentation, config, shell and execution markdown have testable
   structure. Apply the content assertion levels (L1/L2/L3) from
   `leyline:testing-quality-standards` rather than exempting them.
+  [red-flags.md](red-flags.md) says which level each change needs.
 - Time pressure does not waive the gate: a skipped test moves the
   cost to whoever changes the code next.
 - A file existing is not evidence that it works. Test what it does.
@@ -138,84 +139,6 @@ test first. Say which and why.
    decided.
 4. Did the test drive the implementation, or the reverse?
 5. Can the choice of approach be explained as well as its behavior?
-
-### Execution Markdown = Code
-
-> **Note:** L1/L2/L3 below refer to content assertion depth per
-> `leyline:testing-quality-standards`, distinct from the five check levels in
-> this document.
-
-Markdown files under `skills/`, `agents/`, `modules/`, and `commands/` directories are execution markdown. Claude interprets them as behavioral instructions. They require content assertions following the L1/L2/L3 taxonomy defined in `leyline:testing-quality-standards/modules/content-assertion-levels.md`.
-
-**Iron Law applied to execution markdown:**
-
-- **L1 assertions** (keyword presence) are the minimum for any skill or module change
-- **L2 assertions** (code example validity) are required when the file contains JSON, YAML, or code blocks that Claude will copy as templates
-- **L3 assertions** (behavioral contracts) are required when the file defines decision frameworks, version gates, or behavioral guidance that affects user outcomes
-
-The Documentation Exception case study demonstrated that 37 BDD tests were needed for a single skill's content. Content assertion levels provide the framework for knowing WHICH tests to write.
-
-## BDD Test Structure
-
-Tests in this repository use this shape, so a reader can find the
-behavior under test without reading the body:
-
-```python
-class TestFeatureName:
-    """
-    Feature: [Clear feature description]
-
-    As a [stakeholder]
-    I want [feature capability]
-    So that [benefit/value]
-    """
-
-    @pytest.mark.unit
-    def test_scenario_with_clear_outcome(self):
-        """
-        Scenario: [Clear scenario description]
-        Given [initial context]
-        When [action occurs]
-        Then [expected outcome]
-        """
-        # Arrange (Given)
-        # Act (When)
-        # Assert (Then)
-```
-
-**BDD Checklist:**
-- [ ] Test class has Feature docstring (As a/I want/So that)
-- [ ] Test method has Scenario docstring (Given/When/Then)
-- [ ] Test describes BEHAVIOR not implementation
-- [ ] Test name reflects the scenario, not the method being tested
-
----
-
-## Cargo Cult TDD Anti-Patterns
-
-Tests that look right but do not verify behavior:
-
-| Anti-Pattern | Description | Detection |
-|--------------|-------------|-----------|
-| **Assert True** | Tests that always pass | `assert True`, `expect(true).toBe(true)` |
-| **Implementation Testing** | Tests HOW not WHAT | Mocking every internal |
-| **Copy-Paste Tests** | Tests copied from examples | No understanding of what's being tested |
-| **Coverage Gaming** | 100% coverage with trivial tests | High coverage, low mutation score |
-| **Behavior Blindness** | Tests that don't catch real bugs | Mutation testing fails |
-
-**Model-written tests:**
-
-Tests written by the same model that wrote the implementation are prone
-to these patterns:
-- Tests validate the AI's implementation, not desired behavior
-- Tests pass but don't catch intentional mutations
-- Tests look thorough but miss edge cases
-- Tests mock so much they test mocks, not code
-
-**Check:** break the code on purpose (mutation testing, or revert the
-fix). A test that still passes does not test the behavior.
-
----
 
 ### Level 2: Adversarial Verification (Subagent Pattern)
 
@@ -370,7 +293,7 @@ Require evidence of test quality as well as test existence.
 
 **Three-Pillar Coverage:**
 
-```markdown
+````markdown
 ## Coverage Requirements (Iron Law Compliant)
 
 ### 1. Line Coverage
@@ -403,7 +326,7 @@ def is_adult(age): return age > 18
 
 # If tests still pass, they don't actually test boundary!
 ```
-```
+````
 
 **Coverage Verification Protocol:**
 
@@ -422,6 +345,46 @@ mutmut results
 # [E-COV2] Branch coverage: 73% (target: 70%) - PASS
 # [E-COV3] Mutation score: 65% (target: 60%) - PASS
 ```
+
+---
+
+## BDD Test Structure
+
+Tests in this repository use this shape, so a reader can find the
+behavior under test without reading the body:
+
+```python
+class TestFeatureName:
+    """
+    Feature: [Clear feature description]
+
+    As a [stakeholder]
+    I want [feature capability]
+    So that [benefit/value]
+    """
+
+    @pytest.mark.unit
+    def test_scenario_with_clear_outcome(self):
+        """
+        Scenario: [Clear scenario description]
+        Given [initial context]
+        When [action occurs]
+        Then [expected outcome]
+        """
+        # Arrange (Given)
+        # Act (When)
+        # Assert (Then)
+```
+
+**BDD Checklist:**
+- [ ] Test class has Feature docstring (As a/I want/So that)
+- [ ] Test method has Scenario docstring (Given/When/Then)
+- [ ] Test describes BEHAVIOR not implementation
+- [ ] Test name reflects the scenario, not the method being tested
+
+Tests that look right but do not verify behavior, and the ones a
+model writes for its own implementation, are catalogued in
+[anti-cargo-cult.md](anti-cargo-cult.md#with-iron-law-enforcement).
 
 ---
 
@@ -495,42 +458,6 @@ will see it:
 - Coverage gate output after the retrofit.
 - The hook, rule, or check that would have caught the order, if one
   is missing.
-
----
-
-### Case Study: The "Documentation Exception" Violation (2025-01-15)
-
-**Context:** Creating a new skill (`rigorous-reasoning`) for anti-sycophancy reasoning.
-
-**Violation:** Created 8 markdown files (SKILL.md and 7 modules) and updated README/hook without writing any tests first.
-
-**What was skipped:**
-1. The skill was treated as documentation, though skills have testable
-   structure.
-2. The existing hook test was taken as proof, though it tested only JSON
-   serialization.
-3. Speed was the reason given, which moved the cost to the next change.
-
-**Detection:** User invoked `/fix-workflow` asking about Iron Law compliance.
-
-**Remediation:**
-1. Wrote 37 BDD-style tests covering:
-   - Skill existence and structure (6 tests)
-   - Module existence and content (14 parametrized tests)
-   - Hook integration (3 tests)
-   - Required sections and patterns (14 tests)
-2. Found and fixed one test (spec mismatch: "polite" vs "politeness")
-3. All 37 tests passed
-
-**Lessons Learned:**
-- Markdown files have testable structure (existence, sections, patterns)
-- "ls -la shows files exist" shows existence, and functional verification
-  is a separate check
-- Tests for skills should verify: existence, required content, module links, hook integration
-
-**Prevention Added:**
-- A section in red-flags.md: "The Documentation Exception Family"
-- This case study as documentation
 
 ---
 

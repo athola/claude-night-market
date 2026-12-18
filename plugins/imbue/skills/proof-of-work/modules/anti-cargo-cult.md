@@ -121,14 +121,29 @@ it should work, test it.
 
 ### With iron-law-enforcement
 
-**Cargo cult TDD anti-patterns:**
+**Cargo cult TDD anti-patterns:** tests that look right but do not
+verify behavior.
 
-| TDD Theater | Reality | Iron Law Check |
-|-------------|---------|----------------|
-| Tests pass but don't test behavior | Ritual testing | Mutation testing |
-| Tests copied from examples | Ritual inclusion | Behavior verification |
-| 100% coverage with trivial assertions | Metric gaming | Meaningful coverage |
-| Test implementation, not behavior | Wrong focus | State what should happen, in domain terms |
+| Anti-Pattern | Description | Detection |
+|--------------|-------------|-----------|
+| **Assert True** | Tests that always pass | `assert True`, `expect(true).toBe(true)` |
+| **Implementation Testing** | Tests HOW not WHAT | Mocking every internal |
+| **Copy-Paste Tests** | Tests copied from examples | No understanding of what's being tested |
+| **Coverage Gaming** | 100% coverage with trivial tests | High coverage, low mutation score |
+| **Behavior Blindness** | Tests that don't catch real bugs | Mutation testing fails |
+
+**Model-written tests:**
+
+Tests written by the same model that wrote the implementation are prone
+to these patterns:
+
+- Tests validate the AI's implementation, not desired behavior
+- Tests pass but don't catch intentional mutations
+- Tests look thorough but miss edge cases
+- Tests mock so much they test mocks, not code
+
+**Check:** break the code on purpose (mutation testing, or revert the
+fix). A test that still passes does not test the behavior.
 
 ## Recovery Protocol
 

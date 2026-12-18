@@ -113,6 +113,67 @@ Markdown and config files have testable structure, so they get tests.
 | "It's just configuration" | The file parses, carries the expected content, and handles edge cases |
 | "The user wanted it fast" | The tests still run first: writing them early is where design issues show |
 
+### Execution markdown is code
+
+Markdown files under `skills/`, `agents/`, `modules/`, and `commands/`
+directories are execution markdown: Claude reads them as behavioral
+instructions. They take content assertions from the L1/L2/L3 taxonomy
+in `leyline:testing-quality-standards/modules/content-assertion-levels.md`.
+These levels measure assertion depth, and are unrelated to the five
+check levels in [iron-law-enforcement.md](iron-law-enforcement.md).
+
+- **L1 assertions** (keyword presence) are the minimum for any skill or
+  module change.
+- **L2 assertions** (code example validity) are required when the file
+  contains JSON, YAML, or code blocks that Claude will copy as
+  templates.
+- **L3 assertions** (behavioral contracts) are required when the file
+  defines decision frameworks, version gates, or behavioral guidance
+  that affects user outcomes.
+
+The case study below needed 37 BDD tests for a single skill's content.
+The assertion levels say which of those tests to write.
+
+### Case study: The "Documentation Exception" Violation (2025-01-15)
+
+**Context:** Creating a new skill (`rigorous-reasoning`) for
+anti-sycophancy reasoning.
+
+**Violation:** Created 8 markdown files (SKILL.md and 7 modules) and
+updated README/hook without writing any tests first.
+
+**What was skipped:**
+
+1. The skill was treated as documentation, though skills have testable
+   structure.
+2. The existing hook test was taken as proof, though it tested only JSON
+   serialization.
+3. Speed was the reason given, which moved the cost to the next change.
+
+**Detection:** User invoked `/fix-workflow` asking about Iron Law
+compliance.
+
+**Remediation:**
+
+1. Wrote 37 BDD-style tests covering:
+   - Skill existence and structure (6 tests)
+   - Module existence and content (14 parametrized tests)
+   - Hook integration (3 tests)
+   - Required sections and patterns (14 tests)
+2. Found and fixed one test (spec mismatch: "polite" vs "politeness")
+3. All 37 tests passed
+
+**Lessons Learned:**
+
+- Markdown files have testable structure (existence, sections, patterns)
+- "ls -la shows files exist" shows existence, and functional verification
+  is a separate check
+- Tests for skills should verify: existence, required content, module
+  links, hook integration
+
+**Prevention Added:** the "Documentation Exception" family above, and
+this case study.
+
 ## The Cargo Cult Family
 
 Code or patterns adopted without being explained.
