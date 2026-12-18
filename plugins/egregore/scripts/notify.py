@@ -43,7 +43,7 @@ from typing import Any
 from config import AlertsConfig, OverseerConfig, load_config
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _vendored_leyline_sibling_plugins import (  # noqa: E402 - after sys.path setup
+from _vendored_leyline_sibling_plugins import (
     sibling_plugin_dir,
 )
 
@@ -193,7 +193,7 @@ def _is_event_enabled(alerts_cfg: AlertsConfig, event: Any) -> bool:
 # --- Egregore wrappers (source defaults to "egregore") --------------
 
 
-def _build_ctx(  # noqa: PLR0913, PLR0917 - mirrors AlertContext field order for positional callers
+def _build_ctx(  # noqa: PLR0917 - mirrors AlertContext field order for positional callers
     ctx: Any | None,
     work_item_id: str,
     work_item_ref: str,

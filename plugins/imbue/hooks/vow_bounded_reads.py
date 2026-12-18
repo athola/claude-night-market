@@ -303,7 +303,7 @@ _Settle = Callable[[float, bool, "list[str]"], "tuple[float, bool, list[str]]"]
 
 def _atomic_increment(
     path: Path, weight: float = 1.0, settle: _Settle | None = None
-) -> float:  # noqa: PLR0912 - POSIX flock requires explicit branch per errno value; cannot reduce without losing error granularity
+) -> float:
     """Atomically read-modify-write the counter at *path*.
 
     Returns the new count, *weight* higher than before. *settle*, when

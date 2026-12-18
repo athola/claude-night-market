@@ -151,7 +151,7 @@ def _save_state(path: Path, state: dict) -> None:
             return
         os.ftruncate(fd, 0)
         os.write(fd, json.dumps(state).encode("utf-8"))
-    except Exception as exc:  # noqa: S110 - state write is best-effort; hook must not crash
+    except Exception as exc:  # state write is best-effort; hook must not crash
         print(f"[guard-scope-ramp] WARN: state write failed: {exc}", file=sys.stderr)
     finally:
         os.close(fd)
@@ -215,7 +215,7 @@ def _append_ledger(entry: dict) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(entry) + "\n")
-    except Exception as exc:  # noqa: S110 - ledger is best-effort; hook must not crash
+    except Exception as exc:  # ledger is best-effort; hook must not crash
         print(f"[guard-scope-ramp] WARN: ledger write failed: {exc}", file=sys.stderr)
 
 
