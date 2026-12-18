@@ -192,14 +192,21 @@ class WarRoomOrchestrator:
             raise
 
         finally:
-            session.metrics["end_time"] = datetime.now().isoformat()
-            # Capture any fallback notices
-            fallback_notice = get_fallback_notice()
-            if fallback_notice:
-                session.artifacts["fallback_notice"] = fallback_notice
-            self._persist_session(session)
+            self._finalize_session(session)
 
         return session
+
+    def _finalize_session(self, session: WarRoomSession) -> None:
+        """Stamp the end time, keep any fallback notice, and persist.
+
+        Runs whether the session completed or failed, for both the
+        standard and the Delphi flow.
+        """
+        session.metrics["end_time"] = datetime.now().isoformat()
+        fallback_notice = get_fallback_notice()
+        if fallback_notice:
+            session.artifacts["fallback_notice"] = fallback_notice
+        self._persist_session(session)
 
     def _require_native_responder(self) -> None:
         """Refuse a full panel run that cannot produce a decision.

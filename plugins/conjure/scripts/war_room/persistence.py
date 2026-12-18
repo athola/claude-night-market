@@ -219,35 +219,22 @@ def list_sessions(
     """List all War Room sessions."""
     sessions: list[dict[str, Any]] = []
 
-    # Active sessions
-    war_table = strategeion / "war-table"
-    if war_table.exists():
-        for session_dir in war_table.iterdir():
-            if not session_dir.is_dir():
-                continue
+    # Active sessions: war-table/<session>/session.json
+    for session_file in (strategeion / "war-table").glob("*/session.json"):
+        summary = _load_session_summary(session_file, archived=False)
+        if summary is not None:
+            sessions.append(summary)
+
+    # Archived sessions: campaign-archive/<project>/<date>/<session>/session.json
+    if include_archived:
+        archive = strategeion / "campaign-archive"
+        for session_file in archive.glob("*/*/*/session.json"):
             summary = _load_session_summary(
-                session_dir / "session.json", archived=False
+                session_file,
+                archived=True,
+                project=session_file.parents[2].name,
             )
             if summary is not None:
                 sessions.append(summary)
-
-    # Archived sessions
-    if include_archived:
-        archive = strategeion / "campaign-archive"
-        if archive.exists():
-            for project_dir in archive.iterdir():
-                if not project_dir.is_dir():
-                    continue
-                for date_dir in project_dir.iterdir():
-                    if not date_dir.is_dir():
-                        continue
-                    for session_dir in date_dir.iterdir():
-                        summary = _load_session_summary(
-                            session_dir / "session.json",
-                            archived=True,
-                            project=project_dir.name,
-                        )
-                        if summary is not None:
-                            sessions.append(summary)
 
     return sessions

@@ -12,7 +12,6 @@ from scripts.war_room.experts import (
     EXPERT_CONFIGS,
     FULL_COUNCIL,
     clear_availability_cache,
-    get_fallback_notice,
 )
 from scripts.war_room.models import WarRoomSession
 from scripts.war_room.phases import (
@@ -97,12 +96,7 @@ async def convene_delphi(
         raise
 
     finally:
-        session.metrics["end_time"] = datetime.now().isoformat()
-        # Capture any fallback notices
-        fallback_notice = get_fallback_notice()
-        if fallback_notice:
-            session.artifacts["fallback_notice"] = fallback_notice
-        orch._persist_session(session)
+        orch._finalize_session(session)
 
     return session
 
