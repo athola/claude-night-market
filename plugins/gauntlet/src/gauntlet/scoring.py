@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from gauntlet.ml import get_blend_weights, score_answer_quality
-from gauntlet.ml.features import _word_set
+from gauntlet.ml.features import word_set
 from gauntlet.models import Challenge, ChallengeResult, ChallengeType
 
 # ---------------------------------------------------------------------------
@@ -42,10 +42,10 @@ def _word_overlap_ratio(reference: str, candidate: str) -> float:
     dump partial credit, while an answer just past the allowance loses
     little either way.
     """
-    ref = _word_set(reference)
+    ref = word_set(reference)
     if not ref:
         return 0.0
-    can = _word_set(candidate)
+    can = word_set(candidate)
     recall = len(ref & can) / len(ref)
     allowance = _OPEN_ENDED_LENGTH_ALLOWANCE * len(ref)
     return recall * min(1.0, allowance / len(can)) ** 2 if can else 0.0

@@ -15,12 +15,12 @@ from gauntlet.graph import GraphStore  # noqa: E402 - must follow importorskip
 from gauntlet.incremental import (  # noqa: E402 - must follow importorskip
     ChangedFilesUnavailableError,
     _changed_or_report,
-    _validate_ref,
     collect_files,
     find_dependents,
     full_build,
     get_changed_files,
     incremental_update,
+    validate_ref,
 )
 from gauntlet.models import (  # noqa: E402 - must follow importorskip
     EdgeKind,
@@ -53,36 +53,36 @@ class TestValidateRef:
 
     @pytest.mark.unit
     def test_valid_ref_passes(self) -> None:
-        assert _validate_ref("HEAD") == "HEAD"
-        assert _validate_ref("main") == "main"
-        assert _validate_ref("abc123") == "abc123"
+        assert validate_ref("HEAD") == "HEAD"
+        assert validate_ref("main") == "main"
+        assert validate_ref("abc123") == "abc123"
 
     @pytest.mark.unit
     def test_rejects_double_dot(self) -> None:
         with pytest.raises(ValueError, match="unsafe"):
-            _validate_ref("HEAD..main")
+            validate_ref("HEAD..main")
 
     @pytest.mark.unit
     def test_rejects_backtick(self) -> None:
         with pytest.raises(ValueError, match="unsafe"):
-            _validate_ref("`rm -rf /`")
+            validate_ref("`rm -rf /`")
 
     @pytest.mark.unit
     def test_rejects_semicolon(self) -> None:
         with pytest.raises(ValueError, match="unsafe"):
-            _validate_ref("HEAD; rm -rf /")
+            validate_ref("HEAD; rm -rf /")
 
     @pytest.mark.unit
     @pytest.mark.parametrize("ref", ["--output=pwned.txt", "-p", " --stat"])
     def test_rejects_a_ref_git_would_read_as_an_option(self, ref: str) -> None:
         """`git diff --output=FILE` writes FILE; a ref is never an option."""
         with pytest.raises(ValueError, match="unsafe"):
-            _validate_ref(ref)
+            validate_ref(ref)
 
     @pytest.mark.unit
     def test_rejects_at_brace(self) -> None:
         with pytest.raises(ValueError, match="unsafe"):
-            _validate_ref("HEAD@{0}")
+            validate_ref("HEAD@{0}")
 
     @pytest.mark.unit
     def test_rejects_pipe(self) -> None:
@@ -93,7 +93,7 @@ class TestValidateRef:
         Then a ValueError is raised
         """
         with pytest.raises(ValueError, match="unsafe"):
-            _validate_ref("HEAD|cat /etc/passwd")
+            validate_ref("HEAD|cat /etc/passwd")
 
     @pytest.mark.unit
     def test_rejects_ampersand(self) -> None:
@@ -104,7 +104,7 @@ class TestValidateRef:
         Then a ValueError is raised
         """
         with pytest.raises(ValueError, match="unsafe"):
-            _validate_ref("HEAD&rm -rf /")
+            validate_ref("HEAD&rm -rf /")
 
 
 class TestGetChangedFiles:

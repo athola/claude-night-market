@@ -44,7 +44,7 @@ def _normalise(text: str) -> str:
     return text.lower().replace("'", "").replace("\u2019", "")
 
 
-def _word_set(text: str) -> set[str]:
+def word_set(text: str) -> set[str]:
     """Normalise text to a set of lowercase word tokens."""
     return set(_WORD_RE.findall(_normalise(text)))
 
@@ -70,8 +70,8 @@ def extract_answer_features(  # noqa: PLR0912 - seven feature branches require s
             "numeric_match": 0.0,
         }
 
-    ref_words = _word_set(challenge.answer)
-    ans_words = _word_set(answer)
+    ref_words = word_set(challenge.answer)
+    ans_words = word_set(answer)
     ans_word_list = _word_list(answer)
 
     if ref_words:
@@ -85,7 +85,7 @@ def extract_answer_features(  # noqa: PLR0912 - seven feature branches require s
     else:
         length_ratio = 0.0
 
-    ctx_words = _word_set(challenge.context)
+    ctx_words = word_set(challenge.context)
     if ctx_words:
         keyword_coverage = len(ctx_words & ans_words) / len(ctx_words)
     else:

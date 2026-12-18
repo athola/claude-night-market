@@ -12,7 +12,7 @@ from typing import Any
 
 from gauntlet.constants import SECURITY_KEYWORDS
 from gauntlet.graph import GraphStore
-from gauntlet.incremental import _validate_ref
+from gauntlet.incremental import validate_ref
 from gauntlet.models import EdgeKind, GraphNode, NodeKind, Resolution
 
 _DEFAULT_WEIGHTS = {
@@ -94,7 +94,7 @@ def parse_git_diff_ranges(
             empty dict means an empty diff, never a failure.
 
     """
-    ref = _validate_ref(base_ref)
+    ref = validate_ref(base_ref)
     try:
         result = subprocess.run(
             ["git", "-c", "core.quotepath=off", "diff", "--unified=0", ref],

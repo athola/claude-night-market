@@ -63,7 +63,7 @@ _SKIP_DIRS = {
 }
 
 
-def _validate_ref(ref: str) -> str:
+def validate_ref(ref: str) -> str:
     """Validate a git ref to prevent injection.
 
     A ref starting with ``-`` reaches git as an option, and
@@ -91,7 +91,7 @@ def get_changed_files(base_ref: str = "HEAD", cwd: str | None = None) -> list[st
     rooted at a subdirectory joins them to. git's default is paths
     relative to the repository top level.
     """
-    ref = _validate_ref(base_ref)
+    ref = validate_ref(base_ref)
     try:
         result = subprocess.run(
             ["git", "diff", "--name-only", "--no-renames", "--relative", ref],
