@@ -231,33 +231,24 @@ class QuotaTracker:
 
         """
         self._load_usage()
-        warnings = []
 
-        # Calculate usage percentages (guard against zero config limits)
-        rpm_percent = (
-            (self.usage.requests_this_minute / self.config.requests_per_minute) * 100
-            if self.config.requests_per_minute > 0
-            else 100.0
+        # (label, used, limit) per meter. A zero limit reads as exhausted.
+        meters = (
+            (
+                "RPM",
+                self.usage.requests_this_minute,
+                self.config.requests_per_minute,
+            ),
+            ("Daily requests", self.usage.requests_today, self.config.requests_per_day),
+            ("TPM", self.usage.tokens_this_minute, self.config.tokens_per_minute),
+            ("Daily tokens", self.usage.tokens_today, self.config.tokens_per_day),
         )
-        daily_percent = (
-            (self.usage.requests_today / self.config.requests_per_day) * 100
-            if self.config.requests_per_day > 0
-            else 100.0
-        )
-        tpm_percent = (
-            (self.usage.tokens_this_minute / self.config.tokens_per_minute) * 100
-            if self.config.tokens_per_minute > 0
-            else 100.0
-        )
-        daily_tokens_percent = (
-            (self.usage.tokens_today / self.config.tokens_per_day) * 100
-            if self.config.tokens_per_day > 0
-            else 100.0
-        )
+        readings = [
+            (label, used, limit, (used / limit) * 100 if limit > 0 else 100.0)
+            for label, used, limit in meters
+        ]
 
-        # Determine status level
-        max_usage = max(rpm_percent, daily_percent, tpm_percent, daily_tokens_percent)
-
+        max_usage = max(percent for _, _, _, percent in readings)
         if max_usage >= CRITICAL_THRESHOLD:
             level = "critical"
         elif max_usage >= WARNING_THRESHOLD:
@@ -265,27 +256,11 @@ class QuotaTracker:
         else:
             level = "healthy"
 
-        # Generate warnings
-        if rpm_percent >= WARNING_THRESHOLD:
-            warnings.append(
-                f"RPM at {rpm_percent:.1f}% "
-                f"({self.usage.requests_this_minute}/{self.config.requests_per_minute})",
-            )
-        if daily_percent >= WARNING_THRESHOLD:
-            warnings.append(
-                f"Daily requests at {daily_percent:.1f}% "
-                f"({self.usage.requests_today}/{self.config.requests_per_day})",
-            )
-        if tpm_percent >= WARNING_THRESHOLD:
-            warnings.append(
-                f"TPM at {tpm_percent:.1f}% "
-                f"({self.usage.tokens_this_minute}/{self.config.tokens_per_minute})",
-            )
-        if daily_tokens_percent >= WARNING_THRESHOLD:
-            warnings.append(
-                f"Daily tokens at {daily_tokens_percent:.1f}% "
-                f"({self.usage.tokens_today}/{self.config.tokens_per_day})",
-            )
+        warnings = [
+            f"{label} at {percent:.1f}% ({used}/{limit})"
+            for label, used, limit, percent in readings
+            if percent >= WARNING_THRESHOLD
+        ]
 
         return level, warnings
 

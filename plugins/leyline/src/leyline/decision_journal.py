@@ -462,9 +462,8 @@ def append_entry(
     if f"<!-- key: {key} -->" in content:
         return content
 
-    if supersedes is not None:
-        if f"## {supersedes}:" not in content:
-            raise ValueError(f"cannot supersede unknown entry {supersedes!r}")
+    if supersedes is not None and f"## {supersedes}:" not in content:
+        raise ValueError(f"cannot supersede unknown entry {supersedes!r}")
 
     # Every meta field is made one line here, once, and the renderers and
     # the index row read the result: a newline in any of them forged a
@@ -514,8 +513,7 @@ def _supersede(content: str, old_id: str, new_id: str) -> str:
         )
     new_status = f"- Status: superseded-by: {new_id}"
     content = content[: m.start()] + new_status + content[m.end() :]
-    content = _set_index_status(content, old_id, f"superseded-by: {new_id}")
-    return content
+    return _set_index_status(content, old_id, f"superseded-by: {new_id}")
 
 
 # ---------------------------------------------------------------------------
