@@ -216,41 +216,18 @@ Is the knowledge...
 
 ## Storage Locations
 
-| Knowledge Type | Location | Format |
-|----------------|----------|--------|
-| Meta-learning patterns | `docs/knowledge-corpus/` | Full memory palace entry |
-| Skill design insights | `skills/*/modules/` | Technique module |
-| Tool/library knowledge | `docs/references/` | Quick reference |
-| Temporary insights | Digital garden seedling | Lightweight note |
+Evergreen meta-learning goes to `docs/knowledge-corpus/` as a full
+palace entry, and a passing insight becomes a garden seedling. The
+location matrix and an entry template per type are in
+`modules/storage-patterns.md`.
 
-## The Tidying Imperative (KonMari-Inspired)
+## Tidying
 
-> "A cluttered palace is a cluttered mind."
-
-New knowledge often displaces old, but **time is not the criterion**.
-Relevance and aspirational alignment are.
-
-### The Master Curator
-The human in the loop defines what stays. Before major tidying:
-1. **Who are you becoming?** - Your aspirations as a developer
-2. **What excites you now?** - Genuine enthusiasm, not "should"
-3. **What have you outgrown?** - Past interests consciously left behind
-
-### The Two Questions
-For each piece of knowledge, both must be yes:
-- **Does it spark joy?** - Genuine enthusiasm, not obligation
-- **Does it serve your aspirations?** - Aligned with who you're becoming
-
-### Tidying Actions
-
-| Finding | Action |
-|---------|--------|
-| Supersedes | Archive old with gratitude, link as context |
-| Contradicts | Evaluate both, keep what sparks joy |
-| No longer aligned | Release with gratitude |
-| Complements | Create bidirectional links |
-
-**"I might need this someday"** is fear talking. Release it.
+New knowledge often displaces old. Relevance to the curator's current
+aspirations decides what stays, not age, and the human in the loop
+makes the call. The KonMari questions and the tidying actions
+(supersedes, contradicts, complements) are in
+`modules/konmari-tidying.md`.
 
 ## Marginal Value Filtering and Quality Scoring
 
