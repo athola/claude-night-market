@@ -30,10 +30,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from shared.vow_utils import (  # noqa: E402 - hook script must inject sys.path before importing sibling shared/ module
     SHELL_TOOLS,
+    emit_vow,
     git_commit_message_offset,
     git_commit_offset,
     is_git_commit,
-    shadow_mode_active,
     vow_output,
 )
 
@@ -273,24 +273,12 @@ def main() -> None:
         ):
             sys.exit(0)
 
-        shadow = shadow_mode_active()
-        decision = "warn" if shadow else "block"
-        reason = (
+        emit_vow(
+            "vow-no-ai-attribution",
             "Vow violation: AI attribution detected in commit message. "
             "Night Market vow prohibits AI attribution strings in commits "
-            "(Hard vow). "
-            + (
-                "Shadow mode active -- this will block once VOW_SHADOW_MODE=0."
-                if shadow
-                else ""
-            )
-        )
-
-        output = vow_output(enforce=decision == "block", reason=reason)
-        print(json.dumps(output))
-        print(
-            f"[vow-no-ai-attribution] {decision.upper()}: AI attribution in commit",
-            file=sys.stderr,
+            "(Hard vow). ",
+            "AI attribution in commit",
         )
         sys.exit(0)
 

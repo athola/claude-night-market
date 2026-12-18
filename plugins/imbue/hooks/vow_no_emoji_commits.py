@@ -19,9 +19,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from shared.vow_utils import (  # noqa: E402 - hook script must inject sys.path before importing sibling shared/ module
     SHELL_TOOLS,
+    emit_vow,
     git_commit_spans,
-    shadow_mode_active,
-    vow_output,
 )
 
 # The astral emoji blocks are emoji throughout. U+2300-27BF and the
@@ -74,23 +73,11 @@ def main() -> None:
         if not any(_has_emoji(command[start:end]) for start, end in spans):
             sys.exit(0)
 
-        shadow = shadow_mode_active()
-        decision = "warn" if shadow else "block"
-        reason = (
+        emit_vow(
+            "vow-no-emoji-commits",
             "Vow violation: emoji character detected in commit message. "
-            "Night Market vow prohibits emoji in commit messages (Hard vow). "
-            + (
-                "Shadow mode active -- this will block once VOW_SHADOW_MODE=0."
-                if shadow
-                else ""
-            )
-        )
-
-        output = vow_output(enforce=decision == "block", reason=reason)
-        print(json.dumps(output))
-        print(
-            f"[vow-no-emoji-commits] {decision.upper()}: emoji in commit",
-            file=sys.stderr,
+            "Night Market vow prohibits emoji in commit messages (Hard vow). ",
+            "emoji in commit",
         )
         sys.exit(0)
 

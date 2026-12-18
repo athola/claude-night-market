@@ -204,7 +204,7 @@ class TestShadowMode:
         with patch.dict("os.environ", {}, clear=False):
             env = {"VOW_SHADOW_MODE": "1"}
             with patch.dict("os.environ", env):
-                assert hook_module.shadow_mode_active() is True
+                assert sys.modules["shared.vow_utils"].shadow_mode_active() is True
 
     @pytest.mark.unit
     def test_shadow_mode_disabled_by_zero(self, hook_module):
@@ -215,7 +215,7 @@ class TestShadowMode:
         Then it returns False
         """
         with patch.dict("os.environ", {"VOW_SHADOW_MODE": "0"}):
-            assert hook_module.shadow_mode_active() is False
+            assert sys.modules["shared.vow_utils"].shadow_mode_active() is False
 
     @pytest.mark.unit
     @pytest.mark.parametrize("val", ["false", "no"])
@@ -227,7 +227,7 @@ class TestShadowMode:
         Then it returns False
         """
         with patch.dict("os.environ", {"VOW_SHADOW_MODE": val}):
-            assert hook_module.shadow_mode_active() is False
+            assert sys.modules["shared.vow_utils"].shadow_mode_active() is False
 
 
 class TestMainHook:

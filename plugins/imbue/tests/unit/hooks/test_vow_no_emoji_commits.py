@@ -175,7 +175,7 @@ class TestShadowMode:
         Then it returns True
         """
         with patch.dict("os.environ", {"VOW_SHADOW_MODE": "1"}):
-            assert hook_module.shadow_mode_active() is True
+            assert sys.modules["shared.vow_utils"].shadow_mode_active() is True
 
     @pytest.mark.unit
     def test_shadow_mode_disabled_by_zero(self, hook_module):
@@ -186,7 +186,7 @@ class TestShadowMode:
         Then it returns False
         """
         with patch.dict("os.environ", {"VOW_SHADOW_MODE": "0"}):
-            assert hook_module.shadow_mode_active() is False
+            assert sys.modules["shared.vow_utils"].shadow_mode_active() is False
 
 
 class TestMainHook:

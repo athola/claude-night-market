@@ -14,6 +14,7 @@ in one audited place rather than triplicating it.
 
 from __future__ import annotations
 
+import json
 import os
 import sys
 import tempfile
@@ -44,6 +45,7 @@ from shared._vendored_leyline_shell_command import (
 __all__ = [
     "OFF_VALUES",
     "O_NOFOLLOW",
+    "emit_vow",
     "fd_owned_by_us",
     "git_commit_end",
     "git_commit_message_offset",
@@ -144,6 +146,20 @@ def vow_output(enforce: bool, reason: str) -> dict[str, Any]:
     else:
         hook["additionalContext"] = reason
     return {"hookSpecificOutput": hook}
+
+
+def emit_vow(tag: str, reason: str, summary: str) -> None:
+    """Print the PreToolUse output and a stderr line for a vow that fired.
+
+    In shadow mode the reason gains a note that the vow will block once
+    ``VOW_SHADOW_MODE=0``, and the output warns instead of denying.
+    """
+    shadow = shadow_mode_active()
+    if shadow:
+        reason += "Shadow mode active -- this will block once VOW_SHADOW_MODE=0."
+    print(json.dumps(vow_output(enforce=not shadow, reason=reason)))
+    decision = "warn" if shadow else "block"
+    print(f"[{tag}] {decision.upper()}: {summary}", file=sys.stderr)
 
 
 def read_counter_path(session_id: str) -> Path:
