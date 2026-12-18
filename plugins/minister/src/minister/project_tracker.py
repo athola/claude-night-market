@@ -18,7 +18,7 @@ import sys
 from dataclasses import asdict, dataclass, fields
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from minister._vendored_leyline_atomic_file import write_atomic
 from minister._vendored_leyline_sibling_plugins import sibling_plugin_dir
@@ -385,18 +385,8 @@ class ProjectTracker:
                 )
 
 
-def build_cli_parser() -> argparse.ArgumentParser:
-    """Create the CLI parser shared by scripts and tests."""
-    parser = argparse.ArgumentParser(
-        description="GitHub-centric initiative tracker for Claude Night Market",
-    )
-    parser.add_argument(
-        "--output-json",
-        action="store_true",
-        help="Output results as JSON for programmatic use",
-    )
-    subparsers = parser.add_subparsers(dest="command", help="Available commands")
-
+def _add_task_subparser(subparsers: Any) -> None:
+    """Register the ``add`` command and its required task fields."""
     add_parser = subparsers.add_parser("add", help="Add a new task")
     add_parser.add_argument("--id", required=True, help="Task ID")
     add_parser.add_argument("--title", required=True, help="Task title")
@@ -422,6 +412,21 @@ def build_cli_parser() -> argparse.ArgumentParser:
     )
     add_parser.add_argument("--due", required=True, help="Due date (YYYY-MM-DD)")
     add_parser.add_argument("--github-issue", help="GitHub issue or PR URL/number")
+
+
+def build_cli_parser() -> argparse.ArgumentParser:
+    """Create the CLI parser shared by scripts and tests."""
+    parser = argparse.ArgumentParser(
+        description="GitHub-centric initiative tracker for Claude Night Market",
+    )
+    parser.add_argument(
+        "--output-json",
+        action="store_true",
+        help="Output results as JSON for programmatic use",
+    )
+    subparsers = parser.add_subparsers(dest="command", help="Available commands")
+
+    _add_task_subparser(subparsers)
 
     update_parser = subparsers.add_parser("update", help="Update a task")
     update_parser.add_argument("--id", required=True, help="Task ID")
@@ -469,72 +474,89 @@ def run_cli(argv: list[str] | None = None) -> int:
 
     try:
         tracker = ProjectTracker()
-
-        if args.command == "add":
-            task = Task(
-                id=args.id,
-                title=args.title,
-                initiative=args.initiative,
-                phase=args.phase,
-                priority=args.priority,
-                status="To Do",
-                owner=args.owner,
-                effort_hours=args.effort,
-                completion_percent=0,
-                due_date=args.due,
-                created_date=datetime.now(timezone.utc).isoformat(),
-                updated_date=datetime.now(timezone.utc).isoformat(),
-                github_issue=args.github_issue,
-            )
-            tracker.add_task(task)
-            add_result: dict[str, Any] = {
-                "command": "add",
-                "task_id": task.id,
-                "title": task.title,
-                "initiative": task.initiative,
-            }
-            _output_result(add_result, args)
-
-        elif args.command == "update":
-            updates = _collect_updates(args)
-            if updates:
-                tracker.update_task(args.id, updates)
-                _output_result(
-                    {"command": "update", "task_id": args.id, "updates": updates},
-                    args,
-                )
-            else:
-                _output_result(
-                    {
-                        "command": "update",
-                        "task_id": args.id,
-                        "message": "No updates specified",
-                    },
-                    args,
-                )
-
-        elif args.command == "status":
-            report = tracker.get_status_report()
-            if hasattr(args, "github_comment") and args.github_comment:
-                print(tracker.format_github_comment(report))
-            else:
-                _output_result({"command": "status", "report": report}, args)
-
-        elif args.command == "export":
-            output_path = Path(args.output)
-            tracker.export_csv(output_path)
-            export_result: dict[str, Any] = {
-                "command": "export",
-                "output_file": str(output_path),
-                "tasks_exported": len(tracker.data.tasks),
-            }
-            _output_result(export_result, args)
-
+        _CLI_COMMANDS[args.command](tracker, args)
         return 0
 
     except Exception as e:
         _output_error(f"Error executing command: {e}", args)
         return 1
+
+
+def _cli_add(tracker: ProjectTracker, args: argparse.Namespace) -> None:
+    """Add a new To Do task from the ``add`` arguments and report it."""
+    task = Task(
+        id=args.id,
+        title=args.title,
+        initiative=args.initiative,
+        phase=args.phase,
+        priority=args.priority,
+        status="To Do",
+        owner=args.owner,
+        effort_hours=args.effort,
+        completion_percent=0,
+        due_date=args.due,
+        created_date=datetime.now(timezone.utc).isoformat(),
+        updated_date=datetime.now(timezone.utc).isoformat(),
+        github_issue=args.github_issue,
+    )
+    tracker.add_task(task)
+    add_result: dict[str, Any] = {
+        "command": "add",
+        "task_id": task.id,
+        "title": task.title,
+        "initiative": task.initiative,
+    }
+    _output_result(add_result, args)
+
+
+def _cli_update(tracker: ProjectTracker, args: argparse.Namespace) -> None:
+    """Apply the given field updates to a task, or report that none were given."""
+    updates = _collect_updates(args)
+    if updates:
+        tracker.update_task(args.id, updates)
+        _output_result(
+            {"command": "update", "task_id": args.id, "updates": updates},
+            args,
+        )
+    else:
+        _output_result(
+            {
+                "command": "update",
+                "task_id": args.id,
+                "message": "No updates specified",
+            },
+            args,
+        )
+
+
+def _cli_status(tracker: ProjectTracker, args: argparse.Namespace) -> None:
+    """Print the status report, as a GitHub comment when asked."""
+    report = tracker.get_status_report()
+    if hasattr(args, "github_comment") and args.github_comment:
+        print(tracker.format_github_comment(report))
+    else:
+        _output_result({"command": "status", "report": report}, args)
+
+
+def _cli_export(tracker: ProjectTracker, args: argparse.Namespace) -> None:
+    """Write every task to the CSV file named by ``--output`` and report it."""
+    output_path = Path(args.output)
+    tracker.export_csv(output_path)
+    export_result: dict[str, Any] = {
+        "command": "export",
+        "output_file": str(output_path),
+        "tasks_exported": len(tracker.data.tasks),
+    }
+    _output_result(export_result, args)
+
+
+#: The handler for each subcommand ``build_cli_parser`` defines.
+_CLI_COMMANDS: dict[str, Callable[[ProjectTracker, argparse.Namespace], None]] = {
+    "add": _cli_add,
+    "update": _cli_update,
+    "status": _cli_status,
+    "export": _cli_export,
+}
 
 
 def _output_result(result: dict[str, Any], args: argparse.Namespace) -> None:
