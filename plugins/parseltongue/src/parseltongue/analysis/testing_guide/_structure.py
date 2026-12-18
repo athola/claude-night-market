@@ -19,11 +19,55 @@ _NON_FIXTURE_CONSTRUCTORS = frozenset(
     {"Path", "PurePath", "Mock", "MagicMock", "AsyncMock"}
 )
 _EXCEPTION_SUFFIXES = ("Error", "Exception", "Warning")
+# Substrings that mark source code as doing I/O a test would mock.
+_IO_MARKERS = ("open(", "requests.", "aiohttp", "connect(", "fetch")
+# (regex, assertion name) for each assertion style a test file can use.
+_ASSERTION_PATTERNS = (
+    (r"\bassert\b", "assert"),
+    (r"assertEqual", "assertEqual"),
+    (r"assertRaises", "assertRaises"),
+    (r"assertIn", "assertIn"),
+    (r"assertTrue", "assertTrue"),
+    (r"assertFalse", "assertFalse"),
+    (r"assertIsNone", "assertIsNone"),
+    (r"pytest\.raises", "pytest.raises"),
+)
 
 
 def _names_test(test_name: str, function_name: str) -> bool:
     """Return True when function_name is a whole underscore-run of test_name."""
     return bool(re.search(rf"(?:^|_){re.escape(function_name)}(?:_|$)", test_name))
+
+
+def _advice(kind: str, priority: str, message: str) -> dict[str, Any]:
+    """Build one ``{type, priority, message}`` test recommendation."""
+    return {"type": kind, "priority": priority, "message": message}
+
+
+def _missing_test_recommendations(
+    tested_names: set[str], source_functions: list[str]
+) -> list[dict[str, Any]]:
+    """Return a high-priority recommendation per source function with no test.
+
+    A function counts as tested when a test is named after it exactly,
+    as ``test_<name>``, or with the name as a whole underscore run.
+    """
+    recommendations: list[dict[str, Any]] = []
+    for func in source_functions:
+        if (
+            func not in tested_names
+            and f"test_{func}" not in tested_names
+            and not any(_names_test(t, func) for t in tested_names)
+        ):
+            recommendations.append(
+                {
+                    "type": "missing_test",
+                    "function": func,
+                    "priority": "high",
+                    "message": f"No test found for '{func}'",
+                }
+            )
+    return recommendations
 
 
 class TestStructureMixin:
@@ -226,78 +270,37 @@ class TestStructureMixin:
         Returns:
             List of recommendation dictionaries
         """
-        recommendations: list[dict[str, Any]] = []
-
-        # Find untested functions
-        tested_names = set(test_info.get("tested_functions", []))
-        for func in source_functions:
-            if func not in tested_names and f"test_{func}" not in tested_names:
-                has_test = any(_names_test(t, func) for t in tested_names)
-                if not has_test:
-                    recommendations.append(
-                        {
-                            "type": "missing_test",
-                            "function": func,
-                            "priority": "high",
-                            "message": f"No test found for '{func}'",
-                        }
-                    )
+        recommendations = _missing_test_recommendations(
+            set(test_info.get("tested_functions", [])), source_functions
+        )
 
         # Check assertion variety
-        assertion_types = test_info.get("assertion_types", set())
-        if len(assertion_types) <= 1:
+        if len(test_info.get("assertion_types", set())) <= 1:
             recommendations.append(
-                {
-                    "type": "assertion_variety",
-                    "priority": "medium",
-                    "message": "Low assertion variety.",
-                }
+                _advice("assertion_variety", "medium", "Low assertion variety.")
             )
-
-        # Check fixture usage
         if not test_info.get("uses_fixtures", False):
             recommendations.append(
-                {
-                    "type": "fixtures",
-                    "priority": "medium",
-                    "message": "No pytest fixtures detected.",
-                }
+                _advice("fixtures", "medium", "No pytest fixtures detected.")
             )
-
-        # Check parametrize usage
         if (
             not test_info.get("uses_parametrize", False)
             and len(source_functions) > MIN_FUNCTIONS_FOR_PARAMETRIZE
         ):
             recommendations.append(
-                {
-                    "type": "parametrize",
-                    "priority": "low",
-                    "message": "Consider @pytest.mark.parametrize.",
-                }
+                _advice("parametrize", "low", "Consider @pytest.mark.parametrize.")
             )
-
-        # Check mock usage for external dependencies
-        if not test_info.get("uses_mocks", False):
-            has_io = any(
-                kw in code
-                for kw in [
-                    "open(",
-                    "requests.",
-                    "aiohttp",
-                    "connect(",
-                    "fetch",
-                ]
-            )
-            if has_io:
-                recommendations.append(
-                    {
-                        "type": "mocking",
-                        "priority": "medium",
-                        "message": "Source has I/O operations "
-                        "but tests don't use mocks.",
-                    }
+        # Source doing I/O should have its dependencies mocked.
+        if not test_info.get("uses_mocks", False) and any(
+            kw in code for kw in _IO_MARKERS
+        ):
+            recommendations.append(
+                _advice(
+                    "mocking",
+                    "medium",
+                    "Source has I/O operations but tests don't use mocks.",
                 )
+            )
 
         return recommendations
 
@@ -338,16 +341,7 @@ class TestStructureMixin:
                         info["uses_fixtures"] = True
 
         # Check assertions via regex
-        for pattern, name in [
-            (r"\bassert\b", "assert"),
-            (r"assertEqual", "assertEqual"),
-            (r"assertRaises", "assertRaises"),
-            (r"assertIn", "assertIn"),
-            (r"assertTrue", "assertTrue"),
-            (r"assertFalse", "assertFalse"),
-            (r"assertIsNone", "assertIsNone"),
-            (r"pytest\.raises", "pytest.raises"),
-        ]:
+        for pattern, name in _ASSERTION_PATTERNS:
             if re.search(pattern, test_code):
                 info["assertion_types"].add(name)
 

@@ -218,28 +218,13 @@ async def detect_missing_await(
         node.name for node in ast.walk(tree) if isinstance(node, ast.AsyncFunctionDef)
     }
 
-    # ``self.f()`` can only reach a method of the class it is written in.
-    enclosing_class: dict[int, set[str]] = {}
-    for cls in (n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)):
-        names = {
-            stmt.name for stmt in cls.body if isinstance(stmt, ast.AsyncFunctionDef)
-        }
-        for inner in ast.walk(cls):
-            enclosing_class[id(inner)] = names
+    enclosing_class = _enclosing_class_coroutines(tree)
 
     for node in ast.walk(tree):
         if not isinstance(node, ast.AsyncFunctionDef):
             continue
         own_methods = enclosing_class.get(id(node), set())
-        # A name awaited or handed to a call (gather, create_task, ...) later
-        # is not a dropped coroutine. Returning it unawaited still is.
-        consumed = {
-            name.id
-            for use in ast.walk(node)
-            if isinstance(use, (ast.Await, ast.Call))
-            for name in ast.walk(use)
-            if isinstance(name, ast.Name) and isinstance(name.ctx, ast.Load)
-        }
+        consumed = _consumed_names(node)
         lines = [
             call.lineno
             for call in _unawaited_calls(node.body, consumed)
@@ -253,6 +238,38 @@ async def detect_missing_await(
             }
 
     return {"missing_awaits": missing_awaits}
+
+
+def _enclosing_class_coroutines(tree: ast.Module) -> dict[int, set[str]]:
+    """Map each node inside a class, by id, to that class's async method names.
+
+    ``self.f()`` can only reach a method of the class it is written in.
+    A node in a nested class maps to the innermost class, which
+    ``ast.walk`` visits last.
+    """
+    enclosing_class: dict[int, set[str]] = {}
+    for cls in (n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)):
+        names = {
+            stmt.name for stmt in cls.body if isinstance(stmt, ast.AsyncFunctionDef)
+        }
+        for inner in ast.walk(cls):
+            enclosing_class[id(inner)] = names
+    return enclosing_class
+
+
+def _consumed_names(node: ast.AsyncFunctionDef) -> set[str]:
+    """Return the names a function awaits or passes to a call.
+
+    A name awaited or handed to a call (gather, create_task, ...) later
+    is not a dropped coroutine. Returning it unawaited still is.
+    """
+    return {
+        name.id
+        for use in ast.walk(node)
+        if isinstance(use, (ast.Await, ast.Call))
+        for name in ast.walk(use)
+        if isinstance(name, ast.Name) and isinstance(name.ctx, ast.Load)
+    }
 
 
 def _targets_coroutine(

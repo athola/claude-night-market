@@ -37,29 +37,9 @@ async def analyze_testing_patterns(
     if tree is None:
         return {"testing_analysis": {}, **(err or {})}
 
-    uses_pytest_asyncio = False
-    async_test_count = 0
-    uses_asyncmock = False
-    timeout_testing = False
-    concurrency_testing = False
-
-    for node in ast.walk(tree):
-        if isinstance(node, ast.AsyncFunctionDef):
-            if node.name.startswith("test_"):
-                async_test_count += 1
-
-            for decorator in node.decorator_list:
-                if isinstance(decorator, ast.Attribute) and decorator.attr == "asyncio":
-                    uses_pytest_asyncio = True
-
-        if isinstance(node, ast.Call) and is_call_to(node, "AsyncMock"):
-            uses_asyncmock = True
-
-    if "TimeoutError" in code or "wait_for" in code:
-        timeout_testing = True
-
-    if "asyncio.gather" in code or "create_task" in code:
-        concurrency_testing = True
+    uses_pytest_asyncio, async_test_count, uses_asyncmock = _async_test_usage(tree)
+    timeout_testing = "TimeoutError" in code or "wait_for" in code
+    concurrency_testing = "asyncio.gather" in code or "create_task" in code
 
     return {
         "testing_analysis": {
@@ -72,6 +52,27 @@ async def analyze_testing_patterns(
             "concurrency_testing": concurrency_testing,
         }
     }
+
+
+def _async_test_usage(tree: ast.Module) -> tuple[bool, int, bool]:
+    """Return (uses pytest-asyncio, async test count, uses AsyncMock).
+
+    pytest-asyncio counts when any async function carries an
+    ``@<x>.asyncio`` decorator.
+    """
+    uses_pytest_asyncio = False
+    async_test_count = 0
+    uses_asyncmock = False
+    for node in ast.walk(tree):
+        if isinstance(node, ast.AsyncFunctionDef):
+            if node.name.startswith("test_"):
+                async_test_count += 1
+            for decorator in node.decorator_list:
+                if isinstance(decorator, ast.Attribute) and decorator.attr == "asyncio":
+                    uses_pytest_asyncio = True
+        if isinstance(node, ast.Call) and is_call_to(node, "AsyncMock"):
+            uses_asyncmock = True
+    return uses_pytest_asyncio, async_test_count, uses_asyncmock
 
 
 def _is_loop_close(call: ast.Call) -> bool:
@@ -142,6 +143,40 @@ async def analyze_event_loop_usage(code: str) -> dict[str, Any]:
     }
 
 
+def _best_practice_checks(
+    code: str, error_result: dict[str, Any], resource_result: dict[str, Any]
+) -> tuple[tuple[str, bool, str], ...]:
+    """Return (practice, followed, recommendation if not) for each of four checks.
+
+    Checks async context managers, try/except, resource cleanup and
+    concurrent processing, in that order.
+    """
+    services = resource_result["resource_management"].get("services", {})
+    return (
+        (
+            "context_manager_usage",
+            "__aenter__" in code or "async with" in code,
+            "Use async context managers for resources",
+        ),
+        (
+            "error_handling",
+            bool(error_result["error_handling"].get("try_catch_blocks")),
+            "Add try/except blocks for error handling",
+        ),
+        (
+            "resource_cleanup",
+            any(s.get("closes_session", False) for s in services.values())
+            or "__aexit__" in code,
+            "Ensure resources are properly cleaned up",
+        ),
+        (
+            "concurrent_processing",
+            "asyncio.gather" in code or "create_task" in code,
+            "Consider concurrent processing with asyncio.gather",
+        ),
+    )
+
+
 async def validate_best_practices(code: str) -> dict[str, Any]:
     """Validate async code against best practices.
 
@@ -165,43 +200,21 @@ async def validate_best_practices(code: str) -> dict[str, Any]:
             }
         }
 
-    good_practices: dict[str, bool] = {}
-    recommendations: list[str] = []
-    score = 0.0
-    total_checks = 4
-
-    if "__aenter__" in code or "async with" in code:
-        good_practices["context_manager_usage"] = True
-        score += 1
-    else:
-        recommendations.append("Use async context managers for resources")
-
     error_result, resource_result = await asyncio.gather(
         analyze_error_handling(code, _tree=tree),
         analyze_resource_management(code, _tree=tree),
     )
-
-    if error_result["error_handling"].get("try_catch_blocks"):
-        good_practices["error_handling"] = True
-        score += 1
-    else:
-        recommendations.append("Add try/except blocks for error handling")
-
-    services = resource_result["resource_management"].get("services", {})
-    if (
-        any(s.get("closes_session", False) for s in services.values())
-        or "__aexit__" in code
-    ):
-        good_practices["resource_cleanup"] = True
-        score += 1
-    else:
-        recommendations.append("Ensure resources are properly cleaned up")
-
-    if "asyncio.gather" in code or "create_task" in code:
-        good_practices["concurrent_processing"] = True
-        score += 1
-    else:
-        recommendations.append("Consider concurrent processing with asyncio.gather")
+    checks = _best_practice_checks(code, error_result, resource_result)
+    good_practices: dict[str, bool] = {}
+    recommendations: list[str] = []
+    score = 0.0
+    total_checks = len(checks)
+    for practice, passed, recommendation in checks:
+        if passed:
+            good_practices[practice] = True
+            score += 1
+        else:
+            recommendations.append(recommendation)
 
     compliance_score = score / total_checks if total_checks > 0 else 0.0
 

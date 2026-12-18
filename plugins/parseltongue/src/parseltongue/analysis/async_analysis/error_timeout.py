@@ -32,6 +32,34 @@ def _extract_handler_info(
     return type_name, has_return
 
 
+def _function_error_handling(
+    node: ast.AsyncFunctionDef,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Return the try blocks in one async function and its handling summary.
+
+    Nested functions are walked too. The summary records whether any try
+    exists, the sorted exception types caught, and whether any handler
+    returns, which counts as graceful degradation.
+    """
+    blocks: list[dict[str, Any]] = []
+    exception_types: list[str] = []
+    graceful_degradation = False
+    for child in ast.walk(node):
+        if isinstance(child, ast.Try):
+            blocks.append({"line_number": child.lineno, "function": node.name})
+            for handler in child.handlers:
+                type_name, has_return = _extract_handler_info(handler)
+                if type_name:
+                    exception_types.append(type_name)
+                if has_return:
+                    graceful_degradation = True
+    return blocks, {
+        "has_error_handling": bool(blocks),
+        "exception_types": sorted(set(exception_types)),
+        "graceful_degradation": graceful_degradation,
+    }
+
+
 async def analyze_error_handling(
     code: str, _tree: ast.Module | None = None
 ) -> dict[str, Any]:
@@ -57,33 +85,9 @@ async def analyze_error_handling(
 
     for node in ast.walk(tree):
         if isinstance(node, ast.AsyncFunctionDef):
-            function_name = node.name
-            has_error_handling = False
-            exception_types: list[str] = []
-            graceful_degradation = False
-
-            for child in ast.walk(node):
-                if isinstance(child, ast.Try):
-                    has_error_handling = True
-                    try_catch_blocks.append(
-                        {
-                            "line_number": child.lineno,
-                            "function": function_name,
-                        }
-                    )
-
-                    for handler in child.handlers:
-                        type_name, has_return = _extract_handler_info(handler)
-                        if type_name:
-                            exception_types.append(type_name)
-                        if has_return:
-                            graceful_degradation = True
-
-            functions[function_name] = {
-                "has_error_handling": has_error_handling,
-                "exception_types": sorted(set(exception_types)),
-                "graceful_degradation": graceful_degradation,
-            }
+            blocks, summary = _function_error_handling(node)
+            try_catch_blocks.extend(blocks)
+            functions[node.name] = summary
 
     return {
         "error_handling": {

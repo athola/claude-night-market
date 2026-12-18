@@ -14,7 +14,7 @@ checkers narrow the dict keys callers rely on.
 from __future__ import annotations
 
 import re
-from typing import Any, TypedDict
+from typing import Any, Callable, TypedDict
 
 
 class QualityAspects(TypedDict):
@@ -36,6 +36,45 @@ class QualityEnvelope(TypedDict):
     quality_assessment: QualityAssessment
 
 
+#: (detects the practice, score points, aspect raised to 70, strength noted)
+_STRENGTH_CHECKS: tuple[tuple[Callable[[str], bool], int, str, str], ...] = (
+    (
+        lambda code: "@pytest.fixture" in code or "@fixture" in code,
+        10,
+        "maintainability",
+        "Uses pytest fixtures",
+    ),
+    (
+        lambda code: bool(re.search(r"class\s+Test\w+", code)),
+        10,
+        "organization",
+        "Organized in test classes",
+    ),
+    (
+        lambda code: bool(re.search(r'""".*"""', code, re.DOTALL)),
+        5,
+        "readability",
+        "Has docstrings",
+    ),
+)
+
+
+def _neutral_quality() -> dict[str, Any]:
+    """Return a quality assessment with every score at the neutral 50."""
+    return {
+        "score": 50,
+        "aspects": {
+            "readability": 50,
+            "maintainability": 50,
+            "coverage": 50,
+            "organization": 50,
+        },
+        "strengths": [],
+        "weaknesses": [],
+        "improvements": [],
+    }
+
+
 def evaluate_test_quality(code: str) -> dict[str, Any]:
     """Evaluate the overall quality of test code.
 
@@ -49,41 +88,16 @@ def evaluate_test_quality(code: str) -> dict[str, Any]:
         "improvements": [...]}}``. Callers can narrow with
         ``cast(QualityEnvelope, result)``.
     """
-    quality: dict[str, Any] = {
-        "score": 50,
-        "aspects": {
-            "readability": 50,
-            "maintainability": 50,
-            "coverage": 50,
-            "organization": 50,
-        },
-        "strengths": [],
-        "weaknesses": [],
-        "improvements": [],
-    }
-
+    quality = _neutral_quality()
     if not code:
         return {"quality_assessment": quality}
 
     score = 50
-
-    # Check for fixtures
-    if "@pytest.fixture" in code or "@fixture" in code:
-        score += 10
-        quality["aspects"]["maintainability"] = 70
-        quality["strengths"].append("Uses pytest fixtures")
-
-    # Check for test classes
-    if re.search(r"class\s+Test\w+", code):
-        score += 10
-        quality["aspects"]["organization"] = 70
-        quality["strengths"].append("Organized in test classes")
-
-    # Check for docstrings
-    if re.search(r'""".*"""', code, re.DOTALL):
-        score += 5
-        quality["aspects"]["readability"] = 70
-        quality["strengths"].append("Has docstrings")
+    for matches, points, aspect, strength in _STRENGTH_CHECKS:
+        if matches(code):
+            score += points
+            quality["aspects"][aspect] = 70
+            quality["strengths"].append(strength)
 
     # Check for assertions
     assert_count = len(re.findall(r"\bassert\b", code))

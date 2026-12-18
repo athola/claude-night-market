@@ -179,6 +179,32 @@ def _check_task_group_pattern(
             task_group_functions.append(node.name)
 
 
+def _usage_summaries(
+    gather_functions: list[str],
+    gather_error_handling: str,
+    create_task_functions: list[str],
+    task_group_functions: list[str],
+) -> dict[str, Any]:
+    """Summarize gather, create_task and TaskGroup use across functions.
+
+    Each summary lists the distinct function names, sorted, and appears
+    only when some function uses that pattern.
+    """
+    summaries: dict[str, Any] = {}
+    if gather_functions:
+        summaries["gather_usage"] = {
+            "functions": sorted(set(gather_functions)),
+            "error_handling": gather_error_handling,
+        }
+    if create_task_functions:
+        summaries["create_task_usage"] = {
+            "functions": sorted(set(create_task_functions))
+        }
+    if task_group_functions:
+        summaries["task_group_usage"] = {"functions": sorted(set(task_group_functions))}
+    return summaries
+
+
 async def analyze_concurrency_patterns(
     code: str, _tree: ast.Module | None = None
 ) -> dict[str, Any]:
@@ -203,39 +229,29 @@ async def analyze_concurrency_patterns(
     gather_functions: list[str] = []
     create_task_functions: list[str] = []
     task_group_functions: list[str] = []
-
     gather_error_handling = "none"
-
     for node in ast.walk(tree):
-        if isinstance(node, ast.AsyncFunctionDef):
-            function_name = node.name
-            concurrent_calls, err_handling = _analyze_gather_pattern(
-                node, gather_functions
-            )
-            if err_handling != "none":
-                gather_error_handling = err_handling
-            _check_create_task_pattern(node, create_task_functions)
-            _check_task_group_pattern(node, task_group_functions)
+        if not isinstance(node, ast.AsyncFunctionDef):
+            continue
+        concurrent_calls, err_handling = _analyze_gather_pattern(node, gather_functions)
+        if err_handling != "none":
+            gather_error_handling = err_handling
+        _check_create_task_pattern(node, create_task_functions)
+        _check_task_group_pattern(node, task_group_functions)
+        if concurrent_calls:
+            # One concurrent call is reported bare, several as a list.
+            patterns[node.name] = {
+                "concurrent_operations": concurrent_calls[0]
+                if len(concurrent_calls) == 1
+                else concurrent_calls,
+            }
 
-            if concurrent_calls:
-                patterns[function_name] = {
-                    "concurrent_operations": concurrent_calls[0]
-                    if len(concurrent_calls) == 1
-                    else concurrent_calls,
-                }
-
-    if gather_functions:
-        patterns["gather_usage"] = {
-            "functions": sorted(set(gather_functions)),
-            "error_handling": gather_error_handling,
-        }
-
-    if create_task_functions:
-        patterns["create_task_usage"] = {
-            "functions": sorted(set(create_task_functions))
-        }
-
-    if task_group_functions:
-        patterns["task_group_usage"] = {"functions": sorted(set(task_group_functions))}
-
+    patterns.update(
+        _usage_summaries(
+            gather_functions,
+            gather_error_handling,
+            create_task_functions,
+            task_group_functions,
+        )
+    )
     return {"concurrency_patterns": patterns}
