@@ -87,6 +87,28 @@ def test_tasks_manager_reports_tasks_unavailable_without_abstract(
     ]
 
 
+def test_tasks_manager_fails_the_import_when_abstract_is_broken(
+    tmp_path: Path,
+) -> None:
+    """GIVEN an abstract plugin beside sanctum that lacks a symbol
+    WHEN tasks_manager is imported
+    THEN the ImportError propagates instead of being reported as absence
+    """
+    script = _isolated_copy(tmp_path, "tasks_manager.py")
+    abstract = tmp_path / "plugins" / "abstract"
+    (abstract / ".claude-plugin").mkdir(parents=True)
+    package = abstract / "src" / "abstract"
+    package.mkdir(parents=True)
+    (package / "__init__.py").write_text("")
+    (package / "tasks_manager_base.py").write_text("TasksManager = object\n")
+
+    result = _run("-c", "import tasks_manager", cwd=script.parent)
+
+    assert result.returncode != 0
+    assert "ImportError" in result.stderr
+    assert "abstract plugin not found" not in result.stderr
+
+
 class TestVendoredSiblingLocator:
     """The vendored locator finds siblings in both install layouts."""
 

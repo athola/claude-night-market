@@ -32,9 +32,11 @@ try:
         get_claude_code_version,
         is_tasks_available,
     )
-except ImportError:
-    import sys
-
+except ModuleNotFoundError as exc:
+    # Only an absent abstract is a supported state. A missing symbol or a
+    # broken module inside an installed abstract is a bug and propagates.
+    if exc.name != "abstract":
+        raise
     sys.stderr.write(
         "Warning: abstract plugin not found. Task management features disabled.\n"
     )
