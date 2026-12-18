@@ -234,7 +234,7 @@ class TestUnparseableResponses:
 
 @pytest.mark.unit
 def test_canary_opener_follows_https_redirects() -> None:
-    opener = verify_canaries._https_only_opener()
+    opener = verify_canaries.https_only_opener()
 
     assert any(
         isinstance(h, urllib.request.HTTPRedirectHandler) for h in opener.handlers

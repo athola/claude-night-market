@@ -146,7 +146,7 @@ class _CredentialSafeRedirect(urllib.request.HTTPRedirectHandler):
         return new
 
 
-def _https_only_opener() -> urllib.request.OpenerDirector:
+def https_only_opener() -> urllib.request.OpenerDirector:
     """An opener with an https handler and nothing for file:, ftp: or data:.
 
     Built handler by handler rather than with ``build_opener``, which
@@ -180,7 +180,7 @@ def urllib_transport(
         return Response(REFUSED, "", {}, error=refused)
     try:
         request = urllib.request.Request(url, headers=dict(headers))  # noqa: S310 - opener has only an https handler, file: and ftp: fail
-        with _https_only_opener().open(request, timeout=timeout) as reply:
+        with https_only_opener().open(request, timeout=timeout) as reply:
             raw = reply.read(MAX_BODY_BYTES + 1)
             if len(raw) > MAX_BODY_BYTES:
                 return Response(
