@@ -68,7 +68,7 @@ def _from_entry(
     hint: str,
     answer: str | None = None,
 ) -> Challenge:
-    """Build a challenge on *entry*; the answer defaults to its detail."""
+    """Build an open-answer challenge on *entry*; the answer defaults to its detail."""
     return Challenge(
         id=_make_id(),
         type=challenge_type,
@@ -96,16 +96,21 @@ def _generate_multiple_choice(entry: KnowledgeEntry) -> Challenge:
     random.shuffle(options)
     letter = chr(ord("A") + options.index(correct))
 
-    challenge = _from_entry(
-        entry,
-        ChallengeType.MULTIPLE_CHOICE,
-        f"What best describes '{entry.concept}' in {entry.module}?\n\n"
-        + "\n".join(f"{chr(ord('A') + i)}) {opt}" for i, opt in enumerate(options)),
-        f"Look at the module: {entry.module}",
+    return Challenge(
+        id=_make_id(),
+        type=ChallengeType.MULTIPLE_CHOICE,
+        knowledge_entry_id=entry.id,
+        difficulty=entry.difficulty,
+        prompt=(
+            f"What best describes '{entry.concept}' in {entry.module}?\n\n"
+            + "\n".join(f"{chr(ord('A') + i)}) {opt}" for i, opt in enumerate(options))
+        ),
+        context=entry.detail,
         answer=letter,
+        options=options,
+        hints=[f"Look at the module: {entry.module}"],
+        scope_files=_scope(entry),
     )
-    challenge.options = options
-    return challenge
 
 
 def _generate_explain_why(entry: KnowledgeEntry) -> Challenge:
