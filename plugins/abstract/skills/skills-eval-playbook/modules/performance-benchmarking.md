@@ -2,7 +2,10 @@
 
 ## Overview
 
-The performance benchmarking framework provides detailed analysis of skill performance characteristics, including execution speed, memory usage, token efficiency, and scalability. This enables data-driven optimization decisions and validates skills meet performance standards.
+This module sketches how to benchmark a skill on four axes: execution
+speed, memory use, token efficiency, and scalability. The classes below
+are illustrative designs that no script ships. Running Benchmarks lists
+the two scripts that measure part of this.
 
 ## Benchmarking Categories
 
@@ -231,7 +234,7 @@ class ScalabilityBenchmark:
         return results
 ```
 
-## detailed Benchmarking Suite
+## Complete Benchmarking Suite
 
 ### Complete Benchmark Runner
 
@@ -331,6 +334,9 @@ Overall Performance Score: 92/100 (Excellent)
 
 ### 2. JSON Format
 
+The same result as the table above, for tooling. A markdown report
+renders these fields with one heading per category.
+
 ```json
 {
   "skill_name": "skills-eval",
@@ -362,51 +368,6 @@ Overall Performance Score: 92/100 (Excellent)
 }
 ```
 
-### 3. Markdown Report
-
-```markdown
-# Performance Benchmark Report: skills-eval
-
-**Overall Score:** 92/100 (Excellent)
-
-## Execution Performance
-
-- **Load Time:** 12.5ms
-- **Grade:** A (Excellent)
-- **Analysis:** Fast loading, well-optimized structure
-
-## Memory Usage
-
-- **Baseline:** 245 KB
-- **Peak:** 512 KB
-- **Efficiency:** 0.48 (Good)
-- **Memory Leaks:** None detected
-
-## Token Efficiency
-
-- **Estimated Tokens:** 1,847
-- **Category:** Excellent
-- **Tokens per Feature:** 184.7
-- **Optimization Potential:** 0%
-
-## Scalability
-
-| Concurrency | Execution Time | Scaling |
-|------------|---------------|---------|
-| 1 thread   | 12.5ms        | 1.0x    |
-| 2 threads  | 18.3ms        | 1.46x   |
-| 4 threads  | 25.1ms        | 2.01x   |
-| 8 threads  | 35.7ms        | 2.85x   |
-
-**Scaling Factor:** 2.85x (Good)
-
-## Recommendations
-
-- No critical optimizations needed
-- Consider caching for repeated operations
-- Excellent performance across all metrics
-```
-
 ## Running Benchmarks
 
 ### Command-Line Usage
@@ -424,28 +385,9 @@ python3 scripts/tool_performance_analyzer.py skills/skills-eval-playbook
 
 ### Integration with Monitoring
 
-```python
-# Continuous performance monitoring
-class PerformanceMonitor:
-    """Monitor skill performance over time"""
-
-    def track_performance(self, skill_path: str) -> None:
-        """Track and store performance metrics"""
-        benchmark = PerformanceBenchmarkSuite()
-        results = benchmark.benchmark_skill(skill_path)
-
-        # Store results with timestamp
-        self.store_results(results, timestamp=datetime.now())
-
-        # Alert on degradation
-        if self.detect_degradation(results):
-            self.send_alert(skill_path, results)
-
-    def generate_trend_report(self, skill_path: str, days: int = 30) -> TrendReport:
-        """Generate performance trend analysis"""
-        historical_data = self.load_historical_data(skill_path, days)
-        return self.analyze_trends(historical_data)
-```
+To track a skill over time, store each suite result with a timestamp
+and compare it against the stored baseline with
+`detect_performance_regression` (under Regression Detection below).
 
 ## Best Practices
 

@@ -2,7 +2,9 @@
 
 ## Overview
 
-Progressive disclosure structures skills so Claude loads only what's needed when it's needed. This keeps context windows efficient while maintaining detailed functionality.
+Progressive disclosure structures skills so Claude loads only what it
+needs, when it needs it. The context window stays small while the
+detail stays available.
 
 ## Core Principle
 
@@ -187,135 +189,23 @@ High-level task list with module pointers:
 
 ### What Goes in Modules
 
-#### 1. Deep Dives
-
-detailed coverage of specific topics:
-
-```markdown
-# TDD Methodology for Skills
-
-## RED Phase: Complete Guide
-
-### Designing Pressure Scenarios
-
-Create scenarios combining:
-1. Time pressure ("quickly")
-2. Ambiguity ("standard approach")
-3. Multiple requirements
-4. Edge cases
-
-[... detailed examples and analysis ...]
-```
-
-#### 2. Advanced Techniques
-
-Beyond basic usage:
-
-```markdown
-# Advanced Patterns
-
-## Multi-Skill Composition
-
-When skills need to work together:
-[... detailed composition strategies ...]
-
-## Conditional Loading
-
-Load modules based on context:
-[... conditional logic examples ...]
-```
-
-#### 3. Edge Cases and Troubleshooting
-
-Specific problems and solutions:
-
-```markdown
-# Troubleshooting
-
-## Skill Not Activating
-
-Symptoms:
-- Claude doesn't load skill for relevant tasks
-- Activation is inconsistent
-
-Causes:
-1. Description too generic
-2. Missing discovery terms
-3. Competing skills
-
-Solutions:
-[... detailed debugging steps ...]
-```
-
-#### 4. Extended Examples
-
-Additional real-world scenarios:
-
-```markdown
-# Example Gallery
-
-## Example 1: Security Skill
-
-Complete TDD cycle for API security:
-[... full detailed example ...]
-
-## Example 2: Testing Skill
-
-[... another complete example ...]
-```
+Everything the 80/20 cut left out, one topic per file: deep dives
+(`modules/tdd-methodology.md`), advanced techniques such as multi-skill
+composition or conditional loading, edge cases and troubleshooting
+(symptoms, causes, fixes), and extended examples. Each module opens with
+its own title and stands alone. Loading it needs no other module.
 
 ## Progressive Complexity Pattern
 
-Structure content from simple to complex:
+Structure content from simple to complex across the files:
 
-### SKILL.md: Entry Level
+| Level | File | Example content |
+|-------|----------|-----------------|
+| Entry | SKILL.md Quick Start | "1. Document failures 2. Write skill 3. Test improvements" |
+| Intermediate | Module body | Basic approach: 3 pressure scenarios, run without the skill, record failures verbatim |
+| Advanced | Later module section | Multi-factor pressure (4+ factors), adversarial scenarios aimed at specific rationalizations |
 
-```markdown
-## Quick Start
-
-1. Document failures
-2. Write skill
-3. Test improvements
-
-See modules for details.
-```
-
-### Module: Intermediate
-
-```markdown
-# TDD Methodology
-
-## Basic Approach
-
-1. Create 3 pressure scenarios
-2. Run without skill
-3. Document failures verbatim
-
-## Scenario Design
-
-Combine these factors:
-- Time pressure
-- Ambiguity
-- Multiple requirements
-
-[... examples and guidance ...]
-```
-
-### Module Section: Advanced
-
-```markdown
-## Advanced Scenario Design
-
-### Multi-Factor Pressure
-
-Combine 4+ challenge factors:
-[... sophisticated examples ...]
-
-### Adversarial Testing
-
-Design scenarios to trigger specific rationalizations:
-[... advanced techniques ...]
-```
+A reader who stops at any level has a working method for that level.
 
 ## Loading Patterns
 
@@ -453,26 +343,7 @@ tdd-workflow/
 **Typical usage**: 450 + 350 = 800 lines
 **Full exploration**: All 1,800 lines
 
-### Example 2: Security Skill
-
-```
-secure-api/
-├── SKILL.md (400 lines)
-│   ├── Core Requirements
-│   ├── One Example
-│   └── Module Links
-└── modules/
-    ├── authentication.md (300 lines)
-    ├── validation.md (250 lines)
-    ├── error-handling.md (200 lines)
-    └── advanced-threats.md (350 lines)
-```
-
-**Total**: 1,500 lines
-**Initial load**: 400 lines
-**Task-specific**: 400 + 300 = 700 lines
-
-### Example 3: Monolithic (Anti-Pattern)
+### Example 2: Monolithic (Anti-Pattern)
 
  **Don't do this:**
 ```
@@ -541,19 +412,9 @@ skill-name/
 - Examples: `modules/examples.md`
 ```
 
-```markdown
-# modules/authentication.md (300 lines)
-[Detailed authentication content]
-
-# modules/validation.md (250 lines)
-[Detailed validation content]
-
-# modules/error-handling.md (200 lines)
-[Detailed error handling content]
-
-# modules/examples.md (150 lines)
-[All examples]
-```
+Each module listed under Detailed Topics holds the section it replaced:
+authentication 300 lines, validation 250, error handling 200, examples
+150.
 
 ## Validation
 
@@ -589,4 +450,5 @@ Progressive disclosure principles:
 5. **Progressive complexity** (simple to advanced)
 6. **Token budgeting** (~800 initial, ~1,500 with modules)
 
-Goal: Claude loads minimum content needed for current task, with clear path to deeper details when required.
+Goal: Claude loads the minimum content the current task needs, with a
+clear path to deeper detail when required.
