@@ -71,6 +71,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **minister and memory-palace find leyline through the vendored
   `sibling_plugin_dir`.** A leyline directory with no `.claude-plugin`
   manifest is no longer taken for an install.
+- **conserve's PreCompact archive reads errors from tool output.** Tool
+  results arrive as a list of text items, and errors were taken only from
+  assistant text, where few appear. Decisions still come from assistant
+  text only.
+- **Oversized skill modules are split.** Each lands under 500 lines:
+  - abstract hook-authoring gains `hook-version-notes.md`,
+    `performance-tuning.md` and `scope-patterns.md`, and its
+    implementation patterns live once, in `common-patterns.md`.
+  - subagent-testing gains `test-records-and-automation.md`.
+  - conjure delegation-core gains `observed-failures.md`, so each provider
+    skill loads about 300 fewer lines.
+  - conserve context-optimization gains `agent-teams.md`.
+  - imbue proof-of-work drops `iron-law-enforcement.md` under 500 lines,
+    merging its cargo-cult table into `anti-cargo-cult.md`.
+  - sanctum pr-review splits into one module per phase.
+  - scribe slop-detector gains `research-markers.md`,
+    `punctuation-patterns.md` and `shape-patterns.md`.
+- **Repeated code now lives once**, with unchanged output:
+  - the three root plugin runners share `scripts/plugin_runner.sh`;
+  - pensive's nine Rust line detectors share one scan loop;
+  - parseltongue's async analyzers share one parse preamble and import
+    their siblings rather than taking them as callables;
+  - leyline's quota status is table-driven;
+  - conjure's Delphi and standard war-room runs share one finalization
+    step.
+  - imbue's vow hooks share `emit_vow` and `session_file_name`.
+- **egregore splits two hook scripts.** The night-run git helpers move to
+  `scripts/worktree_git.py` and the handoff bypass reader to
+  `scripts/argv_bypass.py`. `gate-audit` lists both, so each run starts
+  two more read agents.
+- **gauntlet and tome public names.** gauntlet `incremental.validate_ref`,
+  `ml.features.word_set` and `graph.bare_name`, and tome
+  `channels.http.https_only_opener`, lost their leading underscore because
+  other modules import them. gauntlet `constants` gains `MIN_DIFFICULTY`
+  and `MAX_DIFFICULTY`.
+- **tome counts five research channels**, the open web included, in its
+  README, manifest, agents and the book.
 
 ### Fixed
 
@@ -105,6 +142,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **memory-palace degraded mode**: the autonomy store stub lacked
   `record_decision`, so the fallback path raised where the real store
   would record.
+- **abstract `validate_plugin`** dropped every leading `.` and `/` from
+  a manifest path with `lstrip("./")`, so `./.extra/my-skill` was reported
+  missing. Only a leading `./` is dropped now.
+- **abstract `skill_validator`** reports frontmatter that is a YAML list or
+  scalar as an error instead of crashing.
+- **abstract's skill execution logger** truncated tool output before
+  redacting it, so a token cut at the limit reached the log as an
+  unmatched prefix. It now redacts first, over a bounded margin, and stops
+  a full margin short of a clipped buffer's end.
+- **abstract `LEARNINGS.md`** lists improvement suggestions in first-seen
+  order rather than hash order, so regenerating it no longer reshuffles
+  them.
+- **sanctum `tasks_manager`** reported a broken abstract install as a
+  missing one and silently disabled task management. Only a missing
+  `abstract` module takes the fallback now.
+- **gauntlet's extractor agent** passed `--output .gauntlet/knowledge.json`
+  to a flag that takes the directory, so the knowledge base landed at
+  `.gauntlet/knowledge.json/knowledge.json`, where nothing reads it.
+- **conserve's context scanner** crashed on a `package.json` whose top
+  level was not an object or whose versions were not strings.
+- **attune's war-room reversibility module** ran `scripts.war_room` without
+  the `CONJURE` guard, which executes the project's own `scripts` package
+  when run from the project directory.
+- **Docs that named things that do not exist**: memory-palace's
+  `palace_manager.py search` and `--process-queue`, oracle's venv path and
+  automatic daemon start, cartograph's explorer example and pensive's
+  architecture-review test file.
 
 ## [1.11.0] - 2026-12-14
 
