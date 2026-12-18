@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from insight_types import AnalysisContext, Finding
+from insight_types import AnalysisContext, Finding, term_overlap
 
 LENS_META = {
     "name": "pattern-lens",
@@ -93,15 +93,6 @@ def _extract_key_terms(text: str) -> set[str]:
     }
 
 
-def _term_overlap(terms_a: set[str], terms_b: set[str]) -> float:
-    """Jaccard similarity between two term sets."""
-    if not terms_a or not terms_b:
-        return 0.0
-    intersection = terms_a & terms_b
-    union = terms_a | terms_b
-    return len(intersection) / len(union)
-
-
 def analyze(context: AnalysisContext) -> list[Finding]:
     """Find shared error and friction patterns across skills."""
     if not context.metrics:
@@ -140,7 +131,7 @@ def _find_error_patterns(
         for j, (skill_j, err_j, terms_j) in enumerate(error_entries):
             if j in used or skill_j == skill_i:
                 continue
-            if _term_overlap(terms_i, terms_j) >= SIMILARITY_THRESHOLD:
+            if term_overlap(terms_i, terms_j) >= SIMILARITY_THRESHOLD:
                 group.append((skill_j, err_j))
                 used.add(j)
         if len(group) >= MIN_PATTERN_SKILLS:
@@ -200,7 +191,7 @@ def _find_friction_patterns(
         for j, (skill_j, fric_j, terms_j) in enumerate(friction_entries):
             if j in used or skill_j == skill_i:
                 continue
-            if _term_overlap(terms_i, terms_j) >= SIMILARITY_THRESHOLD:
+            if term_overlap(terms_i, terms_j) >= SIMILARITY_THRESHOLD:
                 group.append((skill_j, fric_j))
                 used.add(j)
         if len(group) >= MIN_PATTERN_SKILLS:

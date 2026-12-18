@@ -162,21 +162,7 @@ def finding_to_markdown(finding: Finding) -> str:
     lines.append("")
     lines.append(finding.summary)
     lines.append("")
-    lines.append("## Evidence")
-    lines.append("")
-    lines.append(finding.evidence)
-    lines.append("")
-    lines.append("## Recommended Action")
-    lines.append("")
-    lines.append(finding.recommendation)
-    lines.append("")
-
-    if finding.related_files:
-        lines.append("## Related Files")
-        lines.append("")
-        for f in finding.related_files:
-            lines.append(f"- `{f}`")
-        lines.append("")
+    lines.extend(finding.detail_lines())
 
     return "\n".join(lines)
 

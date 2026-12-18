@@ -48,6 +48,24 @@ class Finding:
         # GitHub titles are capped at 255 characters
         return raw[:255]
 
+    def detail_lines(self) -> list[str]:
+        """Markdown lines for the evidence, action and related files."""
+        lines = [
+            "## Evidence",
+            "",
+            self.evidence,
+            "",
+            "## Recommended Action",
+            "",
+            self.recommendation,
+            "",
+        ]
+        if self.related_files:
+            lines.extend(["## Related Files", ""])
+            lines.extend(f"- `{f}`" for f in self.related_files)
+            lines.append("")
+        return lines
+
 
 @dataclass
 class AnalysisContext:
@@ -75,3 +93,10 @@ def finding_hash(finding: Finding) -> str:
     """
     key = f"{finding.type}:{finding.skill}:{finding.dedup_key or finding.summary}"
     return hashlib.sha256(key.encode()).hexdigest()[:12]
+
+
+def term_overlap(terms_a: set[str], terms_b: set[str]) -> float:
+    """Jaccard similarity between two term sets, 0.0 when either is empty."""
+    if not terms_a or not terms_b:
+        return 0.0
+    return len(terms_a & terms_b) / len(terms_a | terms_b)
