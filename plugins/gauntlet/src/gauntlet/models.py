@@ -7,6 +7,8 @@ from dataclasses import asdict, dataclass, field
 from enum import Enum
 from typing import Any
 
+from gauntlet.constants import MAX_DIFFICULTY, MIN_DIFFICULTY
+
 # ---------------------------------------------------------------------------
 # Graph enums
 # ---------------------------------------------------------------------------
@@ -16,9 +18,12 @@ _MAX_QUALIFIED_NAME_LEN = 255
 # Codepoints below this are ASCII control characters, stripped from names.
 _MIN_PRINTABLE_CODEPOINT = 0x20
 
-# Shared 1-4 difficulty scale used by KnowledgeEntry, Challenge, AnswerRecord.
-_MIN_DIFFICULTY = 1
-_MAX_DIFFICULTY = 4
+
+def _check_difficulty(difficulty: int) -> None:
+    """Reject a difficulty outside the shared 1-4 scale."""
+    if not MIN_DIFFICULTY <= difficulty <= MAX_DIFFICULTY:
+        msg = f"difficulty must be 1-4, got {difficulty}"
+        raise ValueError(msg)
 
 
 class NodeKind(str, Enum):
@@ -267,9 +272,7 @@ class KnowledgeEntry:
         any substring of the path, so a lone string becomes a one-item
         list and anything else that is not a list of strings is refused.
         """
-        if not _MIN_DIFFICULTY <= self.difficulty <= _MAX_DIFFICULTY:
-            msg = f"difficulty must be 1-4, got {self.difficulty}"
-            raise ValueError(msg)
+        _check_difficulty(self.difficulty)
         for name in ("related_files", "tags", "consumers"):
             value = getattr(self, name)
             if isinstance(value, str):
@@ -319,9 +322,7 @@ class Challenge:
 
     def __post_init__(self) -> None:
         """Reject a difficulty outside the supported 1-4 scale."""
-        if not _MIN_DIFFICULTY <= self.difficulty <= _MAX_DIFFICULTY:
-            msg = f"difficulty must be 1-4, got {self.difficulty}"
-            raise ValueError(msg)
+        _check_difficulty(self.difficulty)
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize to a JSON-compatible dictionary."""
@@ -369,9 +370,7 @@ class AnswerRecord:
 
     def __post_init__(self) -> None:
         """Reject a difficulty outside the supported 1-4 scale."""
-        if not _MIN_DIFFICULTY <= self.difficulty <= _MAX_DIFFICULTY:
-            msg = f"difficulty must be 1-4, got {self.difficulty}"
-            raise ValueError(msg)
+        _check_difficulty(self.difficulty)
 
     def score(self) -> float:
         """Return a numeric score: pass=1.0, partial=0.5, fail=0.0."""

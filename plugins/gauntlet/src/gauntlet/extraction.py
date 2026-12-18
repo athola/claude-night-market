@@ -7,6 +7,7 @@ import hashlib
 from datetime import datetime, timezone
 from pathlib import Path
 
+from gauntlet.constants import MAX_DIFFICULTY
 from gauntlet.models import KnowledgeEntry
 
 # ---------------------------------------------------------------------------
@@ -32,7 +33,6 @@ _DIFFICULTY_THRESHOLDS = [
     (60, 3),
     (100, 4),
 ]
-_MAX_DIFFICULTY = 4
 
 # ---------------------------------------------------------------------------
 # Branch node types that add complexity
@@ -153,7 +153,7 @@ def _estimate_difficulty(node: ast.AST) -> int:
     else:
         line_count = 0
 
-    difficulty = _MAX_DIFFICULTY
+    difficulty = MAX_DIFFICULTY
     for threshold, level in _DIFFICULTY_THRESHOLDS:
         if line_count < threshold:
             difficulty = level
@@ -166,7 +166,7 @@ def _estimate_difficulty(node: ast.AST) -> int:
         if child is not node
     )
     if has_branch:
-        difficulty = min(difficulty + 1, _MAX_DIFFICULTY)
+        difficulty = min(difficulty + 1, MAX_DIFFICULTY)
 
     return difficulty
 
