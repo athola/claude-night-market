@@ -392,29 +392,37 @@ def detect_node(root: Path) -> EcosystemResult | None:
         data = json.loads(pkg_json.read_text(errors="replace"))
     except (json.JSONDecodeError, OSError):
         return None
+    # package.json is untrusted input: a non-object manifest is not a Node
+    # project, and wrong-typed fields are skipped rather than crashing the scan.
+    if not isinstance(data, dict):
+        return None
 
     deps: list[Dependency] = []
     entry_points: list[EntryPoint] = []
 
-    # Runtime dependencies
-    for name, version in data.get("dependencies", {}).items():
-        deps.append(Dependency(name, version.lstrip("^~>="), "runtime"))
-
-    # Dev dependencies
-    for name, version in data.get("devDependencies", {}).items():
-        deps.append(Dependency(name, version.lstrip("^~>="), "dev"))
+    for key, category in (("dependencies", "runtime"), ("devDependencies", "dev")):
+        section = data.get(key)
+        if not isinstance(section, dict):
+            continue
+        deps.extend(
+            Dependency(name, version.lstrip("^~>="), category)
+            for name, version in section.items()
+            if isinstance(version, str)
+        )
 
     frameworks = _match_frameworks(deps, NODE_FRAMEWORKS)
 
-    # Entry points
-    if "main" in data:
+    if isinstance(data.get("main"), str):
         entry_points.append(EntryPoint(path=data["main"], kind="main"))
-    if "bin" in data:
-        if isinstance(data["bin"], str):
-            entry_points.append(EntryPoint(path=data["bin"], kind="cli"))
-        elif isinstance(data["bin"], dict):
-            for path in data["bin"].values():
-                entry_points.append(EntryPoint(path=path, kind="cli"))
+    bin_field = data.get("bin")
+    if isinstance(bin_field, str):
+        entry_points.append(EntryPoint(path=bin_field, kind="cli"))
+    elif isinstance(bin_field, dict):
+        entry_points.extend(
+            EntryPoint(path=path, kind="cli")
+            for path in bin_field.values()
+            if isinstance(path, str)
+        )
 
     pm = _package_manager(
         root,

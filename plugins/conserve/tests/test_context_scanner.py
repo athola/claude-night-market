@@ -370,6 +370,28 @@ class TestNodeDetector:
         result = cs.detect_node(tmp_path)
         assert result is None
 
+    def test_non_object_package_json_returns_none(self, tmp_path: Path) -> None:
+        """A manifest whose top level is not an object is not a Node project."""
+        (tmp_path / "package.json").write_text("[1, 2]")
+        assert cs.detect_node(tmp_path) is None
+
+    def test_malformed_dependency_entries_are_skipped(self, tmp_path: Path) -> None:
+        """Wrong-typed maps and versions are dropped, the rest is still read."""
+        (tmp_path / "package.json").write_text(
+            json.dumps(
+                {
+                    "dependencies": {"express": "^4.0.0", "bad": 3},
+                    "devDependencies": ["typescript"],
+                    "main": 7,
+                    "bin": {"cli": "bin/cli.js", "odd": None},
+                }
+            )
+        )
+        result = cs.detect_node(tmp_path)
+        assert result is not None
+        assert [d.name for d in result.dependencies] == ["express"]
+        assert [e.path for e in result.entry_points] == ["bin/cli.js"]
+
 
 class TestRustDetector:
     """Tests for detect_rust ecosystem."""
