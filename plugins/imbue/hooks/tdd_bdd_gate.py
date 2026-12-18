@@ -20,6 +20,7 @@ BDD (Behavior-Driven Development) is enforced alongside TDD:
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -242,7 +243,7 @@ def main() -> None:
 
     # Detect headless (-p) mode via environment
     is_headless = input_data.get("headless", False) or bool(
-        __import__("os").environ.get("CLAUDE_CODE_HEADLESS")
+        os.environ.get("CLAUDE_CODE_HEADLESS")
     )
 
     # If creating new implementation without tests, inject reminder
