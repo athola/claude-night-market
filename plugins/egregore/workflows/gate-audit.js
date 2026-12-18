@@ -27,6 +27,7 @@ const input = args || {}
 
 const DEFAULT_GATES = [
   'plugins/egregore/scripts/handoff_gate.py',
+  'plugins/egregore/scripts/argv_bypass.py',
   'plugins/egregore/scripts/scope.py',
   'plugins/egregore/scripts/verdict.py',
   'plugins/egregore/scripts/night_run.py',
