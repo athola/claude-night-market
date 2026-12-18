@@ -33,11 +33,9 @@ async def analyze_testing_patterns(
     if not code:
         return {"testing_analysis": {}}
 
-    tree = _tree
+    tree, err = parse_code(code, _tree)
     if tree is None:
-        tree, err = parse_code(code)
-        if tree is None:
-            return {"testing_analysis": {}, **(err or {})}
+        return {"testing_analysis": {}, **(err or {})}
 
     uses_pytest_asyncio = False
     async_test_count = 0

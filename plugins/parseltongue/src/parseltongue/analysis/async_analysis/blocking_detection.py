@@ -162,11 +162,9 @@ async def detect_blocking_calls(
     if not code:
         return {"blocking_patterns": {}}
 
-    tree = _tree
+    tree, err = parse_code(code, _tree)
     if tree is None:
-        tree, err = parse_code(code)
-        if tree is None:
-            return {"blocking_patterns": {}, **(err or {})}
+        return {"blocking_patterns": {}, **(err or {})}
 
     blocking_patterns: dict[str, Any] = {}
     recommendations: list[str] = []
@@ -211,11 +209,9 @@ async def detect_missing_await(
     if not code:
         return {"missing_awaits": {}}
 
-    tree = _tree
+    tree, err = parse_code(code, _tree)
     if tree is None:
-        tree, err = parse_code(code)
-        if tree is None:
-            return {"missing_awaits": {}, **(err or {})}
+        return {"missing_awaits": {}, **(err or {})}
 
     missing_awaits: dict[str, Any] = {}
     coroutine_names = {

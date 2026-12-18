@@ -215,15 +215,13 @@ class PatternMatchingCoreMixin:
         if not code:
             return {"patterns": [], "optimization_suggestions": []}
 
-        tree = _tree
+        tree, err = parse_code(code, _tree)
         if tree is None:
-            tree, err = parse_code(code)
-            if tree is None:
-                return {
-                    "patterns": [],
-                    "optimization_suggestions": [],
-                    **(err or {}),
-                }
+            return {
+                "patterns": [],
+                "optimization_suggestions": [],
+                **(err or {}),
+            }
 
         patterns: list[dict[str, Any]] = []
 

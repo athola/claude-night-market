@@ -48,11 +48,9 @@ async def analyze_error_handling(
     if not code:
         return {"error_handling": {"try_catch_blocks": [], "functions": {}}}
 
-    tree = _tree
+    tree, err = parse_code(code, _tree)
     if tree is None:
-        tree, err = parse_code(code)
-        if tree is None:
-            return {"error_handling": {}, **(err or {})}
+        return {"error_handling": {}, **(err or {})}
 
     try_catch_blocks: list[dict[str, Any]] = []
     functions: dict[str, Any] = {}
@@ -174,11 +172,9 @@ async def analyze_timeouts(
     if not code:
         return {"timeout_analysis": {"wait_for_usage": {}, "functions": {}}}
 
-    tree = _tree
+    tree, err = parse_code(code, _tree)
     if tree is None:
-        tree, err = parse_code(code)
-        if tree is None:
-            return {"timeout_analysis": {}, **(err or {})}
+        return {"timeout_analysis": {}, **(err or {})}
 
     wait_for_functions: list[str] = []
     functions: dict[str, Any] = {}

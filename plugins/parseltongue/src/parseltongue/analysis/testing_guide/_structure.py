@@ -87,11 +87,9 @@ class TestStructureMixin:
         if not code:
             return {"anti_patterns": anti_patterns}
 
-        tree = _tree
+        tree, err = parse_code(code, _tree)
         if tree is None:
-            tree, err = parse_code(code)
-            if tree is None:
-                return {"anti_patterns": anti_patterns, **(err or {})}
+            return {"anti_patterns": anti_patterns, **(err or {})}
 
         self._check_direct_instantiation(tree, anti_patterns)
         self._check_private_method_testing(code, anti_patterns)

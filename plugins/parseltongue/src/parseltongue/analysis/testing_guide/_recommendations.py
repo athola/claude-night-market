@@ -119,11 +119,9 @@ def generate_test_fixtures(
     if not code:
         return {"fixtures": fixtures, "imports": imports}
 
-    tree = _tree
+    tree, err = parse_code(code, _tree)
     if tree is None:
-        tree, err = parse_code(code)
-        if tree is None:
-            return {"fixtures": fixtures, "imports": imports, **(err or {})}
+        return {"fixtures": fixtures, "imports": imports, **(err or {})}
 
     for node in ast.walk(tree):
         if isinstance(node, ast.ClassDef):
@@ -246,11 +244,9 @@ def generate_test_documentation(
     if not code:
         return {"documentation": documentation}
 
-    tree = _tree
+    tree, err = parse_code(code, _tree)
     if tree is None:
-        tree, err = parse_code(code)
-        if tree is None:
-            return {"documentation": documentation, **(err or {})}
+        return {"documentation": documentation, **(err or {})}
 
     for node in ast.walk(tree):
         if isinstance(node, ast.ClassDef) and node.name.startswith("Test"):

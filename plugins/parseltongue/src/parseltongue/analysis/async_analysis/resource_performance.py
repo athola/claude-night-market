@@ -75,11 +75,9 @@ async def analyze_resource_management(
     if not code:
         return {"resource_management": {"services": {}}}
 
-    tree = _tree
+    tree, err = parse_code(code, _tree)
     if tree is None:
-        tree, err = parse_code(code)
-        if tree is None:
-            return {"resource_management": {}, **(err or {})}
+        return {"resource_management": {}, **(err or {})}
 
     services: dict[str, Any] = {}
     has_session_management = False
@@ -125,11 +123,9 @@ async def analyze_performance(
     if not code:
         return {"performance_analysis": {"issues": {}}}
 
-    tree = _tree
+    tree, err = parse_code(code, _tree)
     if tree is None:
-        tree, err = parse_code(code)
-        if tree is None:
-            return {"performance_analysis": {}, **(err or {})}
+        return {"performance_analysis": {}, **(err or {})}
 
     issues: dict[str, Any] = {}
     concurrent_alternative: dict[str, Any] = {}

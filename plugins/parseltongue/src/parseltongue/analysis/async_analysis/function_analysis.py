@@ -30,11 +30,9 @@ async def analyze_async_functions(
     if not code:
         return {"async_functions": []}
 
-    tree = _tree
+    tree, err = parse_code(code, _tree)
     if tree is None:
-        tree, err = parse_code(code)
-        if tree is None:
-            return {"async_functions": [], **(err or {})}
+        return {"async_functions": [], **(err or {})}
 
     async_functions = []
 
@@ -72,11 +70,9 @@ async def analyze_context_managers(
     if not code:
         return {"context_managers": {}}
 
-    tree = _tree
+    tree, err = parse_code(code, _tree)
     if tree is None:
-        tree, err = parse_code(code)
-        if tree is None:
-            return {"context_managers": {}, **(err or {})}
+        return {"context_managers": {}, **(err or {})}
 
     context_managers = {}
 
@@ -199,11 +195,9 @@ async def analyze_concurrency_patterns(
     if not code:
         return {"concurrency_patterns": {}}
 
-    tree = _tree
+    tree, err = parse_code(code, _tree)
     if tree is None:
-        tree, err = parse_code(code)
-        if tree is None:
-            return {"concurrency_patterns": {}, **(err or {})}
+        return {"concurrency_patterns": {}, **(err or {})}
 
     patterns: dict[str, Any] = {}
     gather_functions: list[str] = []

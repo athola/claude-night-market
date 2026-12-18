@@ -6,6 +6,7 @@ and testing best practices recommendations.
 
 from __future__ import annotations
 
+import ast
 import inspect
 
 import pytest
@@ -485,6 +486,17 @@ class TestMixinDemotion:
             "class Adder:\n    def __init__(self, x):\n        self.x = x\n"
         )
         assert "fixtures" in result
+
+    @pytest.mark.unit
+    def test_parse_code_returns_a_supplied_tree_without_parsing(self) -> None:
+        """A pre-parsed tree comes back as is, even beside invalid source.
+
+        Composed analyzers parse once and hand the tree down, so the source
+        argument is not re-read when a tree is supplied.
+        """
+        tree = ast.parse("x = 1\n")
+        assert parse_code("def (:", tree) == (tree, None)
+        assert parse_code("def (:") == (None, {"error": "Invalid Python syntax"})
 
     @pytest.mark.unit
     def test_constants_module_carries_no_parse_code_copy(self) -> None:
