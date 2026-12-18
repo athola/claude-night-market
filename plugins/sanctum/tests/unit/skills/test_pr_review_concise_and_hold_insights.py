@@ -33,12 +33,12 @@ ENFORCEMENT = (
     / "modules"
     / "review-workflow-enforcement.md"
 )
-PHASES_1_4 = (
+PHASES_2_4 = (
     PLUGIN_ROOT
     / "command-modules"
     / "pr-review"
     / "modules"
-    / "review-workflow-phases-1-4.md"
+    / "review-workflow-phases-2-4.md"
 )
 SKILL = PLUGIN_ROOT / "skills" / "pr-review-playbook" / "SKILL.md"
 MODULE = (
@@ -142,7 +142,7 @@ class TestConciseCarveOut:
         assert "only for clarification" in SKILL.read_text(encoding="utf-8")
 
     def test_phase_4_routes_concise_through_the_suggestion_module(self) -> None:
-        text = PHASES_1_4.read_text(encoding="utf-8")
+        text = PHASES_2_4.read_text(encoding="utf-8")
         assert "--concise" in text
         assert "suggestion-comments.md" in text
 

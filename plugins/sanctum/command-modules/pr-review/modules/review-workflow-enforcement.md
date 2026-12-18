@@ -6,8 +6,10 @@ the full list of command options.
 > **See Also**:
 > [Main Command](../../../commands/pr-review.md) |
 > [Workflow Index](review-workflow.md) |
-> [Phases 1-4](review-workflow-phases-1-4.md) |
-> [Phases 5-6](review-workflow-phases-5-6.md) |
+> [Phase 1](review-workflow-phase-1.md) |
+> [Phases 2-4](review-workflow-phases-2-4.md) |
+> [Phase 5](review-workflow-phase-5.md) |
+> [Phase 6](review-workflow-phase-6.md) |
 > [Framework](review-framework.md) |
 > [Configuration](review-configuration.md)
 

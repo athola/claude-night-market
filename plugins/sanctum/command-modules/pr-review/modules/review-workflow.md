@@ -15,8 +15,10 @@ equivalents.
 
 | Module | Phases | Contents |
 |--------|--------|----------|
-| [Phases 1-4](review-workflow-phases-1-4.md) | 1, 1.5, 1.7, 2, 2.5, 3, 4 | Scope establishment, version validation, slop detection, code analysis, synthesis, review output |
-| [Phases 5-6](review-workflow-phases-5-6.md) | 5, 6 | Test plan generation, PR description update |
+| [Phase 1](review-workflow-phase-1.md) | 1, 1.5, 1.7 | Scope establishment, version validation, slop detection |
+| [Phases 2-4](review-workflow-phases-2-4.md) | 2, 2.5, 3, 4 | Code analysis, code quality analysis, synthesis, review output |
+| [Phase 5](review-workflow-phase-5.md) | 5 | Test plan generation |
+| [Phase 6](review-workflow-phase-6.md) | 6 | PR description update |
 | [Enforcement](review-workflow-enforcement.md) | — | Required output verification, command options |
 
 ## Phase Overview
@@ -163,7 +165,7 @@ requirement coverage, and finding classification.
 ### Phase 2.5: Code Quality Analysis
 
 Targeted quality checks with completion checklist.
-See `review-workflow-phases-1-4.md` for full Phase 2.5
+See `review-workflow-phases-2-4.md` for full Phase 2.5
 details including duplication scan, quality findings
 classification, and test quality analysis.
 

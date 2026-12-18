@@ -34,8 +34,9 @@ SKILL = SKILL_DIR / "SKILL.md"
 MODULES = SKILL_DIR / "modules"
 BAR = MODULES / "pr-bar.md"
 COMMAND_MODULES = PLUGIN_ROOT / "command-modules" / "pr-review" / "modules"
-PHASES_1_4 = COMMAND_MODULES / "review-workflow-phases-1-4.md"
-PHASES_5_6 = COMMAND_MODULES / "review-workflow-phases-5-6.md"
+PHASE_1 = COMMAND_MODULES / "review-workflow-phase-1.md"
+PHASES_2_4 = COMMAND_MODULES / "review-workflow-phases-2-4.md"
+PHASE_6 = COMMAND_MODULES / "review-workflow-phase-6.md"
 RED_TEAM = REPO_ROOT / "plugins" / "pensive" / "skills" / "red-team-review-playbook"
 
 CLOSING_LINES = ("Split:", "Ask:", "Test:")
@@ -63,7 +64,7 @@ def bar() -> str:
 @pytest.fixture(scope="module")
 def posted() -> str:
     """The summary body Step 11 posts on the pull request."""
-    text = PHASES_1_4.read_text(encoding="utf-8")
+    text = PHASES_2_4.read_text(encoding="utf-8")
     return _section(text, "11. **Submit Review with Summary**", "**Review Event")
 
 
@@ -232,7 +233,7 @@ class TestLocalReport:
         )
 
     def test_local_mode_layout_carries_the_bar_lines(self) -> None:
-        text = PHASES_1_4.read_text(encoding="utf-8")
+        text = PHASES_2_4.read_text(encoding="utf-8")
         local = _section(text, "#### Local Output Mode", "#### Concise Mode")
         assert "## Change" in local
         assert "## Split, Ask, Test" in local
@@ -243,7 +244,7 @@ class TestDescription:
     """A repository's own template wins over the bar's template."""
 
     def test_empty_description_checks_for_a_repo_template_first(self) -> None:
-        text = _flat(PHASES_5_6)
+        text = _flat(PHASE_6)
         handling = _section(text, "**Empty Description Handling:**", "**Existing")
         assert "PULL_REQUEST_TEMPLATE" in handling
         assert "merge_request_templates" in handling
@@ -283,7 +284,7 @@ class TestBarReachesEveryPostingPath:
     """Each path that posts or stores the review carries the bar."""
 
     def test_formal_review_summary_file_takes_the_bar_shape(self) -> None:
-        text = _flat(PHASES_1_4)
+        text = _flat(PHASES_2_4)
         step = _section(text, "10. **Post One Formal Review", "10a. **Fallback")
         assert "posts that file as the review body unchanged" in step
         assert "pr-bar.md" in step
@@ -295,7 +296,7 @@ class TestBarReachesEveryPostingPath:
         assert "Each one missing is an IN-SCOPE finding" in phase
 
     def test_command_phase_1_checks_the_description_before_posting(self) -> None:
-        text = _flat(PHASES_1_4)
+        text = _flat(PHASE_1)
         phase = _section(text, "### Phase 1: Scope Establishment", "### Phase 1.5")
         assert "before any review posts" in phase
         assert "pr-bar.md" in phase

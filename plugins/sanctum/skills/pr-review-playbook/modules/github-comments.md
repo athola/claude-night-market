@@ -115,7 +115,7 @@ gh pr review $PR_NUMBER $EVENT --body-file summary.md
 
 The body's shape is set by `modules/pr-bar.md`. A worked body, with the
 event chosen from the finding counts, is Step 11 of
-`command-modules/pr-review/modules/review-workflow-phases-1-4.md`.
+`command-modules/pr-review/modules/review-workflow-phases-2-4.md`.
 
 ## Secondary Strategy
 

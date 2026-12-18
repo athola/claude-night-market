@@ -37,7 +37,7 @@ CONSUMERS = [
     / "command-modules"
     / "pr-review"
     / "modules"
-    / "review-workflow-phases-1-4.md",
+    / "review-workflow-phase-1.md",
     SANCTUM / "command-modules" / "fix-pr-modules" / "steps" / "4-fix.md",
     SANCTUM
     / "command-modules"
