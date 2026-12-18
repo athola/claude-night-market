@@ -497,62 +497,52 @@ def assess_packages(
         # the attack, so the registry is consulted only for unknown names.
         suspect = nearest_known(name, ecosystem)
         if suspect is not None:
-            findings.append(
-                {
-                    "name": name,
-                    "ecosystem": ecosystem,
-                    "kind": "typosquat",
-                    "detail": (
-                        f"'{name}' is one or two edits from the popular "
-                        f"package '{suspect}'. Possible typosquat or "
-                        f"slopsquat. Confirm the exact name before installing."
-                    ),
-                }
+            detail = (
+                f"'{name}' is one or two edits from the popular "
+                f"package '{suspect}'. Possible typosquat or "
+                f"slopsquat. Confirm the exact name before installing."
             )
+            findings.append(_finding(name, ecosystem, "typosquat", detail))
             continue
 
         if registry_fn is None:
             continue
 
         if deadline is not None and time.monotonic() >= deadline:
-            findings.append(
-                {
-                    "name": name,
-                    "ecosystem": ecosystem,
-                    "kind": "unverified",
-                    "detail": (
-                        f"Ran out of the registry-lookup budget before "
-                        f"reaching '{name}'. Confirm it exists before "
-                        f"relying on it."
-                    ),
-                }
+            detail = (
+                f"Ran out of the registry-lookup budget before "
+                f"reaching '{name}'. Confirm it exists before "
+                f"relying on it."
             )
+            findings.append(_finding(name, ecosystem, "unverified", detail))
             continue
 
-        exists = registry_fn(name, ecosystem)
-        if exists is False:
-            findings.append(
-                {
-                    "name": name,
-                    "ecosystem": ecosystem,
-                    "kind": "nonexistent",
-                    "detail": (
-                        f"'{name}' was not found in the {ecosystem} registry. "
-                        f"LLM-suggested packages are hallucinated 5-22% of the "
-                        f"time; verify the name exists before installing."
-                    ),
-                }
-            )
-        elif exists is None:
-            findings.append(
-                {
-                    "name": name,
-                    "ecosystem": ecosystem,
-                    "kind": "unverified",
-                    "detail": (
-                        f"Could not reach the {ecosystem} registry to verify "
-                        f"'{name}'. Confirm it exists before relying on it."
-                    ),
-                }
-            )
+        finding = _registry_finding(name, ecosystem, registry_fn(name, ecosystem))
+        if finding is not None:
+            findings.append(finding)
     return findings
+
+
+def _finding(name: str, ecosystem: str, kind: str, detail: str) -> dict[str, str]:
+    """Return one assess_packages finding."""
+    return {"name": name, "ecosystem": ecosystem, "kind": kind, "detail": detail}
+
+
+def _registry_finding(
+    name: str, ecosystem: str, exists: bool | None
+) -> dict[str, str] | None:
+    """Return the finding a registry answer implies, or None when it exists."""
+    if exists is False:
+        detail = (
+            f"'{name}' was not found in the {ecosystem} registry. "
+            f"LLM-suggested packages are hallucinated 5-22% of the "
+            f"time; verify the name exists before installing."
+        )
+        return _finding(name, ecosystem, "nonexistent", detail)
+    if exists is None:
+        detail = (
+            f"Could not reach the {ecosystem} registry to verify "
+            f"'{name}'. Confirm it exists before relying on it."
+        )
+        return _finding(name, ecosystem, "unverified", detail)
+    return None

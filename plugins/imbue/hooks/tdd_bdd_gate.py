@@ -202,102 +202,105 @@ If tests already exist and you're extending functionality:
 - Then implement to make it pass"""
 
 
+def _gated_file(input_data: object) -> tuple[str, str] | None:
+    """Return the file path and type this gate checks, or None to allow.
+
+    A payload of the wrong shape, a tool other than Write/Edit/MultiEdit,
+    or a file that is not implementation code is not gated.
+    """
+    # A payload of the wrong shape exits quietly, as in the sibling vow
+    # hooks, instead of ending the hook with an AttributeError traceback.
+    if not isinstance(input_data, dict):
+        return None
+    tool_name = input_data.get("tool_name", "")
+    tool_input = input_data.get("tool_input") or {}
+    if not isinstance(tool_input, dict):
+        return None  # not a Write/Edit payload this gate can read
+
+    # Only check Write and Edit operations
+    if tool_name not in ["Write", "Edit", "MultiEdit"]:
+        return None
+
+    file_path = tool_input.get("file_path", "")
+    if not file_path:
+        return None
+
+    is_impl, impl_type = is_implementation_file(file_path)
+    if not is_impl or impl_type is None:
+        return None
+    return file_path, impl_type
+
+
+def _pre_tool_use(**fields: str) -> str:
+    """Return the PreToolUse hook output carrying *fields*, as JSON."""
+    return json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", **fields}})
+
+
+def _new_file_output(
+    file_path: str, impl_type: str, test_path: Path, *, headless: bool
+) -> tuple[str, list[str]]:
+    """Return the hook output and stderr lines for a new untested file.
+
+    Headless (-p) runs defer so the operator can resume and decide.
+    Interactive runs allow the write with the reminder injected.
+    """
+    if headless:
+        reason = (
+            f"New {impl_type} '{Path(file_path).name}' has no tests. "
+            f"Expected: {test_path}. "
+            "Resume with --resume to write tests first or approve."
+        )
+        return (
+            _pre_tool_use(permissionDecision="defer", permissionDecisionReason=reason),
+            [f"[TDD/BDD Gate] Deferred: {file_path} (headless, no tests)"],
+        )
+    reminder = format_tdd_bdd_reminder(file_path, impl_type, test_path)
+    return (
+        _pre_tool_use(additionalContext=reminder),
+        [
+            f"[TDD/BDD Gate] New {impl_type} without tests: {file_path}",
+            f"[TDD/BDD Gate] Expected test at: {test_path}",
+        ],
+    )
+
+
 def main() -> None:
-    """Run the TDD/BDD gate check."""
+    """Run the TDD/BDD gate check.
+
+    Every path exits 0: the gate reminds or defers and never blocks
+    (exit 2 blocks since v2.1.90).
+    """
     try:
         raw_input = sys.stdin.read()
         input_data = json.loads(raw_input)
     except (json.JSONDecodeError, OSError):
         sys.exit(0)
 
-    # A payload of the wrong shape exits quietly, as in the sibling vow
-    # hooks, instead of ending the hook with an AttributeError traceback.
-    if not isinstance(input_data, dict):
+    gated = _gated_file(input_data)
+    if gated is None:
         sys.exit(0)
-    tool_name = input_data.get("tool_name", "")
-    tool_input = input_data.get("tool_input") or {}
-    if not isinstance(tool_input, dict):
-        sys.exit(0)  # not a Write/Edit payload this gate can read
+    file_path, impl_type = gated
 
-    # Only check Write and Edit operations
-    if tool_name not in ["Write", "Edit", "MultiEdit"]:
-        sys.exit(0)
-
-    file_path = tool_input.get("file_path", "")
-    if not file_path:
-        sys.exit(0)
-
-    # Check if this is an implementation file
-    is_impl, impl_type = is_implementation_file(file_path)
-    if not is_impl or impl_type is None:
-        sys.exit(0)
-
-    # Find corresponding test file
     test_path = find_test_file(file_path, impl_type)
-    if test_path is None:
+    if test_path is None or test_path.exists():
         sys.exit(0)
 
-    # Check if test exists
-    test_exists = test_path.exists()
-    is_new = is_new_file(file_path)
-
-    # Detect headless (-p) mode via environment
-    is_headless = input_data.get("headless", False) or bool(
-        os.environ.get("CLAUDE_CODE_HEADLESS")
-    )
-
-    # If creating new implementation without tests, inject reminder
-    if is_new and not test_exists:
-        reminder = format_tdd_bdd_reminder(file_path, impl_type, test_path)
-
-        if is_headless:
-            # In headless mode, defer so the operator can resume and decide
-            output = {
-                "hookSpecificOutput": {
-                    "hookEventName": "PreToolUse",
-                    "permissionDecision": "defer",
-                    "permissionDecisionReason": (
-                        f"New {impl_type} '{Path(file_path).name}' has no tests. "
-                        f"Expected: {test_path}. "
-                        "Resume with --resume to write tests first or approve."
-                    ),
-                }
-            }
-            print(json.dumps(output))
-            print(
-                f"[TDD/BDD Gate] Deferred: {file_path} (headless, no tests)",
-                file=sys.stderr,
-            )
-            sys.exit(0)
-
-        output = {
-            "hookSpecificOutput": {
-                "hookEventName": "PreToolUse",
-                "additionalContext": reminder,
-            }
-        }
-        print(json.dumps(output))
-        # Log warning
-        print(
-            f"[TDD/BDD Gate] New {impl_type} without tests: {file_path}",
-            file=sys.stderr,
+    if is_new_file(file_path):
+        # Detect headless (-p) mode via environment
+        headless = input_data.get("headless", False) or bool(
+            os.environ.get("CLAUDE_CODE_HEADLESS")
         )
-        print(f"[TDD/BDD Gate] Expected test at: {test_path}", file=sys.stderr)
-        sys.exit(0)  # Allow with injected warning (exit 2 blocks since v2.1.90)
+        output, log_lines = _new_file_output(
+            file_path, impl_type, test_path, headless=headless
+        )
+        print(output)
+        for line in log_lines:
+            print(line, file=sys.stderr)
+        sys.exit(0)
 
-    # If modifying existing file, still remind about TDD
-    if not test_exists:
-        msg = f"TDD/BDD Reminder: No test file found at {test_path}. Consider tests."
-        output = {
-            "hookSpecificOutput": {
-                "hookEventName": "PreToolUse",
-                "additionalContext": msg,
-            }
-        }
-        print(json.dumps(output))
-        sys.exit(0)  # Allow with injected reminder (exit 2 blocks since v2.1.90)
-
-    # Tests exist - allow operation
+    # Modifying an existing file without tests still gets a short reminder.
+    msg = f"TDD/BDD Reminder: No test file found at {test_path}. Consider tests."
+    print(_pre_tool_use(additionalContext=msg))
     sys.exit(0)
 
 

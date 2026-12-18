@@ -97,18 +97,30 @@ def impl_to_test_paths(impl_path: str) -> list[str]:
     return list(dict.fromkeys(candidates))
 
 
-def analyze_commit_order(commits: list[dict[str, Any]]) -> dict[str, Any]:
-    """Analyse commit ordering for Iron Law compliance.
+_VIOLATION_ADVICE = (
+    "Iron Law: write a failing test BEFORE the implementation. "
+    "If the impl-before-test pattern was deliberate (refactor "
+    "without behaviour change), document it in the commit "
+    "message and re-run the audit."
+)
+_INCONCLUSIVE_ADVICE = (
+    "One or more implementations have no matching test in the "
+    "audited commit range.  Either add tests, exclude the "
+    "files (config, generated code), or extend the audit "
+    "range to include the test commits."
+)
 
-    *commits* is a list of {"sha", "ts", "files"} dicts.  Order is
-    chronological by ``ts``, and commits sharing a ``ts`` keep the order
-    given, so two commits made in the same second are still ordered.
-    Returns a verdict dict.
+
+def _first_touches(
+    commits: list[dict[str, Any]],
+) -> tuple[dict[str, tuple[str, int]], dict[str, int]]:
+    """Return each file's first-touch (sha, ts) and its commit position.
+
+    Order is chronological by ``ts``, and the sort is stable, so commits
+    sharing a ``ts`` keep the order given.
     """
-    # Sort defensively in case caller passed unordered commits. The sort
-    # is stable, so equal timestamps keep their input order.
+    # Sort defensively in case caller passed unordered commits.
     commits = sorted(commits, key=lambda c: c.get("ts", 0))
-    # First-touch records: file -> (sha, ts), plus the commit's position.
     first_touch: dict[str, tuple[str, int]] = {}
     position: dict[str, int] = {}
     for index, c in enumerate(commits):
@@ -117,72 +129,79 @@ def analyze_commit_order(commits: list[dict[str, Any]]) -> dict[str, Any]:
         for f in c.get("files", []):
             first_touch.setdefault(f, (sha, ts))
             position.setdefault(f, index)
+    return first_touch, position
 
+
+def _evidence(
+    impl: str,
+    impl_touch: tuple[str, int],
+    test: str | None,
+    test_touch: tuple[str, int] | None,
+    reason: str,
+) -> dict[str, Any]:
+    """Return one evidence row of the verdict contract."""
+    return {
+        "impl_file": impl,
+        "impl_commit": impl_touch[0],
+        "impl_ts": impl_touch[1],
+        "test_file": test,
+        "test_commit": test_touch[0] if test_touch else None,
+        "test_ts": test_touch[1] if test_touch else None,
+        "reason": reason,
+    }
+
+
+def analyze_commit_order(commits: list[dict[str, Any]]) -> dict[str, Any]:
+    """Analyse commit ordering for Iron Law compliance.
+
+    *commits* is a list of {"sha", "ts", "files"} dicts.  Order is
+    chronological by ``ts``, and commits sharing a ``ts`` keep the order
+    given, so two commits made in the same second are still ordered.
+    Returns a verdict dict.
+    """
+    first_touch, position = _first_touches(commits)
     impl_files = [f for f in first_touch if not _is_test_path(f) and f.endswith(".py")]
-    if not impl_files:
-        return {"verdict": "pass", "evidence": [], "recommendation": ""}
 
     violations: list[dict[str, Any]] = []
     inconclusive: list[dict[str, Any]] = []
-
     for impl in impl_files:
         impl_sha, impl_ts = first_touch[impl]
         candidates = impl_to_test_paths(impl)
         matching_test = next((t for t in candidates if t in first_touch), None)
         if matching_test is None:
-            inconclusive.append(
-                {
-                    "impl_file": impl,
-                    "impl_commit": impl_sha,
-                    "impl_ts": impl_ts,
-                    "test_file": None,
-                    "test_commit": None,
-                    "test_ts": None,
-                    "reason": (
-                        f"no test file found for {impl} in range "
-                        f"(checked {len(candidates)} candidate paths)"
-                    ),
-                }
+            reason = (
+                f"no test file found for {impl} in range "
+                f"(checked {len(candidates)} candidate paths)"
             )
+            inconclusive.append(_evidence(impl, first_touch[impl], None, None, reason))
             continue
-        test_sha, test_ts = first_touch[matching_test]
         if position[matching_test] > position[impl]:
+            test_sha, test_ts = first_touch[matching_test]
+            reason = (
+                f"impl {impl} ({impl_sha[:8]}@{impl_ts}) committed "
+                f"before test {matching_test} ({test_sha[:8]}@{test_ts})"
+            )
             violations.append(
-                {
-                    "impl_file": impl,
-                    "impl_commit": impl_sha,
-                    "impl_ts": impl_ts,
-                    "test_file": matching_test,
-                    "test_commit": test_sha,
-                    "test_ts": test_ts,
-                    "reason": (
-                        f"impl {impl} ({impl_sha[:8]}@{impl_ts}) committed "
-                        f"before test {matching_test} ({test_sha[:8]}@{test_ts})"
-                    ),
-                }
+                _evidence(
+                    impl,
+                    first_touch[impl],
+                    matching_test,
+                    first_touch[matching_test],
+                    reason,
+                )
             )
 
     if violations:
         return {
             "verdict": "violation",
             "evidence": violations,
-            "recommendation": (
-                "Iron Law: write a failing test BEFORE the implementation. "
-                "If the impl-before-test pattern was deliberate (refactor "
-                "without behaviour change), document it in the commit "
-                "message and re-run the audit."
-            ),
+            "recommendation": _VIOLATION_ADVICE,
         }
     if inconclusive:
         return {
             "verdict": "inconclusive",
             "evidence": inconclusive,
-            "recommendation": (
-                "One or more implementations have no matching test in the "
-                "audited commit range.  Either add tests, exclude the "
-                "files (config, generated code), or extend the audit "
-                "range to include the test commits."
-            ),
+            "recommendation": _INCONCLUSIVE_ADVICE,
         }
     return {"verdict": "pass", "evidence": [], "recommendation": ""}
 
@@ -279,8 +298,8 @@ def main(argv: list[str] | None = None) -> None:
         )
         sys.exit(2)
 
-    commits = payload.get("commits")
-    if commits is None:
+    listed = payload.get("commits")
+    if listed is None:
         print(
             json.dumps(
                 {
@@ -294,7 +313,7 @@ def main(argv: list[str] | None = None) -> None:
         )
         sys.exit(2)
 
-    _finish(analyze_commit_order(list(commits)))
+    _finish(analyze_commit_order(list(listed)))
 
 
 if __name__ == "__main__":
