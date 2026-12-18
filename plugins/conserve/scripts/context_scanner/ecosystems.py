@@ -220,8 +220,8 @@ def _parse_project_deps(text: str) -> tuple[list[Dependency], list[Dependency]]:
                 in_deps = False
             continue
         if stripped.startswith(
-            "[project.optional-dependencies]"
-        ) or stripped.startswith("[tool.poetry.group"):
+            ("[project.optional-dependencies]", "[tool.poetry.group")
+        ):
             in_optional = True
             in_deps = False
             continue
@@ -293,7 +293,7 @@ def _parse_requirements_txt(text: str) -> list[Dependency]:
     deps = []
     for raw_line in text.splitlines():
         line = raw_line.strip()
-        if not line or line.startswith("#") or line.startswith("-"):
+        if not line or line.startswith(("#", "-")):
             continue
         name = _extract_pkg_name(line)
         if name:
@@ -413,7 +413,7 @@ def detect_node(root: Path) -> EcosystemResult | None:
         if isinstance(data["bin"], str):
             entry_points.append(EntryPoint(path=data["bin"], kind="cli"))
         elif isinstance(data["bin"], dict):
-            for _name, path in data["bin"].items():
+            for path in data["bin"].values():
                 entry_points.append(EntryPoint(path=path, kind="cli"))
 
     pm = _package_manager(

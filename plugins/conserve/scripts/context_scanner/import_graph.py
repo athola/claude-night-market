@@ -184,8 +184,7 @@ def _resolve_import(
             test_path = candidate.parent / (candidate.name + ext)
             if test_path.exists() and test_path.is_file():
                 try:
-                    rel = str(test_path.relative_to(root))
-                    return rel
+                    return str(test_path.relative_to(root))
                 except ValueError:
                     continue
         # Try index file in directory

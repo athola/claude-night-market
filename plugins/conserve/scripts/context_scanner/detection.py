@@ -67,11 +67,7 @@ def _is_test_file(fname: str, rel_path: str) -> bool:
     """Check if a file is a test file (should skip for route detection)."""
     return (
         fname.startswith("test_")
-        or fname.endswith("_test.py")
-        or fname.endswith(".test.ts")
-        or fname.endswith(".test.js")
-        or fname.endswith(".spec.ts")
-        or fname.endswith(".spec.js")
+        or fname.endswith(("_test.py", ".test.ts", ".test.js", ".spec.ts", ".spec.js"))
         or "/tests/" in rel_path
         or "/test/" in rel_path
         or "/__tests__/" in rel_path
@@ -362,7 +358,7 @@ def _count_fields_prisma(body: str) -> int:
     count = 0
     for line in body.strip().splitlines():
         stripped = line.strip()
-        if not stripped or stripped.startswith("//") or stripped.startswith("@@"):
+        if not stripped or stripped.startswith(("//", "@@")):
             continue
         if _PRISMA_FIELD_STRIPPED_RE.match(stripped):
             count += 1
