@@ -243,8 +243,8 @@ The hook POSTs the standard hook input as JSON and expects a standard hook respo
 
 **Programmatic callbacks** using the `AgentHooks` base class, for logic
 that needs full Python, complex validation or state. The base class,
-callback signatures and implementation patterns are in
-`modules/sdk-callbacks.md`.
+callback signatures are in `modules/sdk-callbacks.md`, and the
+implementation patterns in `modules/common-patterns.md`.
 
 ## Bash Permission Matching Notes
 
@@ -288,8 +288,8 @@ global hooks in `~/.claude/settings.json`. The decision framework is
 
 ## Common Patterns
 
-Validation, logging, context injection and PreToolUse
-`additionalContext` injection (2.1.9+) are written out in
+Validation, logging, transformation, metrics, context injection and
+PreToolUse `additionalContext` injection (2.1.9+) are written out in
 `modules/common-patterns.md`.
 
 ## Testing Hooks
@@ -373,11 +373,11 @@ exit 0 with stdout as a workaround.
 For detailed guidance on specific topics:
 
 - **Hook Types**: `modules/hook-types.md` - Detailed event signatures and parameters
-- **SDK Callbacks**: `modules/sdk-callbacks.md` - Python SDK implementation patterns
+- **SDK Callbacks**: `modules/sdk-callbacks.md` - AgentHooks base class, state and errors
 - **Security Essentials**: `modules/security-essentials.md` - security
   rules and a secret-redacting hook
-- **Common Patterns**: `modules/common-patterns.md` - validation, logging
-  and context injection hooks
+- **Common Patterns**: `modules/common-patterns.md` - validation, logging,
+  transformation, metrics and context injection hooks
 - **Performance Guidelines**: `modules/performance-guidelines.md` - Optimization techniques
 - **Scope Selection**: `modules/scope-selection.md` - Choosing plugin/project/global
 - **Testing Hooks**: `modules/testing-hooks.md` - Testing strategies and fixtures
