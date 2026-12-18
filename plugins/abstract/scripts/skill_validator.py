@@ -200,10 +200,13 @@ class SkillValidator:
 
         try:
             frontmatter = yaml.safe_load(yaml_text)
-            return frontmatter, body
         except yaml.YAMLError as e:
             self.result.add_error(f"YAML parsing failed: {e}")
             return None, body
+        if frontmatter is not None and not isinstance(frontmatter, dict):
+            self.result.add_error("Frontmatter must be a YAML mapping")
+            return None, body
+        return frontmatter, body
 
     def _validate_frontmatter(self, fm: dict) -> None:  # noqa: PLR0912 - validates many distinct frontmatter fields
         """Validate YAML frontmatter fields."""
