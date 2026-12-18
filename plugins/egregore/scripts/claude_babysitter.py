@@ -26,13 +26,9 @@ from collections.abc import Mapping
 from typing import Any
 
 import window
-from night_run import (
-    Completed,
-    Runner,
-    SubprocessRunner,
-    _raise_if_usage_limited,
-)
+from night_run import SubprocessRunner, _raise_if_usage_limited
 from verdict import babysitter_schema
+from worktree_git import Completed, Runner
 
 #: Environment marker that stops a judge session from spawning a judge.
 JUDGE_MODE_ENV = "EGREGORE_BABYSITTER_MODE"

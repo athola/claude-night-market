@@ -14,6 +14,7 @@ from pathlib import Path
 
 import night_run
 import pytest
+import worktree_git
 from _manifest_utils import get_items, has_active_work
 from manifest import Manifest, load_manifest, save_manifest
 from rate_limit_hook import main as rate_limit_main
@@ -121,26 +122,26 @@ class TestGitQuotedPaths:
             {"status --porcelain": '?? ".github/my flows/a.yml"\n?? plain.txt\n'}
         )
 
-        names = night_run._untracked(runner, tmp_path)
+        names = worktree_git.untracked(runner, tmp_path)
 
         assert names == [".github/my flows/a.yml", "plain.txt"]
 
     def test_untracked_decodes_octal_escapes_for_non_ascii_names(self, tmp_path):
         runner = self._Scripted({"status --porcelain": '?? "na\\303\\257ve.txt"\n'})
 
-        assert night_run._untracked(runner, tmp_path) == ["naïve.txt"]
+        assert worktree_git.untracked(runner, tmp_path) == ["naïve.txt"]
 
     def test_untracked_ends_a_short_octal_escape_at_the_first_non_octal(self, tmp_path):
         runner = self._Scripted({"status --porcelain": '?? "a\\11b\\0789.txt"\n'})
 
-        assert night_run._untracked(runner, tmp_path) == ["a\tb\x0789.txt"]
+        assert worktree_git.untracked(runner, tmp_path) == ["a\tb\x0789.txt"]
 
     def test_changed_files_unquotes_tracked_names(self, tmp_path):
         runner = self._Scripted(
             {"diff HEAD --name-only": '"na\\303\\257ve \\"q\\".txt"\n'}
         )
 
-        assert night_run._changed_files(runner, tmp_path) == ['naïve "q".txt']
+        assert worktree_git.changed_files(runner, tmp_path) == ['naïve "q".txt']
 
 
 class TestRateLimitHookBadConfig:

@@ -22,6 +22,7 @@ from pathlib import Path
 
 import night_run
 import pytest
+import worktree_git
 from budget import Budget
 from handoff_gate import Handoff
 
@@ -486,7 +487,7 @@ def test_git_unquote_decodes_simple_escapes_in_a_quoted_path() -> None:
     WHEN the name is unquoted
     THEN the escapes become the tab and newline characters.
     """
-    assert night_run._git_unquote('"col\\tumn\\nrow"') == "col\tumn\nrow"
+    assert worktree_git.git_unquote('"col\\tumn\\nrow"') == "col\tumn\nrow"
 
 
 def test_git_unquote_keeps_the_bytes_of_a_name_that_is_not_utf8() -> None:
@@ -497,7 +498,7 @@ def test_git_unquote_keeps_the_bytes_of_a_name_that_is_not_utf8() -> None:
     THEN it encodes back to the original bytes, so ``git clean`` and the
     diff reach the real file rather than a replacement character's path
     """
-    name = night_run._git_unquote('"caf\\351.txt"')
+    name = worktree_git.git_unquote('"caf\\351.txt"')
 
     assert os.fsencode(name) == b"caf\xe9.txt"
 

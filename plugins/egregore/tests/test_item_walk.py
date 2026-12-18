@@ -18,6 +18,7 @@ import claude_babysitter
 import night_run
 import pytest
 import window
+import worktree_git
 from budget import Budget, load_budget
 from handoff_gate import Handoff
 
@@ -786,7 +787,7 @@ class TestScopeSeesFilesTheImplementerCreates:
         """
         runner = FakeRunner({"git status --porcelain": (0, "?? .github/\n")})
 
-        night_run._untracked(runner, tmp_path)
+        worktree_git.untracked(runner, tmp_path)
 
         listing = [c for c in runner.calls if "git status" in c]
         assert listing and "-uall" in listing[0]

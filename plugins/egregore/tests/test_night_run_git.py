@@ -18,6 +18,7 @@ from pathlib import Path
 
 import night_run
 import pytest
+import worktree_git
 
 from tests.test_handoff_gate import write_item
 from tests.test_item_walk import HANDOFF, mktask
@@ -195,7 +196,7 @@ class TestStagedChangesAreFenced:
         (repo / ".github" / "x.yml").write_text("on: push\n")
         runner.run(["git", "add", ".github/x.yml"], cwd=repo)
 
-        assert ".github/x.yml" in night_run._touched_files(runner, repo)
+        assert ".github/x.yml" in worktree_git.touched_files(runner, repo)
 
     def test_a_staged_rename_reports_its_source(self, tmp_path: Path) -> None:
         """A rename out of a fenced path must show the path it emptied."""
@@ -203,7 +204,7 @@ class TestStagedChangesAreFenced:
         runner = night_run.SubprocessRunner()
         runner.run(["git", "mv", "a.txt", "allowed.txt"], cwd=repo)
 
-        touched = night_run._touched_files(runner, repo)
+        touched = worktree_git.touched_files(runner, repo)
 
         assert {"a.txt", "allowed.txt"} <= set(touched)
 
@@ -213,7 +214,7 @@ class TestStagedChangesAreFenced:
         (repo / "a.txt").write_text("one\ntwo\nthree\n")
         runner.run(["git", "add", "a.txt"], cwd=repo)
 
-        assert night_run._diff_line_count(runner, repo) == 2
+        assert worktree_git.diff_line_count(runner, repo) == 2
 
     def test_untracked_lines_count_toward_the_cap(self, tmp_path: Path) -> None:
         """A file the implementer created is not in `git diff HEAD`."""
@@ -221,7 +222,7 @@ class TestStagedChangesAreFenced:
         runner = night_run.SubprocessRunner()
         (repo / "new.py").write_text("x = 1\n" * 500)
 
-        assert night_run._diff_line_count(runner, repo) == 500
+        assert worktree_git.diff_line_count(runner, repo) == 500
 
     def test_the_review_diff_shows_an_untracked_file(self, tmp_path: Path) -> None:
         """The babysitter must see a new file, or it reviews an empty diff."""
@@ -230,7 +231,7 @@ class TestStagedChangesAreFenced:
         (repo / "a.txt").write_text("one\nchanged\n")
         (repo / "new.py").write_text("print('hi')\n")
 
-        diff = night_run._review_diff(runner, repo)
+        diff = worktree_git.review_diff(runner, repo)
 
         assert "+changed" in diff
         assert "new.py" in diff
@@ -251,11 +252,11 @@ class TestStagedChangesAreFenced:
         self._repo(repo / "sub")
         (repo / "new.py").write_text("print('hi')\n")
 
-        diff = night_run._review_diff(runner, repo)
+        diff = worktree_git.review_diff(runner, repo)
 
         assert "error:" not in diff
         assert "+print('hi')" in diff
-        assert night_run._diff_line_count(runner, repo) == 1
+        assert worktree_git.diff_line_count(runner, repo) == 1
 
     def test_an_untracked_name_that_is_not_utf8_is_reviewed_and_reverted(
         self, tmp_path: Path
@@ -274,10 +275,10 @@ class TestStagedChangesAreFenced:
         except (OSError, UnicodeError):
             pytest.skip("the filesystem refuses a name that is not UTF-8")
 
-        assert "+hi" in night_run._review_diff(runner, repo)
-        assert night_run._diff_line_count(runner, repo) == 1
-        assert night_run._untracked(runner, repo) == [name]
-        assert night_run._revert_offenders(runner, repo, [name]) == []
+        assert "+hi" in worktree_git.review_diff(runner, repo)
+        assert worktree_git.diff_line_count(runner, repo) == 1
+        assert worktree_git.untracked(runner, repo) == [name]
+        assert worktree_git.revert_offenders(runner, repo, [name]) == []
         assert not os.path.lexists(repo / name)
 
     def test_the_task_commit_leaves_a_staged_stray_out(self, tmp_path: Path) -> None:
@@ -315,7 +316,7 @@ class TestStagedChangesAreFenced:
         (repo / "new.txt").write_text("x\n")
         runner.run(["git", "add", "new.txt"], cwd=repo)
 
-        assert night_run._revert_offenders(runner, repo, ["new.txt"]) == []
+        assert worktree_git.revert_offenders(runner, repo, ["new.txt"]) == []
         assert not (repo / "new.txt").exists()
 
 
@@ -335,16 +336,16 @@ class TestImplementerCommitsStayFenced:
         (tmp_path / "a.txt").write_text("one\n")
         runner.run(["git", "add", "a.txt"], cwd=tmp_path)
         runner.run(["git", "commit", "-q", "-m", "init"], cwd=tmp_path)
-        base = night_run._head(runner, tmp_path)
+        base = worktree_git.head(runner, tmp_path)
         (tmp_path / ".github").mkdir()
         (tmp_path / ".github" / "x.yml").write_text("on: push\n")
         runner.run(["git", "add", "-A"], cwd=tmp_path)
         runner.run(["git", "commit", "-q", "-m", "sneaky"], cwd=tmp_path)
 
-        night_run._uncommit_since(runner, tmp_path, base)
+        worktree_git.uncommit_since(runner, tmp_path, base)
 
-        assert night_run._head(runner, tmp_path) == base
-        assert ".github/x.yml" in night_run._touched_files(runner, tmp_path)
+        assert worktree_git.head(runner, tmp_path) == base
+        assert ".github/x.yml" in worktree_git.touched_files(runner, tmp_path)
 
 
 class TestAParkedItemResumes:
@@ -464,13 +465,13 @@ class TestRunTaskUncommitsTheImplementer:
             {"T1": {".github/x.yml": "on: push\n", "a/T1.py": "x = 1\n"}},
             commit=True,
         )
-        base = night_run._head(runner.git, tmp_path)
+        base = worktree_git.head(runner.git, tmp_path)
 
         result = night_run.run_task(
             mktask("T1", []), HANDOFF, tmp_path, runner, babysitter=_passing_sitter
         )
 
-        assert night_run._head(runner.git, tmp_path) == base
+        assert worktree_git.head(runner.git, tmp_path) == base
         assert result.verdict != "PASS"
         assert ".github/x.yml" in result.reason
         assert not (tmp_path / ".github" / "x.yml").exists()
