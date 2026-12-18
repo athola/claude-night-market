@@ -28,7 +28,6 @@ class ProjectContext:
     has_git: bool = False
     has_docker: bool = False
     has_ci: bool = False
-    frameworks: list[str] = field(default_factory=list)
     package_managers: list[str] = field(default_factory=list)
     project_type: str = "unknown"  # app, library, monorepo
 

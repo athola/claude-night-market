@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -294,17 +295,7 @@ class ConfigLoader:
         Returns:
             List of bundled rule configurations.
         """
-        rules: list[RuleConfig] = []
-
-        for rule_file in self._iter_bundled_rule_files():
-            try:
-                rule = self.load_rule(rule_file, source="bundled")
-                rules.append(rule)
-            except (OSError, ValueError) as e:
-                logger.warning("Error loading bundled rule %s: %s", rule_file, e)
-                self.load_errors.append(f"{rule_file.name}: {e}")
-
-        return rules
+        return self._load_rule_files(self._iter_bundled_rule_files(), "bundled")
 
     def _load_user_rules(self) -> list[RuleConfig]:
         """Load user-defined rules from .claude/ directory.
@@ -312,21 +303,28 @@ class ConfigLoader:
         Returns:
             List of user rule configurations.
         """
-        rules: list[RuleConfig] = []
-
         if not self.user_rules_dir.exists():
-            return rules
+            return []
 
         pattern = f"{self.RULE_PREFIX}*{self.RULE_SUFFIX}"
+        return self._load_rule_files(self.user_rules_dir.glob(pattern), "user")
 
-        for rule_file in self.user_rules_dir.glob(pattern):
+    def _load_rule_files(
+        self, rule_files: Iterable[Path], source: str
+    ) -> list[RuleConfig]:
+        """Load each rule file, recording I/O and parse failures.
+
+        A rule that cannot be read or parsed is logged and listed in
+        ``load_errors`` so one bad file does not hide the others. Any other
+        exception is a bug and propagates.
+        """
+        rules: list[RuleConfig] = []
+        for rule_file in rule_files:
             try:
-                rule = self.load_rule(rule_file, source="user")
-                rules.append(rule)
+                rules.append(self.load_rule(rule_file, source=source))
             except (OSError, ValueError) as e:
-                logger.warning("Error loading user rule %s: %s", rule_file, e)
+                logger.warning("Error loading %s rule %s: %s", source, rule_file, e)
                 self.load_errors.append(f"{rule_file.name}: {e}")
-
         return rules
 
     def load_rule(self, rule_file: Path, source: str = "user") -> RuleConfig:
