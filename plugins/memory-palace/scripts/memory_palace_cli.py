@@ -82,19 +82,19 @@ class TendingContext:
 
 
 class _CLIBase:
-    """Shared state and helper signatures for the command mixins.
+    """Shared state and helpers for the command mixins.
 
-    Declares the attributes set by ``MemoryPalaceCLI.__init__`` and the
-    helpers every command group calls, so each mixin type-checks under
-    strict mypy. The concrete implementations are on the coordinator
-    (and ``prune_check`` on the palace mixin). These are forward
-    declarations only.
+    Declares the attributes set by ``MemoryPalaceCLI.__init__`` and
+    implements the helpers every command group calls, so each mixin
+    type-checks under strict mypy. ``prune_check`` is a forward
+    declaration: the palace mixin implements it.
     """
 
     script_dir: Path
     plugin_dir: Path
     config_file: Path
     claude_config: Path
+    had_error: bool
 
     def _data_root(self) -> Path:
         """Return the root holding user data across plugin versions.
@@ -106,29 +106,32 @@ class _CLIBase:
         """
         return persistent_root(self.plugin_dir)
 
-    def _manager(self, palaces_dir: str | None = None) -> MemoryPalaceManager:
-        """Create a palace manager (implemented by the coordinator)."""
-        raise NotImplementedError
-
     def _palaces_dir(self, override: str | None = None) -> str | None:
-        """Resolve the palaces directory (implemented by the coordinator)."""
-        raise NotImplementedError
+        """Resolve the palaces directory from override or environment."""
+        return override or os.environ.get("PALACES_DIR")
+
+    def _manager(self, palaces_dir: str | None = None) -> MemoryPalaceManager:
+        """Create a palace manager with optional directory override."""
+        return MemoryPalaceManager(
+            str(self.config_file), self._palaces_dir(palaces_dir)
+        )
 
     def print_status(self, message: str) -> None:
-        """Print a status message (implemented by the coordinator)."""
-        raise NotImplementedError
+        """Print a status message to the console."""
+        print(f"[STATUS] {message}")
 
     def print_success(self, message: str) -> None:
-        """Print a success message (implemented by the coordinator)."""
-        raise NotImplementedError
+        """Print a success message to the console."""
+        print(f"[OK] {message}")
 
     def print_warning(self, message: str) -> None:
-        """Print a warning message (implemented by the coordinator)."""
-        raise NotImplementedError
+        """Print a warning message to the console."""
+        print(f"[WARN] {message}")
 
     def print_error(self, message: str) -> None:
-        """Print an error message (implemented by the coordinator)."""
-        raise NotImplementedError
+        """Print an error message and record that this run failed."""
+        self.had_error = True
+        print(f"[ERROR] {message}")
 
     def prune_check(self, stale_days: int = 90) -> bool:
         """Check for stale palaces (implemented by the palace mixin)."""
@@ -1147,33 +1150,6 @@ class MemoryPalaceCLI(
         # create palace", "Search failed"), but each one returned normally and
         # the process exited 0, so callers could not tell them from a clean run.
         self.had_error = False
-
-    def _palaces_dir(self, override: str | None = None) -> str | None:
-        """Resolve the palaces directory from override or environment."""
-        return override or os.environ.get("PALACES_DIR")
-
-    def _manager(self, palaces_dir: str | None = None) -> MemoryPalaceManager:
-        """Create a palace manager with optional directory override."""
-        return MemoryPalaceManager(
-            str(self.config_file), self._palaces_dir(palaces_dir)
-        )
-
-    def print_status(self, message: str) -> None:
-        """Print a status message to the console."""
-        print(f"[STATUS] {message}")
-
-    def print_success(self, message: str) -> None:
-        """Print a success message to the console."""
-        print(f"[OK] {message}")
-
-    def print_warning(self, message: str) -> None:
-        """Print a warning message to the console."""
-        print(f"[WARN] {message}")
-
-    def print_error(self, message: str) -> None:
-        """Print an error message and record that this run failed."""
-        self.had_error = True
-        print(f"[ERROR] {message}")
 
     def migrate_graph(self, palaces_dir: str | None) -> None:
         """Load every palace JSON into the knowledge graph (idempotent)."""
