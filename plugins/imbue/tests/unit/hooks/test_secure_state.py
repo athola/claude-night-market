@@ -124,3 +124,32 @@ class TestFdOwnedByUs:
     def test_true_on_a_platform_with_no_uid_model(self, vu, monkeypatch):
         monkeypatch.delattr(vu.os, "geteuid", raising=False)
         assert vu.fd_owned_by_us(-1) is True
+
+
+class TestSessionFileName:
+    """Feature: a session id cannot name a file outside the state dir."""
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize("hostile", ["../../etc/x", "a\\..\\b"])
+    def test_separators_are_neutralized(self, vu, hostile):
+        """
+        Scenario: a session id carries path separators
+        Given a session id with forward or back slashes
+        When session_file_name builds the state file name
+        Then the name holds no separator, so it stays in the state dir
+        """
+        name = vu.session_file_name("scope_ramp", hostile)
+        assert "/" not in name
+        assert "\\" not in name
+        assert name.startswith("scope_ramp_")
+
+    @pytest.mark.unit
+    def test_an_empty_id_is_named_default_and_long_ids_are_capped(self, vu):
+        """
+        Scenario: the session id is empty or very long
+        Given an empty id and a 500-character id
+        When session_file_name builds each name
+        Then the empty one reads default and the long one is capped at 200
+        """
+        assert vu.session_file_name("s", "") == "s_default.json"
+        assert vu.session_file_name("s", "x" * 500) == f"s_{'x' * 200}.json"
