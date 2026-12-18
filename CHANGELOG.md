@@ -112,8 +112,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `run_task` and `run_item`, four imbue gate functions, and 36 of the 37
   functions over 50 lines in pensive, parseltongue and minister, among
   them the rust_review analyzers, the harden CLI, the parseltongue CLI and
-  the minister DORA and project-tracker commands. Golden-output tests pin
-  each split to the behavior it had before.
+  the minister DORA and project-tracker commands. For pensive,
+  parseltongue and minister the output of each split function was compared
+  before and after and matched. The rest rely on their existing suites.
 - **Two abstract skill modules fall under 500 lines**, and the eval
   playbook names only skills that exist. conserve's context-optimization
   states each MECW fact once.
