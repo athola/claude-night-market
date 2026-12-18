@@ -59,6 +59,15 @@ def _extract_object_literal(content: str, start: int) -> str | None:
     return None
 
 
+def _drop_dot_slash(path: str) -> str:
+    """Drop one leading ``./`` from a plugin.json path.
+
+    ``str.lstrip("./")`` would strip a character set and turn
+    ``./.extra/x`` into ``extra/x``.
+    """
+    return path[2:] if path.startswith("./") else path
+
+
 class PluginValidator:
     """Validate Claude Code plugin structure."""
 
@@ -230,7 +239,7 @@ class PluginValidator:
             )
 
         # Check if referenced path exists
-        clean_path = path.lstrip("./")
+        clean_path = _drop_dot_slash(path)
         check_paths = [
             self.plugin_path / clean_path,
             self.plugin_path / f"{clean_path}.md",
@@ -256,7 +265,7 @@ class PluginValidator:
         if isinstance(hooks_value, list):
             for ref in hooks_value:
                 if isinstance(ref, str):
-                    clean = ref.lstrip("./").rstrip("/")
+                    clean = _drop_dot_slash(ref).rstrip("/")
                     if clean == "hooks/hooks.json":
                         self.issues["critical"].append(
                             f"Duplicate hooks.json ref: '{ref}' is auto-loaded "
@@ -267,7 +276,7 @@ class PluginValidator:
         if not isinstance(hooks_value, str):
             return
 
-        clean_path = hooks_value.lstrip("./")
+        clean_path = _drop_dot_slash(hooks_value)
         hooks_path = self.plugin_path / clean_path
 
         if not hooks_path.exists():
@@ -429,7 +438,7 @@ class PluginValidator:
         for skill_path in skills_list:
             if not isinstance(skill_path, str):
                 continue
-            clean_path = skill_path.lstrip("./")
+            clean_path = _drop_dot_slash(skill_path)
 
             # Check for YAML frontmatter
             possible_paths = [
