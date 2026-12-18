@@ -275,8 +275,9 @@ secret-redacting logging hook are in `modules/security-essentials.md`.
 
 Keep hooks non-blocking and fail fast. The hook timeout is 10 minutes
 (increased from 60s in 2.1.3), and most hooks should finish in under
-30s. Budgets, async I/O, batching, bounded state and profiling are in
-`modules/performance-guidelines.md`.
+30s. Budgets, async I/O, batching and bounded state are in
+`modules/performance-guidelines.md`, and caching and profiling in
+`modules/performance-tuning.md`.
 
 ## Scope Selection
 
@@ -285,6 +286,8 @@ plugin is enabled. Listing it again in `plugin.json` causes duplicate
 load errors. Project hooks are in `.claude/settings.json` and
 global hooks in `~/.claude/settings.json`. The decision framework is
 `modules/scope-selection.md`, also served as `abstract:hook-scope-guide`.
+Per-scope patterns, security, migration and troubleshooting are in
+`modules/scope-patterns.md`.
 
 ## Common Patterns
 
@@ -373,13 +376,20 @@ exit 0 with stdout as a workaround.
 For detailed guidance on specific topics:
 
 - **Hook Types**: `modules/hook-types.md` - Detailed event signatures and parameters
-- **SDK Callbacks**: `modules/sdk-callbacks.md` - AgentHooks base class, state and errors
+- **Hook Version Notes**: `modules/hook-version-notes.md` - hook events,
+  fields and fixes by the Claude Code version that added them
+- **SDK Callbacks**: `modules/sdk-callbacks.md` - AgentHooks base class,
+  state and errors
 - **Security Essentials**: `modules/security-essentials.md` - security
   rules and a secret-redacting hook
 - **Common Patterns**: `modules/common-patterns.md` - validation, logging,
   transformation, metrics and context injection hooks
 - **Performance Guidelines**: `modules/performance-guidelines.md` - Optimization techniques
+- **Performance Tuning**: `modules/performance-tuning.md` - caching,
+  profiling, performance tests and common slow patterns
 - **Scope Selection**: `modules/scope-selection.md` - Choosing plugin/project/global
+- **Scope Patterns**: `modules/scope-patterns.md` - patterns, security,
+  migration and troubleshooting per scope
 - **Testing Hooks**: `modules/testing-hooks.md` - Testing strategies and fixtures
 - **Observability Warnings**: `modules/observability-warnings.md` -
   Copy-pasteable resolution pattern for drift hooks with a binary
