@@ -27,7 +27,7 @@ import sys
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Callable, Literal
 
 DEFAULT_FAILURE_LABEL = "bug"
 DEFAULT_WINDOW_DAYS = 30
@@ -310,6 +310,24 @@ def _median_or_none(values: list[float]) -> float | None:
     return statistics.median(values) if values else None
 
 
+def _lead_time_hours(deploys: list[DeploymentEvent]) -> list[float]:
+    """Hours from commit to deploy, skipping a deploy dated before its commit."""
+    return [
+        (d.deployed_at - d.commit_at).total_seconds() / 3600.0
+        for d in deploys
+        if d.deployed_at >= d.commit_at
+    ]
+
+
+def _restore_hours(failures: list[FailureEvent]) -> list[float]:
+    """Hours from open to resolve for each failure resolved after it opened."""
+    return [
+        (f.resolved_at - f.opened_at).total_seconds() / 3600.0
+        for f in failures
+        if f.resolved_at is not None and f.resolved_at >= f.opened_at
+    ]
+
+
 def compute_metrics(
     deployments: list[DeploymentEvent],
     failures: list[FailureEvent],
@@ -340,12 +358,7 @@ def compute_metrics(
 
     df = len(in_window_deploys) / window_days if window_days > 0 else 0.0
 
-    lead_times = [
-        (d.deployed_at - d.commit_at).total_seconds() / 3600.0
-        for d in in_window_deploys
-        if d.deployed_at >= d.commit_at
-    ]
-    lt: float | None = _median_or_none(lead_times)
+    lt: float | None = _median_or_none(_lead_time_hours(in_window_deploys))
 
     # Failures are counted, not linked to the deploy that caused them, so
     # more failure issues than deploys means at most "every deploy failed".
@@ -356,12 +369,7 @@ def compute_metrics(
         else None  # No deploys -> CFR is undefined, not "0% / Elite"
     )
 
-    restore_times = [
-        (f.resolved_at - f.opened_at).total_seconds() / 3600.0
-        for f in in_window_failures
-        if f.resolved_at is not None and f.resolved_at >= f.opened_at
-    ]
-    trs: float | None = _median_or_none(restore_times)
+    trs: float | None = _median_or_none(_restore_hours(in_window_failures))
 
     return DORAMetrics(
         deployment_frequency=df,
@@ -377,54 +385,50 @@ def compute_metrics(
 # =============================================================================
 
 
+def _na_or(value: float | None, render: Callable[[float], str]) -> str:
+    """Render a metric, or "N/A" when it has no signal."""
+    return "N/A" if value is None else render(value)
+
+
+def _report_rows(m: DORAMetrics) -> list[tuple[str, str, str, str]]:
+    """Return (label, formatted value, tier, bottleneck key) per metric."""
+    tiers = m.tier()
+    return [
+        (
+            "Deployment Frequency",
+            _na_or(m.deployment_frequency, lambda v: f"{v:.2f}/day"),
+            tiers["deployment_frequency"],
+            "deployment_frequency",
+        ),
+        (
+            "Lead Time for Changes",
+            _na_or(m.lead_time_hours, lambda v: f"{v:.1f} hours"),
+            tiers["lead_time"],
+            "lead_time",
+        ),
+        (
+            "Change Failure Rate",
+            _na_or(m.change_failure_rate, lambda v: f"{v * 100:.1f}%"),
+            tiers["change_failure_rate"],
+            "change_failure_rate",
+        ),
+        (
+            "Time to Restore Service",
+            _na_or(m.time_to_restore_hours, lambda v: f"{v:.2f} hours"),
+            tiers["time_to_restore"],
+            "time_to_restore",
+        ),
+    ]
+
+
 def format_report(m: DORAMetrics, window_days: int) -> str:
     """Render a human-readable summary suitable for terminal or PR comment.
 
     None metrics (issue #527) render as "N/A" rather than "0.00" so the
     operator can distinguish "no signal" from "perfect quality."
     """
-    tiers = m.tier()
     bottleneck = m.bottleneck()
-
-    def fmt_df(value: float | None) -> str:
-        return "N/A" if value is None else f"{value:.2f}/day"
-
-    def fmt_hours(value: float | None) -> str:
-        return "N/A" if value is None else f"{value:.1f} hours"
-
-    def fmt_pct(value: float | None) -> str:
-        return "N/A" if value is None else f"{value * 100:.1f}%"
-
-    def fmt_hours2(value: float | None) -> str:
-        return "N/A" if value is None else f"{value:.2f} hours"
-
-    rows = [
-        (
-            "Deployment Frequency",
-            fmt_df(m.deployment_frequency),
-            tiers["deployment_frequency"],
-            "deployment_frequency",
-        ),
-        (
-            "Lead Time for Changes",
-            fmt_hours(m.lead_time_hours),
-            tiers["lead_time"],
-            "lead_time",
-        ),
-        (
-            "Change Failure Rate",
-            fmt_pct(m.change_failure_rate),
-            tiers["change_failure_rate"],
-            "change_failure_rate",
-        ),
-        (
-            "Time to Restore Service",
-            fmt_hours2(m.time_to_restore_hours),
-            tiers["time_to_restore"],
-            "time_to_restore",
-        ),
-    ]
-
+    rows = _report_rows(m)
     lines = [
         f"DORA Metrics ({window_days}-day window)",
         "=" * 48,
@@ -468,6 +472,27 @@ def _run_git(args: list[str], cwd: Path | None = None) -> str:
     return result.stdout
 
 
+def _git_log_args(since: str, branch: str) -> list[str]:
+    """Return the ``git log`` arguments listing deploy commits since ``since``.
+
+    "--end-of-options" goes before the branch, so a value like
+    "--upload-pack=..." is read as a revision rather than a git flag
+    (issue #526). "--" was the first attempt and is the wrong
+    separator: in git log it divides revisions from PATHS, so the
+    branch became a pathspec, matched no file, and every window
+    collected zero deployments. Measured on this repository, "-- HEAD"
+    returned 0 commits where "--end-of-options HEAD" returned 1440.
+    """
+    return [
+        "log",
+        f"--since={since}",
+        "--pretty=format:%H|%aI|%cI",
+        "--no-merges",
+        "--end-of-options",
+        branch,
+    ]
+
+
 def collect_deployments_from_git(
     branch: str,
     window_days: int,
@@ -491,25 +516,8 @@ def collect_deployments_from_git(
     if window_end is None:
         window_end = datetime.now(timezone.utc)
     since = (window_end - timedelta(days=window_days)).isoformat()
-    # "--end-of-options" before the branch, so a value like
-    # "--upload-pack=..." is read as a revision rather than a git flag
-    # (issue #526). "--" was the first attempt and is the wrong
-    # separator: in git log it divides revisions from PATHS, so the
-    # branch became a pathspec, matched no file, and every window
-    # collected zero deployments. Measured on this repository, "-- HEAD"
-    # returned 0 commits where "--end-of-options HEAD" returned 1440.
     try:
-        output = _run_git(
-            [
-                "log",
-                f"--since={since}",
-                "--pretty=format:%H|%aI|%cI",
-                "--no-merges",
-                "--end-of-options",
-                branch,
-            ],
-            cwd=cwd,
-        )
+        output = _run_git(_git_log_args(since, branch), cwd=cwd)
     except (
         subprocess.CalledProcessError,
         subprocess.TimeoutExpired,
@@ -520,6 +528,15 @@ def collect_deployments_from_git(
         msg = f"git log failed: {type(exc).__name__}: {exc}"
         print(f"[dora] WARNING: {msg}", file=sys.stderr)
         return CollectionResult(events=[], partial=True, warnings=(msg,))
+    return _parse_git_log(output)
+
+
+def _parse_git_log(output: str) -> CollectionResult:
+    """Turn ``%H|%aI|%cI`` git log lines into deployment events.
+
+    A line with the wrong field count or a malformed timestamp is skipped
+    with a warning and marks the result partial.
+    """
     events: list[DeploymentEvent] = []
     warnings: list[str] = []
     partial = False
@@ -555,6 +572,25 @@ def collect_deployments_from_git(
     return CollectionResult(events=events, partial=partial, warnings=tuple(warnings))
 
 
+def _gh_issue_list_args(failure_label: str, since: str) -> list[str]:
+    """Return the ``gh issue list`` command for labeled issues created since a date."""
+    return [
+        "gh",
+        "issue",
+        "list",
+        "--label",
+        failure_label,
+        "--state",
+        "all",
+        "--search",
+        f"created:>={since}",
+        "--json",
+        "createdAt,closedAt,state",
+        "--limit",
+        str(_GH_ISSUE_LIMIT),
+    ]
+
+
 def collect_failures_from_gh(
     failure_label: str,
     window_days: int,
@@ -573,21 +609,7 @@ def collect_failures_from_gh(
     since = (window_end - timedelta(days=window_days)).date().isoformat()
     try:
         result = subprocess.run(
-            [
-                "gh",
-                "issue",
-                "list",
-                "--label",
-                failure_label,
-                "--state",
-                "all",
-                "--search",
-                f"created:>={since}",
-                "--json",
-                "createdAt,closedAt,state",
-                "--limit",
-                str(_GH_ISSUE_LIMIT),
-            ],
+            _gh_issue_list_args(failure_label, since),
             cwd=cwd,
             capture_output=True,
             text=True,
@@ -611,6 +633,16 @@ def collect_failures_from_gh(
         print(f"[dora] WARNING: {msg}", file=sys.stderr)
         return CollectionResult(events=[], partial=True, warnings=(msg,))
 
+    return _parse_gh_rows(rows)
+
+
+def _parse_gh_rows(rows: list[dict[str, Any]]) -> CollectionResult:
+    """Turn ``gh issue list`` JSON rows into failure events.
+
+    A full page of ``_GH_ISSUE_LIMIT`` rows, a malformed timestamp, or an
+    issue closed before it opened marks the result partial. A row with no
+    ``createdAt`` is skipped silently.
+    """
     events: list[FailureEvent] = []
     warnings: list[str] = []
     partial = False
@@ -707,6 +739,30 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _json_payload(
+    metrics: DORAMetrics, window_days: int, partial: bool, warnings: list[str]
+) -> dict[str, Any]:
+    """Build the ``--json`` envelope: raw metrics, tiers, and collector health."""
+    return {
+        "success": True,
+        "data": {
+            "window_days": window_days,
+            "metrics": {
+                "deployment_frequency": metrics.deployment_frequency,
+                "lead_time_hours": metrics.lead_time_hours,
+                "change_failure_rate": metrics.change_failure_rate,
+                "time_to_restore_hours": metrics.time_to_restore_hours,
+                "open_failures": metrics.open_failures,
+            },
+            "tiers": metrics.tier(),
+            "overall_tier": metrics.overall_tier(),
+            "bottleneck": metrics.bottleneck(),
+            "partial": partial,
+            "warnings": warnings,
+        },
+    }
+
+
 def run_cli(argv: list[str] | None = None) -> int:
     """Collect events, compute DORA metrics, print a report, and return the exit code.
 
@@ -731,24 +787,7 @@ def run_cli(argv: list[str] | None = None) -> int:
     warnings = list(deploy_result.warnings) + list(failure_result.warnings)
 
     if args.json:
-        payload: dict[str, Any] = {
-            "success": True,
-            "data": {
-                "window_days": args.window,
-                "metrics": {
-                    "deployment_frequency": metrics.deployment_frequency,
-                    "lead_time_hours": metrics.lead_time_hours,
-                    "change_failure_rate": metrics.change_failure_rate,
-                    "time_to_restore_hours": metrics.time_to_restore_hours,
-                    "open_failures": metrics.open_failures,
-                },
-                "tiers": metrics.tier(),
-                "overall_tier": metrics.overall_tier(),
-                "bottleneck": metrics.bottleneck(),
-                "partial": partial,
-                "warnings": warnings,
-            },
-        }
+        payload = _json_payload(metrics, args.window, partial, warnings)
         print(json.dumps(payload, indent=2))
     else:
         print(format_report(metrics, window_days=args.window))
