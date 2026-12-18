@@ -108,6 +108,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and `MAX_DIFFICULTY`.
 - **tome counts five research channels**, the open web included, in its
   README, manifest, agents and the book.
+- **Long functions split into named steps.** egregore's night-run
+  `run_task` and `run_item`, four imbue gate functions, and 36 of the 37
+  functions over 50 lines in pensive, parseltongue and minister, among
+  them the rust_review analyzers, the harden CLI, the parseltongue CLI and
+  the minister DORA and project-tracker commands. Golden-output tests pin
+  each split to the behavior it had before.
+- **Two abstract skill modules fall under 500 lines**, and the eval
+  playbook names only skills that exist. conserve's context-optimization
+  states each MECW fact once.
 
 ### Fixed
 
@@ -162,6 +171,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `.gauntlet/knowledge.json/knowledge.json`, where nothing reads it.
 - **conserve's context scanner** crashed on a `package.json` whose top
   level was not an object or whose versions were not strings.
+- **parseltongue's testing guide** listed a test file's assertion types in
+  hash order, so the same file gave a different list on each run, and a
+  file that failed to parse returned a set, which JSON cannot hold.
 - **attune's war-room reversibility module** ran `scripts.war_room` without
   the `CONJURE` guard, which executes the project's own `scripts` package
   when run from the project directory.
