@@ -1,8 +1,8 @@
 """Read a handoff command's argv for what an unattended run must refuse.
 
 ``command_bypasses`` names the words that skip a quality gate or destroy
-work: ``--no-verify``, ``SKIP=``, a forced push, a hard reset, a
-recursive ``rm``. ``inline_code`` names an interpreter handed code as a
+work: ``--no-verify``, ``SKIP=``, a forced or deleting push, a hard
+reset, an ``rm`` both recursive and forced. ``inline_code`` names an interpreter handed code as a
 string, which hides a command from the first check. Both judge words,
 not text, so flag order, spacing and short-option bundling cannot change
 the answer. ``handoff_gate`` calls both before any command runs.
