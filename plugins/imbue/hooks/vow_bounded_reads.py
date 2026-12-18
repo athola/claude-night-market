@@ -46,6 +46,7 @@ from shared.vow_utils import (  # noqa: E402 - hook script must inject sys.path 
     session_id_from,
     shadow_mode_active,
     unlock_fd,
+    vow_output,
 )
 
 # One definition, shared with the other read-budget hook, so the reset
@@ -473,33 +474,15 @@ def main() -> None:
         # carry it, the note stands alone, past the budget included.
         reported = verdict.denied or (shadow and new_count > _BUDGET)
         if verdict.escape_granted:
-            print(
-                json.dumps(
-                    {
-                        "hookSpecificOutput": {
-                            "hookEventName": "PreToolUse",
-                            "additionalContext": (
-                                "Bounded discovery vow: this short read is the one "
-                                "allowed past twice the budget. Edit next. A "
-                                "successful Write or Edit resets the count, and "
-                                "reads are denied until then."
-                            ),
-                        }
-                    }
-                )
+            escape_note = (
+                "Bounded discovery vow: this short read is the one allowed past "
+                "twice the budget. Edit next. A successful Write or Edit resets "
+                "the count, and reads are denied until then."
             )
+            print(json.dumps(vow_output(enforce=False, reason=escape_note)))
             print("[vow-bounded-reads] WARN: escape read granted", file=sys.stderr)
         elif repeat_note and not reported:
-            print(
-                json.dumps(
-                    {
-                        "hookSpecificOutput": {
-                            "hookEventName": "PreToolUse",
-                            "additionalContext": repeat_note,
-                        }
-                    }
-                )
-            )
+            print(json.dumps(vow_output(enforce=False, reason=repeat_note)))
             print("[vow-bounded-reads] WARN: repeated call", file=sys.stderr)
         elif reported:
             decision = "warn" if shadow else "block"
@@ -531,27 +514,8 @@ def main() -> None:
             )
             # Issue #580: Claude Code 2.1.178 rejects top-level
             # additionalContext / decision keys with "(root): Invalid
-            # input". The valid PreToolUse output nests under
-            # hookSpecificOutput with hookEventName, matching the sibling
-            # tdd_bdd_gate and vow_no_emoji_commits hooks. Shadow mode
-            # injects advisory text via additionalContext (no permission
-            # change). Block mode denies the tool call.
-            if shadow:
-                output: dict[str, dict[str, str]] = {
-                    "hookSpecificOutput": {
-                        "hookEventName": "PreToolUse",
-                        "additionalContext": reason,
-                    }
-                }
-            else:
-                output = {
-                    "hookSpecificOutput": {
-                        "hookEventName": "PreToolUse",
-                        "permissionDecision": "deny",
-                        "permissionDecisionReason": reason,
-                    }
-                }
-            print(json.dumps(output))
+            # input", so the output nests under hookSpecificOutput.
+            print(json.dumps(vow_output(enforce=not shadow, reason=reason)))
             print(
                 f"[vow-bounded-reads] {decision.upper()}: "
                 f"{new_count:g} reads (budget {_BUDGET})",
