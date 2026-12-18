@@ -256,6 +256,83 @@ def _record(
     result.dissent = final.dissent
 
 
+def _revert_out_of_scope(
+    runner: Runner,
+    workdir: Path,
+    scope_result: scope.ScopeResult,
+    result: TaskResult,
+) -> tuple[str, bool]:
+    """Revert an attempt's out-of-scope edits and record the outcome.
+
+    Returns the steer for the next attempt, and True when a revert
+    failed, which blocks the task because the edits are still in the tree.
+    """
+    offenders = scope_result.violating
+    unreverted = wt.revert_offenders(runner, workdir, offenders)
+    if unreverted:
+        result.verdict = "BLOCKED"
+        result.reason = (
+            f"out of scope ({scope_result.reason}): {offenders}; "
+            f"{unreverted} could not be reverted"
+        )
+        steer = (
+            "Your last attempt edited files outside the task's scope "
+            f"({', '.join(offenders)}). Reverting "
+            f"{', '.join(unreverted)} failed, so those edits are still "
+            "in the tree. Touch only the files the task names."
+        )
+        return steer, True
+    result.verdict = "FAIL"
+    result.reason = f"out of scope ({scope_result.reason}): {offenders}"
+    steer = (
+        "Your last attempt edited files outside the task's scope "
+        f"({', '.join(offenders)}). Those edits were reverted. Touch "
+        "only the files the task names."
+    )
+    return steer, False
+
+
+def _judge_attempt(
+    task: Mapping[str, Any],
+    handoff: Handoff,
+    workdir: Path,
+    runner: Runner,
+    *,
+    babysitter: Babysitter,
+    implementer_output: str,
+) -> tuple[Completed, verdict_mod.Verdict, str | None]:
+    """Run the evidence command and reconcile it with the babysitter.
+
+    Returns what the command printed, the final verdict, and the
+    babysitter's next instruction (None when it was not consulted).
+    """
+    evidence = task.get("evidence") or {}
+    observed = runner.run(
+        _argv_from_text(str(evidence.get("command", ""))),
+        cwd=workdir,
+        timeout=_command_timeout(handoff),
+    )
+    _raise_if_usage_limited(observed)
+    objective = verdict_mod.objective_check(
+        evidence,
+        exit_code=observed.returncode,
+        output=observed.output,
+        diff_lines=wt.diff_line_count(runner, workdir),
+        cap=int(handoff.scope.get("max_diff_lines", 200)),
+        implementer_output=implementer_output,
+    )
+    if objective.blocking:
+        return observed, verdict_mod.reconcile("BLOCKED", objective), None
+    sitter_verdict, sitter_reason, next_instruction = babysitter(
+        task=task,
+        diff=wt.review_diff(runner, workdir),
+        test_output=observed.output,
+        test_exit=observed.returncode,
+    )
+    final = verdict_mod.reconcile(sitter_verdict, objective, sitter_reason)
+    return observed, final, next_instruction
+
+
 def run_task(
     task: Mapping[str, Any],
     handoff: Handoff,
@@ -272,11 +349,8 @@ def run_task(
     shift respects the same rate-limit window ``watchdog.sh`` reads. A
     second cooldown file would be a second source of truth.
     """
-    limits = handoff.budget
-    item_scope = handoff.scope
-    max_attempts = int(limits.get("max_attempts_per_task", 3))
-    allow_paths: Sequence[str] = item_scope.get("allow_paths") or []
-    cap = int(item_scope.get("max_diff_lines", 200))
+    max_attempts = int(handoff.budget.get("max_attempts_per_task", 3))
+    allow_paths: Sequence[str] = handoff.scope.get("allow_paths") or []
     evidence = task.get("evidence") or {}
     allow_fallback = bool(handoff.implementer.get("allow_on_plan_fallback", False))
 
@@ -307,57 +381,20 @@ def run_task(
 
         scope_result = scope.check(allow_paths, wt.touched_files(runner, workdir))
         if not scope_result.ok:
-            offenders = scope_result.violating
-            unreverted = wt.revert_offenders(runner, workdir, offenders)
-            if unreverted:
-                steer = (
-                    "Your last attempt edited files outside the task's scope "
-                    f"({', '.join(offenders)}). Reverting "
-                    f"{', '.join(unreverted)} failed, so those edits are still "
-                    "in the tree. Touch only the files the task names."
-                )
-                result.verdict = "BLOCKED"
-                result.reason = (
-                    f"out of scope ({scope_result.reason}): {offenders}; "
-                    f"{unreverted} could not be reverted"
-                )
+            steer, blocked = _revert_out_of_scope(runner, workdir, scope_result, result)
+            if blocked:
                 return result
-            steer = (
-                "Your last attempt edited files outside the task's scope "
-                f"({', '.join(offenders)}). Those edits were reverted. Touch "
-                "only the files the task names."
-            )
-            result.verdict = "FAIL"
-            result.reason = f"out of scope ({scope_result.reason}): {offenders}"
             continue
 
-        observed = runner.run(
-            _argv_from_text(str(evidence.get("command", ""))),
-            cwd=workdir,
-            timeout=_command_timeout(handoff),
-        )
-        _raise_if_usage_limited(observed)
-        objective = verdict_mod.objective_check(
-            evidence,
-            exit_code=observed.returncode,
-            output=observed.output,
-            diff_lines=wt.diff_line_count(runner, workdir),
-            cap=cap,
+        observed, final, next_instruction = _judge_attempt(
+            task,
+            handoff,
+            workdir,
+            runner,
+            babysitter=babysitter,
             implementer_output=dispatched.output,
         )
-
-        if objective.blocking:
-            final = verdict_mod.reconcile("BLOCKED", objective)
-        else:
-            sitter_verdict, sitter_reason, next_instruction = babysitter(
-                task=task,
-                diff=wt.review_diff(runner, workdir),
-                test_output=observed.output,
-                test_exit=observed.returncode,
-            )
-            final = verdict_mod.reconcile(sitter_verdict, objective, sitter_reason)
-            steer = next_instruction or steer
-
+        steer = next_instruction or steer
         _record(result, attempt, evidence, observed, final)
         if final.verdict in {"PASS", "BLOCKED"}:
             return result
@@ -771,7 +808,7 @@ def _discard_at_park(runner: Runner, worktree: Path, result: ItemResult) -> None
         result.reason = f"{stopped}discarding the parked edits failed: {failed}"
 
 
-def run_item(  # noqa: PLR0913, PLR0915 - budget and budget_path travel together; bundling them into a holder would be ceremony for one call site, and each stop path sets status and reason in the order they are checked
+def run_item(  # noqa: PLR0913 - budget and budget_path travel together; bundling them into a holder would be ceremony for one call site
     handoff: Handoff,
     tasks: Sequence[Mapping[str, Any]],
     root: Path,
@@ -793,33 +830,16 @@ def run_item(  # noqa: PLR0913, PLR0915 - budget and budget_path travel together
     already passed stay committed. A stop is not a rollback: a task with
     a proof row is reviewable work whatever happened after it.
     """
-    item = handoff.item
     limits = handoff.budget
     ceiling = int(limits.get("claude_token_ceiling", 0)) or None
-    result = ItemResult(item=item, status="ready")
+    result = ItemResult(item=handoff.item, status="ready")
 
-    try:
-        worktree = _item_worktree(root, item, handoff.worktree)
-    except ValueError as exc:
-        result.status = "setup_failed"
-        result.reason = str(exc)
+    opened = _open_item(root, runner, handoff, result)
+    if opened is None:
         return result
-
-    unprepared = _prepare_worktree(runner, root, worktree, handoff)
-    if unprepared is not None:
-        result.status = "setup_failed"
-        result.reason = unprepared
-        return result
+    worktree, done = opened
 
     spend = [0]
-    # A resumed item keeps its committed tasks; running them again would
-    # apply their changes twice.
-    try:
-        done = _committed_task_ids(runner, worktree, handoff)
-    except GitFailed as unreadable:
-        result.status = "git_failed"
-        result.reason = f"cannot tell which tasks are committed: {unreadable}"
-        return result
     for task in _pending_tasks(tasks, done):
         tid = str(task.get("id"))
 
@@ -844,17 +864,7 @@ def run_item(  # noqa: PLR0913, PLR0915 - budget and budget_path travel together
             break
         except UsageLimited as limited:
             result.status = f"parked_{limited.kind}"
-            cooldown = budget if budget is not None else budget_mod.Budget()
-            resume_at = window_mod.record_reset(
-                cooldown,
-                window_mod.parse_reset(_headers_in(limited.text), limited.text),
-            )
-            if budget_path is not None:
-                budget_mod.save_budget(cooldown, budget_path)
-            result.reason = (
-                f"stopped at {tid}: {limited.kind}. Capacity is expected back "
-                f"at {resume_at.isoformat()}; the watchdog resumes then."
-            )
+            result.reason = _park_on_usage_limit(limited, tid, budget, budget_path)
             break
         result.tasks.append(task_result)
 
@@ -871,19 +881,77 @@ def run_item(  # noqa: PLR0913, PLR0915 - budget and budget_path travel together
         result.committed.append(tid)
 
     result.estimated_tokens = spend[0]
+    _close_item(runner, worktree, handoff, result)
+    return result
 
+
+def _open_item(
+    root: Path, runner: Runner, handoff: Handoff, result: ItemResult
+) -> tuple[Path, set[str]] | None:
+    """Resolve and prepare the item's worktree, and read what it committed.
+
+    Returns the worktree and the ids of tasks already committed there, or
+    None after recording on *result* why the item could not start.
+    """
+    try:
+        worktree = _item_worktree(root, handoff.item, handoff.worktree)
+    except ValueError as exc:
+        result.status = "setup_failed"
+        result.reason = str(exc)
+        return None
+
+    unprepared = _prepare_worktree(runner, root, worktree, handoff)
+    if unprepared is not None:
+        result.status = "setup_failed"
+        result.reason = unprepared
+        return None
+
+    # A resumed item keeps its committed tasks; running them again would
+    # apply their changes twice.
+    try:
+        done = _committed_task_ids(runner, worktree, handoff)
+    except GitFailed as unreadable:
+        result.status = "git_failed"
+        result.reason = f"cannot tell which tasks are committed: {unreadable}"
+        return None
+    return worktree, done
+
+
+def _park_on_usage_limit(
+    limited: UsageLimited,
+    tid: str,
+    budget: Budget | None,
+    budget_path: Path | None,
+) -> str:
+    """Record the cooldown a usage limit starts, and return why the item parked.
+
+    The cooldown is saved to ``budget_path`` when one is given, so the
+    watchdog relaunches after the window rather than into it.
+    """
+    cooldown = budget if budget is not None else budget_mod.Budget()
+    resume_at = window_mod.record_reset(
+        cooldown,
+        window_mod.parse_reset(_headers_in(limited.text), limited.text),
+    )
+    if budget_path is not None:
+        budget_mod.save_budget(cooldown, budget_path)
+    return (
+        f"stopped at {tid}: {limited.kind}. Capacity is expected back "
+        f"at {resume_at.isoformat()}; the watchdog resumes then."
+    )
+
+
+def _close_item(
+    runner: Runner, worktree: Path, handoff: Handoff, result: ItemResult
+) -> None:
+    """Discard a stopped item's edits, or run the final suite on a ready one."""
     if result.status != "ready":
         _discard_at_park(runner, worktree, result)
-
-    if result.status == "ready":
-        result.full_suite, red = _suite_on_committed_tree(
-            runner, worktree, handoff, result
-        )
-        if red is not None:
-            result.status = "full_suite_red"
-            result.reason = red
-
-    return result
+        return
+    result.full_suite, red = _suite_on_committed_tree(runner, worktree, handoff, result)
+    if red is not None:
+        result.status = "full_suite_red"
+        result.reason = red
 
 
 def write_proof(item_dir: Path, result: ItemResult) -> Path:
