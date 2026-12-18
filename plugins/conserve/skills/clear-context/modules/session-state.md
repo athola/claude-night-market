@@ -26,7 +26,7 @@ export CONSERVE_SESSION_STATE_PATH="/tmp/my-session-state.md"
 
 ### Full Template
 
-```markdown
+````markdown
 # Session State Checkpoint
 state_version: 1
 
@@ -175,7 +175,7 @@ references them via TaskUpdate instead of creating duplicates.
   "existing_task_ids": []
 }
 ```
-```
+````
 
 ## Minimal Template
 
@@ -317,7 +317,7 @@ If state file is unclear:
 
 For very long tasks, multiple handoffs may occur:
 
-```markdown
+````markdown
 ## Metadata
 
 ```json
@@ -331,7 +331,7 @@ For very long tasks, multiple handoffs may occur:
   ]
 }
 ```
-```
+````
 
 Each continuation agent increments `handoff_count` and adds to `handoff_history`.
 
