@@ -52,12 +52,9 @@ class StructureMixin(LineCacheMixin):
             if macro_match:
                 macro_name = macro_match.group(1)
                 custom_macros.append({"line": i + 1, "name": macro_name})
-
-                has_docs = any(
-                    DOC_COMMENT_RE.search(lines[j]) for j in range(max(0, i - 5), i)
-                )
-
-                if "unsafe" in macro_name.lower() and not has_docs:
+                if "unsafe" in macro_name.lower() and not _has_doc_comment_before(
+                    lines, i
+                ):
                     problematic_patterns.append(
                         {
                             "line": i + 1,
@@ -68,18 +65,9 @@ class StructureMixin(LineCacheMixin):
                     )
 
             if "macro_rules!" in line:
-                for j in range(i, min(len(lines), i + 20)):
-                    if "return" in lines[j] and not lines[j].strip().startswith("//"):
-                        problematic_patterns.append(
-                            {
-                                "line": j + 1,
-                                "type": "hidden_control_flow",
-                                "description": (
-                                    "Macro contains hidden return statement"
-                                ),
-                            }
-                        )
-                        break
+                hidden_return = _hidden_return_issue(lines, i)
+                if hidden_return is not None:
+                    problematic_patterns.append(hidden_return)
 
         return {
             "custom_macros": custom_macros,
@@ -122,28 +110,9 @@ class StructureMixin(LineCacheMixin):
                 method_match = TRAIT_METHOD_RE.search(line)
                 if method_match:
                     trait_methods.append(method_match.group(1))
-
-                    if GENERIC_METHOD_RE.search(line):
-                        object_safety_issues.append(
-                            {
-                                "line": i + 1,
-                                "trait": current_trait,
-                                "issue": "Generic method - not object-safe",
-                            }
-                        )
-
-                    if (
-                        STATIC_METHOD_RE.search(line)
-                        and "->" in line
-                        and "self" not in line
-                    ):
-                        object_safety_issues.append(
-                            {
-                                "line": i + 1,
-                                "trait": current_trait,
-                                "issue": "Static method - not object-safe",
-                            }
-                        )
+                    object_safety_issues.extend(
+                        _object_safety_issues(line, i + 1, current_trait)
+                    )
 
             if current_trait and line.strip() == "}":
                 current_trait = None
@@ -202,26 +171,7 @@ class StructureMixin(LineCacheMixin):
                     }
                 )
 
-                # A const generic is in scope for its struct's body, not an
-                # arbitrary 10-line window. Scan until the struct's braces
-                # close so a const used late in a large struct is not falsely
-                # flagged as unconstrained.
-                is_used = False
-                depth = 0
-                body_started = False
-                for j in range(i, len(lines)):
-                    if j != i and const_param in lines[j]:
-                        is_used = True
-                        break
-                    for ch in lines[j]:
-                        if ch == "{":
-                            depth += 1
-                            body_started = True
-                        elif ch == "}":
-                            depth -= 1
-                    if body_started and depth <= 0:
-                        break
-                if not is_used:
+                if not _const_param_used_in_body(lines, i, const_param):
                     unconstrained_usage.append(
                         {
                             "line": i + 1,
@@ -254,3 +204,73 @@ class StructureMixin(LineCacheMixin):
             "bounded_generics": bounded_generics,
             "unconstrained_usage": unconstrained_usage,
         }
+
+
+def _has_doc_comment_before(lines: list[str], index: int) -> bool:
+    """Return True when any of the five lines above ``index`` is a doc comment."""
+    return any(DOC_COMMENT_RE.search(lines[j]) for j in range(max(0, index - 5), index))
+
+
+def _hidden_return_issue(lines: list[str], index: int) -> dict[str, Any] | None:
+    """Return a finding for the first uncommented ``return`` in a macro.
+
+    Scans the 20 lines starting at the ``macro_rules!`` line at ``index``.
+    """
+    for j in range(index, min(len(lines), index + 20)):
+        if "return" in lines[j] and not lines[j].strip().startswith("//"):
+            return {
+                "line": j + 1,
+                "type": "hidden_control_flow",
+                "description": ("Macro contains hidden return statement"),
+            }
+    return None
+
+
+def _object_safety_issues(line: str, line_num: int, trait: str) -> list[dict[str, Any]]:
+    """Return the object-safety findings for one trait method line.
+
+    A generic method and a static method returning a value without
+    ``self`` each make the trait unusable as ``dyn Trait``.
+    """
+    issues: list[dict[str, Any]] = []
+    if GENERIC_METHOD_RE.search(line):
+        issues.append(
+            {
+                "line": line_num,
+                "trait": trait,
+                "issue": "Generic method - not object-safe",
+            }
+        )
+    if STATIC_METHOD_RE.search(line) and "->" in line and "self" not in line:
+        issues.append(
+            {
+                "line": line_num,
+                "trait": trait,
+                "issue": "Static method - not object-safe",
+            }
+        )
+    return issues
+
+
+def _const_param_used_in_body(lines: list[str], index: int, const_param: str) -> bool:
+    """Return True when ``const_param`` appears inside its struct's body.
+
+    A const generic is in scope for its struct's body, not an arbitrary
+    10-line window. Scan from the declaration at ``index`` until the
+    struct's braces close, so a const used late in a large struct is not
+    falsely flagged as unconstrained.
+    """
+    depth = 0
+    body_started = False
+    for j in range(index, len(lines)):
+        if j != index and const_param in lines[j]:
+            return True
+        for ch in lines[j]:
+            if ch == "{":
+                depth += 1
+                body_started = True
+            elif ch == "}":
+                depth -= 1
+        if body_started and depth <= 0:
+            break
+    return False
