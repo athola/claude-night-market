@@ -20,17 +20,22 @@ loop, so a detector only declares its rules.
 from __future__ import annotations
 
 import re
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from ..rust_review_data import Finding
 
-__all__ = ["LineCacheMixin", "LineRule"]
+__all__ = ["LineCacheMixin", "LineRule", "described_finding"]
 
 #: (pattern, finding type, recommendation, clippy lint)
 LineRule = tuple[re.Pattern[str], str, str, str]
+
+
+def described_finding(line: int, kind: str, description: str) -> dict[str, Any]:
+    """Build the ``{line, type, description}`` record most detectors emit."""
+    return {"line": line, "type": kind, "description": description}
 
 
 class LineCacheMixin:

@@ -8,7 +8,7 @@ wrappers, and manual combinator reimplementations.
 
 from __future__ import annotations
 
-from typing import Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from ..rust_review_data import (
     BUILTIN_CONVERSION_PATTERNS,
@@ -29,6 +29,10 @@ from ..rust_review_data import (
     BUILTIN_TO_STRING_TRAIT,
 )
 from .line_cache import LineCacheMixin
+
+if TYPE_CHECKING:
+    import re
+    from collections.abc import Sequence
 
 __all__ = ["BuiltinsMixin"]
 
@@ -99,13 +103,9 @@ def _line_builtin_issues(line_num: int, line: str) -> list[dict[str, Any]]:
     if any(rx.search(line) for rx in BUILTIN_EXCLUSION_PATTERNS_RE):
         return []
     issues: list[dict[str, Any]] = []
-    for rx, trait_name, recommendation in BUILTIN_CONVERSION_PATTERNS_RE:
-        if rx.search(line):
-            issues.append(
-                _issue(line_num, "conversion_helper", trait_name, recommendation)
-            )
-            break
-
+    hit = _first_match(BUILTIN_CONVERSION_PATTERNS_RE, line)
+    if hit:
+        issues.append(_issue(line_num, "conversion_helper", *hit))
     if BUILTIN_TO_STRING_RE.search(line):
         issues.append(
             _issue(
@@ -124,22 +124,26 @@ def _line_builtin_issues(line_num: int, line: str) -> list[dict[str, Any]]:
                 BUILTIN_TO_METHOD_REC,
             )
         )
-
-    for rx, trait_name, recommendation in BUILTIN_STANDARD_TRAIT_PATTERNS_RE:
-        if rx.search(line):
-            issue = _issue(line_num, "standard_trait", trait_name, recommendation)
-            if trait_name == "Default":
-                issue["clippy_lint"] = "clippy::derivable_impls"
-            issues.append(issue)
-            break
-
-    for rx, trait_name, recommendation in BUILTIN_ERROR_CONVERSION_PATTERNS_RE:
-        if rx.search(line):
-            issues.append(
-                _issue(line_num, "error_conversion", trait_name, recommendation)
-            )
-            break
+    hit = _first_match(BUILTIN_STANDARD_TRAIT_PATTERNS_RE, line)
+    if hit:
+        issue = _issue(line_num, "standard_trait", *hit)
+        if hit[0] == "Default":
+            issue["clippy_lint"] = "clippy::derivable_impls"
+        issues.append(issue)
+    hit = _first_match(BUILTIN_ERROR_CONVERSION_PATTERNS_RE, line)
+    if hit:
+        issues.append(_issue(line_num, "error_conversion", *hit))
     return issues
+
+
+def _first_match(
+    table: Sequence[tuple[re.Pattern[str], str, str]], line: str
+) -> tuple[str, str] | None:
+    """Return ``(trait, recommendation)`` of the first pattern matching ``line``."""
+    for rx, trait_name, recommendation in table:
+        if rx.search(line):
+            return trait_name, recommendation
+    return None
 
 
 def _manual_combinator_issues(joined: str) -> list[dict[str, Any]]:

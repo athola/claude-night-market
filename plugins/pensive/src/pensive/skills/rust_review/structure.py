@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from ..rust_review_data import (
     CONST_GENERIC_STRUCT_RE,
@@ -17,6 +17,9 @@ from ..rust_review_data import (
     TRAIT_METHOD_RE,
 )
 from .line_cache import LineCacheMixin
+
+if TYPE_CHECKING:
+    import re
 
 __all__ = ["StructureMixin"]
 
@@ -91,7 +94,6 @@ class StructureMixin(LineCacheMixin):
         """
         content = context.get_file_content(file_path)
         trait_definitions: list[dict[str, Any]] = []
-        implementations: list[dict[str, Any]] = []
         object_safety_issues: list[dict[str, Any]] = []
         missing_methods: list[str] = []
 
@@ -117,17 +119,7 @@ class StructureMixin(LineCacheMixin):
             if current_trait and line.strip() == "}":
                 current_trait = None
 
-            impl_match = IMPL_FOR_RE.search(line)
-            if impl_match:
-                trait_name, type_name = impl_match.groups()
-                implementations.append(
-                    {
-                        "line": i + 1,
-                        "trait": trait_name,
-                        "type": type_name,
-                    }
-                )
-
+        implementations = _trait_impls(lines)
         return {
             "trait_definitions": trait_definitions,
             "implementations": implementations,
@@ -156,46 +148,26 @@ class StructureMixin(LineCacheMixin):
 
         lines = self._get_lines(content)
         current_struct = None
-
         for i, line in enumerate(lines):
             struct_match = CONST_GENERIC_STRUCT_RE.search(line)
             if struct_match:
-                struct_name = struct_match.group(1)
-                const_param = struct_match.group(2)
-                current_struct = struct_name
-                const_generic_structs.append(
-                    {
-                        "line": i + 1,
-                        "name": struct_name,
-                        "const_param": const_param,
-                    }
+                current_struct = struct_match.group(1)
+                struct_entry, unconstrained = _const_generic_struct(
+                    lines, i, struct_match
                 )
-
-                if not _const_param_used_in_body(lines, i, const_param):
-                    unconstrained_usage.append(
-                        {
-                            "line": i + 1,
-                            "struct": struct_name,
-                            "issue": (f"Const generic {const_param} unconstrained"),
-                        }
-                    )
-
+                const_generic_structs.append(struct_entry)
+                if unconstrained is not None:
+                    unconstrained_usage.append(unconstrained)
             if CONST_MAX_RE.search(line):
                 bounded_generics.append(
-                    {
-                        "line": i + 1,
-                        "description": "Const generic with bounds",
-                    }
+                    {"line": i + 1, "description": "Const generic with bounds"}
                 )
-
             if "PhantomData" in line and current_struct:
                 unconstrained_usage.append(
                     {
                         "line": i + 1,
                         "struct": current_struct,
-                        "issue": (
-                            "PhantomData usage - may indicate unconstrained type"
-                        ),
+                        "issue": "PhantomData usage - may indicate unconstrained type",
                     }
                 )
 
@@ -274,3 +246,36 @@ def _const_param_used_in_body(lines: list[str], index: int, const_param: str) ->
         if body_started and depth <= 0:
             break
     return False
+
+
+def _trait_impls(lines: list[str]) -> list[dict[str, Any]]:
+    """Return each ``impl Trait for Type`` line with its trait and type."""
+    implementations: list[dict[str, Any]] = []
+    for i, line in enumerate(lines):
+        impl_match = IMPL_FOR_RE.search(line)
+        if impl_match:
+            trait_name, type_name = impl_match.groups()
+            implementations.append(
+                {"line": i + 1, "trait": trait_name, "type": type_name}
+            )
+    return implementations
+
+
+def _const_generic_struct(
+    lines: list[str], index: int, struct_match: re.Match[str]
+) -> tuple[dict[str, Any], dict[str, Any] | None]:
+    """Describe a const-generic struct and flag its parameter if unused.
+
+    Returns the struct record, then an unconstrained-usage finding when
+    the const parameter never appears in the struct's body, else None.
+    """
+    struct_name = struct_match.group(1)
+    const_param = struct_match.group(2)
+    entry = {"line": index + 1, "name": struct_name, "const_param": const_param}
+    if _const_param_used_in_body(lines, index, const_param):
+        return entry, None
+    return entry, {
+        "line": index + 1,
+        "struct": struct_name,
+        "issue": (f"Const generic {const_param} unconstrained"),
+    }

@@ -58,11 +58,10 @@ class AbsolutePathsMixin(LineCacheMixin):
             raw = source_line
             # Resume after a comment or string opened on an earlier line.
             if in_string or in_block_comment:
-                closer = _STRING_END_RE if in_string else _COMMENT_END_RE
-                end = closer.search(raw)
-                if end is None:
+                rest = _after_open_literal(raw, in_string)
+                if rest is None:
                     continue
-                raw = raw[end.end() :]
+                raw = rest
                 in_string = in_block_comment = False
             stripped = raw.strip()
             if macro_depth:
@@ -79,25 +78,52 @@ class AbsolutePathsMixin(LineCacheMixin):
             # above while it is open, and a `*` outside one is a dereference.
             if stripped.startswith(("//", "#[", "#![")):
                 continue
-            # Placeholders hold no quote, so a quote left after this opens
-            # a string that runs onto the next line.
-            code = _RAW_STRING_RE.sub("0", raw)
-            code = _STRING_RE.sub("0", _CHAR_RE.sub("0", code))
-            code = _BLOCK_COMMENT_RE.sub(" ", code)
-            code = code.split("//", 1)[0]
-            if "/*" in code:
-                code, in_block_comment = code.split("/*", 1)[0], True
-            if '"' in code:
-                # A quote left after whole strings are removed opens one
-                # that runs onto the next line.
-                code, in_string = code.split('"', 1)[0], True
-            for match in ABSOLUTE_PATH_RE.finditer(code):
-                issues.append(
-                    {
-                        "line": number,
-                        "type": "absolute_path",
-                        "recommendation": f"`{match.group(0)}`: {ABSOLUTE_PATH_REC}",
-                        "clippy_lint": "clippy::absolute_paths",
-                    }
-                )
+            code, in_block_comment, in_string = _code_outside_literals(raw)
+            issues.extend(_absolute_path_findings(number, code))
         return {"absolute_paths_issues": issues}
+
+
+def _code_outside_literals(raw: str) -> tuple[str, bool, bool]:
+    """Blank string, char and comment text out of one line of Rust.
+
+    Returns the remaining code, then whether a block comment and whether
+    a string literal opened on this line runs onto the next one.
+    """
+    in_block_comment = in_string = False
+    # Placeholders hold no quote, so a quote left after this opens
+    # a string that runs onto the next line.
+    code = _RAW_STRING_RE.sub("0", raw)
+    code = _STRING_RE.sub("0", _CHAR_RE.sub("0", code))
+    code = _BLOCK_COMMENT_RE.sub(" ", code)
+    code = code.split("//", 1)[0]
+    if "/*" in code:
+        code, in_block_comment = code.split("/*", 1)[0], True
+    if '"' in code:
+        # A quote left after whole strings are removed opens one
+        # that runs onto the next line.
+        code, in_string = code.split('"', 1)[0], True
+    return code, in_block_comment, in_string
+
+
+def _after_open_literal(raw: str, in_string: bool) -> str | None:
+    """Return the text after the string or block comment closing on this line.
+
+    ``in_string`` picks which one is open. None means it stays open past
+    this line.
+    """
+    closer = _STRING_END_RE if in_string else _COMMENT_END_RE
+    end = closer.search(raw)
+    return None if end is None else raw[end.end() :]
+
+
+def _absolute_path_findings(number: int, code: str) -> list[Finding]:
+    """Return one finding per crate-rooted path in a line of literal-free code."""
+    return [
+        {
+            "line": number,
+            "type": "absolute_path",
+            "recommendation": f"`{match.group(0)}`: {ABSOLUTE_PATH_REC}",
+            "clippy_lint": "clippy::absolute_paths",
+        }
+        for match in ABSOLUTE_PATH_RE.finditer(code)
+    ]
