@@ -98,6 +98,20 @@ class TestSanitizeOutput:
         assert "x" * 201 not in sanitized
 
     @pytest.mark.unit
+    def test_secret_cut_by_truncation_leaves_no_prefix(self, hook: ModuleType) -> None:
+        """A token straddling the cut is redacted, not logged as a prefix.
+
+        Truncating first left ``ghp_aaaaa``: too short for the 36-character
+        pattern, so the first characters of a real token reached the log.
+        """
+        raw = "x" * 190 + " ghp_" + "a" * 36 + " trailing output"
+
+        sanitized = hook.sanitize_output(raw, max_length=200)
+
+        assert "ghp_a" not in sanitized
+        assert "truncated from" in sanitized
+
+    @pytest.mark.unit
     def test_failure_entry_logs_redacted_preview(
         self, hook: ModuleType, monkeypatch: pytest.MonkeyPatch, capsys, tmp_path
     ) -> None:
