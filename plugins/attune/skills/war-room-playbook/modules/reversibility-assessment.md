@@ -189,10 +189,12 @@ Using: express ≤0.40 | lightweight ≤0.60 | full_council ≤0.80 | delphi >0.
 ### Automatic Mode Selection
 
 The conjure plugin computes the score and the mode, so a session does not
-do the arithmetic by hand. Run it from the conjure plugin root:
+do the arithmetic by hand. Run it with `CONJURE` set as in
+`/attune:war-room` step 1a:
 
 ```bash
-python3 -m scripts.war_room assess --thresholds default \
+[ -n "$CONJURE" ] || echo "conjure is not installed: score the five dimensions by hand"
+[ -n "$CONJURE" ] && cd "$CONJURE" && python3 -m scripts.war_room assess --thresholds default \
   --reversal-cost 2 --time-lock-in 3 --blast-radius 2 \
   --information-loss 2 --reputation-impact 1
 ```
