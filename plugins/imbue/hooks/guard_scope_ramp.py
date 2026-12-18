@@ -45,6 +45,7 @@ from shared.vow_utils import (  # noqa: E402 - same path-injection pattern as si
     fd_owned_by_us,
     secure_open,
     secure_state_dir,
+    session_file_name,
     shadow_mode_active,
     vow_output,
 )
@@ -79,8 +80,7 @@ def _state_dir() -> Path:
 
 def _state_path(session_id: str) -> Path:
     """Return the session-scoped rung-state file path."""
-    safe_id = (session_id or "default").replace("/", "_").replace("\\", "_")[:200]
-    return _state_dir() / f"scope_ramp_{safe_id}.json"
+    return _state_dir() / session_file_name("scope_ramp", session_id)
 
 
 def _is_valid_state(state: object) -> bool:

@@ -56,6 +56,7 @@ __all__ = [
     "read_counter_path",
     "secure_open",
     "secure_state_dir",
+    "session_file_name",
     "session_id_from",
     "shadow_mode_active",
     "unlock_fd",
@@ -170,12 +171,20 @@ def read_counter_path(session_id: str) -> Path:
     in a private per-user dir (mode 0o700) so another user cannot plant a
     symlink at this predictable name.
     """
-    safe_id = (
-        session_id.replace("/", "_").replace("\\", "_") if session_id else "default"
+    return secure_state_dir("imbue-vow-state") / session_file_name(
+        "vow_read_counter", session_id
     )
-    return (
-        secure_state_dir("imbue-vow-state") / f"vow_read_counter_{safe_id[:200]}.json"
-    )
+
+
+def session_file_name(stem: str, session_id: str) -> str:
+    """Return ``<stem>_<session>.json`` with path separators neutralized.
+
+    A session id containing a slash or backslash would otherwise name a file
+    outside the state directory. An empty id maps to ``default``, and the
+    id is capped at 200 characters to stay under filename limits.
+    """
+    safe_id = (session_id or "default").replace("/", "_").replace("\\", "_")
+    return f"{stem}_{safe_id[:200]}.json"
 
 
 def session_id_from(data: dict) -> str:
