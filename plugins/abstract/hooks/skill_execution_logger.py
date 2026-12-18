@@ -253,13 +253,21 @@ def sanitize_output(output: str, max_length: int = 5000) -> str:
     original_length = len(output)
     # Bound the regex input to prevent ReDoS on large inputs, with a margin
     # so a secret straddling the cut is still matched whole.
-    output = output[: max_length + _REDACTION_MARGIN]
+    buffer_length = max_length + _REDACTION_MARGIN
+    output = output[:buffer_length]
 
     for pattern, replacement in _SENSITIVE_PATTERNS:
         output = pattern.sub(replacement, output)
 
     if original_length > max_length:
-        output = output[:max_length] + f"\n... (truncated from {original_length} chars)"
+        cut = max_length
+        if original_length > buffer_length:
+            # The slice may have clipped a secret at the buffer edge, too
+            # short for any pattern to match. That fragment is a suffix of
+            # the redacted buffer, and redaction shrinkage can move it
+            # inside ``max_length``, so stop a full margin before the end.
+            cut = max(0, min(max_length, len(output) - _REDACTION_MARGIN))
+        output = output[:cut] + f"\n... (truncated from {original_length} chars)"
     return output
 
 

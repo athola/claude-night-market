@@ -112,6 +112,26 @@ class TestSanitizeOutput:
         assert "truncated from" in sanitized
 
     @pytest.mark.unit
+    def test_margin_clipped_secret_is_not_pulled_in_by_shrinkage(
+        self, hook: ModuleType
+    ) -> None:
+        """Redaction shrinkage must not pull the clipped margin tail into view.
+
+        Twenty short secrets shrink the buffer by 600 characters, more than
+        the margin. A token clipped at the buffer edge matched nothing, and
+        without a guard it landed inside the first ``max_length`` characters.
+        """
+        secrets = ("token=" + "a" * 40 + " ") * 20
+        buffer_end = 1000 + 512
+        filler = "x" * (buffer_end - len(secrets) - 10)
+        raw = secrets + filler + " ghp_" + "b" * 36 + " trailing output"
+
+        sanitized = hook.sanitize_output(raw, max_length=1000)
+
+        assert "ghp_" not in sanitized
+        assert "truncated from" in sanitized
+
+    @pytest.mark.unit
     def test_failure_entry_logs_redacted_preview(
         self, hook: ModuleType, monkeypatch: pytest.MonkeyPatch, capsys, tmp_path
     ) -> None:
