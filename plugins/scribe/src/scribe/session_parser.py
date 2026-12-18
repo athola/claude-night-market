@@ -597,16 +597,17 @@ def _apply_turn_range(all_turns: list[Turn], turns_spec: str) -> list[Turn]:
     return selected
 
 
+# Each turn type and the --show layer that makes it visible.
+_TURN_LAYERS: tuple[tuple[type, str], ...] = (
+    (UserTurn, "user"),
+    (AssistantTurn, "assistant"),
+    (ToolUse, "tools"),
+    (ToolResult, "tools"),
+    (ThinkingTurn, "thinking"),
+)
+
+
 def _apply_layer_filter(all_turns: list[Turn], show_layers: set[str]) -> list[Turn]:
     """Filter turns by layer visibility."""
-    result: list[Turn] = []
-    for turn in all_turns:
-        if isinstance(turn, UserTurn) and "user" in show_layers:
-            result.append(turn)
-        elif isinstance(turn, AssistantTurn) and "assistant" in show_layers:
-            result.append(turn)
-        elif isinstance(turn, (ToolUse, ToolResult)) and "tools" in show_layers:
-            result.append(turn)
-        elif isinstance(turn, ThinkingTurn) and "thinking" in show_layers:
-            result.append(turn)
-    return result
+    shown = tuple(cls for cls, layer in _TURN_LAYERS if layer in show_layers)
+    return [turn for turn in all_turns if isinstance(turn, shown)]

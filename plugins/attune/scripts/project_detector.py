@@ -35,9 +35,6 @@ class ProjectDetector:
         # Rust indicators
         rust_files = ["Cargo.toml", "Cargo.lock"]
 
-        # TypeScript indicators
-        ts_files = ["package.json", "tsconfig.json"]
-
         # Check for language-specific files
         if any((self.project_path / f).exists() for f in python_files):
             return "python"
@@ -45,11 +42,9 @@ class ProjectDetector:
         if any((self.project_path / f).exists() for f in rust_files):
             return "rust"
 
-        if any((self.project_path / f).exists() for f in ts_files):
-            # Further check for TypeScript vs plain JavaScript
-            if (self.project_path / "tsconfig.json").exists():
-                return "typescript"
-            # Could add more JS vs TS detection logic here
+        # A package.json alone may be plain JavaScript, so tsconfig.json decides.
+        if (self.project_path / "tsconfig.json").exists():
+            return "typescript"
 
         # Check for source files with a single directory walk
         src_path = self.project_path / "src"

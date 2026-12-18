@@ -153,9 +153,7 @@ class ProjectUpgrader:
         }
 
         for category, files in categories.items():
-            category_files = [
-                f for f in files if any(f in path for path in existing.keys())
-            ]
+            category_files = [f for f in files if any(f in path for path in existing)]
             if not category_files:
                 continue
 
@@ -267,9 +265,10 @@ class ProjectUpgrader:
                 print(f"\nUpdating {len(outdated)} outdated files...")
                 for file_path in outdated:
                     response = "y" if force else input(f"Update {file_path}? [y/N]: ")
-                    if response.lower() == "y":
-                        if self._replace_outdated(file_path, variables, templates_root):
-                            affected_files.append(file_path)
+                    if response.lower() == "y" and self._replace_outdated(
+                        file_path, variables, templates_root
+                    ):
+                        affected_files.append(file_path)
 
         return affected_files
 
