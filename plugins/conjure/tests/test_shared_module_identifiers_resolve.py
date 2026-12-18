@@ -1,6 +1,7 @@
 """Every identifier the shared module cites must exist in conjure's code.
 
-``shared-shell-execution.md`` is loaded by six provider skills, so a
+``shared-shell-execution.md`` is loaded by seven provider skills, and
+``modules/observed-failures.md`` carries its measured failure shapes, so a
 backticked name that resolves to nothing is read as an instruction by
 whichever agent follows it. ``.claude/rules/slop-scan-for-docs.md``
 Layer 0 makes an unresolvable backticked identifier a categorical fail.
@@ -25,8 +26,7 @@ from pathlib import Path
 CONJURE_ROOT = Path(__file__).resolve().parent.parent
 DELEGATION_CORE = CONJURE_ROOT / "skills" / "delegation-core"
 SHARED_MODULE = DELEGATION_CORE / "shared-shell-execution.md"
-# The measured failure shapes moved out of the shared module into this one
-# and still cite executor internals, so the gate follows them.
+# Both documents cite executor internals by name.
 GATED_DOCS = (SHARED_MODULE, DELEGATION_CORE / "modules" / "observed-failures.md")
 SCRIPTS_ROOT = CONJURE_ROOT / "scripts"
 

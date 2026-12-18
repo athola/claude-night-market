@@ -1014,7 +1014,7 @@ class TestPrintResultTruncatesOnlyTheQuietPath:
         WHEN the executor prints the result
         THEN only the first 200 characters of stdout reach the caller
 
-        Documented in shared-shell-execution.md. A provider answering at
+        Documented in modules/observed-failures.md. A provider answering at
         length loses its tail, so a caller needing the whole answer must
         read `ExecutionResult.stdout` rather than the printed line.
         """
