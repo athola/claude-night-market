@@ -318,12 +318,7 @@ def estimate_tokens_from_gemini_command(command: str) -> int:
 
     """
     try:
-        parts = shlex.split(command)
-        file_paths = []
-
-        for part in parts:
-            if part.startswith("@"):
-                file_paths.append(part[1:])  # Remove @ prefix
+        file_paths = [part[1:] for part in shlex.split(command) if part.startswith("@")]
 
         # Create a tracker instance for estimation
         tracker = GeminiQuotaTracker()
@@ -352,7 +347,8 @@ def main() -> None:
 
     tracker = GeminiQuotaTracker()
 
-    if args.status:
+    # Status is the default when no other action is asked for.
+    if args.status or not (args.estimate or args.validate_config):
         status, warnings = tracker.get_quota_status()
         print(status)
         for warning in warnings:
@@ -374,12 +370,6 @@ def main() -> None:
             print(f"  [ERROR] {problem}", file=sys.stderr)
         if problems:
             raise SystemExit(1)
-
-    else:
-        status, warnings = tracker.get_quota_status()
-        print(status)
-        for warning in warnings:
-            print(f"  WARNING: {warning}")
 
 
 if __name__ == "__main__":
