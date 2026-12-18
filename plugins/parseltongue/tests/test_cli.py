@@ -155,6 +155,29 @@ class TestCLI:
 
     @pytest.mark.bdd
     @pytest.mark.unit
+    def test_directory_reports_each_file_and_fails_on_any_error(
+        self, tmp_path: Path, capsys
+    ) -> None:
+        """Given a directory holding one good and one unparseable file,
+        the report keys each file by relative path, flags the run as an
+        error, skips empty files, and exits 1.
+        """
+        (tmp_path / "good.py").write_text("async def foo(): await bar()\n")
+        (tmp_path / "pkg").mkdir()
+        (tmp_path / "pkg" / "bad.py").write_text("def broken(:\n")
+        (tmp_path / "empty.py").write_text("")
+
+        result = main(["analyze-async", str(tmp_path)])
+
+        assert result == 1
+        report = json.loads(capsys.readouterr().out)
+        assert sorted(report["files"]) == ["good.py", "pkg/bad.py"]
+        assert "error" in report["files"]["pkg/bad.py"]
+        assert "error" not in report["files"]["good.py"]
+        assert report["error"] == "one or more files failed to analyze"
+
+    @pytest.mark.bdd
+    @pytest.mark.unit
     def test_main_empty_directory(self, capsys) -> None:
         """Given an empty directory, CLI returns 1."""
         with tempfile.TemporaryDirectory() as tmpdir:

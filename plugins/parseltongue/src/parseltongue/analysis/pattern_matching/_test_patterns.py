@@ -26,65 +26,27 @@ class TestPatternMixin:
         Returns:
             Dictionary with recognized testing patterns
         """
+        tree = _tree
+        if code and tree is None:
+            tree, _ = parse_code(code)
         recognized_patterns: list[str] = []
         pytest_patterns: list[str] = []
         structures: list[str] = []
         test_classes: list[str] = []
         lifecycle_methods: list[str] = []
         confidence = 0.0
-
-        if not code:
-            return {
-                "recognized_patterns": recognized_patterns,
-                "confidence": 0.0,
-                "patterns": {"pytest": pytest_patterns},
-                "structures": structures,
-                "test_classes": test_classes,
-                "lifecycle_methods": lifecycle_methods,
-            }
-
-        tree = _tree
-        if tree is None:
-            tree, _ = parse_code(code)
-            if tree is None:
-                return {
-                    "recognized_patterns": [],
-                    "confidence": 0.0,
-                    "patterns": {"pytest": []},
-                    "structures": [],
-                    "test_classes": [],
-                    "lifecycle_methods": [],
-                }
-
-        # Detect pytest fixtures
-        if "@pytest.fixture" in code or "@fixture" in code:
-            pytest_patterns.append("fixture")
-            recognized_patterns.append("test_pattern")
-
-        # Detect test classes
-        for node in ast.walk(tree):
-            if isinstance(node, ast.ClassDef):
-                if node.name.startswith("Test"):
-                    structures.append("test_class")
-                    test_classes.append(node.name)
-                    confidence = max(confidence, 0.9)
-
-                # Check for lifecycle methods
-                for item in node.body:
-                    if isinstance(item, ast.FunctionDef) and item.name in (
-                        "setup_method",
-                        "teardown_method",
-                        "setup_class",
-                        "teardown_class",
-                        "setUp",
-                        "tearDown",
-                    ):
-                        lifecycle_methods.append(item.name)
-
-        # Detect test functions
-        if re.search(r"def test_\w+", code):
-            recognized_patterns.append("test_pattern")
-            confidence = max(confidence, 0.85)
+        if code and tree is not None:
+            # Detect pytest fixtures
+            if "@pytest.fixture" in code or "@fixture" in code:
+                pytest_patterns.append("fixture")
+                recognized_patterns.append("test_pattern")
+            structures, test_classes, lifecycle_methods = _test_class_patterns(tree)
+            if test_classes:
+                confidence = 0.9
+            # Detect test functions
+            if re.search(r"def test_\w+", code):
+                recognized_patterns.append("test_pattern")
+                confidence = max(confidence, 0.85)
 
         return {
             "recognized_patterns": recognized_patterns,
@@ -94,3 +56,37 @@ class TestPatternMixin:
             "test_classes": test_classes,
             "lifecycle_methods": lifecycle_methods,
         }
+
+
+_LIFECYCLE_METHODS = frozenset(
+    {
+        "setup_method",
+        "teardown_method",
+        "setup_class",
+        "teardown_class",
+        "setUp",
+        "tearDown",
+    }
+)
+
+
+def _test_class_patterns(tree: ast.Module) -> tuple[list[str], list[str], list[str]]:
+    """Return (structures, test class names, lifecycle methods) in a module.
+
+    A class named ``Test*`` adds one ``test_class`` structure. Lifecycle
+    methods are collected from every class, test-named or not.
+    """
+    structures: list[str] = []
+    test_classes: list[str] = []
+    lifecycle_methods: list[str] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ClassDef):
+            if node.name.startswith("Test"):
+                structures.append("test_class")
+                test_classes.append(node.name)
+            lifecycle_methods.extend(
+                item.name
+                for item in node.body
+                if isinstance(item, ast.FunctionDef) and item.name in _LIFECYCLE_METHODS
+            )
+    return structures, test_classes, lifecycle_methods
