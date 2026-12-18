@@ -173,7 +173,8 @@ def _use_after_move_issue(lines: list[str], index: int) -> dict[str, Any] | None
     """Return a use-after-move finding for line ``index``, or None.
 
     Looks back up to ten lines for ``let a = b;`` and flags the line
-    when it still names ``b``. The nearest qualifying move wins.
+    when it still names ``b``. The earliest qualifying move in that
+    window wins.
     """
     line = lines[index]
     for j in range(max(0, index - 10), index):
