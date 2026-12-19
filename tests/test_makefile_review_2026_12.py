@@ -288,3 +288,66 @@ def test_pensive_package_targets_go_through_uv(target: str) -> None:
     """MK-B16: bare pip resolves to whatever pip is first on PATH."""
     plan = _plan("pensive", target)
     assert re.search(r"(^|/)uv pip ", plan, re.M), plan
+
+
+# --- parseltongue ------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("target", "expected"),
+    [("dev-install", "uv sync --group dev"), ("install", "uv sync")],
+)
+def test_parseltongue_installs_through_uv(target: str, expected: str) -> None:
+    """MK-B4: `pip install -e .[dev]` named an extra the project does not
+    define; dev dependencies are a dependency group.
+    """
+    plan = _plan("parseltongue", target)
+    assert expected in plan
+    assert "pip install" not in plan
+
+
+# --- memory-palace -----------------------------------------------------
+
+
+def test_memory_palace_demo_reset_survives_a_space_in_the_path(
+    tmp_path: Path,
+) -> None:
+    """MK-B2: the unquoted store path split at the space."""
+    plugin = _scratch(tmp_path / "with space", "memory-palace")
+    result = _make(plugin, "demo-reset")
+    assert result.returncode == 0, result.stderr
+    assert (plugin / ".demo-palaces").is_dir()
+    assert not (tmp_path / "with").exists()
+
+
+@pytest.mark.parametrize("target", ["precommit", "install-hooks"])
+def test_memory_palace_hook_targets_detect_the_enclosing_repo(target: str) -> None:
+    """MK-B3: `[ -d .git ]` is false in every plugin directory, so both
+    targets always skipped.
+    """
+    assert "git rev-parse --is-inside-work-tree" in _plan("memory-palace", target)
+
+
+def test_memory_palace_import_honors_source() -> None:
+    """MK-B6: help names SOURCE, the recipe read only IMPORT_SRC."""
+    plan = _plan("memory-palace", "import", "SOURCE=elsewhere.json")
+    assert '--source "elsewhere.json"' in plan
+
+
+def test_memory_palace_check_imports_the_package() -> None:
+    """MK-B7: `check` printed success without importing anything."""
+    assert "import memory_palace" in _plan("memory-palace", "check")
+
+
+def test_memory_palace_has_no_dead_queue_cleanup() -> None:
+    """MK-B9: the hook stages captures elsewhere; data/queue is never written."""
+    text = (PLUGINS / "memory-palace" / "Makefile").read_text()
+    for name in ("QUEUE_DIR", "TEST_UNIT_EXTRA", "clean-queue"):
+        assert name not in text
+
+
+def test_memory_palace_fix_is_the_shared_format() -> None:
+    """MK-B17: `fix` duplicated python.mk `format` over a narrower set."""
+    assert re.search(
+        r"^fix: format\b", (PLUGINS / "memory-palace" / "Makefile").read_text(), re.M
+    )

@@ -78,10 +78,10 @@ quality-check: format-check lint type-check coverage-check ## Run all quality ch
 
 # ---------- Installation ----------
 dev-install: ## Install in development mode
-	pip install -e ".[dev]"
+	$(UV) sync --group dev
 
 install: ## Install for production
-	pip install .
+	$(UV) sync
 
 # ---------- Category Tests ----------
 

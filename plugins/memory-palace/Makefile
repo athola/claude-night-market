@@ -3,7 +3,7 @@
 #
 # Uses shared Make includes from abstract plugin for DRY compliance
 
-.PHONY: check clean clean-queue create debug-variables delete demo-export demo-garden \
+.PHONY: check clean create debug-variables delete demo-export demo-garden \
 	demo-import demo-index demo-memory demo-memory-palace-commands demo-navigate demo-palace \
 	demo-list demo-reset demo-review-room demo-search demo-skill-logs demo-status deps disable enable export fix \
 	garden-metrics garden-tend help import install skills install-hooks list manager \
@@ -15,12 +15,6 @@
 SRC_DIRS := scripts src
 UV ?= UV_CACHE_DIR=$(CURDIR)/.uv-cache uv
 COV_DIRS := $(SRC_DIRS)
-
-# Extend the shared python.mk test-unit recipe with queue cleanup instead of
-# redefining the target (which warns "overriding recipe"). Must be set before
-# the python.mk include: its `ifneq` hook guard is evaluated at include time.
-# $(QUEUE_DIR) is expanded later, when the recipe runs.
-TEST_UNIT_EXTRA ?= rm -f $(QUEUE_DIR)/websearch-*.md $(QUEUE_DIR)/webfetch-*.md 2>/dev/null || true
 
 # Include shared configuration from abstract plugin
 ABSTRACT_DIR := ../abstract
@@ -40,7 +34,7 @@ PALACES_DIR     ?= $(CURDIR)/.demo-palaces
 # whatever store the contributor had exported.
 DEMO_PALACES_DIR := $(CURDIR)/.demo-palaces
 GARDEN_FILE     ?= examples/garden-sample.json
-IMPORT_SRC      ?= examples/palaces-sample.json
+IMPORT_SRC      ?= $(or $(SOURCE),examples/palaces-sample.json)
 EXPORT_DEST     ?= reports/palaces-export.json
 NAME            ?= Demo-Palace
 DOMAIN          ?= demo
@@ -63,12 +57,9 @@ deps: ## Install and sync dependencies
 
 check: ## Run dependency validation
 	@echo "Running dependency validation..."
-	$(UV_RUN_PYTHON) -c "print('Dependencies synced and importable.')"
+	$(UV_RUN_PYTHON) -c "import memory_palace; print('memory_palace imports cleanly.')"
 
-fix: ## Auto-fix code style issues
-	@echo "Auto-fixing code style issues..."
-	$(RUFF) format $(SRC_DIRS)
-	$(RUFF) check --fix $(SRC_DIRS)
+fix: format ## Auto-fix code style issues (alias for format)
 
 # ---------- Code quality ----------
 spellcheck: ## Run spell check
@@ -80,7 +71,7 @@ test: lint type-check spellcheck security test-unit plugin-check ## Run all qual
 
 precommit: ## Run pre-commit hooks
 	@echo "Running pre-commit hooks..."
-	@if [ -d .git ]; then \
+	@if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then \
 		$(UV) run pre-commit run --all-files; \
 	else \
 		echo "Skipping pre-commit (not a git repository)"; \
@@ -89,7 +80,7 @@ precommit: ## Run pre-commit hooks
 # ---------- Git and hooks ----------
 install-hooks: ## Install pre-commit hooks
 	@echo "Installing pre-commit hooks..."
-	@if [ -d .git ]; then \
+	@if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then \
 		$(UV) run pre-commit install; \
 	else \
 		echo "Skipping hook install (not a git repository)"; \
@@ -117,27 +108,27 @@ install: ## Install the plugin into Claude Code
 
 # ---------- Palace management (PALACES_DIR scoped) ----------
 create: ## Create a palace (NAME, DOMAIN, METAPHOR)
-	PALACES_DIR=$(PALACES_DIR) $(CLI) create "$(NAME)" "$(DOMAIN)" --metaphor "$(METAPHOR)"
+	PALACES_DIR="$(PALACES_DIR)" $(CLI) create "$(NAME)" "$(DOMAIN)" --metaphor "$(METAPHOR)"
 
 list: ## List palaces in PALACES_DIR
-	PALACES_DIR=$(PALACES_DIR) $(CLI) list
+	PALACES_DIR="$(PALACES_DIR)" $(CLI) list
 
 search: ## Search palaces for QUERY
-	PALACES_DIR=$(PALACES_DIR) $(CLI) search "$(QUERY)"
+	PALACES_DIR="$(PALACES_DIR)" $(CLI) search "$(QUERY)"
 
 delete: ## Delete a palace by ID
 	@if [ -z "$(ID)" ]; then echo "Set ID=<palace_id>" && exit 1; fi
-	PALACES_DIR=$(PALACES_DIR) $(CLI) manager delete "$(ID)"
+	PALACES_DIR="$(PALACES_DIR)" $(CLI) manager delete "$(ID)"
 
 manager: ## Run the palace manager with ARGS
-	PALACES_DIR=$(PALACES_DIR) $(CLI) manager $(ARGS)
+	PALACES_DIR="$(PALACES_DIR)" $(CLI) manager $(ARGS)
 
 export: ## Bundle palaces to EXPORT_DEST
 	@mkdir -p $(dir $(EXPORT_DEST))
-	PALACES_DIR=$(PALACES_DIR) $(CLI) export --destination "$(EXPORT_DEST)"
+	PALACES_DIR="$(PALACES_DIR)" $(CLI) export --destination "$(EXPORT_DEST)"
 
 import: ## Import a palace bundle from SOURCE
-	PALACES_DIR=$(PALACES_DIR) $(CLI) import --source "$(IMPORT_SRC)" $(if $(OVERWRITE),--overwrite,)
+	PALACES_DIR="$(PALACES_DIR)" $(CLI) import --source "$(IMPORT_SRC)" $(if $(OVERWRITE),--overwrite,)
 
 # ---------- Garden utilities ----------
 garden-metrics: ## Report knowledge-garden metrics for GARDEN_FILE
@@ -146,44 +137,35 @@ garden-metrics: ## Report knowledge-garden metrics for GARDEN_FILE
 garden-tend: ## Print garden tending actions for GARDEN_FILE as Prometheus metrics
 	GARDEN_FILE="$(GARDEN_FILE)" $(CLI) garden tend --path "$(GARDEN_FILE)" --prometheus
 
-# ---------- Test cleanup ----------
-# Override test-unit to clean up queue files created during hook tests
-QUEUE_DIR := data/queue
-
-clean-queue: ## Remove auto-generated queue files from tests
-	@echo "Cleaning queue directory..."
-	@rm -f $(QUEUE_DIR)/websearch-*.md $(QUEUE_DIR)/webfetch-*.md 2>/dev/null || true
-	@echo "Queue cleaned."
-
 # ---------- Advanced Testing ----------
 mutation-test: ## Run mutation testing
 	$(MUTMUT) run --paths-to-mutate src/memory_palace --tests-dir tests/
 
 # ---------- Demo & validation flows ----------
 demo-reset: ## Recreate the demo palace store (never the user's own)
-	rm -rf $(DEMO_PALACES_DIR)
-	mkdir -p $(DEMO_PALACES_DIR)
+	rm -rf "$(DEMO_PALACES_DIR)"
+	mkdir -p "$(DEMO_PALACES_DIR)"
 
 # `|| true` here undercut the fail=1 propagation that root `plugin-check`
 # gained this branch: a failing import or export still reported the whole
 # plugin as passing. Guarded by tests/test_gate_exit_codes.py.
 demo-import: demo-reset ## Import the sample bundle into the demo store
-	PALACES_DIR=$(DEMO_PALACES_DIR) $(CLI) import --source "$(IMPORT_SRC)" --overwrite
+	PALACES_DIR="$(DEMO_PALACES_DIR)" $(CLI) import --source "$(IMPORT_SRC)" --overwrite
 
 demo-export: ## Export the demo store to EXPORT_DEST
 	@mkdir -p $(dir $(EXPORT_DEST))
-	PALACES_DIR=$(DEMO_PALACES_DIR) $(CLI) export --destination "$(EXPORT_DEST)"
+	PALACES_DIR="$(DEMO_PALACES_DIR)" $(CLI) export --destination "$(EXPORT_DEST)"
 
 demo-list: ## List palaces in the demo store
-	PALACES_DIR=$(DEMO_PALACES_DIR) $(CLI) list
+	PALACES_DIR="$(DEMO_PALACES_DIR)" $(CLI) list
 
 demo-search: ## Search the demo store for QUERY
 # No `|| true`: `plugin-check` runs this, and the suffix hid a crash.
 # examples/palaces-sample.json holds a palace so the demo store is indexed.
-	PALACES_DIR=$(DEMO_PALACES_DIR) $(CLI) search "$(QUERY)"
+	PALACES_DIR="$(DEMO_PALACES_DIR)" $(CLI) search "$(QUERY)"
 
 demo-status: ## Show status of the demo store
-	PALACES_DIR=$(DEMO_PALACES_DIR) $(CLI) status
+	PALACES_DIR="$(DEMO_PALACES_DIR)" $(CLI) status
 
 plugin-check: demo-import garden-metrics demo-list demo-search demo-export ## Run the demo/dogfood chain
 	@echo "Plugin demo completed against $(DEMO_PALACES_DIR)"

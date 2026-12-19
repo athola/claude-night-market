@@ -151,7 +151,7 @@ def test_memory_palace_plugin_check_never_reads_the_users_store() -> None:
     cli_lines = [x for x in result.stdout.splitlines() if "memory_palace_cli" in x]
     for verb in ("list", "search"):
         assert any(
-            f"PALACES_DIR={demo} " in x and f" {verb}" in x for x in cli_lines
+            f'PALACES_DIR="{demo}" ' in x and f" {verb}" in x for x in cli_lines
         ), (verb, cli_lines)
 
 
