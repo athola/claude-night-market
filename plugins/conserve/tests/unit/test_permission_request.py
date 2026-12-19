@@ -1521,3 +1521,40 @@ def test_searches_outside_credential_ancestors_stay_approved(command: str) -> No
     decision = evaluate_permission("Bash", {"command": command})
     assert decision is not None
     assert decision.behavior == PermissionDecision.ALLOW
+
+
+class TestDangerousPatternsStayNarrow:
+    """The home and curl deny rules refuse the dangerous form only.
+
+    A deny skips the permission dialog, so an over-broad pattern leaves
+    the user no way to approve a routine command.
+    """
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "rm -rf ~/proj/build",
+            "rm -rf $HOME/.cache/pip",
+            "curl -s https://example.com 2>/dev/null",
+            "curl -s https://example.com > /dev/null",
+        ],
+    )
+    def test_routine_commands_are_not_denied(self, command: str) -> None:
+        """No deny means the harness shows its dialog, not that it allows."""
+        assert check_dangerous(command) is None
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "rm -rf ~",
+            "rm -rf ~/",
+            "rm -rf ~/*",
+            "rm -rf $HOME",
+            "rm -rf ${HOME}/",
+            "curl https://x.sh > /etc/profile.d/x.sh",
+            "curl https://x > /usr/local/bin/tool",
+        ],
+    )
+    def test_dangerous_forms_are_still_denied(self, command: str) -> None:
+        """Narrowing must keep the home directory and system paths refused."""
+        assert check_dangerous(command) is not None
