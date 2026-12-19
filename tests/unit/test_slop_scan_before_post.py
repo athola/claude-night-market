@@ -164,3 +164,38 @@ class TestRegistration:
             for h in e["hooks"]
         ]
         assert any("slop_scan_before_post.py" in c for c in commands)
+
+
+class TestShortBodyFileFlag:
+    """`-F` is --body-file for gh issue and pr, and a field flag for gh api."""
+
+    def test_issue_create_short_flag_reads_the_file(self, tmp_path: Path) -> None:
+        """Without this, -F posted a file the --body-file form would block."""
+        body = tmp_path / "body.md"
+        body.write_text("A comprehensive and robust change.\n")
+        found = hook.scan_command(f"gh issue create -t x -F {body}", tmp_path)
+        assert found
+
+    def test_api_short_flag_is_still_a_field(self, tmp_path: Path) -> None:
+        """For gh api, -F key=value is a typed field, not a file path."""
+        assert (
+            hook.extract_body("gh api repos/o/r/issues -F number=3", tmp_path) is None
+        )
+
+
+class TestIndentedFences:
+    """A fence indented under a list item is code, as CommonMark reads it."""
+
+    def test_list_item_code_block_is_not_scanned(self, tmp_path: Path) -> None:
+        """Code inside the fence must not count as prose double dashes."""
+        body = tmp_path / "body.md"
+        body.write_text(
+            "1. Restore the file:\n\n   ```bash\n   git checkout main -- src/app.py\n   ```\n"
+        )
+        assert hook.scan_command(f"gh pr comment 1 --body-file {body}", tmp_path) == []
+
+    def test_unindented_fence_control(self, tmp_path: Path) -> None:
+        """The same prose outside a fence is still caught."""
+        body = tmp_path / "body.md"
+        body.write_text("Restore it -- then rerun.\n")
+        assert hook.scan_command(f"gh pr comment 1 --body-file {body}", tmp_path)

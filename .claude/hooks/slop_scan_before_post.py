@@ -82,7 +82,8 @@ _BODY_MARKERS = {
     ),
 }
 
-_FENCE_RE = re.compile(r"^(```|~~~).*?^\1[^\n]*$", re.MULTILINE | re.DOTALL)
+# Indentation is allowed, so a fence nested under a list item is code too.
+_FENCE_RE = re.compile(r"^[ \t]*(```|~~~).*?^[ \t]*\1[^\n]*$", re.MULTILINE | re.DOTALL)
 _INLINE_CODE_RE = re.compile(r"`[^`\n]*`")
 
 _INLINE_BODY_FLAGS = {"--body", "-b", "--notes", "--comment", "-c"}
@@ -140,6 +141,8 @@ def extract_body(command: str, root: Path) -> str | None:
     # A GraphQL mutation names its body variable freely (`-f b=...`), so
     # every field but the query itself is treated as prose.
     graphql = "graphql" in tokens
+    # -F is a typed field for `gh api` and --body-file for issue and pr.
+    api = any(t == "gh" and n == "api" for t, n in zip(tokens, tokens[1:]))
     parts: list[str] = []
     # Plain zip: hooks run under the system python3, which may be 3.9,
     # and a crash there exits 1, which never blocks.
@@ -150,7 +153,7 @@ def extract_body(command: str, root: Path) -> str | None:
             continue
         elif tok in _INLINE_BODY_FLAGS:
             parts.append(nxt)
-        elif tok in _FILE_BODY_FLAGS:
+        elif tok in _FILE_BODY_FLAGS or (tok == "-F" and not api):
             text = _read(nxt, root)
             if text is not None:
                 parts.append(text)
