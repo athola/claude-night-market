@@ -74,13 +74,7 @@ check-all: ## Run all quality checks
 	@echo "All quality checks passed!"
 
 # CI Pipeline
-ci: ## Run CI pipeline (all checks and tests)
-	@echo "Running CI pipeline..."
-	$(MAKE) format-check
-	$(MAKE) lint
-	$(MAKE) type-check
-	$(MAKE) security
-	$(MAKE) test-coverage
+ci: check-all ## Run CI pipeline (same gates as check-all)
 	@echo "CI pipeline completed successfully!"
 
 # Development Workflow
@@ -141,10 +135,7 @@ demo-catchup: ## Demo catchup workflow (LIVE)
 	@echo ""
 	@echo "Use /imbue:catchup for full workflow."
 
-demo-validator: ## Demo imbue validator (LIVE)
-	@echo "=== Imbue Validator Demo (LIVE) ==="
-	@echo ""
-	$(UV_RUN) python scripts/imbue_validator.py --root . --report
+demo-validator: validate-plugin ## Demo imbue validator (LIVE, same as validate-plugin)
 
 demo-citation-verifier: ## Demo grounded-finding citation verifier (LIVE)
 	@echo "=== Imbue Citation Verifier Demo (LIVE) ==="

@@ -4,14 +4,11 @@
 # Uses shared Make includes from abstract plugin for DRY compliance
 
 .PHONY: help validate check-deps status debug-variables \
-	lint typecheck test test-unit test-coverage test-integration ci-check \
+	lint typecheck test test-unit test-integration ci-check \
 	demo-vhs demo-playwright demo-gif demo-skills \
 	demo-record-terminal demo-record-browser demo-scry-commands \
 	test-record-terminal test-record-browser \
 	clean clean-gif-temp plugin-check
-
-# Plugin-specific variables (must be before include)
-SRC_DIRS := scripts
 
 # Include shared configuration from abstract plugin
 ABSTRACT_DIR := ../abstract
@@ -38,7 +35,7 @@ GIF_DEMO_SCRIPT := $(SCRIPTS_DIR)/gif_demo.sh
 help: ## Show this help message
 	@echo "Scry Plugin - Make Targets"
 	@echo "==========================="
-	@awk 'BEGIN {FS = ":.*?## "} /^[a-zA-Z_-]+:.*?## / {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}' Makefile
+	@awk 'BEGIN {FS = ":.*?## "} /^[a-zA-Z_-]+:.*?## / {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 # ---------- Validation ----------
 validate: ## Validate plugin structure and dependencies
@@ -99,16 +96,6 @@ typecheck: ## Run type checking on test files
 	@echo "=== Type Checking Complete ==="
 
 test: test-unit ## Run all scry tests
-
-test-coverage: ## Run tests with coverage measurement
-	@echo "=== Scry Test Coverage ==="
-	@if command -v uv >/dev/null 2>&1; then \
-		$(UV_RUN) pytest tests/ -v -m "not integration" --tb=short \
-			--cov=scripts --cov-report=term-missing --cov-branch; \
-	else \
-		echo "  uv not installed: nothing was tested" >&2; exit 1; \
-	fi
-	@echo "=== Coverage Complete ==="
 
 test-unit: ## Run unit tests (no external dependencies)
 	@echo "=== Scry Unit Tests ==="

@@ -376,3 +376,29 @@ def test_sanctum_has_no_demos_for_commands_it_does_not_ship() -> None:
 def test_sanctum_demo_commit_does_not_pipe_into_head() -> None:
     """MK-B14: under pipefail, head closing early fails printf with SIGPIPE."""
     assert "| head" not in (PLUGINS / "sanctum" / "Makefile").read_text()
+
+
+# --- scry --------------------------------------------------------------
+
+
+def test_scry_has_no_coverage_target_over_a_directory_without_python() -> None:
+    """MK-B8: --cov=scripts measured gif_demo.sh, which coverage cannot read."""
+    result = _make(PLUGINS / "scry", "test-coverage")
+    assert result.returncode != 0
+    assert "Unknown target" in result.stdout + result.stderr
+
+
+def test_scry_help_lists_the_shared_targets() -> None:
+    """MK-B15: help read only Makefile, hiding the included targets."""
+    assert "debug-variables" in _make(PLUGINS / "scry", "help").stdout
+    assert "SRC_DIRS := scripts" not in (PLUGINS / "scry" / "Makefile").read_text()
+
+
+# --- imbue -------------------------------------------------------------
+
+
+def test_imbue_ci_is_check_all() -> None:
+    """MK-B18: ci repeated check-all line for line."""
+    text = (PLUGINS / "imbue" / "Makefile").read_text()
+    assert re.search(r"^ci: check-all\b", text, re.M)
+    assert re.search(r"^demo-validator: validate-plugin\b", text, re.M)
