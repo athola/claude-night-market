@@ -372,6 +372,12 @@ class TestCountSections:
         assert count_sections(content, level=1) == 3
 
     @pytest.mark.unit
+    def test_heading_after_a_nested_fence_marker_stays_code(self):
+        """A ``` line inside a ```` block does not close it."""
+        content = "# One\n````md\n```\n# Fake\n````\n~~~\n# Fake\n~~~\n# Two\n"
+        assert count_sections(content, level=1) == 2
+
+    @pytest.mark.unit
     def test_counts_h2_headings(self):
         """Counts ## headings at level 2."""
         content = "# Title\n## Section A\n## Section B\n"

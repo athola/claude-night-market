@@ -210,8 +210,29 @@ def format_score(score: float, max_score: float = 100) -> str:
     return f"{score:.1f}/{max_score}"
 
 
-# A "# comment" inside a fenced shell block is code, not a heading.
-_FENCE_RE = re.compile(r"^\s*(?:```|~~~)")
+# A backtick fence's info string may not hold a backtick.
+_FENCE_RE = re.compile(r"^\s*(`{3,}(?!.*`)|~{3,})")
+
+
+def next_fence(fence: str, line: str) -> str:
+    """Return the fence marker open after *line*, or "" outside a fence.
+
+    CommonMark closes a fence only on the same character, at least as
+    long, with nothing after it, so a ``` line inside a ```` block, or a
+    ~~~ line inside a ``` block, is code rather than a close.
+    """
+    match = _FENCE_RE.match(line)
+    if not match:
+        return fence
+    marker = match.group(1)
+    if not fence:
+        return marker
+    closes = (
+        marker[0] == fence[0]
+        and len(marker) >= len(fence)
+        and not line.strip()[len(marker) :].strip()
+    )
+    return "" if closes else fence
 
 
 def count_sections(content: str, level: int = 1) -> int:
@@ -227,11 +248,12 @@ def count_sections(content: str, level: int = 1) -> int:
     """
     heading = re.compile(rf"^{'#' * level}\s+")
     count = 0
-    in_fence = False
+    fence = ""
     for line in content.splitlines():
-        if _FENCE_RE.match(line):
-            in_fence = not in_fence
-        elif not in_fence and heading.match(line):
+        # A "# comment" inside a fenced shell block is code, not a heading.
+        was_open = fence
+        fence = next_fence(fence, line)
+        if not was_open and not fence and heading.match(line):
             count += 1
     return count
 
