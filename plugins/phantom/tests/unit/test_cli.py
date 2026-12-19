@@ -91,6 +91,28 @@ class TestMain:
             main()
             mock.assert_called_once()
 
+    @patch("phantom.cli.check_display_environment")
+    def test_check_flag_exits_one_when_a_tool_is_missing(self, mock_check):
+        """
+        Scenario: --check with a missing tool
+        Given xdotool is missing
+        When main() runs with --check
+        Then it exits 1, so `make check-env` can fail
+        """
+        mock_check.return_value = {
+            "display": "",
+            "wayland_display": "",
+            "has_display": False,
+            "tools": {"xdotool": False, "scrot": True, "xclip": True},
+            "all_tools_available": False,
+        }
+        with (
+            patch("sys.argv", ["phantom", "--check"]),
+            pytest.raises(SystemExit) as exc,
+        ):
+            main()
+        assert exc.value.code == 1
+
     def test_missing_api_key_exits(self):
         """
         Scenario: No API key

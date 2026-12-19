@@ -134,3 +134,34 @@ def test_benchmark_is_not_copied_into_plugin_makefiles(makefile: Path) -> None:
 def test_benchmark_comes_from_python_mk() -> None:
     """The shared recipe still reaches every python.mk plugin."""
     assert "pytest_benchmark" in _plan("tome", "benchmark")
+
+
+# --- phantom and oracle ------------------------------------------------
+
+
+def test_phantom_check_runs_the_quality_gates() -> None:
+    """MK-C5: `check` ran a display probe that could not fail, while the
+    root help and five siblings mean lint, typecheck and test by it.
+    """
+    plan = _plan("phantom", "check")
+    for gate in ("ruff check", "mypy", "pytest"):
+        assert gate in plan
+    assert "phantom.cli --check" in _plan("phantom", "check-env")
+
+
+def test_phantom_clean_keeps_the_venv() -> None:
+    """MK-C10: phantom's clean alone deleted .venv in the root clean loop."""
+    assert ".venv" not in _plan("phantom", "clean")
+    assert ".venv" in _plan("phantom", "distclean")
+
+
+def test_phantom_honors_a_uv_override() -> None:
+    """MK-C9: every phantom recipe called bare `uv`."""
+    assert "/opt/uv run" in _plan("phantom", "test", "UV=/opt/uv")
+
+
+@pytest.mark.parametrize("plugin", ["oracle", "phantom"])
+def test_status_exists_for_the_root_status_loop(plugin: str) -> None:
+    """MK-C11: root `make status` printed '(status unavailable)' for these."""
+    result = _make(PLUGINS / plugin, "status")
+    assert result.returncode == 0, result.stdout + result.stderr

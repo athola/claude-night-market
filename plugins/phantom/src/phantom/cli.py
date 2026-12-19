@@ -17,8 +17,8 @@ from phantom.display import DisplayConfig, check_display_environment
 from phantom.loop import LoopConfig, LoopHooks, LoopSetup, run_loop
 
 
-def check_environment() -> None:
-    """Print display environment diagnostics."""
+def check_environment() -> bool:
+    """Print display environment diagnostics; return whether all tools exist."""
     info = check_display_environment()
     print("Display Environment Check")
     print("=" * 40)
@@ -36,6 +36,7 @@ def check_environment() -> None:
     else:
         print("Some tools are missing. Install with:")
         print("  sudo apt install xdotool scrot xclip")
+    return bool(info["all_tools_available"])
 
 
 def run_task(args: argparse.Namespace) -> None:
@@ -247,7 +248,8 @@ def main(argv: list[str] | None = None) -> None:
         logging.basicConfig(level=logging.DEBUG)
 
     if args.check:
-        check_environment()
+        if not check_environment():
+            sys.exit(1)
         return
 
     if not args.task:

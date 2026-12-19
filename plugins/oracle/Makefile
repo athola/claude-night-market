@@ -1,7 +1,7 @@
 # Oracle Plugin Makefile
 # ONNX Runtime inference daemon for Claude Code plugins
 
-.PHONY: help deps fix check clean \
+.PHONY: help deps fix check clean status \
 	test
 
 # Plugin-specific variables (must be before include)
@@ -34,3 +34,8 @@ test: ## Run tests
 
 check: lint type-check test ## Run all checks
 	@echo "All checks passed!"
+
+status: ## Show project overview
+	@echo "Oracle Plugin Status:"
+	@echo "Source:   $$(find src/ -name '*.py' 2>/dev/null | wc -l) files"
+	@echo "Tests:    $$(find tests/ -name 'test_*.py' 2>/dev/null | wc -l)"
