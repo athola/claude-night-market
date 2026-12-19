@@ -327,7 +327,7 @@ class ProjectUpgrader:
 
                 # Extract version
                 version_match = re.search(
-                    r'requires-python\s*=\s*">=(\d+\.\d+)"', content
+                    r'requires-python\s*=\s*"\s*>=\s*(\d+\.\d+)', content
                 )
                 python_version = (
                     version_match.group(1) if version_match else DEFAULT_PYTHON_VERSION

@@ -377,6 +377,15 @@ requires-python = ">=3.11"
         assert variables["PROJECT_NAME"] == "my-cool-project"
         assert "3.11" in str(variables)
 
+    @pytest.mark.parametrize("spec", [">=3.12", ">=3.12,<4", ">= 3.12", ">=3.12.1"])
+    def test_infer_variables_reads_ranged_requires_python(self, tmp_path, spec):
+        """A bounded, spaced or patch-level spec still yields the floor version."""
+        (tmp_path / "pyproject.toml").write_text(
+            f'[project]\nname = "demo"\nrequires-python = "{spec}"\n'
+        )
+        variables = ProjectUpgrader(tmp_path, "python")._infer_variables()
+        assert variables["PYTHON_VERSION"] == "3.12"
+
     def test_infer_variables_uses_fallback_for_missing_pyproject(
         self, mock_project_path
     ):
