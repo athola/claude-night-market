@@ -1537,6 +1537,12 @@ class TestDangerousPatternsStayNarrow:
             "rm -rf $HOME/.cache/pip",
             "curl -s https://example.com 2>/dev/null",
             "curl -s https://example.com > /dev/null",
+            "rm -rf build && cd ~",
+            "rm -rf dist; ls ~/",
+            "rm -rf x && echo $HOME",
+            "v=$(curl -s https://x 2>/dev/null)",
+            "curl -s u 2>/dev/null; echo done",
+            "curl -s u >/dev/null&& echo done",
         ],
     )
     def test_routine_commands_are_not_denied(self, command: str) -> None:

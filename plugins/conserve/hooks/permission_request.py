@@ -120,11 +120,12 @@ DANGEROUS_PATTERNS: list[tuple[str, str]] = [
     # Destructive file operations
     (r"rm\s+-rf\s+/(?!\S)", "Blocked: recursive delete on root"),
     (r"rm\s+-rf\s+/\*", "Blocked: recursive delete on root"),
-    # Any operand that is the home directory, a glob over it, or a path
+    # Any operand of the same command (the loop stops at ; & |) that is
+    # the home directory, a glob over it, or a path
     # that climbs to it or above. A real subpath such as ~/proj/build is
     # left to the dialog.
     (
-        r"rm\s+-rf\s+(?:\S+\s+)*(?:~|\$\{?HOME\}?)/?(?:\.?\*|\.\.?)?/?(?!\S)",
+        r"rm\s+-rf\s+(?:[^\s;&|]+\s+)*(?:~|\$\{?HOME\}?)/?(?:\.?\*|\.\.?)?/?(?=[\s;&|)]|$)",
         "Blocked: recursive delete on home",
     ),
     # Privilege escalation
@@ -135,7 +136,7 @@ DANGEROUS_PATTERNS: list[tuple[str, str]] = [
     (r"wget\s+.*\|\s*(bash|sh|zsh)", "Blocked: pipe-to-shell pattern"),
     # Any redirect, from any descriptor, to an absolute path other than
     # /dev/null.
-    (r"curl\s+.*>>?\s*/(?!dev/null(?:\s|$))", "Blocked: curl to root path"),
+    (r"curl\s+.*>>?\s*/(?!dev/null(?:[\s;&|)]|$))", "Blocked: curl to root path"),
     # Fork bombs and resource exhaustion
     (r":\(\)\{.*:\|:.*\}", "Blocked: fork bomb detected"),
     (r"while\s+true\s*;\s*do.*done", "Blocked: infinite loop pattern"),
