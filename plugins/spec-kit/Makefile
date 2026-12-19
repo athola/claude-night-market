@@ -29,7 +29,7 @@ help: ## Show this help message
 
 # ---------- Dependencies ----------
 deps: ## Install and sync dependencies
-	@if [ -f pyproject.toml ]; then uv sync; else echo "No pyproject.toml found"; fi
+	$(UV) sync
 
 # ---------- Testing ----------
 test: ## Run all tests

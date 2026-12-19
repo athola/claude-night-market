@@ -498,3 +498,11 @@ def test_attune_makefile_has_no_leftovers() -> None:
     assert "# Catch-all rule" not in text
     assert "not in shared includes" not in text
     assert _make(PLUGINS / "attune", "-n", "typecheck").returncode == 0
+
+
+def test_spec_kit_deps_honors_uv(tmp_path: Path) -> None:
+    """MK-C10 follow-up: deps called bare `uv` behind a pyproject guard."""
+    shims = _shim(tmp_path, "myuv", 'echo "myuv $*"')
+    result = _make(PLUGINS / "spec-kit", "deps", UV=str(shims / "myuv"))
+    assert result.returncode == 0, result.stderr
+    assert "myuv sync" in result.stdout
