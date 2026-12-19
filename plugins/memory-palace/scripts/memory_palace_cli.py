@@ -307,7 +307,7 @@ class _GardenMixin(_CLIBase):
         try:
             metrics = compute_garden_metrics(
                 Path(target),
-                datetime.fromisoformat(now) if now else None,
+                iso_to_datetime(now) if now else None,
             )
             if output_format == "brief":
                 avg_days = metrics.get("avg_days_since_tend")
@@ -352,9 +352,7 @@ class _GardenMixin(_CLIBase):
             self.print_warning(f"Garden file not found: {target_path}")
             return
 
-        now_dt = (
-            datetime.fromisoformat(opts.now) if opts.now else datetime.now(timezone.utc)
-        )
+        now_dt = iso_to_datetime(opts.now) if opts.now else datetime.now(timezone.utc)
         with target_path.open(encoding="utf-8") as f:
             data = json.load(f)
 

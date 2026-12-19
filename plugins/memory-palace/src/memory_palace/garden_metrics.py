@@ -76,9 +76,14 @@ def iso_to_datetime(value: str) -> datetime:
     """Convert an ISO 8601 string to a timezone-aware datetime object.
 
     A naive timestamp is read as UTC, as decay_model and index_analytics
-    read it. ``astimezone`` would read it as host local time.
+    read it. ``astimezone`` would read it as host local time. A trailing
+    ``Z`` is rewritten to ``+00:00``, since ``fromisoformat`` only accepts
+    it from Python 3.11 and the plugin supports 3.9.
     """
-    parsed = datetime.fromisoformat(value)
+    text = value.strip()
+    if text[-1:] in ("Z", "z"):
+        text = text[:-1] + "+00:00"
+    parsed = datetime.fromisoformat(text)
     if parsed.tzinfo is None:
         return parsed.replace(tzinfo=timezone.utc)
     return parsed.astimezone(timezone.utc)
