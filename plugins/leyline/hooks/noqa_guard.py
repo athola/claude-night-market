@@ -23,6 +23,7 @@ with the file it replaces.
 
 from __future__ import annotations
 
+import difflib
 import json
 import os
 import re
@@ -51,39 +52,58 @@ _PATTERNS: list[tuple[re.Pattern[str], str]] = [
 
 
 def _directive(line: str) -> tuple[str, str] | None:
-    """Return the first suppression on *line* as ``(key, label)``.
+    """Return the suppression on *line* as ``(key, label)``, or None.
 
-    The key is the directive from its marker to the end of the line, so
-    editing code before an existing ``# noqa: X`` leaves the key alone,
-    while adding a code to the directive changes it.
+    The key runs from the earliest marker on the line to its end, so a
+    second marker placed in front of an existing one changes the key.
     """
-    for pattern, label in _PATTERNS:
-        match = pattern.search(line)
-        if match:
-            return line[match.start() :].strip(), label
-    return None
-
-
-def _suppression_keys(text: str) -> Counter[str]:
-    """Count each suppression directive in *text*."""
-    found: Counter[str] = Counter()
-    for line in text.splitlines():
-        hit = _directive(line)
-        if hit:
-            found[hit[0]] += 1
-    return found
+    hits = [
+        (match.start(), label)
+        for pattern, label in _PATTERNS
+        for match in [pattern.search(line)]
+        if match
+    ]
+    if not hits:
+        return None
+    start, label = min(hits)
+    return line[start:].strip(), label
 
 
 def added_suppressions(new_text: str, old_text: str) -> list[str]:
-    """Return hits in *new_text* beyond those *old_text* already had."""
-    surplus = _suppression_keys(new_text) - _suppression_keys(old_text)
+    """Return the suppressions in *new_text* that *old_text* did not have.
+
+    A suppressed line in the new text is kept when the identical line was
+    already there, which covers moved or reordered lines, or when it
+    replaces one line of the old text whose directive it repeats, which
+    covers a code change on an already suppressed line. Any other
+    suppressed line is new: moving a directive onto different code is.
+    """
+    old_lines = old_text.splitlines()
+    new_lines = new_text.splitlines()
+    unchanged: Counter[str] = Counter(
+        line.strip() for line in old_lines if _directive(line)
+    )
+    paired: dict[int, int] = {}
+    matcher = difflib.SequenceMatcher(a=old_lines, b=new_lines, autojunk=False)
+    for tag, i1, i2, j1, j2 in matcher.get_opcodes():
+        if tag == "equal" or (tag == "replace" and i2 - i1 == j2 - j1):
+            paired.update(zip(range(j1, j2), range(i1, i2)))
+
     hits: list[str] = []
-    for i, line in enumerate(new_text.splitlines(), 1):
+    for j, line in enumerate(new_lines):
         hit = _directive(line)
-        if hit is None or surplus[hit[0]] <= 0:
+        if hit is None:
             continue
-        surplus[hit[0]] -= 1
-        hits.append(f"  line {i} ({hit[1]}): {line.strip()[:80]}")
+        key = line.strip()
+        if unchanged[key] > 0:
+            unchanged[key] -= 1
+            continue
+        old_index = paired.get(j)
+        if old_index is not None:
+            old_hit = _directive(old_lines[old_index])
+            if old_hit is not None and old_hit[0] == hit[0]:
+                continue
+        hits.append(f"  line {j + 1} ({hit[1]}): {key[:80]}")
     return hits
 
 

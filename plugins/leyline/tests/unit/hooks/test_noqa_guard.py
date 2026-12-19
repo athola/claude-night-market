@@ -366,3 +366,18 @@ class TestEditOnAlreadySuppressedLine:
         old = "a = 1  # noqa: E501"
         new = "a = 1  # noqa: E501\nb = 2  # noqa: E501"
         assert len(_mod.added_suppressions(new, old)) == 1
+
+    def test_marker_inserted_before_existing_directive_is_refused(self) -> None:
+        old = "x = f()  # noqa: E501"
+        new = "x = f()  # type: ignore  # noqa: E501"
+        assert len(_mod.added_suppressions(new, old)) == 1
+
+    def test_moving_a_directive_onto_other_code_is_refused(self) -> None:
+        old = "a = long_call()  # noqa: E501\nb = other_call()"
+        new = "a = long_call()\nb = other_call()  # noqa: E501"
+        assert len(_mod.added_suppressions(new, old)) == 1
+
+    def test_reordering_unchanged_suppressed_lines_is_allowed(self) -> None:
+        old = "import b  # noqa: F401\nimport a  # noqa: F401"
+        new = "import a  # noqa: F401\nimport b  # noqa: F401"
+        assert _mod.added_suppressions(new, old) == []
