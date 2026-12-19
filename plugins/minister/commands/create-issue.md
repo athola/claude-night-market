@@ -347,8 +347,10 @@ The command integrates with minister's project tracking:
    After creating an issue, optionally add it to minister's project tracker:
    ```bash
    uv run python plugins/minister/scripts/tracker.py add \
-     --url "${issue_url}" \
-     --status "Not Started"
+     --id "${task_id}" --title "${issue_title}" \
+     --initiative "${initiative}" --phase "Planning/Ongoing" \
+     --priority Medium --owner "${owner}" --effort 2 \
+     --due "${due_date}" --github-issue "${issue_url}"
    ```
 
 2. **Initiative Linking**

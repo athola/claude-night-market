@@ -302,9 +302,9 @@ Runs validation checks automatically:
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/skill_validator.py \
   skills/${skill_name}/SKILL.md
 
-# Validate skill structure
+# Check complexity against the modularization threshold
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/skill_analyzer.py \
-  skills/${skill_name}/SKILL.md --validate
+  --file skills/${skill_name}/SKILL.md
 
 # Check for common issues
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/abstract_validator.py \
