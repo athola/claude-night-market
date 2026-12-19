@@ -106,3 +106,32 @@ def test_destructive_git_alternatives_pass_the_rule_itself() -> None:
     ]
     assert suggestions
     assert [s for s in suggestions if re.search(pattern, s)] == []
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "git -C repo reset --hard",
+        "git -C /abs/repo clean -fd",
+        "git --no-pager -c core.x=y checkout -- .",
+        "git --git-dir=.git --work-tree=. reset --hard",
+        "git clean --force -d",
+        "git clean -d --force",
+    ],
+)
+def test_destructive_git_rule_sees_past_global_options(command: str) -> None:
+    assert _bash_blocked(_engine(DESTRUCTIVE), command)
+
+
+@pytest.mark.parametrize(
+    "command",
+    ["git -C repo status", "git clean --force --dry-run", "git clean -n --force"],
+)
+def test_destructive_git_rule_global_options_keep_safe_commands(command: str) -> None:
+    assert not _bash_blocked(_engine(DESTRUCTIVE), command)
+
+
+def test_force_push_rule_sees_past_global_options() -> None:
+    engine = _engine("git/block-force-push.md")
+    assert _bash_blocked(engine, "git -C repo push --force origin main")
+    assert not _bash_blocked(engine, "git -C repo push origin main")
