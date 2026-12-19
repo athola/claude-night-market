@@ -57,6 +57,8 @@ def main() -> None:  # noqa: PLR0912, PLR0915 - hook entry point with many valid
     except json.JSONDecodeError as e:
         logging.warning("local_doc_processor: Failed to parse payload: %s", e)
         sys.exit(0)
+    if not isinstance(payload, dict):
+        sys.exit(0)
 
     tool_name = payload.get("tool_name", "")
 

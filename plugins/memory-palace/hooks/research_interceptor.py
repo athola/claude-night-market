@@ -330,6 +330,8 @@ def main() -> None:
     except json.JSONDecodeError as e:
         logger.warning("research_interceptor: Failed to parse payload: %s", e)
         sys.exit(0)
+    if not isinstance(payload, dict):
+        sys.exit(0)
 
     tool_name = payload.get("tool_name", "")
     tool_input = payload.get("tool_input", {})

@@ -531,6 +531,8 @@ def main() -> None:
     except json.JSONDecodeError as exc:
         logger.warning("session_lifecycle: Failed to parse Stop payload: %s", exc)
         sys.exit(0)
+    if not isinstance(payload, dict):
+        sys.exit(0)
 
     # Only process Stop events (empty hook_event_name means Claude Code
     # invoked the hook directly for the Stop event without setting the field)
