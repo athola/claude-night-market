@@ -6,7 +6,7 @@ action: warn
 conditions:
   - field: user_prompt
     operator: regex_match
-    pattern: (add|create|implement|build).*(feature|component|module|system)
+    pattern: (?i)(add|create|implement|build).*(feature|component|module|system)
 ---
 
 Building only what is needed today preserves tomorrow's

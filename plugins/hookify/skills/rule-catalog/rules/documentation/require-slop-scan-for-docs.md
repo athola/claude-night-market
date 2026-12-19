@@ -6,7 +6,7 @@ action: warn
 conditions:
   - field: user_prompt
     operator: regex_match
-    pattern: (writ|creat|updat|generat|rewrite|overhaul|rewrit|draft).*(tutorial|documentation|readme|docs|guide|changelog|book)
+    pattern: (?i)(writ|creat|updat|generat|rewrite|overhaul|rewrit|draft).*(tutorial|documentation|readme|docs|guide|changelog|book)
 ---
 
 **Run AI slop detection on documentation changes!**
