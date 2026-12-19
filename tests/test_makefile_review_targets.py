@@ -110,8 +110,10 @@ def test_leyline_formatting_demo_counts_long_lines() -> None:
     result = _make("leyline", "demo-formatting")
     assert result.returncode == 0, result.stderr
     skill = (PLUGINS / "leyline/skills/markdown-formatting/SKILL.md").read_text()
+    # Frontmatter is YAML, not prose, so the demo skips it.
+    body = skill.split("\n---\n", 1)[1] if skill.startswith("---\n") else skill
     in_code, expected = False, 0
-    for line in skill.splitlines():
+    for line in body.splitlines():
         if line.startswith("```"):
             in_code = not in_code
         elif (
