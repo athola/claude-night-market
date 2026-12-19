@@ -9,7 +9,7 @@ conditions:
     pattern: git add
   - field: command
     operator: regex_match
-    pattern: \.(zip|tar|gz|mp4|avi|mov)$
+    pattern: \.(zip|tar|gz|mp4|avi|mov)(?=[\s;&|'"`)]|$)
 ---
 
 **Large binary file detected in git add!**

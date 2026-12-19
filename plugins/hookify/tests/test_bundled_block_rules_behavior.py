@@ -184,3 +184,20 @@ def test_spec_rule_blocks_source_edits_by_absolute_path(path: str) -> None:
 )
 def test_spec_rule_leaves_tests_and_non_source_alone(path: str) -> None:
     assert not _edit_blocked(_spec_rule_engine(), path)
+
+
+@pytest.mark.parametrize(
+    ("command", "warned"),
+    [
+        ("git add big.zip", True),
+        ("git add big.zip notes.txt", True),
+        ("git add big.zip && git commit -m x", True),
+        ("git add 'clip.mov'", True),
+        ("git add src/zipper.py", False),
+        ("git add notes.gzip.md", False),
+    ],
+)
+def test_large_commit_warning_sees_archives_mid_command(
+    command: str, warned: bool
+) -> None:
+    assert _bash_blocked(_engine("git/warn-large-commits.md"), command) is warned
