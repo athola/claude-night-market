@@ -640,6 +640,24 @@ class TestValidateSkills:
         )
 
     @pytest.mark.unit
+    def test_a_dash_run_in_a_value_does_not_hide_later_fields(
+        self, tmp_path: Path
+    ) -> None:
+        """A --- inside a description leaves the name after it visible."""
+        pd = _make_plugin(
+            tmp_path, {"name": "my-plugin", "skills": ["./skills/my-skill"]}
+        )
+        sd = pd / "skills" / "my-skill"
+        sd.mkdir(parents=True)
+        (sd / "SKILL.md").write_text(
+            "---\ndescription: before --- after\nname: my-skill\n---\n\n# Content\n"
+        )
+        v = PluginValidator(pd)
+        v._validate_plugin_json_exists()
+        v._validate_skills()
+        assert not any("missing 'name'" in i for i in v.issues["warnings"])
+
+    @pytest.mark.unit
     def test_skill_missing_name_adds_warning(self, tmp_path: Path) -> None:
         """Skill without name in frontmatter adds a warning."""
         pd = _make_plugin(

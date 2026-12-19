@@ -55,7 +55,8 @@ except (ImportError, FileNotFoundError):
 logger = logging.getLogger(__name__)
 
 # Constants
-FRONTMATTER_PARTS_COUNT = 3  # Expected parts when splitting by '---'
+# Frontmatter closes on a --- line of its own, not a --- inside a value.
+_FRONTMATTER = re.compile(r"\A---[ \t]*\r?\n(.*?)^---[ \t]*\r?$", re.S | re.M)
 
 _EVIDENCE_LOGGING_PATTERNS: tuple[str, ...] = (
     "review-workflows",
@@ -91,10 +92,9 @@ def _classify_skills(
         content_map[skill_name] = content
 
         frontmatter = None
-        if content.startswith("---"):
-            parts = content.split("---", 2)
-            if len(parts) >= FRONTMATTER_PARTS_COUNT:
-                frontmatter = parts[1]
+        block = _FRONTMATTER.match(content)
+        if block:
+            frontmatter = block.group(1)
 
         if frontmatter:
             has_review_category = re.search(

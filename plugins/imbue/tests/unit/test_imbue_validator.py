@@ -1090,6 +1090,19 @@ No keywords needed in the body.
 
     @pytest.mark.bdd
     @pytest.mark.unit
+    def test_a_dash_run_in_a_value_does_not_end_frontmatter(self, tmp_path) -> None:
+        """A --- inside a description leaves the category after it readable."""
+        skills_dir = tmp_path / "test-plugin" / "skills" / "dashed-review"
+        skills_dir.mkdir(parents=True)
+        (skills_dir / "SKILL.md").write_text(
+            "---\nname: dashed-review\ndescription: before --- after\n"
+            "category: review-patterns\n---\n\n# Body\n"
+        )
+        result = ImbueValidator(tmp_path / "test-plugin").scan_review_workflows()
+        assert "dashed-review" in result["review_workflow_skills"]
+
+    @pytest.mark.bdd
+    @pytest.mark.unit
     def test_frontmatter_with_review_workflow_usage(self, tmp_path) -> None:
         """Scenario: Skills with review-workflow usage pattern are classified.
 

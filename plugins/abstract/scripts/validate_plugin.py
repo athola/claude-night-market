@@ -18,7 +18,8 @@ from abstract.hook_events import (  # noqa: E402 - sys.path set on the line abov
 )
 
 # Constants
-FRONTMATTER_PARTS_MIN = 3
+# Frontmatter closes on a --- line of its own, not a --- inside a value.
+_FRONTMATTER = re.compile(r"\A---[ \t]*\r?\n(.*?)^---[ \t]*\r?$", re.S | re.M)
 # A plugin-relative script in a hook command: the token after the variable.
 _PLUGIN_ROOT_SCRIPT = re.compile(r"\$\{CLAUDE_PLUGIN_ROOT\}/([^\s\"']+)")
 MIN_ARGS = 2  # Script name + plugin directory
@@ -454,15 +455,15 @@ class PluginValidator:
                 return
 
             # Extract frontmatter
-            parts = content.split("---", 2)
-            if len(parts) < FRONTMATTER_PARTS_MIN:
+            block = _FRONTMATTER.match(content)
+            if block is None:
                 self.issues["warnings"].append(
                     f"Skill {skill_path} has incomplete YAML frontmatter",
                 )
                 return
 
             # Check for required frontmatter fields
-            frontmatter = parts[1]
+            frontmatter = block.group(1)
             if "name:" not in frontmatter:
                 self.issues["warnings"].append(
                     f"Skill {skill_path} missing 'name' in frontmatter",

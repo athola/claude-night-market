@@ -535,3 +535,31 @@ class TestApplyMode:
         assert "clean" not in out
         assert "Use when improving code quality" in (old / "SKILL.md").read_text()
         assert (clean / "SKILL.md").read_text() == clean_text
+
+
+class TestDashRunInsideAValue:
+    """Only a line of its own closes the frontmatter."""
+
+    def test_a_dash_run_in_a_value_survives_the_rewrite(self, tmp_path: Path) -> None:
+        """A value holding --- keeps its text and the file keeps one block."""
+        skill_file = tmp_path / "SKILL.md"
+        skill_file.write_text(
+            dedent(
+                """\
+                ---
+                name: demo
+                note: keep the --- divider
+                description: Demo skill.
+                triggers: demo, sample
+                ---
+                # Body
+                """
+            )
+        )
+        result = process_skill_file(skill_file, dry_run=False)
+        assert result is not None
+        text = skill_file.read_text()
+        data = yaml.safe_load(text.split("\n---\n", 1)[0].removeprefix("---\n"))
+        assert data["note"] == "keep the --- divider"
+        assert "triggers" not in data
+        assert text.endswith("---\n# Body\n")
