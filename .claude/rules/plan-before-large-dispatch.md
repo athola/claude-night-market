@@ -6,7 +6,7 @@ action: warn
 conditions:
   - field: user_prompt
     operator: regex_match
-    pattern: (audit|analyze|research|review|comprehensive|deep.?dive|full.?scan|evaluate).*(codebase|plugin|skill|architecture|system|repo)
+    pattern: (?i)(audit|analyze|research|review|comprehensive|deep.?dive|full.?scan|evaluate).*(codebase|plugin|skill|architecture|system|repo)
 ---
 
 **Plan mode required for large agent dispatch!**
