@@ -130,57 +130,68 @@ def should_skip_anchor(anchor: str) -> bool:
 
 
 def slugify_heading(heading: str) -> str:
-    """Convert a markdown heading to a URL slug.
+    """Convert a markdown heading to the anchor GitHub gives it.
 
-    Follow GitHub-style heading slugification:
-    - Lowercase
-    - Replace spaces with hyphens
-    - Remove special characters except hyphens
-    - Collapse multiple hyphens
+    Lowercase, drop every character that is not a word character, a
+    hyphen or a space, then turn each space into a hyphen. Runs of
+    hyphens are kept and underscores survive: "Build & Test" is
+    ``build--test`` and "my_func" is ``my_func``.
     """
-    slug = heading.lower()
+    slug = heading.strip().lower()
     # Remove backticks but keep the content inside
     slug = re.sub(r"`([^`]*)`", r"\1", slug)
-    # Replace spaces and underscores with hyphens
-    slug = re.sub(r"[\s_]+", "-", slug)
-    # Remove characters that aren't alphanumeric, hyphens, or unicode letters
-    slug = re.sub(r"[^\w\-]", "", slug, flags=re.UNICODE)
-    # Collapse multiple hyphens
-    slug = re.sub(r"-+", "-", slug)
-    # Strip leading/trailing hyphens
-    slug = slug.strip("-")
-    return slug
+    slug = re.sub(r"[^\w\- ]", "", slug, flags=re.UNICODE)
+    return slug.replace(" ", "-")
 
 
 def extract_headings(content: str) -> set[str]:
-    """Extract all heading anchors from markdown content."""
-    headings = set()
+    """Extract all heading anchors from markdown content.
+
+    A repeated heading gets ``-1``, ``-2`` and so on, as GitHub numbers
+    them.
+    """
+    headings: set[str] = set()
+    seen: dict[str, int] = {}
     # Match ATX headings (# Heading)
     for match in re.finditer(r"^#{1,6}\s+(.+?)(?:\s*#*)?\s*$", content, re.MULTILINE):
-        heading_text = match.group(1).strip()
-        slug = slugify_heading(heading_text)
-        if slug:
-            headings.add(slug)
+        slug = slugify_heading(match.group(1))
+        if not slug:
+            continue
+        count = seen.get(slug, 0)
+        seen[slug] = count + 1
+        headings.add(slug if count == 0 else f"{slug}-{count}")
     return headings
+
+
+_FENCE_OPEN = re.compile(r"^\s*(`{3,}|~{3,})")
+_LINK_TITLE = re.compile(r"""\s+(?:"[^"]*"|'[^']*'|\([^)]*\))\s*$""")
 
 
 def extract_links(content: str) -> list[tuple[str, int]]:
     """Extract all markdown links with line numbers."""
     links = []
-    in_code_block = False
+    fence = ""
     for i, line in enumerate(content.split("\n"), 1):
-        # Track fenced code blocks (``` or ~~~)
-        stripped = line.lstrip()
-        if stripped.startswith("```") or stripped.startswith("~~~"):
-            in_code_block = not in_code_block
+        # A fence closes only on the same character, at least as long.
+        opener = _FENCE_OPEN.match(line)
+        if fence:
+            if (
+                opener
+                and opener.group(1)[0] == fence[0]
+                and len(opener.group(1)) >= len(fence)
+            ):
+                if not line.strip()[len(opener.group(1)) :].strip():
+                    fence = ""
             continue
-        if in_code_block:
+        if opener:
+            fence = opener.group(1)
             continue
         # Inline code quotes link syntax as an example, not a link
         line = re.sub(r"(`+).*?\1", "", line)
         # Match [text](url) pattern, excluding images ![...]
         for match in re.finditer(r"(?<!!)\[([^\]]*)\]\(([^)]+)\)", line):
-            url = match.group(2)
+            # A CommonMark title after the destination is not part of it.
+            url = _LINK_TITLE.sub("", match.group(2)).strip()
             # Skip external links and mailto
             if url.startswith(("http://", "https://", "mailto:", "#")):
                 if url.startswith("#"):

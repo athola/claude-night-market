@@ -106,3 +106,41 @@ def test_a_template_placeholder_link_is_not_checked(repo: Path) -> None:
     result = _check(repo, "doc.md")
 
     assert result.returncode == 0, result.stdout
+
+
+@pytest.mark.unit
+def test_anchors_follow_github_slug_rules(repo: Path) -> None:
+    """GitHub keeps repeated hyphens and underscores, and numbers repeats."""
+    (repo / "doc.md").write_text(
+        "# Doc\n\n## Build & Test\n\n## my_func\n\n## Setup\n\n## Setup\n\n"
+        "[a](#build--test) [b](#my_func) [c](#setup) [d](#setup-1)\n"
+    )
+    result = _check(repo, "doc.md")
+    assert result.returncode == 0, result.stdout
+
+
+@pytest.mark.unit
+def test_github_rejected_slugs_are_reported(repo: Path) -> None:
+    """The collapsed and hyphenated forms do not exist on GitHub."""
+    (repo / "doc.md").write_text("# Doc\n\n## Build & Test\n\n[a](#build-test)\n")
+    result = _check(repo, "doc.md")
+    assert result.returncode == 1
+    assert "#build-test" in result.stdout
+
+
+@pytest.mark.unit
+def test_link_title_is_not_part_of_the_path(repo: Path) -> None:
+    """[t](target.md "Title") points at target.md."""
+    (repo / "doc.md").write_text('# Doc\n\n[t](target.md "The target")\n')
+    result = _check(repo, "doc.md")
+    assert result.returncode == 0, result.stdout
+
+
+@pytest.mark.unit
+def test_inner_fence_does_not_close_a_longer_outer_fence(repo: Path) -> None:
+    """A ``` line inside a ```` block is part of the sample."""
+    (repo / "doc.md").write_text(
+        "# Doc\n\n````markdown\n```bash\nls\n```\n[x](missing-a.md)\n````\n"
+    )
+    result = _check(repo, "doc.md")
+    assert result.returncode == 0, result.stdout
