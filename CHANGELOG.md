@@ -158,7 +158,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     made an invalid tape, and quoted tool output could add keystrokes
     to the recording. Control characters become spaces, and a carriage
     return no longer ends the directive. Tool results sent as content
-    blocks replay as text.
+    blocks replay as text. `scribe.tape_generator.escape_vhs` is
+    removed. `vhs_literals` returns the quoted literals to type.
   - egregore no longer parks a red test that prints "rate limit" as a
     usage limit, and a `---` inside a handoff value no longer drops
     the tasks after it. Three more frontmatter readers close only on a
