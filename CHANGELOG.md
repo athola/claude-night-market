@@ -121,6 +121,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Bug review, December 2026.** Each fix below was found with a
+  reproduction and landed behind a test that failed first.
+  - leyline's PostToolUse sanitizer no longer backtracks quadratically
+    on a long `height:0` style value. A crafted 544 KB output had
+    outrun the hook's 3 s timeout and reached the model unsanitized.
+  - leyline's `noqa_guard` refuses only suppressions an edit adds. A
+    code change on an already suppressed line passes. Moving a
+    directive, or placing a second marker in front of one, is refused.
+  - memory-palace reads `Z` timestamps, the format its garden skill
+    documents, on Python 3.9.
+  - hookify's git block rules see past global options such as
+    `git -C repo`, and `git clean --force` is blocked. The four prompt
+    rules match regardless of case. `require-spec-before-code` matches
+    the absolute paths the harness sends, and `warn-large-commits`
+    sees an archive anywhere in a `git add`.
+  - conserve's `permission_request` denies the home directory and
+    redirects of curl output to system paths, not `~/proj/build` or
+    `2>/dev/null`, which now reach the dialog.
+  - imbue's read budget counts reads with an empty quoted argument or
+    `2>&1`, which had crashed the vow or skipped the count.
+  - The post hook reads `gh issue create -F` body files and leaves
+    indented code fences unscanned.
+  - Pre-commit gates: `slop_score` keeps a path with a space whole,
+    `check_noqa` reads comments by token, the link check follows
+    GitHub's anchors, link titles and fence nesting, and the
+    prose-wrap and exit-criteria gates close a fence only on a
+    matching one. The per-file-ignores audit reads ruff's legacy
+    table too.
+
 - **`self_improve.py` files a shell failure under the command that set
   its status.** A sequence exits with its last statement's status, but
   failures were filed under the first, so `rg ...; ls missing` was
