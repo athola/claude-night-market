@@ -94,7 +94,7 @@ class KeywordIndexer:
             if metadata:
                 # Extract from tags
                 if "tags" in metadata and isinstance(metadata["tags"], list):
-                    keywords.update(tag.lower() for tag in metadata["tags"])
+                    keywords.update(str(tag).lower() for tag in metadata["tags"])
 
                 # Extract from the name fields. Hand-authored notes carry
                 # `title`, and the web-capture hooks carry `topic`. Reading
@@ -110,14 +110,14 @@ class KeywordIndexer:
                 if "palace" in metadata:
                     palace_words = re.findall(
                         rf"\b[a-z]{{{MIN_WORD_LEN},}}\b",
-                        metadata["palace"].lower(),
+                        str(metadata["palace"]).lower(),
                     )
                     keywords.update(palace_words)
 
                 if "district" in metadata:
                     district_words = re.findall(
                         rf"\b[a-z]{{{MIN_WORD_LEN},}}\b",
-                        metadata["district"].lower(),
+                        str(metadata["district"]).lower(),
                     )
                     keywords.update(district_words)
 
