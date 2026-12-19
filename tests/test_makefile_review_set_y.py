@@ -24,7 +24,7 @@ def _make(plugin: str, *args: str, path_prefix: str = "", **env: str):
     environ = {
         k: v
         for k, v in os.environ.items()
-        if not k.startswith(("MAKE", "GIT_")) and k != "VIRTUAL_ENV"
+        if not k.startswith(("MAKE", "GIT_")) and k not in ("VIRTUAL_ENV", "UV")
     }
     environ["PATH"] = os.pathsep.join(
         p

@@ -35,10 +35,10 @@ help: ## Show this help message
 
 # Installation
 install: ## Install the package
-	uv sync
+	$(UV) sync
 
 install-dev: ## Install development dependencies
-	uv sync --group dev
+	$(UV) sync --group dev
 
 # Testing
 test: ## Run all tests
@@ -86,8 +86,8 @@ ci: ## Run CI pipeline (all checks and tests)
 # Development Workflow
 dev-setup: ## Set up development environment
 	@echo "Setting up development environment..."
-	uv sync --group dev
-	uv run pre-commit install
+	$(UV) sync --group dev
+	$(UV_RUN) pre-commit install
 	@echo "Development environment ready!"
 
 dev-test: ## Quick development test (unit tests only, fast feedback)
@@ -105,11 +105,11 @@ profile-tests: ## Profile test execution times
 
 # Validation
 validate-plugin: ## Run imbue validator on the plugin
-	uv run python scripts/imbue_validator.py --root . --report
+	$(UV_RUN) python scripts/imbue_validator.py --root . --report
 
 # Legacy support (existing commands)
 deps: ## Install and sync dependencies (legacy)
-	uv sync
+	$(UV) sync
 
 deps-report: ## Generate detailed dependency report (legacy)
 	@echo "Imbue Plugin Dependency Report"

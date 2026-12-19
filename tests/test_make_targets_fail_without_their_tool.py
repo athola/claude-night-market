@@ -33,7 +33,8 @@ def _make(path: str, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         ["make", "--no-print-directory", *args],
         cwd=REPO_ROOT,
-        env={**os.environ, "PATH": path},
+        # `uv run` exports UV, which the Makefiles honor over PATH.
+        env={**{k: v for k, v in os.environ.items() if k != "UV"}, "PATH": path},
         capture_output=True,
         text=True,
         timeout=120,

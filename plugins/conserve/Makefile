@@ -30,23 +30,23 @@ help: ## Show this help message
 
 # ---------- Dependencies ----------
 deps: ## Install and sync dependencies
-	uv sync
+	$(UV) sync
 
 check: ## Run dependency validation
 	@echo "Running dependency validation..."
-	uv pip check
+	$(UV) pip check
 
 fix: ## Show dependency fixes (dry run)
 	@echo "Checking for dependency issues..."
-	uv sync --dry-run
+	$(UV) sync --dry-run
 
 fix-apply: ## Apply dependency fixes
 	@echo "Applying dependency fixes..."
-	uv sync
+	$(UV) sync
 
 deps-report: ## Generate detailed dependency report
 	@echo "Generating detailed dependency report..."
-	uv pip list
+	$(UV) pip list
 
 # ---------- Code Quality ----------
 spellcheck: ## Run spell check
@@ -59,12 +59,11 @@ test: check lint type-check security test-unit ## Run all quality checks
 # ---------- Hooks ----------
 install-hooks: ## Install pre-commit hooks
 	@echo "Installing pre-commit hooks..."
-	uv run pre-commit install
+	$(UV_RUN) pre-commit install
 
-validate-all: ## Run full validation suite
+validate-all: format-check lint ## Run full validation suite (checks, never rewrites)
 	@echo "Running full validation..."
-	uv pip check
-	uv run pre-commit run --all-files
+	$(UV) pip check
 
 # ---------- Maintenance ----------
 status: ## Show project overview
@@ -78,12 +77,12 @@ token-estimate: ## Estimate token usage for skills (ARGS=...)
 	@echo "Estimating token usage (via abstract plugin)..."
 	@if echo "$(ARGS)" | grep -q "^--file "; then \
 		FILE=$$(echo "$(ARGS)" | sed 's/--file //'); \
-		cd ../abstract && uv run python scripts/token_estimator.py --file ../conserve/$$FILE; \
+		cd ../abstract && $(UV_RUN) python scripts/token_estimator.py --file ../conserve/$$FILE; \
 	elif echo "$(ARGS)" | grep -q "^--directory "; then \
 		DIR=$$(echo "$(ARGS)" | sed 's/--directory //'); \
-		cd ../abstract && uv run python scripts/token_estimator.py --directory ../conserve/$$DIR; \
+		cd ../abstract && $(UV_RUN) python scripts/token_estimator.py --directory ../conserve/$$DIR; \
 	else \
-		cd ../abstract && uv run python scripts/token_estimator.py $(ARGS); \
+		cd ../abstract && $(UV_RUN) python scripts/token_estimator.py $(ARGS); \
 	fi
 
 perf-check: ## Check performance metrics
@@ -92,18 +91,16 @@ perf-check: ## Check performance metrics
 	@echo "Python Files: $$(find . -name '*.py' 2>/dev/null | wc -l)"
 
 # ---------- Skill Validation ----------
-validate-skills: ## Validate all skill files
+validate-skills: ## Validate skill frontmatter and plugin structure (via abstract)
 	@echo "Validating all skill files..."
-	@for skill in $$(find skills/ -name "SKILL.md" 2>/dev/null); do \
-		echo "Checking: $$skill"; \
-	done
+	cd ../abstract && $(UV_RUN_PYTHON) scripts/validate_plugin.py ../conserve
 
 test-skills: ## Test skill functionality
 	@echo "Testing skill functionality..."
 	@echo "Token estimator test (via abstract):"
-	@cd ../abstract && uv run python scripts/token_estimator.py --file ../conserve/skills/context-optimization/SKILL.md
+	@cd ../abstract && $(UV_RUN) python scripts/token_estimator.py --file ../conserve/skills/context-optimization/SKILL.md
 	@echo "Dependency check:"
-	@uv pip check
+	@$(UV) pip check
 
 # ---------- Advanced Testing ----------
 mutation-test: ## Run mutation testing

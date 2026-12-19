@@ -11,6 +11,10 @@
 ABSTRACT_DIR := ../abstract
 include $(ABSTRACT_DIR)/config/make/markdown-only.mk
 
+# Python tests run through uv, overridable as in common.mk.
+UV ?= uv
+UV_RUN := $(UV) run
+
 # ---------- Help ----------
 help: ## Show this help message
 	@echo "Scribe Plugin - Make Targets"
@@ -38,21 +42,21 @@ validate: ## Validate plugin structure
 # scripts/ into this total.
 test: ## Run scribe tests
 	@echo "Running scribe tests..."
-	@uv run pytest tests/ -v --tb=short
+	@$(UV_RUN) pytest tests/ -v --tb=short
 
 test-coverage: ## Run tests with coverage measurement
 	@echo "Running scribe tests with coverage..."
-	@uv run pytest tests/ -v --tb=short \
+	@$(UV_RUN) pytest tests/ -v --tb=short \
 		--cov=src/scribe --cov-report=term-missing --cov-branch
 
 # ---------- Linting ----------
 lint: ## Ratchet plugin docs against the repo slop scorer (fails on regression)
 	@echo "Scoring plugin documentation for slop..."
-	@cd ../.. && uv run --with pyyaml python scripts/slop_score.py --threshold 3.0 --ratchet HEAD plugins/scribe/skills plugins/scribe/commands plugins/scribe/README.md
+	@cd ../.. && $(UV_RUN) --with pyyaml python scripts/slop_score.py --threshold 3.0 --ratchet HEAD plugins/scribe/skills plugins/scribe/commands plugins/scribe/README.md
 
 # ---------- Quality ----------
 typecheck type-check: ## Type-check src/scribe with mypy
-	@uv run python -m mypy src/scribe
+	@$(UV_RUN) python -m mypy src/scribe
 
 format: ## No formatting required for markdown files
 	@echo "No formatting required for markdown files"
@@ -148,7 +152,7 @@ demo-scribe-commands: $(SCRIBE_DEMOS) ## Run all scribe documented command demos
 # `|| echo` mask in the first place.
 define run_test_subset
 @status=0; \
-	cd ../.. && uv run pytest plugins/scribe/tests/ -v -k "$(1)" \
+	cd ../.. && $(UV_RUN) pytest plugins/scribe/tests/ -v -k "$(1)" \
 		--tb=short --no-cov || status=$$?; \
 	if [ "$$status" -eq 5 ]; then \
 		echo "Not applicable: no scribe test matches '$(1)'"; \

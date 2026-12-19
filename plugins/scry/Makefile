@@ -17,6 +17,10 @@ SRC_DIRS := scripts
 ABSTRACT_DIR := ../abstract
 include $(ABSTRACT_DIR)/config/make/markdown-only.mk
 
+# Python tests run through uv, overridable as in common.mk.
+UV ?= uv
+UV_RUN := $(UV) run
+
 # Hard-assigned, not `?=`: the clean target below runs `rm -rf` on this,
 # and an exported GIF_DEMO_DIR would redirect it. A command-line
 # assignment still overrides, which is the deliberate escape hatch.
@@ -88,7 +92,7 @@ lint: ## Lint scry shell scripts (bash -n)
 typecheck: ## Run type checking on test files
 	@echo "=== Scry Type Checking ==="
 	@if command -v uv >/dev/null 2>&1; then \
-		uv run mypy tests/ --strict --disable-error-code=untyped-decorator; \
+		$(UV_RUN) mypy tests/ --strict --disable-error-code=untyped-decorator; \
 	else \
 		echo "  uv not installed: nothing was checked" >&2; exit 1; \
 	fi
@@ -99,7 +103,7 @@ test: test-unit ## Run all scry tests
 test-coverage: ## Run tests with coverage measurement
 	@echo "=== Scry Test Coverage ==="
 	@if command -v uv >/dev/null 2>&1; then \
-		uv run pytest tests/ -v -m "not integration" --tb=short \
+		$(UV_RUN) pytest tests/ -v -m "not integration" --tb=short \
 			--cov=scripts --cov-report=term-missing --cov-branch; \
 	else \
 		echo "  uv not installed: nothing was tested" >&2; exit 1; \
@@ -109,7 +113,7 @@ test-coverage: ## Run tests with coverage measurement
 test-unit: ## Run unit tests (no external dependencies)
 	@echo "=== Scry Unit Tests ==="
 	@if command -v uv >/dev/null 2>&1; then \
-		uv run pytest tests/ -v -m "not integration" --tb=short; \
+		$(UV_RUN) pytest tests/ -v -m "not integration" --tb=short; \
 	elif command -v pytest >/dev/null 2>&1; then \
 		pytest tests/ -v -m "not integration" --tb=short; \
 	else \
@@ -120,7 +124,7 @@ test-unit: ## Run unit tests (no external dependencies)
 test-integration: ## Run integration tests (requires ffmpeg/vhs)
 	@echo "=== Scry Integration Tests ==="
 	@if command -v uv >/dev/null 2>&1; then \
-		uv run pytest tests/ -v -m "integration" --tb=short; \
+		$(UV_RUN) pytest tests/ -v -m "integration" --tb=short; \
 	elif command -v pytest >/dev/null 2>&1; then \
 		pytest tests/ -v -m "integration" --tb=short; \
 	else \

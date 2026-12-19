@@ -23,7 +23,7 @@ def _env(**extra: str) -> dict[str, str]:
     environ = {
         k: v
         for k, v in os.environ.items()
-        if not k.startswith(("MAKE", "GIT_")) and k != "VIRTUAL_ENV"
+        if not k.startswith(("MAKE", "GIT_")) and k not in ("VIRTUAL_ENV", "UV")
     }
     environ["PATH"] = os.pathsep.join(
         p
@@ -165,3 +165,70 @@ def test_status_exists_for_the_root_status_loop(plugin: str) -> None:
     """MK-C11: root `make status` printed '(status unavailable)' for these."""
     result = _make(PLUGINS / plugin, "status")
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+# --- conserve and conjure ---------------------------------------------
+
+
+@pytest.mark.parametrize("plugin", ["conserve", "conjure"])
+def test_validate_all_checks_without_rewriting_the_repo(plugin: str) -> None:
+    """MK-A2: `pre-commit run --all-files` ran every fixer hook over the
+    whole repository from a target named validate.
+    """
+    plan = _plan(plugin, "validate-all")
+    assert "pre-commit run" not in plan
+    assert "ruff format --check" in plan
+
+
+def test_conserve_validate_skills_runs_a_validator() -> None:
+    """MK-A3: the loop body was `echo`, so nothing was validated."""
+    assert "validate_plugin.py" in _plan("conserve", "validate-skills")
+
+
+def test_conjure_delegate_test_fails_when_the_registry_crashes(
+    tmp_path: Path,
+) -> None:
+    """MK-A5: a crash inside the `for` word list tested zero services and
+    exited 0; set -e does not reach a substitution in a word list.
+    """
+    body = 'case "$*" in *--list-services*) echo boom >&2; exit 1 ;; esac\nexit 0'
+    uv = _shim(tmp_path, "uv", body) / "uv"
+    result = _make(PLUGINS / "conjure", "delegate-test", f"UV={uv}")
+    assert result.returncode != 0
+
+
+def test_conjure_test_status_uses_the_shared_selection_helper() -> None:
+    """MK-A8: a hand-copied pytest exit-5 block instead of pytest_selection."""
+    plan = _plan("conjure", "test-status")
+    assert "No tests matched this selection" in plan
+
+
+PLUGINS_WITH_UV = [
+    "conjure",
+    "conserve",
+    "imbue",
+    "minister",
+    "sanctum",
+    "scribe",
+    "scry",
+    "spec-kit",
+]
+_BARE_UV = re.compile(r"(?<![\w$(/.-])uv (run|sync|pip|tool)\b")
+
+
+@pytest.mark.parametrize("plugin", PLUGINS_WITH_UV)
+def test_plugin_recipes_honor_a_uv_override(plugin: str) -> None:
+    """MK-A9, MK-C9: recipes called bare `uv` beside a documented UV."""
+    text = (PLUGINS / plugin / "Makefile").read_text()
+    bare = [
+        line
+        for line in text.splitlines()
+        if line.startswith("\t") and "echo" not in line and _BARE_UV.search(line)
+    ]
+    assert not bare, bare
+
+
+def test_conserve_check_reaches_the_overridden_uv(tmp_path: Path) -> None:
+    """The override reaches the command line, not only the text."""
+    uv = _shim(tmp_path, "uv", "exit 0") / "uv"
+    assert f"{uv} pip check" in _plan("conserve", "check", f"UV={uv}")

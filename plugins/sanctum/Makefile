@@ -40,10 +40,10 @@ help: ## Show this help message
 
 # ---------- Installation ----------
 install: ## Install development dependencies
-	uv sync --dev
+	$(UV) sync --dev
 
 deps: ## Sync dependencies
-	uv sync
+	$(UV) sync
 
 # ---------- Testing ----------
 test: ## Run all tests
@@ -100,7 +100,7 @@ docs: ## Generate documentation
 install-hooks: ## Install pre-commit hooks
 	@echo "Installing pre-commit hooks..."
 	@if [ -f .pre-commit-config.yaml ]; then \
-		uv run pre-commit install; \
+		$(UV_RUN) pre-commit install; \
 	else \
 		echo "Create .pre-commit-config.yaml first"; \
 	fi
@@ -193,7 +193,7 @@ demo-skills: ## Validate sanctum skill structure
 	done; exit $$fail
 
 validate-structure: ## Check plugin.json paths and agent, skill, command frontmatter (PLUGIN=dir)
-	uv run python -m sanctum.validators $(or $(PLUGIN),.)
+	$(UV_RUN) python -m sanctum.validators $(or $(PLUGIN),.)
 
 plugin-check: demo-commit demo-pr-prep demo-git-workspace demo-skills ## Run all demo workflows
 	@echo ""

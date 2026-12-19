@@ -29,7 +29,7 @@ help: ## Show this help message
 
 # ---------- Dependencies ----------
 deps: ## Install and sync dependencies
-	uv sync
+	$(UV) sync
 
 # ---------- Testing ----------
 test: ## Run all tests
@@ -56,7 +56,7 @@ status: ## Show project overview
 install-hooks: ## Install pre-commit hooks
 	@echo "Installing pre-commit hooks..."
 	@if [ -f .pre-commit-config.yaml ]; then \
-		uv run pre-commit install; \
+		$(UV_RUN) pre-commit install; \
 	else \
 		echo "No .pre-commit-config.yaml found"; \
 	fi
@@ -76,7 +76,7 @@ demo-tracking: ## Demo project tracking on minister itself
 	@echo "Data files: $$(find data/ -type f 2>/dev/null | wc -l)"
 	@echo ""
 	@echo "Step 2: Project tracker check"
-	@uv run python -c "from minister.project_tracker import *; print('ProjectTracker available')"
+	@$(UV_RUN) python -c "from minister.project_tracker import *; print('ProjectTracker available')"
 	@echo ""
 	@echo "Tracking demo complete."
 

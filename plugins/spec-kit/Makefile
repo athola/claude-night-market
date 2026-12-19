@@ -59,7 +59,7 @@ status: ## Show project overview
 install-hooks: ## Install pre-commit hooks
 	@echo "Installing pre-commit hooks..."
 	@if [ -f .pre-commit-config.yaml ]; then \
-		uv run pre-commit install 2>/dev/null || pre-commit install; \
+		$(UV_RUN) pre-commit install 2>/dev/null || pre-commit install; \
 	else \
 		echo "No .pre-commit-config.yaml found"; \
 	fi
