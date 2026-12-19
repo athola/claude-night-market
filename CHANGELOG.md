@@ -176,6 +176,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   argument with the default object repr carries its address, so the same
   call missed the cache in every new process. It now raises `TypeError`
   and names `data_arg` as the fix (#1307).
+- **Eight skills listed their When NOT To Use items twice.** Each now
+  names a case once, and a root test fails on a repeat.
 - **Docs that ran scripts the wrong way.** abstract's `create-skill` passed
   `skill_analyzer.py` a `--validate` flag it does not have, and minister's
   `create-issue` called `tracker.py add` with flags it rejects. The
