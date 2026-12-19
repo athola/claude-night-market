@@ -72,3 +72,12 @@ def test_infer_rejects_non_finite_feature(daemon) -> None:
     status, _ = _post_raw(daemon.port, b'{"model": "m", "features": {"a": NaN}}')
 
     assert status == 400
+
+
+@pytest.mark.unit
+def test_infer_answers_400_for_an_integer_too_large_for_a_float(daemon) -> None:
+    """float() raises OverflowError on a huge JSON integer; that is bad input."""
+    body = b'{"model": "m", "features": {"a": 1' + b"0" * 400 + b"}}"
+    status, _ = _post_raw(daemon.port, body)
+
+    assert status == 400

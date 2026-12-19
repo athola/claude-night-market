@@ -103,7 +103,7 @@ class _ModelRegistry:
         for feat, w in weights.items():
             try:
                 value = float(features[feat])
-            except (TypeError, ValueError) as exc:
+            except (TypeError, ValueError, OverflowError) as exc:
                 raise ValueError(
                     f"Feature {feat!r} is not a number: {features[feat]!r}"
                 ) from exc
