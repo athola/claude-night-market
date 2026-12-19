@@ -213,8 +213,7 @@ class CacheLookup:
                     "entry_id": entry_id,
                     "title": entry_data.get("title"),
                     "file": entry_data.get("file"),
-                    "match_score": 0.6 + 0.4 * score,
-                    "match_strength": "partial",
+                    # The merge scores the hit from query_score.
                     "source": "embeddings",
                     "query_score": score,
                 },

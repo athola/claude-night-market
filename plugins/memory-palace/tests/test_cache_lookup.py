@@ -304,6 +304,34 @@ class TestCacheLookup:
         assert results[0]["source"] == "embeddings"
 
 
+class TestEmbeddingScore:
+    """The score a caller sees for an embedding hit comes from the merge alone."""
+
+    def test_embedding_hit_is_scored_by_the_merge(
+        self, temp_corpus_dir, temp_index_dir
+    ) -> None:
+        """A 0.9 cosine hit is reported as 0.7 * 0.9, and the raw result claims no score."""
+        lookup = CacheLookup(
+            corpus_dir=str(temp_corpus_dir), index_dir=str(temp_index_dir)
+        )
+
+        class FakeEmbeddings:
+            def search(self, _query: str) -> list[tuple[str, float]]:
+                return [("e1", 0.9)]
+
+        lookup.embedding_index = FakeEmbeddings()
+        lookup.keyword_indexer.index = {
+            "entries": {"e1": {"title": "T", "file": "c/e1.md"}},
+            "keywords": {},
+        }
+        raw = lookup._search_embeddings("anything")
+        assert "match_score" not in raw[0]
+        assert "match_strength" not in raw[0]
+        result = lookup.search("anything", mode="embeddings")[0]
+        assert result["match_score"] == pytest.approx(0.63)
+        assert result["match_strength"] == "partial"
+
+
 class TestMismatchedEmbeddingDimensions:
     """Vectors from two embedding spaces are not comparable."""
 
