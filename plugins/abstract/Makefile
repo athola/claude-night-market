@@ -10,12 +10,12 @@
 #     include config/make/common.mk
 #     include config/make/python.mk
 
-.PHONY: analyze-skill audit-all audit-skill check check-changelog check-compliance ci-check clean \
+.PHONY: analyze-skill audit-all audit-skill check check-compliance ci-check clean \
 	debug-variables demo-analyzer demo-skills demo-tokens demo-validate-plugin demo-validation \
 	demo-verify dev-setup \
 	estimate-tokens eval-report help improve-skill install-hooks \
 	mutation-test plugin-check status test \
-	test-validate-plugin update-changelog \
+	test-validate-plugin \
 	validate-plugin validate-self validate-skill-descriptions verify-install demo-abstract-commands
 
 # Plugin-specific variables (must be before include)
@@ -61,7 +61,7 @@ help: ## Show this help message
 # DEVELOPMENT
 check: ## Run all validation checks
 	@echo "Running dependency validation..."
-	$(UV_RUN_PYTHON) $(SCRIPTS_DIR)/abstract_validator.py --report --scan
+	$(UV_RUN_PYTHON) $(SCRIPTS_DIR)/abstract_validator.py --scan
 
 test: format-check lint type-check security test-unit ## Run all quality checks
 	@echo "All quality checks passed!"
@@ -127,13 +127,6 @@ eval-report: ## Generate detailed evaluation report
 	@echo "Generating detailed evaluation report..."
 	$(UV_RUN_PYTHON) -c "from abstract.skills_eval import SkillsAuditor; from pathlib import Path; auditor = SkillsAuditor(Path('.')); result = auditor.audit_skills(); lines = ['# Skills Evaluation Report', f'Total Skills: {result.get(\"total_skills\", 0)}', f'Average Score: {result.get(\"average_score\", 0):.1f}/100']; Path('evaluation-report.md').write_text('\n'.join(lines)); print('Report saved to evaluation-report.md')"
 
-# GOVERNANCE
-update-changelog: ## Update CHANGELOG from git commits
-	@echo "Changelog updates managed via sanctum:update-version skill"
-
-check-changelog: ## Validate CHANGELOG format
-	@echo "Changelog validation managed via sanctum:update-version skill"
-
 # UTILITIES
 dev-setup: ## Complete development environment setup
 	@echo "Setting up development environment..."
@@ -146,13 +139,7 @@ dev-setup: ## Complete development environment setup
 	@echo "  2. Create a feature branch for your changes"
 	@echo "  3. Make your changes and commit with conventional format"
 
-ci-check: ## Run all CI checks locally
-	@echo "Running CI checks locally..."
-	@$(MAKE) format-check
-	@$(MAKE) lint
-	@$(MAKE) typecheck
-	@$(MAKE) security
-	@$(MAKE) unit-tests
+ci-check: test ## Run all CI checks locally (same gates as test)
 	@echo "[OK] All CI checks passed!"
 
 verify-install: ## Verify installation works correctly

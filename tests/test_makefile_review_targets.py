@@ -133,13 +133,6 @@ def test_leyline_update_demo_lists_plugins_with_versions() -> None:
     assert all(x.split(":", 1)[1].strip() for x in rows), rows
 
 
-def test_leyline_memory_profile_reports_a_missing_profiler(tmp_path: Path) -> None:
-    """It probed system python3 and exited 0 when the tool was absent."""
-    result = _make("leyline", "memory-profile", "UV_RUN=env -i /usr/bin/python3 -S")
-    assert result.returncode != 0
-    assert "memory_profiler" in result.stdout + result.stderr
-
-
 def test_conserve_status_counts_its_scripts() -> None:
     """It counted a tools/ directory that does not exist."""
     result = _make("conserve", "status")

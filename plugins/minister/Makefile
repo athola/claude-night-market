@@ -3,7 +3,7 @@
 #
 # Uses shared Make includes from abstract plugin for DRY compliance
 
-.PHONY: benchmark ci clean debug-variables demo-close-issue demo-create-issue demo-initiatives \
+.PHONY: ci clean debug-variables demo-close-issue demo-create-issue demo-initiatives \
 	demo-skills demo-tracking demo-update-labels deps help install-hooks mutation-test \
 	plugin-check status test test-bdd test-close-issue test-create-issue \
 	test-integration test-update-labels demo-minister-commands
@@ -64,22 +64,6 @@ install-hooks: ## Install pre-commit hooks
 # ---------- Advanced Testing ----------
 mutation-test: ## Run mutation testing
 	$(MUTMUT) run --paths-to-mutate src/minister --tests-dir tests/
-
-benchmark: ## Run performance benchmarks
-	@# pytest-benchmark is an optional dev extra. Detect it explicitly so a
-	@# real benchmark failure fails the target instead of being reported as a
-	@# missing plugin. pytest exit 5 means nothing was collected, not failure.
-	@if ! $(UV_RUN) python -c "import pytest_benchmark" 2>/dev/null; then \
-		echo "Not applicable: pytest-benchmark is not installed"; \
-	else \
-		status=0; \
-		$(PYTEST) --benchmark-only --benchmark-sort=mean || status=$$?; \
-		if [ $$status -eq 5 ]; then \
-			echo "Not applicable: no benchmark tests are defined"; \
-		elif [ $$status -ne 0 ]; then \
-			exit $$status; \
-		fi; \
-	fi
 
 # ---------- Demo/Dogfood Targets ----------
 demo-tracking: ## Demo project tracking on minister itself

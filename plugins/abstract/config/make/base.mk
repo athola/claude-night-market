@@ -20,11 +20,6 @@ endif
 # ended the recipe and a cd leaked into later lines. One semantics on
 # every make.
 
-# Helper function to check if a file exists
-define file_exists
-$(shell test -f $(1) && echo yes || echo no)
-endef
-
 # Helper macro to require TARGET argument (reduces repetition in skill analysis targets)
 # Note: We use TARGET instead of PATH because PATH is a reserved environment variable
 define require_path

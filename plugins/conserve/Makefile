@@ -3,9 +3,9 @@
 #
 # Uses shared Make includes from abstract plugin for DRY compliance
 
-.PHONY: benchmark check clean debug-variables demo-ai-hygiene-audit \
+.PHONY: check clean debug-variables demo-ai-hygiene-audit \
 	coverage demo-bloat demo-bloat-scan demo-ccr demo-context demo-skills demo-tokens demo-unbloat deps deps-report fix \
-	fix-apply help install-hooks memory-profile mutation-test perf-check plugin-check \
+	fix-apply help install-hooks mutation-test perf-check plugin-check \
 	spellcheck status test test-ai-hygiene-audit test-bloat-scan test-context test-skills \
 	test-unbloat token-estimate validate-all validate-skills demo-conserve-commands
 
@@ -109,34 +109,11 @@ test-skills: ## Test skill functionality
 mutation-test: ## Run mutation testing
 	$(MUTMUT) run --paths-to-mutate scripts --tests-dir tests/
 
-benchmark: ## Run performance benchmarks (bloat detection speed)
-	@# pytest-benchmark is an optional dev extra. Detect it explicitly so a
-	@# real benchmark failure fails the target instead of being reported as a
-	@# missing plugin. pytest exit 5 means nothing was collected, not failure.
-	@if ! $(UV_RUN) python -c "import pytest_benchmark" 2>/dev/null; then \
-		echo "Not applicable: pytest-benchmark is not installed"; \
-	else \
-		status=0; \
-		$(PYTEST) --benchmark-only --benchmark-sort=mean || status=$$?; \
-		if [ $$status -eq 5 ]; then \
-			echo "Not applicable: no benchmark tests are defined"; \
-		elif [ $$status -ne 0 ]; then \
-			exit $$status; \
-		fi; \
-	fi
-
 coverage: ## Measure test coverage for hooks and scripts (term + HTML)
 	@echo "Measuring coverage (hooks + scripts) via uv..."
 	$(UV_RUN) pytest --cov=hooks --cov=scripts --cov-report=term-missing --cov-report=html
 	@echo ""
 	@echo "HTML report written to htmlcov/index.html"
-
-memory-profile: ## Profile memory usage
-	@if $(UV_RUN) python -c "import memory_profiler" 2>/dev/null; then \
-		$(UV_RUN) python3 -m memory_profiler scripts/*.py; \
-	else \
-		echo "Install memory_profiler: pip install memory_profiler"; \
-	fi
 
 # ---------- Demo/Dogfood Targets (LIVE) ----------
 demo-context: ## Demo context optimization (LIVE)

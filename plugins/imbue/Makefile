@@ -5,7 +5,7 @@
 
 .PHONY: help install install-dev test test-integration test-performance test-all \
         test-slow test-parallel format-check clean docs check-all ci \
-        dev-setup dev-test dev-check validate-plugin deps deps-report status profile-tests mutation-test benchmark \
+        dev-setup dev-test dev-check validate-plugin deps deps-report status profile-tests mutation-test \
         demo-catchup demo-feature-review demo-skills plugin-check debug-variables test-feature-review demo-validator demo-citation-verifier
 
 # Override source directories for this plugin
@@ -129,22 +129,6 @@ status: ## Show project overview
 # ---------- Advanced Testing ----------
 mutation-test: ## Run mutation testing
 	$(MUTMUT) run --paths-to-mutate scripts --tests-dir tests/
-
-benchmark: ## Run performance benchmarks
-	@# pytest-benchmark is an optional dev extra. Detect it explicitly so a
-	@# real benchmark failure fails the target instead of being reported as a
-	@# missing plugin. pytest exit 5 means nothing was collected, not failure.
-	@if ! $(UV_RUN) python -c "import pytest_benchmark" 2>/dev/null; then \
-		echo "Not applicable: pytest-benchmark is not installed"; \
-	else \
-		status=0; \
-		$(PYTEST) --benchmark-only --benchmark-sort=mean || status=$$?; \
-		if [ $$status -eq 5 ]; then \
-			echo "Not applicable: no benchmark tests are defined"; \
-		elif [ $$status -ne 0 ]; then \
-			exit $$status; \
-		fi; \
-	fi
 
 # ---------- Demo/Dogfood Targets (LIVE) ----------
 demo-catchup: ## Demo catchup workflow (LIVE)

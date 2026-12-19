@@ -33,7 +33,7 @@ COV_REPORTS ?= --cov-report=term-missing --cov-report=html
 COV_ARGS := $(foreach dir,$(COV_DIRS),--cov=$(dir))
 
 .PHONY: format format-check lint type-check typecheck security test-unit unit-tests test-coverage test-quick \
-	clean distclean
+	benchmark clean distclean
 
 format: ## Format code with ruff
 	@echo "Formatting code..."
@@ -84,13 +84,31 @@ test-quick: ## Run tests without coverage
 	@echo "Running quick tests (no coverage)..."
 	@$(PYTEST) $(TEST_QUICK_TARGETS) $(TEST_QUICK_ARGS) || { echo "[FAIL] Tests failed"; exit 1; }
 
+benchmark: ## Run pytest-benchmark tests, if the plugin has any
+	@# pytest-benchmark is an optional dev extra. Detect it explicitly so a
+	@# real benchmark failure fails the target instead of being reported as a
+	@# missing plugin. pytest exit 5 means nothing was collected, not failure.
+	@if ! $(UV_RUN) python -c "import pytest_benchmark" 2>/dev/null; then \
+		echo "Not applicable: pytest-benchmark is not installed"; \
+	else \
+		status=0; \
+		$(PYTEST) --benchmark-only --benchmark-sort=mean || status=$$?; \
+		if [ $$status -eq 5 ]; then \
+			echo "Not applicable: no benchmark tests are defined"; \
+		elif [ $$status -ne 0 ]; then \
+			exit $$status; \
+		fi; \
+	fi
+
 # One clean for every Python plugin. The paths are literal and relative:
 # an overridable variable here would let an exported value redirect
 # `rm -rf` out of the plugin. A plugin adds its own files through
-# CLEAN_EXTRA. The find skips .venv, which only distclean removes.
+# CLEAN_EXTRA, which is kept only when a makefile set it: a value from
+# the environment or the command line is dropped for the same reason.
+# The find skips .venv, which only distclean removes.
 CLEAN_PATHS := build dist *.egg-info .pytest_cache .ruff_cache .mypy_cache \
 	.uv-cache htmlcov .coverage coverage.xml
-CLEAN_EXTRA ?=
+override CLEAN_EXTRA := $(if $(filter file,$(origin CLEAN_EXTRA)),$(CLEAN_EXTRA))
 
 clean: ## Remove caches and build output (keeps .venv; see distclean)
 	@rm -rf $(CLEAN_PATHS) $(CLEAN_EXTRA)

@@ -9,7 +9,6 @@ docstring.
 from __future__ import annotations
 
 import os
-import re
 import subprocess
 from pathlib import Path
 
@@ -202,39 +201,6 @@ def test_pensive_install_targets_use_the_dev_dependency_group() -> None:
     assert result.returncode == 0, result.stderr
     assert "pip install" not in result.stdout
     assert "uv sync --group dev" in result.stdout
-
-
-@pytest.mark.parametrize(
-    ("plugin", "script"),
-    [
-        ("tome", "src/tome/scripts/verify_canaries.py"),
-        ("memory-palace", "scripts/memory_palace_cli.py"),
-    ],
-)
-def test_memory_profile_probes_and_profiles_in_the_uv_environment(
-    tmp_path: Path, plugin: str, script: str
-) -> None:
-    """Probed system python3, then profiled __init__.py first.
-
-    The uv shim records each call and reports memory_profiler importable,
-    so the target has to reach the profile command through uv.
-    """
-    log = tmp_path / "uv.log"
-    uv = _shim(tmp_path, "uv", f'printf "%s\\n" "$*" >> "{log}"\nexit 0') / "uv"
-    result = _make(plugin, "memory-profile", f"UV={uv}")
-    assert result.returncode == 0, result.stdout + result.stderr
-    calls = log.read_text().splitlines()
-    profiled = [x for x in calls if "-m memory_profiler" in x]
-    assert profiled == [f"run python -m memory_profiler {script}"], calls
-    assert not any(re.search(r"__init__\.py", x) for x in calls)
-
-
-def test_memory_profile_fails_when_the_profiler_is_missing(tmp_path: Path) -> None:
-    """The same probe, false in uv's environment, must not pass."""
-    uv = _shim(tmp_path, "uv", "exit 1") / "uv"
-    result = _make("tome", "memory-profile", f"UV={uv}")
-    assert result.returncode != 0
-    assert "memory_profiler" in result.stdout + result.stderr
 
 
 # --- `make security` in every python.mk plugin ----------------------

@@ -4,7 +4,7 @@
 # Uses shared Make includes from abstract plugin for DRY compliance
 
 .PHONY: help deps test clean \
-        install-hooks status ci mutation-test benchmark memory-profile demo-tokens demo-quota \
+        install-hooks status ci mutation-test demo-tokens demo-quota \
         demo-skills demo-formatting demo-reinstall-all-plugins demo-update-all-plugins \
         demo-verify-plugin test-reinstall-all-plugins test-update-all-plugins test-verify-plugin \
         plugin-check debug-variables
@@ -58,32 +58,6 @@ install-hooks: ## Install pre-commit hooks
 # ---------- Advanced Testing ----------
 mutation-test: ## Run mutation testing
 	$(MUTMUT) run --paths-to-mutate src/leyline --tests-dir tests/
-
-benchmark: ## Run performance benchmarks (token estimation)
-	@# pytest-benchmark is an optional dev extra. Detect it explicitly so a
-	@# real benchmark failure fails the target instead of being reported as a
-	@# missing plugin. pytest exit 5 means nothing was collected, not failure.
-	@if ! $(UV_RUN) python -c "import pytest_benchmark" 2>/dev/null; then \
-		echo "Not applicable: pytest-benchmark is not installed"; \
-	else \
-		status=0; \
-		$(PYTEST) --benchmark-only --benchmark-sort=mean || status=$$?; \
-		if [ $$status -eq 5 ]; then \
-			echo "Not applicable: no benchmark tests are defined"; \
-		elif [ $$status -ne 0 ]; then \
-			exit $$status; \
-		fi; \
-	fi
-
-memory-profile: ## Profile memory usage
-	@if $(UV_RUN) python -c "import memory_profiler" 2>/dev/null; then \
-		for script in scripts/*.py; do \
-			$(UV_RUN) python -m memory_profiler "$$script" || exit 1; \
-		done; \
-	else \
-		echo "memory_profiler is not installed in this environment: uv pip install memory_profiler"; \
-		exit 1; \
-	fi
 
 # ---------- Demo/Dogfood Targets ----------
 demo-tokens: ## Demo token estimation on leyline source

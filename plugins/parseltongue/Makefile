@@ -3,7 +3,7 @@
 #
 # Uses shared Make includes from abstract plugin for DRY compliance
 
-.PHONY: all async-patterns-tests benchmark ci clean coverage coverage-check coverage-report \
+.PHONY: all async-patterns-tests ci clean coverage coverage-check coverage-report \
 	debug-variables demo-analyze-tests demo-check-async demo-run-profiler \
 	demo-skills dev dev-install help install mutation-test \
 	plugin-check quality-check status test test-analyze-tests test-async \
@@ -92,21 +92,6 @@ testing-guidance-tests: ## Run testing guidance tests
 	$(PYTEST) tests/test_testing_guidance.py tests/test_*.py -k "testing" -v
 
 # ---------- Analysis ----------
-benchmark: ## Run performance benchmarks
-	@# pytest-benchmark is an optional dev extra. Detect it explicitly so a
-	@# real benchmark failure fails the target instead of being reported as a
-	@# missing plugin. pytest exit 5 means nothing was collected, not failure.
-	@if ! $(UV_RUN) python -c "import pytest_benchmark" 2>/dev/null; then \
-		echo "Not applicable: pytest-benchmark is not installed"; \
-	else \
-		status=0; \
-		$(PYTEST) --benchmark-only --benchmark-sort=mean || status=$$?; \
-		if [ $$status -eq 5 ]; then \
-			echo "Not applicable: no benchmark tests are defined"; \
-		elif [ $$status -ne 0 ]; then \
-			exit $$status; \
-		fi; \
-	fi
 
 mutation-test: ## Run mutation testing
 	$(MUTMUT) run --paths-to-mutate src/parseltongue --tests-dir tests/

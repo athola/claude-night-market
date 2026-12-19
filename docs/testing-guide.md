@@ -264,8 +264,8 @@ If tests still pass with mutated code, your tests may not be thorough enough.
 
 **Purpose**: Track performance regression for critical operations.
 
-**Available in**: conjure (API latency), memory-palace (memory operations),
-leyline (token estimation), conserve (bloat detection)
+**Available in**: every plugin that includes `python.mk`, which carries
+the one `benchmark` recipe.
 
 **Usage**:
 ```bash
@@ -273,27 +273,10 @@ cd plugins/conjure
 make benchmark
 ```
 
-**Requirements**: Install `pytest-benchmark` via `pip install
-pytest-benchmark`. Gracefully skips if not installed.
-
-**Output**: Shows execution time statistics sorted by mean duration.
-
-### Memory Profiling
-
-**Purpose**: Identify memory usage patterns and potential leaks.
-
-**Available in**: conjure, memory-palace, leyline, conserve
-
-**Usage**:
-```bash
-cd plugins/memory-palace
-make memory-profile
-```
-
-**Requirements**: Install `memory_profiler` via `pip install memory_profiler`.
-
-**Note**: Currently shows placeholder message.
-Configure by creating profiling scripts in `tests/performance/`.
+**Requirements**: `pytest-benchmark`, an optional dev dependency. Without
+it, or without any test that uses its `benchmark` fixture, the target
+prints "Not applicable" and exits 0. No plugin defines a benchmark test
+today, so the target reports that on every plugin.
 
 ### Integration Testing
 

@@ -3,11 +3,11 @@
 #
 # Uses shared Make includes from abstract plugin for DRY compliance
 
-.PHONY: benchmark check clean clean-queue create debug-variables delete demo-export demo-garden \
+.PHONY: check clean clean-queue create debug-variables delete demo-export demo-garden \
 	demo-import demo-index demo-memory demo-memory-palace-commands demo-navigate demo-palace \
 	demo-list demo-reset demo-review-room demo-search demo-skill-logs demo-status deps disable enable export fix \
 	garden-metrics garden-tend help import install skills install-hooks list manager \
-	memory-profile mutation-test plugin-check precommit search skills spellcheck status \
+	mutation-test plugin-check precommit search skills spellcheck status \
 	test test-garden test-memory test-navigate test-palace test-review-room \
 	test-skill-logs demo-keyword-index
 
@@ -158,30 +158,6 @@ clean-queue: ## Remove auto-generated queue files from tests
 # ---------- Advanced Testing ----------
 mutation-test: ## Run mutation testing
 	$(MUTMUT) run --paths-to-mutate src/memory_palace --tests-dir tests/
-
-benchmark: ## Run performance benchmarks (memory operations)
-	@# pytest-benchmark is an optional dev extra. Detect it explicitly so a
-	@# real benchmark failure fails the target instead of being reported as a
-	@# missing plugin. pytest exit 5 means nothing was collected, not failure.
-	@if ! $(UV_RUN) python -c "import pytest_benchmark" 2>/dev/null; then \
-		echo "Not applicable: pytest-benchmark is not installed"; \
-	else \
-		status=0; \
-		$(PYTEST) --benchmark-only --benchmark-sort=mean || status=$$?; \
-		if [ $$status -eq 5 ]; then \
-			echo "Not applicable: no benchmark tests are defined"; \
-		elif [ $$status -ne 0 ]; then \
-			exit $$status; \
-		fi; \
-	fi
-
-memory-profile: ## Profile memory usage
-	@if $(UV_RUN) python -c "import memory_profiler" 2>/dev/null; then \
-		$(UV_RUN) python -m memory_profiler scripts/memory_palace_cli.py; \
-	else \
-		echo "memory_profiler is not installed in this environment: uv pip install memory_profiler"; \
-		exit 1; \
-	fi
 
 # ---------- Demo & validation flows ----------
 demo-reset: ## Recreate the demo palace store (never the user's own)
