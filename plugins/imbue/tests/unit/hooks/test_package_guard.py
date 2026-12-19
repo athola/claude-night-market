@@ -101,6 +101,8 @@ class TestParsePackages:
             ("uv add --resolution lowest-direct httpx", [("pypi", "httpx")]),
             ("uv pip install --prerelease allow httpx", [("pypi", "httpx")]),
             ("npm install --omit dev lodash", [("npm", "lodash")]),
+            ("python -m pip install --no-binary :all: lxml", [("pypi", "lxml")]),
+            ("uv pip install --no-binary lxml lxml", [("pypi", "lxml")]),
         ],
     )
     def test_an_option_value_is_not_a_package(self, pg, command, expected):
@@ -222,6 +224,22 @@ class TestAssessPackages:
         assert findings[0]["kind"] == "typosquat"
         assert findings[0]["name"] == "reqeusts"
         assert "requests" in findings[0]["detail"]
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize(
+        ("command", "expected"),
+        [
+            ("uv add --no-binary evilpkg", [("pypi", "evilpkg")]),
+            ("uv add --only-binary evilpkg", [("pypi", "evilpkg")]),
+            ("uv tool install --report evilpkg", [("pypi", "evilpkg")]),
+            ("poetry add --prerelease evilpkg", [("pypi", "evilpkg")]),
+        ],
+    )
+    def test_a_bare_switch_under_this_installer_does_not_hide_the_package(
+        self, pg, command, expected
+    ):
+        """A flag that takes a value elsewhere must not skip a name here."""
+        assert pg.parse_packages(command) == expected
 
     @pytest.mark.unit
     @pytest.mark.parametrize(

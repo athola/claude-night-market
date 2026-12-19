@@ -121,17 +121,8 @@ _VALUE_FLAGS = {
         "--python",
         "--package",
         "--directory",
-        "--no-binary",
-        "--only-binary",
-        "--upgrade-strategy",
-        "--progress-bar",
-        "--report",
         "-C",
         "--config-settings",
-        "--resolution",
-        "--prerelease",
-        "--index-strategy",
-        "--python-platform",
     },
     "npm": _COMMON_VALUE_FLAGS
     | {
@@ -165,6 +156,32 @@ _VALUE_FLAGS = {
 # another in the same ecosystem: `-w` names a workspace for npm but is
 # pnpm's --workspace-root, and yarn has no `-w`.
 _BARE_SWITCHES = {"pnpm": frozenset({"-w"}), "yarn": frozenset({"-w"})}
+# pypi flags that take a value only under some installers. `uv add
+# --no-binary` is a bare switch, so skipping the next token there would
+# let `uv add --no-binary evilpkg` through unchecked. Each set is added
+# only for the installers that read the flag's value; elsewhere the next
+# token is checked, which risks a false positive and never a bypass.
+_PIP_ONLY_VALUE_FLAGS = frozenset({"--upgrade-strategy", "--progress-bar", "--report"})
+_PIP_AND_UV_PIP_VALUE_FLAGS = frozenset({"--no-binary", "--only-binary"})
+_UV_VALUE_FLAGS = frozenset(
+    {"--resolution", "--prerelease", "--index-strategy", "--python-platform"}
+)
+_UV_PIP_HEAD_RE = re.compile(r"(?:^|[\s/])uv\s+pip\s+install\b")
+_UV_HEAD_RE = re.compile(r"(?:^|[\s/])uv\s")
+_PIP_HEAD_RE = re.compile(r"(?:^|[\s/])pip[0-9.]*\s")
+
+
+def _installer_value_flags(head: str) -> frozenset[str]:
+    """Return the value-taking flags particular to the installer in *head*."""
+    if _UV_PIP_HEAD_RE.search(head):
+        return _PIP_AND_UV_PIP_VALUE_FLAGS | _UV_VALUE_FLAGS
+    if _UV_HEAD_RE.search(head):
+        return _UV_VALUE_FLAGS
+    if _PIP_HEAD_RE.search(head):
+        return _PIP_ONLY_VALUE_FLAGS | _PIP_AND_UV_PIP_VALUE_FLAGS
+    return frozenset()
+
+
 # Where one shell command ends and the next begins. A subshell or command
 # substitution opener and closer also start a new command, so the install
 # inside "(pip install x)" or "$(pip install x)" heads its own segment.
@@ -389,9 +406,9 @@ def _parse_install_segment(text: str) -> list[tuple[str, str]]:
 
     packages: list[tuple[str, str]] = []
     skip_next = False
-    value_flags = _VALUE_FLAGS[ecosystem] - _BARE_SWITCHES.get(
-        head.split()[0], frozenset()
-    )
+    value_flags = (
+        _VALUE_FLAGS[ecosystem] | _installer_value_flags(head)
+    ) - _BARE_SWITCHES.get(head.split()[0], frozenset())
     # shlex keeps a quoted specifier such as "requests >= 2" in one token.
     # Its comments=True also ends a word at a mid-word "#", as in a
     # "#egg=" fragment, where the shell starts a comment only at a "#"
