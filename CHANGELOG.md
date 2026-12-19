@@ -76,7 +76,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   probe it used to run is `check-env`, which exits 1 when a tool is
   missing. conserve `validate-skills` runs abstract's plugin validator.
   conjure and memory-palace `fix` are the shared `format`. imbue `ci` is
-  `check-all`, and spec-kit `ci` adds `type-check`.
+  `check-all`, and spec-kit `ci` adds `type-check`. memory-palace
+  `precommit` and `install-hooks` tested for a `.git` the plugin
+  directory never has, and skipped. They now run, and `precommit` runs
+  every hook across the repository, the fixers included.
 
 - **`make clean` keeps the plugin's `.venv`.** Every Python plugin now
   shares one `clean`, confined to the plugin directory. Use
@@ -139,8 +142,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **Makefile review, December 2026.** 44 findings across the root,
-  the shared includes and 22 plugin Makefiles, each pinned by a test in
-  `tests/test_makefile_review_2026_12.py` that fails without its fix.
+  the shared includes and 23 plugin Makefiles, each pinned by a test in
+  `tests/test_makefile_review_2026_12.py`.
   - Gates that passed by rewriting the tree: pensive `ci` and
     `quality-check` ran `ruff format`, and conserve and conjure
     `validate-all` ran the fixing pre-commit hooks. They check instead.
@@ -148,8 +151,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     `--scan`), leyline `demo-formatting`, the spec-kit frontmatter
     checks, minister's issue-command tests and conjure `delegate-test`
     when the service list crashed.
-  - Recipes call `$(UV)` rather than bare `uv` or `pip`, so a `UV`
-    override reaches every plugin.
+  - Plugin recipes call `$(UV)` rather than bare `uv` or `pip`, and a
+    test over every plugin Makefile keeps it that way.
+  - gauntlet's lint, type and security gates cover `scripts/` and
+    `hooks/`, and spec-kit type-checks `scripts/`.
   - The root `<plugin>-<target> TARGET=path` form resolves the path
     before the sub-make changes directory.
   - `benchmark` is one recipe in python.mk in place of eight copies.
