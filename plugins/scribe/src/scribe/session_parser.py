@@ -464,7 +464,7 @@ def _parse_codex_lines(lines: list[str], cols: int, rows: int) -> list[Turn]:
             all_turns.append(
                 ToolResult(
                     tool_use_id=record.get("tool_call_id", ""),
-                    content=str(record.get("content", "")),
+                    content=_result_text(record.get("content", "")),
                 )
             )
 
@@ -503,6 +503,21 @@ def _parse_codex_assistant(record: dict[str, Any], cols: int, rows: int) -> list
     return result
 
 
+def _result_text(content: Any) -> str:
+    """Return a tool result's text.
+
+    Claude Code sends a result either as a string or as a list of content
+    blocks; str() on the list would type its Python repr into a replay.
+    """
+    if isinstance(content, list):
+        return "\n".join(
+            str(block.get("text", ""))
+            for block in content
+            if isinstance(block, dict) and block.get("type") == "text"
+        )
+    return str(content)
+
+
 def _parse_user_content(content: Any, cols: int, rows: int) -> list[Turn]:
     """Parse user record content into turns."""
     # Plain string = human input
@@ -522,7 +537,7 @@ def _parse_user_content(content: Any, cols: int, rows: int) -> list[Turn]:
                     results.append(
                         ToolResult(
                             tool_use_id=block.get("tool_use_id", ""),
-                            content=str(block.get("content", "")),
+                            content=_result_text(block.get("content", "")),
                         )
                     )
             return results

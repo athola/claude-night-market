@@ -188,6 +188,24 @@ class TestUserMessageParsing:
 
     @pytest.mark.bdd
     @pytest.mark.unit
+    def test_tool_result_block_list_keeps_its_text(self, tmp_path: Path) -> None:
+        """Scenario: a tool_result whose content is text blocks yields the text."""
+        blocks = [
+            {"type": "text", "text": "3 files changed"},
+            {"type": "image", "source": {}},
+            {"type": "text", "text": "done"},
+        ]
+        records = [
+            _user_record(
+                [{"type": "tool_result", "tool_use_id": "t1", "content": blocks}]
+            )
+        ]
+        turns = parse_session(_write_jsonl(tmp_path, records))
+        assert isinstance(turns[0], ToolResult)
+        assert turns[0].content == "3 files changed\ndone"
+
+    @pytest.mark.bdd
+    @pytest.mark.unit
     def test_text_list_is_skipped(self, tmp_path: Path) -> None:
         """Scenario: text-type list content is skipped.
 
