@@ -6,7 +6,7 @@ action: warn
 conditions:
   - field: command
     operator: regex_match
-    pattern: git\s+(reset\s+--(soft|mixed)|reset\s+HEAD\s+|checkout\s+\S+\s+--|rebase\s+-i|rebase\s+--onto|cherry-pick\s+--abort|merge\s+--abort|am\s+--abort)
+    pattern: git(?:\s+-[Cc]\s+\S+|\s+--(?:git-dir|work-tree|namespace)(?:=|\s+)\S+|\s+--?(?![Cc]\s)[A-Za-z][\w.-]*(?:=\S+)?)*\s+(reset\s+--(soft|mixed)|reset\s+HEAD\s+|checkout\s+\S+\s+--|rebase\s+-i|rebase\s+--onto|cherry-pick\s+--abort|merge\s+--abort|am\s+--abort)
 ---
 
 ⚠️ **Risky Git Operation Detected**

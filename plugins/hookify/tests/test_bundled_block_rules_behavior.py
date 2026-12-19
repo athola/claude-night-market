@@ -135,3 +135,17 @@ def test_force_push_rule_sees_past_global_options() -> None:
     engine = _engine("git/block-force-push.md")
     assert _bash_blocked(engine, "git -C repo push --force origin main")
     assert not _bash_blocked(engine, "git -C repo push origin main")
+
+
+def test_risky_git_warning_sees_past_global_options() -> None:
+    engine = _engine("git/warn-risky-git.md")
+    assert _bash_blocked(engine, "git -C repo rebase -i HEAD~3")
+    assert not _bash_blocked(engine, "git -C repo status")
+
+
+def test_destructive_git_example_sees_past_global_options() -> None:
+    example = (
+        Path(__file__).parent.parent / "examples" / "block-destructive-git.local.md"
+    )
+    rule = ConfigLoader(include_bundled=True).load_rule(example, "bundled")
+    assert _bash_blocked(RuleEngine([rule]), "git -C repo reset --hard")
