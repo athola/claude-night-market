@@ -257,3 +257,34 @@ def test_prune_plugin_cache_help_names_its_preview() -> None:
     result = _make(ROOT, "help")
     line = next(x for x in result.stdout.splitlines() if "prune-plugin-cache" in x)
     assert "DRY_RUN" in line
+
+
+# --- pensive -----------------------------------------------------------
+
+
+@pytest.mark.parametrize("target", ["ci", "quality-check"])
+def test_pensive_gates_check_formatting_without_rewriting(target: str) -> None:
+    """MK-B1: a CI gate that runs `ruff format` passes by editing the tree."""
+    plan = _plan("pensive", target)
+    assert "format --check" in plan
+    assert not re.search(r"ruff format(?! --check)", plan)
+
+
+@pytest.mark.parametrize("target", ["test-integration", "test-edge-case"])
+def test_pensive_marker_selections_report_an_empty_match(target: str) -> None:
+    """MK-B5: pytest exits 5 when a marker selects nothing, failing make."""
+    assert "No tests matched this selection" in _plan("pensive", target)
+
+
+def test_pensive_has_no_targets_for_a_command_that_does_not_exist() -> None:
+    """MK-B13: /fpf-review has no command or skill file in pensive."""
+    text = (PLUGINS / "pensive" / "Makefile").read_text()
+    assert "fpf-review" not in text
+    assert "Ran 12 documented commands" in text
+
+
+@pytest.mark.parametrize("target", ["deps-outdated", "install"])
+def test_pensive_package_targets_go_through_uv(target: str) -> None:
+    """MK-B16: bare pip resolves to whatever pip is first on PATH."""
+    plan = _plan("pensive", target)
+    assert re.search(r"(^|/)uv pip ", plan, re.M), plan
