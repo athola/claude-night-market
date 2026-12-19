@@ -136,3 +136,19 @@ class TestMain:
         f = tmp_path / "bad.py"
         f.write_text("import os  # it's needed # noqa: F401\n")
         assert main([str(f)]) == 1
+
+
+def test_triple_quote_inside_a_string_does_not_blind_the_rest(tmp_path: Path) -> None:
+    """A lone triple quote in an ordinary string used to flip docstring state."""
+    f = tmp_path / "m.py"
+    f.write_text('a = line.count(\'"""\')\nimport os  # noqa\n')
+    hits = check_file(f)
+    assert len(hits) == 1
+    assert ":2 " in hits[0]
+
+
+def test_suppression_text_inside_a_docstring_is_ignored(tmp_path: Path) -> None:
+    """Docstrings may describe the directives they forbid."""
+    f = tmp_path / "m.py"
+    f.write_text('def f():\n    """Use # noqa sparingly."""\n    return 1\n')
+    assert check_file(f) == []
