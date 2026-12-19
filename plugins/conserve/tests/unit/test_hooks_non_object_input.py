@@ -18,7 +18,12 @@ HOOKS = Path(__file__).resolve().parents[2] / "hooks"
 
 @pytest.mark.unit
 @pytest.mark.parametrize(
-    "hook", ["pre_compact_preserve.py", "tool_output_summarizer.py"]
+    "hook",
+    [
+        "pre_compact_preserve.py",
+        "tool_output_summarizer.py",
+        "permission_request.py",
+    ],
 )
 @pytest.mark.parametrize("payload", ["[]", '"x"', "1", "null"])
 def test_non_object_json_exits_zero_without_a_traceback(

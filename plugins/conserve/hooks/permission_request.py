@@ -657,6 +657,8 @@ def main() -> int:
         # Return empty output to show default dialog
         print(json.dumps(format_hook_output(None)))
         return 0
+    if not isinstance(hook_input, dict):
+        hook_input = {}
 
     # Extract tool information
     tool_name = hook_input.get("tool_name", "")
