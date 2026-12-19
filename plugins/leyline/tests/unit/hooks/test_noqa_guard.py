@@ -347,3 +347,22 @@ class TestFileLevelAndOtherToolSuppressions:
     def test_prose_mentioning_ruff_is_not_a_directive(self) -> None:
         """Only the comment form counts."""
         assert not _hits("Run ruff before committing.")
+
+
+class TestEditOnAlreadySuppressedLine:
+    """Changing code on a line that already carries a suppression adds none."""
+
+    def test_signature_change_keeps_existing_noqa(self) -> None:
+        old = "def main() -> None:  # noqa: PLR0911"
+        new = "def main(argv: list[str]) -> None:  # noqa: PLR0911"
+        assert _mod.added_suppressions(new, old) == []
+
+    def test_widening_the_directive_is_still_refused(self) -> None:
+        old = "x = f()  # noqa: E501"
+        new = "x = f()  # noqa: E501, F401"
+        assert len(_mod.added_suppressions(new, old)) == 1
+
+    def test_second_copy_of_the_same_directive_is_refused(self) -> None:
+        old = "a = 1  # noqa: E501"
+        new = "a = 1  # noqa: E501\nb = 2  # noqa: E501"
+        assert len(_mod.added_suppressions(new, old)) == 1

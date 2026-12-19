@@ -50,28 +50,40 @@ _PATTERNS: list[tuple[re.Pattern[str], str]] = [
 ]
 
 
-def _suppression_lines(text: str) -> Counter[str]:
-    """Count each suppression line by its stripped text."""
+def _directive(line: str) -> tuple[str, str] | None:
+    """Return the first suppression on *line* as ``(key, label)``.
+
+    The key is the directive from its marker to the end of the line, so
+    editing code before an existing ``# noqa: X`` leaves the key alone,
+    while adding a code to the directive changes it.
+    """
+    for pattern, label in _PATTERNS:
+        match = pattern.search(line)
+        if match:
+            return line[match.start() :].strip(), label
+    return None
+
+
+def _suppression_keys(text: str) -> Counter[str]:
+    """Count each suppression directive in *text*."""
     found: Counter[str] = Counter()
     for line in text.splitlines():
-        if any(pattern.search(line) for pattern, _label in _PATTERNS):
-            found[line.strip()] += 1
+        hit = _directive(line)
+        if hit:
+            found[hit[0]] += 1
     return found
 
 
 def added_suppressions(new_text: str, old_text: str) -> list[str]:
     """Return hits in *new_text* beyond those *old_text* already had."""
-    surplus = _suppression_lines(new_text) - _suppression_lines(old_text)
+    surplus = _suppression_keys(new_text) - _suppression_keys(old_text)
     hits: list[str] = []
     for i, line in enumerate(new_text.splitlines(), 1):
-        key = line.strip()
-        if surplus[key] <= 0:
+        hit = _directive(line)
+        if hit is None or surplus[hit[0]] <= 0:
             continue
-        for pattern, label in _PATTERNS:
-            if pattern.search(line):
-                surplus[key] -= 1
-                hits.append(f"  line {i} ({label}): {key[:80]}")
-                break
+        surplus[hit[0]] -= 1
+        hits.append(f"  line {i} ({hit[1]}): {line.strip()[:80]}")
     return hits
 
 
