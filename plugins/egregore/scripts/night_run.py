@@ -551,16 +551,16 @@ def _raise_if_usage_limited(observed: Completed) -> None:
 #: and wrong for the evidence command, because that command is a test
 #: suite and a suite asserting on an HTTP status is ordinary. Parking on
 #: one recorded no failure and had the watchdog relaunch every thirty
-#: minutes against a red test that could never go green on its own.
+#: minutes against a red test that could never go green on its own. The
+#: plain words "rate limit", "quota" and "anthropic" are absent for the
+#: same reason: a failing assertion prints them as readily as a refusal.
 _REFUSAL_MARKERS = (
     "rate_limit_error",
-    "rate limit",
-    "usage limit",
-    "quota",
-    "credit balance",
-    "anthropic",
-    "api error",
     "overloaded_error",
+    "api error",
+    "usage limit reached",
+    "credit balance",
+    *window_mod.SPEND_MARKERS,
 )
 
 

@@ -1023,6 +1023,27 @@ class TestQuotaClassificationReadsTheRightThing:
 
         assert not result.status.startswith("parked_rate")
 
+    @pytest.mark.parametrize(
+        "output",
+        [
+            "E       assert 'rate limit' in 'timeout'\n1 failed",
+            "E       AssertionError: quota exceeded message missing\n1 failed",
+            "FAILED tests/test_client.py::test_anthropic_rate limit retry\n",
+        ],
+    )
+    def test_ordinary_failure_words_do_not_park(
+        self, tmp_path: Path, output: str
+    ) -> None:
+        """A red test that says "rate limit", "quota" or "anthropic" fails the item."""
+        result = night_run.run_item(
+            HANDOFF,
+            [mktask("T1", [], expect="pass")],
+            tmp_path,
+            FakeRunner({"pytest": (1, output)}),
+            babysitter=passing_sitter,
+        )
+        assert not result.status.startswith("parked_rate")
+
 
 class TestTheHandoffWorktreeKeyIsValidated:
     """`root / declared` is not a containment check.

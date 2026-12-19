@@ -50,7 +50,7 @@ RESET_HEADERS = (
     "anthropic-ratelimit-output-tokens-reset",
 )
 
-_SPEND_MARKERS = ("enforced_spend_limit_reached", "reached your api usage limits")
+SPEND_MARKERS = ("enforced_spend_limit_reached", "reached your api usage limits")
 _SPEND_TIME = re.compile(
     r"regain access on\s+(\d{4}-\d{2}-\d{2})\s+at\s+(\d{2}:\d{2})\s*UTC",
     re.IGNORECASE,
@@ -104,7 +104,7 @@ def classify(text: str) -> Optional[LimitKind]:
     can mean waiting until next month rather than next hour.
     """
     low = text.lower()
-    if any(marker in low for marker in _SPEND_MARKERS):
+    if any(marker in low for marker in SPEND_MARKERS):
         return "spend_limit"
     if "529" in text or "overloaded" in low:
         return "capacity"
