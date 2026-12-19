@@ -121,9 +121,29 @@ _VALUE_FLAGS = {
         "--python",
         "--package",
         "--directory",
+        "--no-binary",
+        "--only-binary",
+        "--upgrade-strategy",
+        "--progress-bar",
+        "--report",
+        "-C",
+        "--config-settings",
+        "--resolution",
+        "--prerelease",
+        "--index-strategy",
+        "--python-platform",
     },
     "npm": _COMMON_VALUE_FLAGS
-    | {"--prefix", "--registry", "-w", "--workspace", "--tag", "--cache"},
+    | {
+        "--prefix",
+        "--registry",
+        "-w",
+        "--workspace",
+        "--tag",
+        "--cache",
+        "--omit",
+        "--include",
+    },
     "crates": _COMMON_VALUE_FLAGS
     | {
         "-F",
@@ -435,6 +455,16 @@ def normalize_name(name: str, ecosystem: str) -> str:
     return name
 
 
+# Established packages one or two edits from a KNOWN_POPULAR name. Edit
+# distance alone would deny them, and no registry answer can clear a
+# typosquat finding, so they are listed here and pass like popular ones.
+KNOWN_NEAR_NEIGHBORS: dict[str, frozenset[str]] = {
+    "pypi": frozenset({"torchx", "jinja"}),
+    "npm": frozenset({"preact"}),
+    "crates": frozenset({"future"}),
+}
+
+
 def nearest_known(name: str, ecosystem: str) -> str | None:
     """Return a popular package this name likely typosquats, else None.
 
@@ -489,7 +519,9 @@ def assess_packages(
     findings: list[dict[str, str]] = []
     deadline = None if budget_seconds is None else time.monotonic() + budget_seconds
     for ecosystem, name in parse_packages(command):
-        known = KNOWN_POPULAR.get(ecosystem, frozenset())
+        known = KNOWN_POPULAR.get(ecosystem, frozenset()) | KNOWN_NEAR_NEIGHBORS.get(
+            ecosystem, frozenset()
+        )
         if normalize_name(name, ecosystem) in known:
             continue
 
