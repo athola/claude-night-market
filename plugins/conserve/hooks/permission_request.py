@@ -120,16 +120,22 @@ DANGEROUS_PATTERNS: list[tuple[str, str]] = [
     # Destructive file operations
     (r"rm\s+-rf\s+/(?!\S)", "Blocked: recursive delete on root"),
     (r"rm\s+-rf\s+/\*", "Blocked: recursive delete on root"),
-    # The home directory itself, not a path under it.
-    (r"rm\s+-rf\s+(?:~|\$\{?HOME\}?)/?\*?(?!\S)", "Blocked: recursive delete on home"),
+    # Any operand that is the home directory, a glob over it, or a path
+    # that climbs to it or above. A real subpath such as ~/proj/build is
+    # left to the dialog.
+    (
+        r"rm\s+-rf\s+(?:\S+\s+)*(?:~|\$\{?HOME\}?)/?(?:\.?\*|\.\.?)?/?(?!\S)",
+        "Blocked: recursive delete on home",
+    ),
     # Privilege escalation
     (r"^sudo\s+", "Blocked: sudo requires explicit approval"),
     (r"\|\s*sudo\s+", "Blocked: piped sudo is dangerous"),
     # Remote code execution
     (r"curl\s+.*\|\s*(bash|sh|zsh)", "Blocked: pipe-to-shell pattern"),
     (r"wget\s+.*\|\s*(bash|sh|zsh)", "Blocked: pipe-to-shell pattern"),
-    # A stdout redirect to an absolute path, not 2>/dev/null or > /dev/null.
-    (r"curl\s+.*(?<![0-9&])>>?\s*/(?!dev/null(?:\s|$))", "Blocked: curl to root path"),
+    # Any redirect, from any descriptor, to an absolute path other than
+    # /dev/null.
+    (r"curl\s+.*>>?\s*/(?!dev/null(?:\s|$))", "Blocked: curl to root path"),
     # Fork bombs and resource exhaustion
     (r":\(\)\{.*:\|:.*\}", "Blocked: fork bomb detected"),
     (r"while\s+true\s*;\s*do.*done", "Blocked: infinite loop pattern"),
