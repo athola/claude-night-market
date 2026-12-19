@@ -8,6 +8,7 @@ spells them out.
 
 from __future__ import annotations
 
+import dataclasses
 import re
 from pathlib import Path
 
@@ -149,3 +150,37 @@ def test_destructive_git_example_sees_past_global_options() -> None:
     )
     rule = ConfigLoader(include_bundled=True).load_rule(example, "bundled")
     assert _bash_blocked(RuleEngine([rule]), "git -C repo reset --hard")
+
+
+def _spec_rule_engine() -> RuleEngine:
+    rule = ConfigLoader(include_bundled=True).load_rule(
+        RULES / "workflow/require-spec-before-code.md", "bundled"
+    )
+    return RuleEngine([dataclasses.replace(rule, enabled=True)])
+
+
+def _edit_blocked(engine: RuleEngine, path: str) -> bool:
+    event = {"file_path": path, "new_text": "x = 1\n"}
+    return any(r.matched for r in engine.evaluate_event("file", event))
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["/home/u/proj/src/app.py", "src/app.py", "/w/proj/src/latest/feed.ts"],
+)
+def test_spec_rule_blocks_source_edits_by_absolute_path(path: str) -> None:
+    assert _edit_blocked(_spec_rule_engine(), path)
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/home/u/proj/src/tests/test_app.py",
+        "/home/u/proj/src/test_app.py",
+        "/home/u/proj/src/app_test.go",
+        "/home/u/proj/src/app.test.ts",
+        "/home/u/proj/docs/app.py",
+    ],
+)
+def test_spec_rule_leaves_tests_and_non_source_alone(path: str) -> None:
+    assert not _edit_blocked(_spec_rule_engine(), path)

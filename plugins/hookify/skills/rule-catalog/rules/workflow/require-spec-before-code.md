@@ -6,10 +6,7 @@ action: block
 conditions:
   - field: file_path
     operator: regex_match
-    pattern: ^src/.*\.(py|ts|rs|go)$
-  - field: file_path
-    operator: not_contains
-    pattern: test
+    pattern: (?:^|/)src/(?!(?:[^/]*/)*(?:tests?|__tests__)/)(?:[^/]*/)*(?!test_)[^/]*(?<!_test)(?<!\.test)(?<!\.spec)\.(py|ts|rs|go)$
 ---
 
 **BLOCKED: No spec file for this feature**
