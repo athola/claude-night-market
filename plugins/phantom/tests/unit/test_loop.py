@@ -1038,6 +1038,15 @@ class TestRunLoop:
         assert result.messages[0] == {"role": "user", "content": "click the button"}
         display.execute.assert_not_called()
 
+    @pytest.mark.parametrize("stop", ["max_tokens", "refusal"])
+    def test_a_truncated_or_refused_reply_is_not_completed(self, monkeypatch, stop):
+        """A text-only reply cut off or refused reports that, not completion."""
+        response = _response(_text_block("I will now click"))
+        response.stop_reason = stop
+        result, _client, display = self._run(monkeypatch, [response])
+        assert result.stopped_reason == stop
+        display.execute.assert_not_called()
+
     def test_tool_use_then_text_runs_the_action_and_stops(self, monkeypatch):
         result, _client, display = self._run(
             monkeypatch,

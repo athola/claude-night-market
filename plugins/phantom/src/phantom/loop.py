@@ -138,6 +138,10 @@ class LoopConfig:
     budget_usd: float | None = None
 
 
+#: API stop reasons that end a turn without finishing the task.
+_UNFINISHED_STOPS = ("max_tokens", "refusal")
+
+
 @dataclass
 class LoopResult:
     """Result of a complete agent loop run."""
@@ -402,6 +406,11 @@ def _process_iteration(
             return "stuck"
 
     if not tool_results:
+        # A text-only reply cut off at max_tokens, or a refusal, is not a
+        # finished task; report it so an unattended caller can tell.
+        stop = getattr(response, "stop_reason", None)
+        if stop in _UNFINISHED_STOPS:
+            return str(stop)
         return "completed"
 
     messages.append({"role": "user", "content": tool_results})
