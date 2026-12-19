@@ -204,3 +204,15 @@ class TestTheBaselineIsHonest:
             f"baseline {baseline} exceeds the real count {current} by more "
             f"than {mod.SLACK}; lower it to lock the win"
         )
+
+
+def test_inner_fence_does_not_end_a_longer_outer_fence():
+    """A ``` line inside a ```` sample is code, so its long line is excused."""
+    text = f"Intro.\n\n````markdown\n```bash\n```\n{LONG}\n````\n"
+    assert mod.overlong_prose_lines(text) == []
+
+
+def test_tilde_line_does_not_close_a_backtick_fence():
+    """Only the opening character closes a fence."""
+    text = f"```text\n~~~\n{LONG}\n```\n{LONG}\n"
+    assert mod.overlong_prose_lines(text) == [5]
