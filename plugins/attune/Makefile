@@ -34,8 +34,7 @@ dev-setup: ## Install development dependencies
 	$(UV_RUN) pre-commit install
 
 # ---------- Testing ----------
-# Note: test, test-unit, test-coverage provided by python.mk include
-# Override test-integration since it's not in shared includes
+# test-unit and test-coverage come from python.mk; test is defined below.
 test-integration: ## Run integration tests only
 	@echo "Running integration tests..."
 	$(PYTEST) $(PYTEST_TARGETS) -v -m integration
@@ -119,13 +118,13 @@ demo-skills: ## Validate attune skill structure
 demo-attune: ## Demo attune command
 	@echo "=== attune Demo ==="
 	@echo ""
-	@echo "Command: /attune :validate"
+	@echo "Command: /attune:validate"
 	@echo "Plugin: attune"
 	@echo ""
 	@echo "This demonstrates attune usage."
 	@echo "Execute manually in Claude Code for full functionality."
 	@echo ""
-	@echo "Use /attune :validate for full workflow."
+	@echo "Use /attune:validate for full workflow."
 
 demo-attune-commands: demo-attune ## Run all attune documented command demos
 	@echo ""
@@ -142,11 +141,6 @@ plugin-check: demo-init demo-brainstorm demo-skills ## Run all demo workflows
 	@echo ""
 	@echo "=== Attune Plugin Check Complete ==="
 
-# Re-export aliases from python.mk before catch-all
-typecheck: type-check
-
 # Include local overrides if they exist (before catch-all rule)
 Makefile.local:;
 -include Makefile.local
-
-# Catch-all rule

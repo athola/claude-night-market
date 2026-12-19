@@ -485,3 +485,16 @@ def test_gauntlet_gates_cover_scripts_and_hooks() -> None:
     for target in ("lint", "type-check", "security"):
         plan = _plan("gauntlet", target)
         assert "scripts" in plan and "hooks" in plan, target
+
+
+# --- attune ------------------------------------------------------------
+
+
+def test_attune_makefile_has_no_leftovers() -> None:
+    """MK-C12: a re-declared alias, an orphan comment and a typo'd command."""
+    text = (PLUGINS / "attune" / "Makefile").read_text()
+    assert "/attune :" not in text
+    assert not re.search(r"^typecheck:", text, re.M)
+    assert "# Catch-all rule" not in text
+    assert "not in shared includes" not in text
+    assert _make(PLUGINS / "attune", "-n", "typecheck").returncode == 0
