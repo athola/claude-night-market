@@ -72,7 +72,8 @@ def _is_path_safe(path: str, root: Path | None = None) -> bool:
 DEFAULT_MAX_WIDTH = 80
 _PREVIEW_MAX = 90  # Truncate evidence preview at 90 chars (just past 80-char rule).
 
-_FENCE_PATTERN = re.compile(r"^\s*(```|~~~)")
+# A backtick fence's info string may not hold a backtick.
+_FENCE_PATTERN = re.compile(r"^\s*(`{3,}(?!.*`)|~{3,})")
 _TABLE_PATTERN = re.compile(r"^\s*\|")
 _HEADING_PATTERN = re.compile(r"^\s*#{1,6}\s")
 _LINK_REF_PATTERN = re.compile(r"^\s*\[[^\]]+\]:\s+\S+")
@@ -126,6 +127,18 @@ def exceeds_budget(line: str, *, max_width: int = DEFAULT_MAX_WIDTH) -> bool:
     return len(measured) > max_width
 
 
+def _closes_fence(line: str, fence: str) -> bool:
+    """Return True iff *line* closes the fence opened by *fence*.
+
+    CommonMark closes a fence only on the same character, at least as
+    long, with nothing after it, so an inner marker of another kind or a
+    shorter length is code.
+    """
+    stripped = line.strip()
+    marker = stripped[: len(stripped) - len(stripped.lstrip(fence[0]))]
+    return len(marker) >= len(fence) and stripped == marker
+
+
 def validate_text(
     text: str,
     *,
@@ -136,7 +149,7 @@ def validate_text(
 
     Returns a verdict dict with verdict, evidence list, and recommendation.
     """
-    in_code_block = False
+    fence = ""
     in_frontmatter = False
     evidence: list[dict[str, Any]] = []
     for lineno, raw in enumerate(text.splitlines(), start=1):
@@ -149,10 +162,15 @@ def validate_text(
                 in_frontmatter = False
             continue
 
-        kind = classify_line(raw, in_code_block=in_code_block)
-        if kind == "code-fence":
-            in_code_block = not in_code_block
+        if fence:
+            if _closes_fence(raw, fence):
+                fence = ""
             continue
+        opening = _FENCE_PATTERN.match(raw)
+        if opening:
+            fence = opening.group(1)
+            continue
+        kind = classify_line(raw, in_code_block=False)
         if kind != "prose":
             continue
         if exceeds_budget(raw, max_width=max_width):

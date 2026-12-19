@@ -174,6 +174,22 @@ class TestValidateText:
         assert result["verdict"] == "pass"
 
     @pytest.mark.unit
+    @pytest.mark.parametrize(
+        "block",
+        [
+            "```\ncode\n```\n",
+            "````markdown\n```\n````\n",
+            "```text\n~~~\n```\n",
+        ],
+    )
+    def test_prose_after_a_closed_fence_is_checked(self, validator_module, block):
+        """A closed fence returns to prose, and an inner marker does not close it."""
+        text = "Intro.\n\n" + block + "\n" + "word " * 30 + "\n"
+        result = validator_module.validate_text(text, filename="after.md")
+        assert result["verdict"] == "violation"
+        assert result["evidence"][0]["line"] == text.count("\n")
+
+    @pytest.mark.unit
     def test_table_rows_not_flagged(self, validator_module):
         """Long table rows are not flagged (tables cannot wrap)."""
         text = (
