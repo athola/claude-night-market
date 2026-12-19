@@ -274,6 +274,8 @@ def main() -> int:
         hook_input = json.load(sys.stdin)
     except json.JSONDecodeError:
         hook_input = {}
+    if not isinstance(hook_input, dict):
+        hook_input = {}
 
     trigger = hook_input.get("trigger", "manual")
 

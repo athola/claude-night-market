@@ -423,6 +423,8 @@ def main() -> int:
     except json.JSONDecodeError as exc:
         logger.warning("Invalid hook input JSON; treating as empty: %s", exc)
         hook_input = {}
+    if not isinstance(hook_input, dict):
+        hook_input = {}
 
     # Cursor runs Claude plugin hooks too, and writes long tool output to files
     # itself (cursor.com/blog/dynamic-context-discovery). An archive there
