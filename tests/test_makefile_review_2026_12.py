@@ -351,3 +351,28 @@ def test_memory_palace_fix_is_the_shared_format() -> None:
     assert re.search(
         r"^fix: format\b", (PLUGINS / "memory-palace" / "Makefile").read_text(), re.M
     )
+
+
+# --- sanctum -----------------------------------------------------------
+
+
+def test_sanctum_install_hooks_uses_the_repo_config() -> None:
+    """MK-B11: the plugin directory has no .pre-commit-config.yaml, so the
+    target always told the user to create one.
+    """
+    plan = _plan("sanctum", "install-hooks")
+    assert "git rev-parse --show-toplevel" in plan
+
+
+def test_sanctum_has_no_demos_for_commands_it_does_not_ship() -> None:
+    """MK-B12: /rename, /resume and /pr are not sanctum commands."""
+    text = (PLUGINS / "sanctum" / "Makefile").read_text()
+    for target in ("demo-rename", "demo-resume", "test-rename", "test-resume"):
+        assert f"{target}:" not in text
+    assert not re.search(r"^demo-pr:", text, re.M)
+    assert "Ran 7 documented commands" in text
+
+
+def test_sanctum_demo_commit_does_not_pipe_into_head() -> None:
+    """MK-B14: under pipefail, head closing early fails printf with SIGPIPE."""
+    assert "| head" not in (PLUGINS / "sanctum" / "Makefile").read_text()
