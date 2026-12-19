@@ -156,23 +156,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - scribe types quoted transcript text into VHS tapes safely. VHS has
     no escapes, and a quote had ended the string: every Grep summary
     made an invalid tape, and quoted tool output could add keystrokes
-    to the recording. Tool results sent as content blocks replay as
-    text.
+    to the recording. Control characters become spaces, and a carriage
+    return no longer ends the directive. Tool results sent as content
+    blocks replay as text.
   - egregore no longer parks a red test that prints "rate limit" as a
     usage limit, and a `---` inside a handoff value no longer drops
-    the tasks after it.
+    the tasks after it. Three more frontmatter readers close only on a
+    delimiter line: `fix_descriptions`, imbue's validator and
+    abstract's `validate_plugin`.
   - phantom reports a `max_tokens` or refusal stop instead of
     `completed`, and its CLI exits 1. oracle answers 400 for a feature
     too large for a float.
   - imbue's package guard reads more installer options and accepts
     real packages near a popular name. Its scope ramp matches risky
-    path words whole, not as substrings such as `auth` in
-    `skill-authoring`. Its attribution vow reads trailers printed by a
+    path words by prefix: `migrations` and `deployment` count,
+    `skill-authoring` does not. Its attribution vow reads trailers printed by a
     command substitution inside `-m`.
   - memory-palace indexes non-string tags, and attune reads a ranged
     `requires-python`. sanctum keeps an unreadable deferred ledger
-    rather than overwriting it, and two conserve hooks treat
-    non-object input as empty.
+    rather than overwriting it. Eight hooks in conserve, gauntlet,
+    memory-palace and pensive exit cleanly on a JSON payload that is
+    not an object, where they had exited 1 with a traceback.
 
 - **`self_improve.py` files a shell failure under the command that set
   its status.** A sequence exits with its last statement's status, but
