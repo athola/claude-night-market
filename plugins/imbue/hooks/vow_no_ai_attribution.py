@@ -115,6 +115,43 @@ _FEEDER_VERB_RE = re.compile(
 )
 
 
+# A message flag whose value opens a command substitution. What the
+# substitution prints is the message, so its printf or echo opener, its
+# quoted arguments, and its `\n` escapes each start a line.
+_SUBST_OPEN_RE = re.compile(rf"{_FLAG}['\"]?\$\(")
+_SUBST_VERB_RE = re.compile(
+    r"(?:\\n|(?:^|\s)['\"]|\b(?:printf|echo)(?:\s+-\w+)*\s+)"
+    rf"\s*(?:{_STRONG_ATTRIBUTION_PREFIX})",
+    re.IGNORECASE,
+)
+
+
+def _substituted_messages(command: str) -> list[str]:
+    """Return the outermost $(...) bodies opened by a message flag.
+
+    Parentheses are paired in one pass, and only spans not already inside
+    a taken span are kept, so the spans are disjoint and the scan stays
+    linear however many substitutions are nested or left unclosed.
+    """
+    closes: dict[int, int] = {}
+    stack: list[int] = []
+    for index, char in enumerate(command):
+        if char == "(":
+            stack.append(index)
+        elif char == ")" and stack:
+            closes[stack.pop()] = index
+    spans: list[str] = []
+    taken_until = -1
+    for match in _SUBST_OPEN_RE.finditer(command):
+        opener = match.end() - 1
+        if opener <= taken_until:
+            continue
+        end = closes.get(opener, len(command))
+        spans.append(command[opener + 1 : end])
+        taken_until = end
+    return spans
+
+
 def _verb_then_tool(
     verb_re: re.Pattern[str], tool_re: re.Pattern[str], text: str
 ) -> bool:
@@ -147,6 +184,10 @@ def _has_ai_attribution(command: str) -> bool:
         _MARKER_RE.search(command)
         or _verb_then_tool(_STRONG_VERB_RE, _TOOL_NAME_RE, command)
         or _verb_then_tool(_WEAK_VERB_RE, _TOOL_DOMAIN_RE, command)
+        or any(
+            _verb_then_tool(_SUBST_VERB_RE, _TOOL_NAME_RE, span)
+            for span in _substituted_messages(command)
+        )
     )
 
 
