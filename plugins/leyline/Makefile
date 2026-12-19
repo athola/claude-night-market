@@ -99,18 +99,25 @@ demo-skills: ## Validate leyline skill structure
 demo-formatting: ## Validate markdown-formatting skill structure
 	@echo "=== Markdown Formatting Skill Demo ==="
 	@echo "Checking skill structure..."
-	@test -f skills/markdown-formatting/SKILL.md && \
-		echo "  SKILL.md: OK" || echo "  SKILL.md: MISSING"
-	@test -f skills/markdown-formatting/modules/wrapping-rules.md && \
-		echo "  wrapping-rules.md: OK" || echo "  wrapping-rules.md: MISSING"
-	@echo ""
-	@echo "Frontmatter:"
-	@head -10 skills/markdown-formatting/SKILL.md | grep -E '^(name|category|estimated_tokens):' | sed 's/^/  /'
-	@echo ""
-	@echo "Checking prose compliance (lines > 80 chars outside code blocks):"
-	@awk '/^```/ { code = !code; next } \
-		!code && length($$0) > 80 && $$0 !~ /^\|/ && $$0 !~ /^---/ { n++ } \
-		END { printf "  %d violations found\n", n }' skills/markdown-formatting/SKILL.md
+	@fail=0; \
+	for f in SKILL.md modules/wrapping-rules.md; do \
+		if [ -f "skills/markdown-formatting/$$f" ]; then echo "  $$f: OK"; \
+		else echo "  $$f: MISSING"; fail=1; fi; \
+	done; \
+	echo ""; \
+	echo "Frontmatter:"; \
+	sed -n '1,10p' skills/markdown-formatting/SKILL.md \
+		| { grep -E '^(name|category|estimated_tokens):' || true; } | sed 's/^/  /'; \
+	echo ""; \
+	echo "Checking prose compliance (lines > 80 chars outside frontmatter and code blocks):"; \
+	n=$$(awk 'NR == 1 && /^---$$/ { fm = 1; next } \
+		fm { if (/^---$$/) fm = 0; next } \
+		/^```/ { code = !code; next } \
+		!code && length($$0) > 80 && $$0 !~ /^\|/ { n++ } \
+		END { print n + 0 }' skills/markdown-formatting/SKILL.md); \
+	echo "  $$n violations found"; \
+	[ "$$n" -eq 0 ] || fail=1; \
+	exit $$fail
 	@echo ""
 	@echo "Formatting skill demo complete."
 
@@ -118,10 +125,9 @@ demo-reinstall-all-plugins: ## Demo reinstall-all-plugins command (LIVE)
 	@echo "=== Leyline Reinstall All Plugins Demo (LIVE) ==="
 	@echo ""
 	@echo "Scanning installed plugins..."
-	@find ../../plugins/ -maxdepth 1 -mindepth 1 -type d | sort | while read dir; do \
-		name=$$(basename "$$dir"); \
-		has_manifest=$$(test -f "$$dir/.claude-plugin/plugin.json" -o -f "$$dir/openpackage.yml" && echo "OK" || echo "MISSING"); \
-		echo "  $$name: manifest=$$has_manifest"; \
+	@for manifest in ../../plugins/*/.claude-plugin/plugin.json; do \
+		dir=$${manifest%/.claude-plugin/plugin.json}; \
+		echo "  $${dir##*/}: manifest=OK"; \
 	done
 	@echo ""
 	@echo "Use /leyline:reinstall-all-plugins for full reinstall workflow."

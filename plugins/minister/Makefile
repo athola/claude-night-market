@@ -158,11 +158,13 @@ demo-minister-commands: demo-create-issue demo-close-issue demo-update-labels ##
 	@echo ""
 
 
-test-create-issue: ## Test create-issue command (runs related unit tests)
-	@$(call pytest_selection,tests/ -v -k "create and issue")
+test-create-issue: ## No automated test for /create-issue (exits 1)
+	@echo "No automated test for /create-issue; run it by hand."
+	@exit 1
 
-test-close-issue: ## Test close-issue command (runs related unit tests)
-	@$(call pytest_selection,tests/ -v -k "close and issue")
+test-close-issue: ## No automated test for /close-issue (exits 1)
+	@echo "No automated test for /close-issue; run it by hand."
+	@exit 1
 
 test-update-labels: ## Test update-labels command (runs related unit tests)
 	@$(call pytest_selection,tests/ -v -k "update_labels")

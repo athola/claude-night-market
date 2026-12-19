@@ -84,15 +84,14 @@ demo-loop: ## Demo egregore loop lifecycle (LIVE)
 	@echo ""
 	@echo "Test infrastructure:"
 	@echo "  Tests: $$(find tests/ -name 'test_*.py' | wc -l) files"
-	@echo "  Parallel: $$(grep -l 'parallel' tests/*.py 2>/dev/null | wc -l) test files"
 	@echo ""
 	@echo "Use /egregore:summon for autonomous operation."
 
 test-egregore: ## Test egregore core functionality
 	$(PYTEST) $(PYTEST_TARGETS) -v -k "manifest" --tb=short
 
-test-loop: ## Test egregore loop and parallel execution
-	$(PYTEST) tests/test_parallel.py tests/test_manifest.py -v --tb=short
+test-loop: ## Test the egregore night-run loop and manifest
+	$(PYTEST) tests/test_night_run.py tests/test_manifest.py -v --tb=short
 
 plugin-check: demo-skills demo-egregore demo-loop status ## Run all demo workflows
 	@echo ""

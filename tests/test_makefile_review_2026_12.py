@@ -402,3 +402,54 @@ def test_imbue_ci_is_check_all() -> None:
     text = (PLUGINS / "imbue" / "Makefile").read_text()
     assert re.search(r"^ci: check-all\b", text, re.M)
     assert re.search(r"^demo-validator: validate-plugin\b", text, re.M)
+
+
+# --- egregore and minister ---------------------------------------------
+
+
+def test_egregore_test_loop_names_files_that_exist() -> None:
+    """MK-C1: tests/test_parallel.py was deleted; pytest exited 4."""
+    plan = _plan("egregore", "test-loop")
+    paths = re.findall(r"tests/\S+\.py", plan)
+    assert paths
+    for rel in paths:
+        assert (PLUGINS / "egregore" / rel).is_file(), rel
+    assert "Parallel:" not in (PLUGINS / "egregore" / "Makefile").read_text()
+
+
+@pytest.mark.parametrize("command", ["create-issue", "close-issue"])
+def test_minister_command_tests_admit_there_are_none(command: str) -> None:
+    """MK-C4: the -k selections matched no test, so the target reported
+    "No tests matched" and exited 0, which reads as a pass.
+    """
+    result = _make(PLUGINS / "minister", f"test-{command}")
+    assert result.returncode != 0
+    assert f"No automated test for /{command}" in result.stdout
+
+
+# --- leyline -----------------------------------------------------------
+
+
+def test_leyline_demo_formatting_fails_on_a_long_prose_line(tmp_path: Path) -> None:
+    """MK-C6: the demo counted violations, printed the count and exited 0."""
+    plugin = _scratch(tmp_path, "leyline")
+    skill = plugin / "skills" / "markdown-formatting" / "SKILL.md"
+    skill.write_text(skill.read_text() + "\n" + "word " * 30 + "\n")
+    result = _make(plugin, "demo-formatting")
+    assert result.returncode != 0
+    assert "1 violations found" in result.stdout
+
+
+def test_leyline_demo_formatting_skips_frontmatter() -> None:
+    """MK-C6: the long `description:` value counted as a prose violation."""
+    result = _make(PLUGINS / "leyline", "demo-formatting")
+    assert result.returncode == 0, result.stdout
+    assert "0 violations found" in result.stdout
+
+
+def test_leyline_reinstall_demo_lists_only_plugins() -> None:
+    """MK-C13: every directory under plugins/, __pycache__ included, was a row."""
+    result = _make(PLUGINS / "leyline", "demo-reinstall-all-plugins")
+    assert result.returncode == 0
+    assert "MISSING" not in result.stdout
+    assert "__pycache__" not in result.stdout
