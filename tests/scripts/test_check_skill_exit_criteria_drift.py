@@ -266,3 +266,21 @@ def test_an_unreadable_baseline_is_zero_so_any_gap_fails(tmp_path, monkeypatch) 
     monkeypatch.setattr(gate, "iter_skill_files", lambda: skills)
 
     assert gate.main() == 1
+
+
+def test_heading_shown_only_inside_a_fence_does_not_count() -> None:
+    """A SKILL.md that only quotes the required format has no section."""
+    text = "# Skill\n\n```markdown\n## Exit Criteria\n\n- [ ] x\n```\n"
+    assert has_exit_criteria(text) is False
+
+
+def test_real_heading_after_a_fenced_example_counts() -> None:
+    """The example and the section can both be present."""
+    text = "# Skill\n\n````markdown\n```\n## Exit Criteria\n```\n````\n\n## Exit Criteria\n"
+    assert has_exit_criteria(text) is True
+
+
+def test_inline_span_of_four_backticks_is_not_a_fence() -> None:
+    """A line opening with ```` ```mermaid ```` is prose, not a fence opener."""
+    text = "# Skill\n\n```` ```mermaid ```` block, which renders.\n\n## Exit Criteria\n"
+    assert has_exit_criteria(text) is True

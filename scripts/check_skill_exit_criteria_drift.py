@@ -32,12 +32,35 @@ PLUGINS_ROOT = REPO_ROOT / "plugins"
 BASELINE_FILE = REPO_ROOT / "scripts" / "skill_exit_criteria_baseline.json"
 
 # Matches an ATX heading (level 2 or deeper) titled "Exit Criteria".
-_EXIT_CRITERIA_RE = re.compile(r"^#{2,} +Exit Criteria", re.MULTILINE)
+_EXIT_CRITERIA_RE = re.compile(r"^#{2,} +Exit Criteria")
+# A backtick fence's info string may not hold a backtick, so a line
+# opening with a ```` inline span is not a fence.
+_FENCE_RE = re.compile(r"^\s{0,3}(`{3,}(?!.*`)|~{3,})")
 
 
 def has_exit_criteria(text: str) -> bool:
-    """Return True if the SKILL.md body has an Exit-Criteria heading."""
-    return _EXIT_CRITERIA_RE.search(text) is not None
+    """Return True when *text* has an Exit Criteria heading outside a fence.
+
+    A heading quoted inside a fenced example is not the section. A fence
+    closes only on the same character, at least as long.
+    """
+    fence = ""
+    for line in text.splitlines():
+        opener = _FENCE_RE.match(line)
+        if fence:
+            marker = opener.group(1) if opener else ""
+            if (
+                marker[:1] == fence[:1]
+                and len(marker) >= len(fence)
+                and not line.strip()[len(marker) :].strip()
+            ):
+                fence = ""
+            continue
+        if opener:
+            fence = opener.group(1)
+        elif _EXIT_CRITERIA_RE.match(line):
+            return True
+    return False
 
 
 def evaluate_drift(current: int, baseline: int) -> tuple[bool, str]:

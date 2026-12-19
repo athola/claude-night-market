@@ -163,7 +163,9 @@ def extract_headings(content: str) -> set[str]:
     return headings
 
 
-_FENCE_OPEN = re.compile(r"^\s*(`{3,}|~{3,})")
+# A backtick fence's info string may not hold a backtick, so a line
+# opening with a ```` inline span is not a fence.
+_FENCE_OPEN = re.compile(r"^\s*(`{3,}(?!.*`)|~{3,})")
 _LINK_TITLE = re.compile(r"""\s+(?:"[^"]*"|'[^']*'|\([^)]*\))\s*$""")
 
 

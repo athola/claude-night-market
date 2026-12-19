@@ -45,7 +45,9 @@ SLACK = 25
 #: baseline to a number no one is allowed to lower.
 _EXCLUDED_NAMES = frozenset({"CHANGELOG.md"})
 
-_FENCE_RE = re.compile(r"^\s{0,3}(`{3,}|~{3,})")
+# A backtick fence's info string may not hold a backtick, so a line
+# opening with a ```` inline span is not a fence.
+_FENCE_RE = re.compile(r"^\s{0,3}(`{3,}(?!.*`)|~{3,})")
 _LINK_DEFINITION_RE = re.compile(r"^\s*\[[^\]]+\]:\s")
 _URL_RE = re.compile(r"https?://|www\.")
 _IMAGE_RE = re.compile(r"!\[[^\]]*\]\(")
