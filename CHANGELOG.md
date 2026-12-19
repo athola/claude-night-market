@@ -149,6 +149,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     prose-wrap and exit-criteria gates close a fence only on a
     matching one. The per-file-ignores audit reads ruff's legacy
     table too.
+  - Five more fence parsers close a fence only on a matching marker:
+    scribe's STE checks, sanctum's consolidation planner, abstract's
+    section count and validator, and imbue's wrap validator, which had
+    stopped checking prose after the first code block.
+  - scribe types quoted transcript text into VHS tapes safely. VHS has
+    no escapes, and a quote had ended the string: every Grep summary
+    made an invalid tape, and quoted tool output could add keystrokes
+    to the recording. Tool results sent as content blocks replay as
+    text.
+  - egregore no longer parks a red test that prints "rate limit" as a
+    usage limit, and a `---` inside a handoff value no longer drops
+    the tasks after it.
+  - phantom reports a `max_tokens` or refusal stop instead of
+    `completed`, and its CLI exits 1. oracle answers 400 for a feature
+    too large for a float.
+  - imbue's package guard reads more installer options and accepts
+    real packages near a popular name. Its scope ramp matches risky
+    path words whole, not as substrings such as `auth` in
+    `skill-authoring`. Its attribution vow reads trailers printed by a
+    command substitution inside `-m`.
+  - memory-palace indexes non-string tags, and attune reads a ranged
+    `requires-python`. sanctum keeps an unreadable deferred ledger
+    rather than overwriting it, and two conserve hooks treat
+    non-object input as empty.
 
 - **`self_improve.py` files a shell failure under the command that set
   its status.** A sequence exits with its last statement's status, but
