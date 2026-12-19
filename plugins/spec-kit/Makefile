@@ -10,8 +10,8 @@
 # Plugin-specific variables (must be before include)
 SRC_DIRS := src tests
 COV_DIRS := src
-MYPY_TARGETS := src
-BANDIT_TARGETS := src
+MYPY_TARGETS := src scripts
+BANDIT_TARGETS := src scripts
 TEST_UNIT_ARGS := -v -m "not integration"
 TEST_QUICK_ARGS := -m "not slow" --maxfail=1
 

@@ -502,3 +502,8 @@ def test_spec_kit_deps_honors_uv(tmp_path: Path) -> None:
     result = _make(PLUGINS / "spec-kit", "deps", UV=str(shims / "myuv"))
     assert result.returncode == 0, result.stderr
     assert "myuv sync" in result.stdout
+
+
+def test_spec_kit_type_check_covers_scripts() -> None:
+    """MK-C8: scripts/tasks_manager.py was outside MYPY_TARGETS."""
+    assert "scripts" in _plan("spec-kit", "type-check")

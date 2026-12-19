@@ -120,6 +120,12 @@ strict_equality = true
 module = ["speckit.caching"]
 disable_error_code = ["return-value"]
 
+# abstract is an optional sibling plugin: scripts/tasks_manager.py falls
+# back to local stand-ins when it is absent.
+[[tool.mypy.overrides]]
+module = ["abstract", "abstract.*"]
+ignore_missing_imports = true
+
 # Pytest configuration
 [tool.pytest.ini_options]
 minversion = "8.0"

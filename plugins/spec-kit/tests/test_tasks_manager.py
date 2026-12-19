@@ -22,7 +22,7 @@ _REPORT = (
     "import json, tasks_manager as tm; "
     "c = tm.SPECKIT_CONFIG; "
     "print(json.dumps({"
-    "'stub': type(c).__module__ == 'tasks_manager', "
+    "'stub': type(c).__module__ == '_tasks_manager_stubs', "
     "'plugin_name': getattr(c, 'plugin_name', None), "
     "'task_prefix': getattr(c, 'task_prefix', None), "
     "'words': getattr(c, 'large_scope_word_threshold', None), "
