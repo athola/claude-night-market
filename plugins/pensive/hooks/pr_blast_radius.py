@@ -203,6 +203,8 @@ if __name__ == "__main__":
         hook_input = json.loads(sys.stdin.read())
     except (json.JSONDecodeError, OSError):
         hook_input = {}
+    if not isinstance(hook_input, dict):
+        hook_input = {}
 
     output = main(hook_input)
     if output is not None:
