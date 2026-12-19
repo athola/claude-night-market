@@ -392,3 +392,19 @@ class TestEditOnAlreadySuppressedLine:
         hits = _mod.added_suppressions(new + "\nz = 1  # noqa: E501", old)
         assert time.perf_counter() - started < 1.0
         assert len(hits) == 1
+
+    def test_relocation_to_the_end_of_the_text_is_refused(self) -> None:
+        """An empty neighbor at end of text is not an anchor."""
+        old = "x = 1\na = f()  # noqa: E501"
+        new = "x = 1\na = f()\nb = g()  # noqa: E501"
+        assert len(_mod.added_suppressions(new, old)) == 1
+
+    def test_many_suppressed_lines_stay_linear(self) -> None:
+        """Neighbor lookup must not rescan the text for every suppressed line."""
+        import time
+
+        old = "\n".join(f"v{i} = {i}  # noqa: E501" for i in range(10000))
+        new = "\n".join(f"w{i} = {i}  # noqa: E501" for i in range(10000))
+        started = time.perf_counter()
+        _mod.added_suppressions(new, old)
+        assert time.perf_counter() - started < 1.0
