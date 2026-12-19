@@ -14,7 +14,6 @@ MYPY_TARGETS := src
 BANDIT_TARGETS := src
 TEST_UNIT_ARGS := -v -m "not integration"
 TEST_QUICK_ARGS := -m "not slow" --maxfail=1
-TEST_DIR ?= tests
 
 # Include shared configuration from abstract plugin
 ABSTRACT_DIR := ../abstract
@@ -45,7 +44,7 @@ validate-plugin: ## Validate plugin structure
 	$(UV_RUN_PYTHON) $(ABSTRACT_DIR)/scripts/validate_plugin.py .
 
 # ---------- CI ----------
-ci: lint test ## Run CI pipeline
+ci: lint type-check test ## Run CI pipeline
 	@echo "CI pipeline completed!"
 
 # ---------- Maintenance ----------
@@ -79,7 +78,11 @@ demo-spec: ## Demo spec writing workflow
 	@echo "Step 2: Skill validation"
 	@if [ -f skills/spec-writing/SKILL.md ]; then echo "  [OK] spec-writing skill exists"; \
 	else echo "  [X] spec-writing skill missing"; exit 1; fi
-	@head -10 skills/spec-writing/SKILL.md 2>/dev/null | grep -E '^(name|description):' || true
+	@fm=$$(sed -n '1,10p' skills/spec-writing/SKILL.md | grep -E '^(name|description):') || fm=""; \
+	printf '%s\n' "$$fm"; \
+	if [ "$$(printf '%s\n' "$$fm" | grep -c .)" -lt 2 ]; then \
+		echo "  [X] spec-writing frontmatter needs name and description"; exit 1; \
+	fi
 	@echo ""
 	@echo "Spec demo complete. Use /spec-kit:speckit-specify for full workflow."
 
@@ -96,7 +99,11 @@ demo-tasks: ## Demo task planning workflow
 	@echo "Step 2: Skill validation"
 	@if [ -f skills/task-planning/SKILL.md ]; then echo "  [OK] task-planning skill exists"; \
 	else echo "  [X] task-planning skill missing"; exit 1; fi
-	@head -10 skills/task-planning/SKILL.md 2>/dev/null | grep -E '^(name|description):' || true
+	@fm=$$(sed -n '1,10p' skills/task-planning/SKILL.md | grep -E '^(name|description):') || fm=""; \
+	printf '%s\n' "$$fm"; \
+	if [ "$$(printf '%s\n' "$$fm" | grep -c .)" -lt 2 ]; then \
+		echo "  [X] task-planning frontmatter needs name and description"; exit 1; \
+	fi
 	@echo ""
 	@echo "Step 3: Commands available"
 	@ls commands/*.md 2>/dev/null | xargs -n1 basename | sed 's/.md//' | sed 's/^/  - /'

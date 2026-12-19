@@ -453,3 +453,35 @@ def test_leyline_reinstall_demo_lists_only_plugins() -> None:
     assert result.returncode == 0
     assert "MISSING" not in result.stdout
     assert "__pycache__" not in result.stdout
+
+
+# --- spec-kit and gauntlet ---------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("target", "skill"),
+    [("demo-spec", "spec-writing"), ("demo-tasks", "task-planning")],
+)
+def test_spec_kit_demos_fail_on_missing_frontmatter(
+    tmp_path: Path, target: str, skill: str
+) -> None:
+    """MK-C7: `grep ... || true` printed nothing and passed."""
+    plugin = _scratch(tmp_path, "spec-kit")
+    path = plugin / "skills" / skill / "SKILL.md"
+    path.write_text(path.read_text().replace("\nname:", "\nlabel:", 1))
+    result = _make(plugin, target)
+    assert result.returncode != 0
+    assert f"[X] {skill} frontmatter" in result.stdout
+    assert _make(PLUGINS / "spec-kit", target).returncode == 0
+
+
+def test_spec_kit_ci_type_checks() -> None:
+    """MK-C14: ci ran lint and test but not the configured mypy gate."""
+    assert "mypy" in _plan("spec-kit", "ci")
+
+
+def test_gauntlet_gates_cover_scripts_and_hooks() -> None:
+    """MK-C8: SRC_DIRS named scripts/ and hooks/, the gates skipped them."""
+    for target in ("lint", "type-check", "security"):
+        plan = _plan("gauntlet", target)
+        assert "scripts" in plan and "hooks" in plan, target
