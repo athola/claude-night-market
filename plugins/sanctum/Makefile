@@ -72,7 +72,7 @@ ci-test: ## Run tests in CI mode
 	$(PYTEST) --cov=src/sanctum --cov-report=xml --cov-report=term --junit-xml=junit.xml
 
 ci-build: ## Build package for CI
-	uv build
+	$(UV) build
 
 # ---------- Development Helpers ----------
 watch-test: ## Watch for changes and run tests
@@ -313,7 +313,7 @@ test-fix-workflow: ## Test fix-workflow command (not applicable: skill-only, no 
 test-fix-pr: ## Test fix-pr command (runs fix-pr war room tests)
 	$(PYTEST) tests/test_fix_pr_war_room.py -v
 
-test-pr: ## Test pr command (runs PR prep and review tests)
+test-pr: ## Run the PR prep and review workflow tests
 	$(PYTEST) tests/test_pr_prep.py tests/test_pr_review_workflow.py -v
 
 test-update-docs: ## Test update-docs command (runs doc update workflow tests)

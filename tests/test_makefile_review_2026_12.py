@@ -203,27 +203,23 @@ def test_conjure_test_status_uses_the_shared_selection_helper() -> None:
     assert "No tests matched this selection" in plan
 
 
-PLUGINS_WITH_UV = [
-    "conjure",
-    "conserve",
-    "imbue",
-    "minister",
-    "sanctum",
-    "scribe",
-    "scry",
-    "spec-kit",
-]
-_BARE_UV = re.compile(r"(?<![\w$(/.-])uv (run|sync|pip|tool)\b")
+PLUGINS_WITH_UV = sorted(p.parent.name for p in PLUGINS.glob("*/Makefile"))
+_BARE_UV = re.compile(r"(?<![\w/.-])uv (run|sync|pip|tool|build)\b|command -v uv\b")
+_ECHO_TEXT = re.compile(r"echo\s+(\"[^\"]*\"|'[^']*')")
 
 
 @pytest.mark.parametrize("plugin", PLUGINS_WITH_UV)
 def test_plugin_recipes_honor_a_uv_override(plugin: str) -> None:
-    """MK-A9, MK-C9: recipes called bare `uv` beside a documented UV."""
+    """MK-A9, MK-C9: recipes called bare `uv` beside a documented UV.
+
+    Echoed text is stripped rather than the whole line skipped: spec-kit's
+    `deps` called bare uv on a line that also echoed a message.
+    """
     text = (PLUGINS / plugin / "Makefile").read_text()
     bare = [
         line
         for line in text.splitlines()
-        if line.startswith("\t") and "echo" not in line and _BARE_UV.search(line)
+        if line.startswith("\t") and _BARE_UV.search(_ECHO_TEXT.sub("", line))
     ]
     assert not bare, bare
 

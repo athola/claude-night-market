@@ -88,7 +88,7 @@ lint: ## Lint scry shell scripts (bash -n)
 # relaxations in pyproject.toml; the disable has to live here to take.
 typecheck: ## Run type checking on test files
 	@echo "=== Scry Type Checking ==="
-	@if command -v uv >/dev/null 2>&1; then \
+	@if command -v $(UV) >/dev/null 2>&1; then \
 		$(UV_RUN) mypy tests/ --strict --disable-error-code=untyped-decorator; \
 	else \
 		echo "  uv not installed: nothing was checked" >&2; exit 1; \
@@ -99,7 +99,7 @@ test: test-unit ## Run all scry tests
 
 test-unit: ## Run unit tests (no external dependencies)
 	@echo "=== Scry Unit Tests ==="
-	@if command -v uv >/dev/null 2>&1; then \
+	@if command -v $(UV) >/dev/null 2>&1; then \
 		$(UV_RUN) pytest tests/ -v -m "not integration" --tb=short; \
 	elif command -v pytest >/dev/null 2>&1; then \
 		pytest tests/ -v -m "not integration" --tb=short; \
@@ -110,7 +110,7 @@ test-unit: ## Run unit tests (no external dependencies)
 
 test-integration: ## Run integration tests (requires ffmpeg/vhs)
 	@echo "=== Scry Integration Tests ==="
-	@if command -v uv >/dev/null 2>&1; then \
+	@if command -v $(UV) >/dev/null 2>&1; then \
 		$(UV_RUN) pytest tests/ -v -m "integration" --tb=short; \
 	elif command -v pytest >/dev/null 2>&1; then \
 		pytest tests/ -v -m "integration" --tb=short; \

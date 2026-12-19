@@ -141,7 +141,7 @@ delegate-verify: ## Verify authentication for all registered services
 	@# out here, so a newly registered provider is verified without editing
 	@# this target. Every service is verified before the target fails, so
 	@# one broken service does not hide the state of the others.
-	@svcs=$$(uv run python scripts/delegation_executor.py --list-services) || exit 1; \
+	@svcs=$$($(UV_RUN) python scripts/delegation_executor.py --list-services) || exit 1; \
 	fail=0; \
 	for svc in $$(printf '%s\n' "$$svcs" | awk -F: '{print $$1}'); do \
 		$(UV_RUN) python scripts/delegation_executor.py $$svc --verify || fail=1; \
