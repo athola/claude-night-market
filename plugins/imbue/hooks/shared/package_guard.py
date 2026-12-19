@@ -154,8 +154,14 @@ _VALUE_FLAGS = {
 }
 # Flags that take a value for one installer and are bare switches for
 # another in the same ecosystem: `-w` names a workspace for npm but is
-# pnpm's --workspace-root, and yarn has no `-w`.
-_BARE_SWITCHES = {"pnpm": frozenset({"-w"}), "yarn": frozenset({"-w"})}
+# pnpm's --workspace-root, and yarn has no `-w`. `--omit` and `--include`
+# take a value only under npm itself; elsewhere the next token is checked.
+_NPM_ONLY_VALUE_FLAGS = frozenset({"--omit", "--include"})
+_BARE_SWITCHES = {
+    "pnpm": frozenset({"-w"}) | _NPM_ONLY_VALUE_FLAGS,
+    "yarn": frozenset({"-w"}) | _NPM_ONLY_VALUE_FLAGS,
+    "bun": _NPM_ONLY_VALUE_FLAGS,
+}
 # pypi flags that take a value only under some installers. `uv add
 # --no-binary` is a bare switch, so skipping the next token there would
 # let `uv add --no-binary evilpkg` through unchecked. Each set is added
@@ -408,7 +414,7 @@ def _parse_install_segment(text: str) -> list[tuple[str, str]]:
     skip_next = False
     value_flags = (
         _VALUE_FLAGS[ecosystem] | _installer_value_flags(head)
-    ) - _BARE_SWITCHES.get(head.split()[0], frozenset())
+    ) - _BARE_SWITCHES.get(head.split()[0].rsplit("/", 1)[-1], frozenset())
     # shlex keeps a quoted specifier such as "requests >= 2" in one token.
     # Its comments=True also ends a word at a mid-word "#", as in a
     # "#egg=" fragment, where the shell starts a comment only at a "#"
@@ -472,13 +478,15 @@ def normalize_name(name: str, ecosystem: str) -> str:
     return name
 
 
-# Established packages one or two edits from a KNOWN_POPULAR name. Edit
+# Established packages one or two edits from a KNOWN_POPULAR name. Check
+# each against its registry before adding: PyPI `jinja` (last release
+# 2008) and crates.io `future` (a 0.0.0 placeholder) are the typos of
+# jinja2 and futures, which is what this guard exists to catch. Edit
 # distance alone would deny them, and no registry answer can clear a
 # typosquat finding, so they are listed here and pass like popular ones.
 KNOWN_NEAR_NEIGHBORS: dict[str, frozenset[str]] = {
-    "pypi": frozenset({"torchx", "jinja"}),
+    "pypi": frozenset({"torchx"}),
     "npm": frozenset({"preact"}),
-    "crates": frozenset({"future"}),
 }
 
 

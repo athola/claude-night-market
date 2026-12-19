@@ -233,6 +233,10 @@ class TestAssessPackages:
             ("uv add --only-binary evilpkg", [("pypi", "evilpkg")]),
             ("uv tool install --report evilpkg", [("pypi", "evilpkg")]),
             ("poetry add --prerelease evilpkg", [("pypi", "evilpkg")]),
+            ("pnpm add --omit evilpkg", [("npm", "evilpkg")]),
+            ("yarn add --include evilpkg", [("npm", "evilpkg")]),
+            ("bun add --omit evilpkg", [("npm", "evilpkg")]),
+            ("/usr/local/bin/pnpm add -w evilpkg", [("npm", "evilpkg")]),
         ],
     )
     def test_a_bare_switch_under_this_installer_does_not_hide_the_package(
@@ -247,13 +251,18 @@ class TestAssessPackages:
         [
             "npm install preact",
             "pip install torchx",
-            "pip install jinja",
-            "cargo add future",
         ],
     )
     def test_an_established_near_neighbor_is_not_a_typosquat(self, pg, command):
         """A real package one edit from a popular name passes without a probe."""
         assert pg.assess_packages(command, registry_fn=None) == []
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize("command", ["pip install jinja", "cargo add future"])
+    def test_an_abandoned_lookalike_is_still_a_typosquat(self, pg, command):
+        """Jinja (2008) and future (0.0.0) are the slips for jinja2 and futures."""
+        findings = pg.assess_packages(command, registry_fn=None)
+        assert [f["kind"] for f in findings] == ["typosquat"]
 
     @pytest.mark.unit
     def test_known_popular_package_passes_clean(self, pg):
