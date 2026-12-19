@@ -80,6 +80,9 @@ estimated API cost passes that many dollars. `--no-bash` and
 default.
 A failed API call stops the run with `api_error`, prints the cause, and
 exits 1. In Python the cause is on `LoopResult.error`.
+A reply cut off at the output limit stops with `max_tokens`, and a
+refused one with `refusal`. Both exit 1, because the task did not
+finish.
 
 ### Use in Python
 
