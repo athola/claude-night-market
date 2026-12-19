@@ -103,6 +103,8 @@ class TestHighStakes:
             "plugins/abstract/skills/skill-authoring/SKILL.md",
             "src/discharge_summary.py",
             "docs/infrared.md",
+            "docs/authors.md",
+            "src/authorship.py",
         ],
     )
     def test_ordinary_paths_are_low_stakes(self, sr, path):
@@ -122,7 +124,19 @@ class TestHighStakes:
     @pytest.mark.unit
     @pytest.mark.parametrize(
         "path",
-        ["src/access_control.py", "lib/AccessControl/rules.ts", "k8s/app.yaml"],
+        [
+            "src/access_control.py",
+            "lib/AccessControl/rules.ts",
+            "k8s/app.yaml",
+            "src/authenticate.py",
+            "src/authorizer.py",
+            "db/migrator.py",
+            "ops/deployer.py",
+            "ssh/authorized_keys",
+            "src/encryption.py",
+            "src/oauth2.py",
+            "src/passwordless.py",
+        ],
     )
     def test_compound_and_short_names_still_flag(self, sr, path):
         assert sr.is_high_stakes(path) is True

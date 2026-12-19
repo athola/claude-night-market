@@ -64,53 +64,39 @@ RUNG_CAP = 200
 _RUNG_DIVISOR_BY_TIER = {"GREEN": 1, "YELLOW": 1, "RED": 2, "CRITICAL": 4}
 _EXPLANATION_TIERS = frozenset({"RED", "CRITICAL"})
 
-# Whole path tokens only. A substring search counted skill-authoring as
-# auth, discharge as charge and infrared as infra, which halved the rung
-# and gated prose files.
-_HIGH_STAKES_WORDS = frozenset(
-    {
-        "auth",
-        "oauth",
-        "authn",
-        "authz",
-        "authentication",
-        "authorization",
-        "login",
-        "logout",
-        "password",
-        "passwords",
-        "passwd",
-        "credential",
-        "credentials",
-        "secret",
-        "secrets",
-        "token",
-        "tokens",
-        "crypto",
-        "cryptography",
-        "migrate",
-        "migration",
-        "migrations",
-        "payment",
-        "payments",
-        "billing",
-        "invoice",
-        "invoices",
-        "charge",
-        "charges",
-        "infra",
-        "infrastructure",
-        "terraform",
-        "k8s",
-        "kubernetes",
-        "deploy",
-        "deployment",
-        "deployments",
-        "security",
-        "permission",
-        "permissions",
-        "accesscontrol",
-    }
+# A path word counts when it starts with one of these stems, so
+# authenticate, migrator and deployer count. Matching on whole words
+# keeps a stem from firing mid-word (discharge is not charge), and the
+# exclusions cover the common words that share a stem but not a risk.
+_HIGH_STAKES_STEMS = (
+    "auth",
+    "oauth",
+    "login",
+    "logout",
+    "password",
+    "passwd",
+    "credential",
+    "secret",
+    "token",
+    "crypt",
+    "encrypt",
+    "decrypt",
+    "migrat",
+    "payment",
+    "billing",
+    "invoice",
+    "charge",
+    "infra",
+    "terraform",
+    "k8s",
+    "kubernetes",
+    "deploy",
+    "security",
+    "permission",
+    "accesscontrol",
+)
+_NOT_HIGH_STAKES = frozenset(
+    {"author", "authors", "authored", "authoring", "authorship", "infrared"}
 )
 _PATH_SEPARATORS = re.compile(r"[/\\_.\-\s]+")
 _CAMEL_BOUNDARY = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
@@ -155,8 +141,12 @@ def is_high_stakes(file_path: str) -> bool:
     except (OSError, ValueError):
         pass
     words = _PATH_SEPARATORS.split(_CAMEL_BOUNDARY.sub("_", str(path)).lower())
-    joined = {a + b for a, b in zip(words, words[1:])}
-    return not _HIGH_STAKES_WORDS.isdisjoint(set(words) | joined)
+    if any(a + b == "accesscontrol" for a, b in zip(words, words[1:])):
+        return True
+    return any(
+        word.startswith(_HIGH_STAKES_STEMS) and word not in _NOT_HIGH_STAKES
+        for word in words
+    )
 
 
 def stakes_for(file_path: str, explicit: str | None = None) -> str:
