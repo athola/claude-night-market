@@ -381,3 +381,14 @@ class TestEditOnAlreadySuppressedLine:
         old = "import b  # noqa: F401\nimport a  # noqa: F401"
         new = "import a  # noqa: F401\nimport b  # noqa: F401"
         assert _mod.added_suppressions(new, old) == []
+
+    def test_large_rewrite_finishes_inside_the_hook_timeout(self) -> None:
+        """The hook has 3 s; a quadratic diff of a 10k-line Write took minutes."""
+        import time
+
+        old = "\n".join("" if i % 3 == 0 else f"x{i} = {i * 7}" for i in range(10000))
+        new = "\n".join("" if i % 3 == 0 else f"y{i} = {i * 11}" for i in range(10000))
+        started = time.perf_counter()
+        hits = _mod.added_suppressions(new + "\nz = 1  # noqa: E501", old)
+        assert time.perf_counter() - started < 1.0
+        assert len(hits) == 1

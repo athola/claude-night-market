@@ -23,7 +23,6 @@ with the file it replaces.
 
 from __future__ import annotations
 
-import difflib
 import json
 import os
 import re
@@ -69,41 +68,75 @@ def _directive(line: str) -> tuple[str, str] | None:
     return line[start:].strip(), label
 
 
+def _neighbors(lines: list[str], index: int) -> tuple[str, str]:
+    """Return the nearest non-blank lines before and after *index*."""
+    before = next((t for t in (x.strip() for x in reversed(lines[:index])) if t), "")
+    after = next((t for t in (x.strip() for x in lines[index + 1 :]) if t), "")
+    return before, after
+
+
 def added_suppressions(new_text: str, old_text: str) -> list[str]:
     """Return the suppressions in *new_text* that *old_text* did not have.
 
     A suppressed line in the new text is kept when the identical line was
-    already there, which covers moved or reordered lines, or when it
-    replaces one line of the old text whose directive it repeats, which
-    covers a code change on an already suppressed line. Any other
-    suppressed line is new: moving a directive onto different code is.
+    already there, which covers moved or reordered lines. It is also kept
+    when an old line carried the same directive with the same neighbor
+    above or below, which covers a code change on an already suppressed
+    line. Any other suppressed line is new: moving a directive onto
+    different code changes its neighbors. Every step is linear, since the
+    hook has a 3 s budget and a Write can replace a whole file.
     """
-    old_lines = old_text.splitlines()
     new_lines = new_text.splitlines()
-    unchanged: Counter[str] = Counter(
-        line.strip() for line in old_lines if _directive(line)
+    found: list[tuple[int, tuple[str, str]]] = [
+        (j, hit)
+        for j, hit in ((j, _directive(line)) for j, line in enumerate(new_lines))
+        if hit is not None
+    ]
+    if not found:
+        return []
+
+    old_lines = old_text.splitlines()
+    unchanged: Counter[str] = Counter()
+    anchors: Counter[tuple[str, str]] = Counter()
+    for i, line in enumerate(old_lines):
+        old_hit = _directive(line)
+        if old_hit is None:
+            continue
+        unchanged[line.strip()] += 1
+        before, after = _neighbors(old_lines, i)
+        anchors[(old_hit[0], "^" + before)] += 1
+        anchors[(old_hit[0], "$" + after)] += 1
+
+    # No directive may appear more often than the old text had it.
+    allowance: Counter[str] = Counter(
+        hit[0] for hit in map(_directive, old_lines) if hit is not None
     )
-    paired: dict[int, int] = {}
-    matcher = difflib.SequenceMatcher(a=old_lines, b=new_lines, autojunk=False)
-    for tag, i1, i2, j1, j2 in matcher.get_opcodes():
-        if tag == "equal" or (tag == "replace" and i2 - i1 == j2 - j1):
-            paired.update(zip(range(j1, j2), range(i1, i2)))
+    kept: set[int] = set()
+    for j, (key, _label) in found:
+        text = new_lines[j].strip()
+        if unchanged[text] > 0 and allowance[key] > 0:
+            unchanged[text] -= 1
+            allowance[key] -= 1
+            kept.add(j)
 
     hits: list[str] = []
-    for j, line in enumerate(new_lines):
-        hit = _directive(line)
-        if hit is None:
+    for j, (key, label) in found:
+        if j in kept:
             continue
-        key = line.strip()
-        if unchanged[key] > 0:
-            unchanged[key] -= 1
+        text = new_lines[j].strip()
+        if allowance[key] <= 0:
+            hits.append(f"  line {j + 1} ({label}): {text[:80]}")
             continue
-        old_index = paired.get(j)
-        if old_index is not None:
-            old_hit = _directive(old_lines[old_index])
-            if old_hit is not None and old_hit[0] == hit[0]:
-                continue
-        hits.append(f"  line {j + 1} ({hit[1]}): {key[:80]}")
+        before, after = _neighbors(new_lines, j)
+        anchor = next(
+            (a for a in ((key, "^" + before), (key, "$" + after)) if anchors[a] > 0),
+            None,
+        )
+        if anchor is not None:
+            anchors[anchor] -= 1
+            allowance[key] -= 1
+            continue
+        hits.append(f"  line {j + 1} ({label}): {text[:80]}")
     return hits
 
 
