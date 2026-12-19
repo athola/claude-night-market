@@ -23,6 +23,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- **Make targets that could not do what their help said (breaking).**
+  `memory-profile` (tome, conserve, conjure, memory-palace, leyline) ran
+  memory_profiler over code with no `@profile` marks.
+  abstract's `check-changelog` and `update-changelog` printed a pointer
+  and exited 0. pensive's `demo-fpf-review` and `test-fpf-review`,
+  sanctum's `demo-rename`, `demo-resume`, `demo-pr`, `test-rename` and
+  `test-resume`, and scry's `test-coverage` named commands or Python
+  that do not exist. memory-palace's `clean-queue` cleaned a directory
+  the capture hook no longer writes.
+
 - **abstract deprecated shims (breaking).** `abstract.estimate_tokens` and
   the four `abstract.utils` frontmatter wrappers (`extract_frontmatter`,
   `parse_frontmatter_fields`, `validate_skill_frontmatter`,
@@ -60,6 +70,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   model already covers do not justify restoring about 650 lines.
 
 ### Changed
+
+- **Make target semantics (breaking for scripts that call them).**
+  phantom `check` now runs lint, typecheck and test, and the display
+  probe it used to run is `check-env`, which exits 1 when a tool is
+  missing. conserve `validate-skills` runs abstract's plugin validator.
+  conjure and memory-palace `fix` are the shared `format`. imbue `ci` is
+  `check-all`, and spec-kit `ci` adds `type-check`.
 
 - **`make clean` keeps the plugin's `.venv`.** Every Python plugin now
   shares one `clean`, confined to the plugin directory. Use
@@ -120,6 +137,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   states each MECW fact once.
 
 ### Fixed
+
+- **Makefile review, December 2026.** 44 findings across the root,
+  the shared includes and 22 plugin Makefiles, each pinned by a test in
+  `tests/test_makefile_review_2026_12.py` that fails without its fix.
+  - Gates that passed by rewriting the tree: pensive `ci` and
+    `quality-check` ran `ruff format`, and conserve and conjure
+    `validate-all` ran the fixing pre-commit hooks. They check instead.
+  - Gates that could not fail: abstract `check` (`--report` swallowed
+    `--scan`), leyline `demo-formatting`, the spec-kit frontmatter
+    checks, minister's issue-command tests and conjure `delegate-test`
+    when the service list crashed.
+  - Recipes call `$(UV)` rather than bare `uv` or `pip`, so a `UV`
+    override reaches every plugin.
+  - The root `<plugin>-<target> TARGET=path` form resolves the path
+    before the sub-make changes directory.
+  - `benchmark` is one recipe in python.mk in place of eight copies.
+    `CLEAN_EXTRA` from the environment no longer reaches `rm`.
 
 - **Bug review, December 2026.** Each fix below was found with a
   reproduction and landed behind a test that failed first.
