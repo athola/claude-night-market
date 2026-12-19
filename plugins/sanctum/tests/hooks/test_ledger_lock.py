@@ -29,3 +29,16 @@ class TestLedgerLockWithoutFlock:
         write_ledger_entry(ledger, {"title": "[Deferred] A", "source": "s"})
 
         assert [e["title"] for e in json.loads(ledger.read_text())] == ["A"]
+
+
+class TestCorruptLedgerIsKept:
+    """An unreadable ledger is set aside, never overwritten."""
+
+    def test_corrupt_bytes_survive_the_next_append(self, tmp_path: Path) -> None:
+        """The truncated ledger moves to .corrupt and the new entry starts fresh."""
+        ledger = tmp_path / "ledger.json"
+        broken = '[{"title":"unfiled A","source":"x","filed":fa'
+        ledger.write_text(broken)
+        write_ledger_entry(ledger, {"title": "new C", "source": "y", "filed": False})
+        assert (tmp_path / "ledger.json.corrupt").read_text() == broken
+        assert [e["title"] for e in json.loads(ledger.read_text())] == ["new C"]

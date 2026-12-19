@@ -17,7 +17,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from _ledger_utils import get_ledger_path
-from _vendored_leyline_atomic_file import file_lock
+from _vendored_leyline_atomic_file import file_lock, write_atomic
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -93,10 +93,30 @@ def write_ledger_entry(path: Path, entry: dict) -> None:
         entry["title"] = _normalize_title(entry["title"])
 
     with file_lock(path):
-        entries = read_ledger(path)
+        entries = _entries_or_quarantine(path)
         entries.append(entry)
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(entries, indent=2), encoding="utf-8")
+        write_atomic(path, json.dumps(entries, indent=2), mode=None)
+
+
+def _entries_or_quarantine(path: Path) -> list[dict]:
+    """Return the ledger's entries, moving an unreadable ledger aside.
+
+    Appending to an empty list in place of a corrupt file would drop every
+    unfiled item it held, so the bytes are kept at ``<name>.corrupt``.
+    """
+    if not path.exists():
+        return []
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        data = None
+    if isinstance(data, list):
+        return data
+    aside = path.with_name(path.name + ".corrupt")
+    path.replace(aside)
+    sys.stderr.write(f"deferred_item_watcher: unreadable ledger kept at {aside}\n")
+    return []
 
 
 # ---------------------------------------------------------------------------
