@@ -176,6 +176,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   argument with the default object repr carries its address, so the same
   call missed the cache in every new process. It now raises `TypeError`
   and names `data_arg` as the fix (#1307).
+- **Docs that ran scripts the wrong way.** abstract's `create-skill` passed
+  `skill_analyzer.py` a `--validate` flag it does not have, and minister's
+  `create-issue` called `tracker.py add` with flags it rejects. The
+  skill-observability and sanctum superpowers guides ran test files that
+  do not exist. Two demos in `docs/examples` described projects that were
+  never in the repository, and are removed.
 - **cartograph's diagram skills** ended with nothing when the Mermaid Chart
   connector was not connected. They now show the Mermaid source and say
   the connector was unavailable.
