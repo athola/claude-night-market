@@ -489,15 +489,27 @@ def _split_roots(roots: list) -> list:
     parts: list = []
     for root in roots:
         text = str(root)
-        if Path(text).exists():
+        if "\n" not in text and _is_path(text):
             parts.append(text)
             continue
         for line in text.splitlines():
             piece = line.strip()
             if not piece:
                 continue
-            parts.extend([piece] if Path(piece).exists() else piece.split())
+            parts.extend([piece] if _is_path(piece) else piece.split())
     return parts
+
+
+def _is_path(text: str) -> bool:
+    """Return True when *text* names an existing path.
+
+    A string past the OS name limit makes stat raise ENAMETOOLONG rather
+    than return False on the Python versions this script supports.
+    """
+    try:
+        return Path(text).exists()
+    except OSError:
+        return False
 
 
 def _iter_markdown(roots: list, python: bool = False) -> list:

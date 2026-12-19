@@ -1700,3 +1700,13 @@ class TestPathsWithSpaces:
             doc.write_text("The cache stores one entry per transcript path.\n" * 8)
         result = self._gate(f"{first}\n{second}")
         assert result.returncode == 0, result.stdout + result.stderr
+
+    def test_a_long_newline_joined_list_does_not_crash(self, tmp_path: Path) -> None:
+        """Over the 4096-byte path limit, stat raises instead of returning False."""
+        docs = []
+        for i in range(400):
+            doc = tmp_path / f"doc-with-a-long-enough-name-{i:04d}.md"
+            doc.write_text("The cache stores one entry per transcript path.\n" * 8)
+            docs.append(str(doc))
+        result = self._gate("\n".join(docs))
+        assert result.returncode == 0, result.stdout[-400:] + result.stderr[-400:]
