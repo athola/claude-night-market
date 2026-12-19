@@ -2282,3 +2282,21 @@ class TestTheHookIsRegisteredForBash:
             if any("vow_bounded_reads.py" in h["command"] for h in g["hooks"])
         ]
         assert matchers == ["Read|Grep|Glob|Bash"]
+
+
+def test_empty_quoted_argument_is_priced_as_a_read(hook_module):
+    """An empty quoted argument is a word, and indexing it raised."""
+    weight = hook_module._bash_read_weight('grep -n "" a.py')
+    assert weight is not None
+    assert weight == hook_module._bash_read_weight("grep -n x a.py")
+
+
+@pytest.mark.parametrize("command", ["cat a.py 2>&1", "cat a.py 2>&1 | head"])
+def test_fd_duplication_keeps_the_read_budgeted(hook_module, command):
+    """2>&1 writes no file, so it must not turn a read into a non-read."""
+    assert hook_module._bash_read_weight(command) is not None
+
+
+def test_redirect_to_a_file_is_still_not_a_read(hook_module):
+    """A write to a real file is a different action, priced elsewhere."""
+    assert hook_module._bash_read_weight("cat a.py > out.txt") is None

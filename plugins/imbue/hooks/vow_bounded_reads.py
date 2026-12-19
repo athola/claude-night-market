@@ -193,12 +193,19 @@ def _split_command(command: str) -> list[list[list[str]]] | None:
             segments.append([[]])
         elif shell_word == "|":
             segments[-1].append([])
-        elif shell_word[0] in "<>":
+        elif shell_word.startswith(("<", ">")):
             target = shell_words[index + 1] if index + 1 < len(shell_words) else ""
-            if shell_word[0] == ">" and target != "/dev/null":
+            duplicates_fd = shell_word.endswith("&") and (
+                target.isdigit() or target == "-"
+            )
+            if (
+                shell_word.startswith(">")
+                and target != "/dev/null"
+                and not duplicates_fd
+            ):
                 return None
             index += 1
-        elif shell_word[0] in "()":
+        elif shell_word.startswith(("(", ")")):
             return None
         else:
             segments[-1][-1].append(shell_word)
