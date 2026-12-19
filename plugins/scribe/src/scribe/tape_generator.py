@@ -85,7 +85,7 @@ def _sanitize_theme(theme: str) -> str:
 
 
 # Shapes of credentials a transcript can carry, replaced before anything is
-# typed into the recording. Every Type line passes through escape_vhs.
+# typed into the recording. Every Type line passes through _type_lines.
 _SECRET_RES = (
     (re.compile(r"\b(?:sk|pk|rk)-[A-Za-z0-9_-]{16,}"), "[redacted]"),
     (
@@ -127,26 +127,47 @@ def redact(text: str) -> str:
     return re.sub(re.escape(home) + r"(?![\w-]|\.\w)", "~", text)
 
 
-def _quote_vhs(text: str) -> str:
-    """Escape backslash and double quote for a VHS double-quoted string.
+_VHS_DELIMITERS = ('"', "'", "`")
 
-    The Output path takes this without redaction: VHS writes ``~`` in a
-    path to a literal ``./~/`` directory.
+
+def _literal(text: str) -> str:
+    """Wrap *text* in the first VHS delimiter it does not contain.
+
+    Raises:
+        ValueError: If *text* holds every delimiter, so no literal fits.
     """
-    return text.replace("\\", "\\\\").replace('"', '\\"')
+    for quote in _VHS_DELIMITERS:
+        if quote not in text:
+            return f"{quote}{text}{quote}"
+    msg = f"text holds every VHS quote character: {text!r}"
+    raise ValueError(msg)
 
 
-def escape_vhs(text: str) -> str:
-    """Escape a string for VHS Type double-quoted syntax.
+def vhs_literals(text: str) -> list[str]:
+    """Return VHS string literals that, typed in order, produce *text*.
 
-    Rules:
-    - Credentials and the home directory are redacted first
-    - Backslash becomes double backslash
-    - Double quote becomes backslash double quote
-    - Unicode passes through unchanged
-    - Newlines are handled externally (split into lines)
+    VHS has no escape sequences: a backslash is typed as itself and a
+    string ends at the next copy of its opening delimiter. Each piece is
+    therefore wrapped in a delimiter it does not contain, and text that
+    holds all three delimiters is cut where a piece would need a fourth.
+    No redaction happens here.
     """
-    return _quote_vhs(redact(text))
+    pieces: list[str] = []
+    start = 0
+    seen: set[str] = set()
+    for index, char in enumerate(text):
+        if char in _VHS_DELIMITERS:
+            seen.add(char)
+            if len(seen) == len(_VHS_DELIMITERS):
+                pieces.append(_literal(text[start:index]))
+                start, seen = index, {char}
+    pieces.append(_literal(text[start:]))
+    return pieces
+
+
+def _type_lines(type_ms: int, text: str) -> list[str]:
+    """Return the Type directives that type *text* after redaction."""
+    return [f"Type@{type_ms}ms {piece}" for piece in vhs_literals(redact(text))]
 
 
 # --- Timing helpers ---
@@ -216,7 +237,8 @@ def generate_tape(turns: list[Turn], config: TapeConfig) -> str:
 
     # Header
     # Quoted: VHS rejects an unquoted absolute path, and a space splits one.
-    lines.append(f'Output "{_quote_vhs(output_path)}"')
+    # VHS writes ``~`` in a path to a literal ./~/ directory: no redaction.
+    lines.append(f"Output {_literal(output_path)}")
     lines.append("")
     lines.append(f"Set Width {config.width}")
     lines.append(f"Set Height {config.height}")
@@ -245,7 +267,7 @@ def generate_tape(turns: list[Turn], config: TapeConfig) -> str:
             if remaining > 0:
                 msg = f"... ({remaining} more turns)"
                 _type_ms = _scale_ms(100, config.speed)
-                lines.append(f'Type@{_type_ms}ms "{escape_vhs(msg)}"')
+                lines.extend(_type_lines(_type_ms, msg))
                 lines.append("Enter")
             break
 
@@ -300,7 +322,7 @@ def _render_multiline_text(
     elapsed = 0.0
     for j, text_line in enumerate(text.split("\n")):
         full_line = f"{prefixes[0] if j == 0 else prefixes[1]}{text_line}"
-        lines.append(f'Type@{type_ms}ms "{escape_vhs(full_line)}"')
+        lines.extend(_type_lines(type_ms, full_line))
         lines.append("Enter")
         elapsed += len(full_line) * type_ms + _scale_ms(50, speed)
     return elapsed
@@ -323,8 +345,7 @@ def _render_tool_use(lines: list[str], turn: ToolUse, config: TapeConfig) -> flo
     type_ms = _scale_ms(100, config.speed)
     # A summary can carry a multi-line command. A raw newline inside the
     # quoted Type string ends the tape line early.
-    escaped = escape_vhs(f"  {' '.join(turn.summary.split())}")
-    lines.append(f'Type@{type_ms}ms "{escaped}"')
+    lines.extend(_type_lines(type_ms, f"  {' '.join(turn.summary.split())}"))
     lines.append("Enter")
     return type_ms + _scale_ms(50, config.speed)
 
@@ -343,8 +364,7 @@ def _render_tool_result(
     type_ms = _scale_ms(100, config.speed)
     elapsed = 0.0
 
-    escaped = escape_vhs(f"  [result: {turn.tool_use_id}]")
-    lines.append(f'Type@{type_ms}ms "{escaped}"')
+    lines.extend(_type_lines(type_ms, f"  [result: {turn.tool_use_id}]"))
     lines.append("Enter")
     elapsed += type_ms + _scale_ms(50, config.speed)
 
@@ -354,8 +374,7 @@ def _render_tool_result(
         if 0 < len(content_lines) <= _TOOL_RESULT_MAX_LINES:
             for content_line in content_lines:
                 truncated = content_line[:120]
-                escaped_content = escape_vhs(f"    {truncated}")
-                lines.append(f'Type@{type_ms}ms "{escaped_content}"')
+                lines.extend(_type_lines(type_ms, f"    {truncated}"))
                 lines.append("Enter")
                 elapsed += type_ms + _scale_ms(50, config.speed)
 

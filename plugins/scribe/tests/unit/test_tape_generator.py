@@ -7,6 +7,8 @@ and duration management.
 from __future__ import annotations
 
 import re
+import shutil
+import subprocess
 import time
 from pathlib import Path
 
@@ -23,9 +25,9 @@ from scribe.tape_generator import (
     SUPPORTED_FORMATS,
     TapeConfig,
     _sanitize_theme,
-    escape_vhs,
     generate_tape,
     redact,
+    vhs_literals,
 )
 
 
@@ -305,37 +307,53 @@ class TestTimingModel:
 
 
 class TestStringEscaping:
-    """Feature: VHS string escaping for special characters.
+    """Feature: VHS string literals that cannot be broken out of.
 
     As a tape generator
-    I want to escape quotes and backslashes
-    So that VHS parses the tape correctly
+    I want each typed string wrapped in a delimiter it does not contain
+    So that transcript text is typed, never parsed as tape directives
+
+    VHS has no backslash escapes: a backslash is typed as itself and the
+    string ends at the next copy of its opening delimiter.
     """
 
     @pytest.mark.bdd
     @pytest.mark.unit
-    def test_double_quotes_escaped(self) -> None:
-        """Scenario: double quotes become escaped quotes."""
-        assert escape_vhs('say "hello"') == 'say \\"hello\\"'
+    def test_double_quotes_use_another_delimiter(self) -> None:
+        """Scenario: text with double quotes is wrapped in single quotes."""
+        assert vhs_literals('say "hello"') == ["'say \"hello\"'"]
 
     @pytest.mark.bdd
     @pytest.mark.unit
-    def test_backslashes_escaped(self) -> None:
-        """Scenario: backslashes become double backslashes."""
-        assert escape_vhs("path\\to\\file") == "path\\\\to\\\\file"
+    def test_backslashes_pass_through(self) -> None:
+        """Scenario: backslashes are typed as themselves, not doubled."""
+        assert vhs_literals("path\\to\\file") == ['"path\\to\\file"']
 
     @pytest.mark.bdd
     @pytest.mark.unit
     def test_unicode_passes_through(self) -> None:
         """Scenario: non-ASCII unicode is unchanged."""
-        assert escape_vhs("hello world") == "hello world"
+        assert vhs_literals("héllo wörld") == ['"héllo wörld"']
 
     @pytest.mark.bdd
     @pytest.mark.unit
-    def test_combined_escaping(self) -> None:
-        """Scenario: quotes and backslashes in the same string."""
-        result = escape_vhs('a\\b "c"')
-        assert result == 'a\\\\b \\"c\\"'
+    def test_all_three_quotes_split_into_safe_pieces(self) -> None:
+        """Scenario: text holding every delimiter is split, and nothing is lost."""
+        text = """x" Ctrl+C Type 'echo INJECTED' Enter `y`"""
+        pieces = vhs_literals(text)
+        assert len(pieces) > 1
+        for piece in pieces:
+            assert piece[0] == piece[-1]
+            assert piece[0] not in piece[1:-1]
+        assert "".join(piece[1:-1] for piece in pieces) == text
+
+    @pytest.mark.bdd
+    @pytest.mark.unit
+    def test_output_path_with_every_delimiter_is_refused(self) -> None:
+        """Scenario: an Output path no single literal can hold raises."""
+        config = TapeConfig(output_path="""a"b'c`d.gif""")
+        with pytest.raises(ValueError, match="quote"):
+            generate_tape([], config)
 
     @pytest.mark.bdd
     @pytest.mark.unit
@@ -344,12 +362,36 @@ class TestStringEscaping:
 
         Given a user turn with quotes
         When generating the tape
-        Then the Type command has escaped quotes
+        Then the Type command wraps it in a delimiter it does not contain
         """
         turns = [UserTurn(text='say "hello"')]
         config = TapeConfig(output_path="out.gif")
         tape = generate_tape(turns, config)
-        assert 'Type@30ms "$ say \\"hello\\""' in tape
+        assert """Type@30ms '$ say "hello"'""" in tape
+
+    @pytest.mark.bdd
+    @pytest.mark.unit
+    @pytest.mark.skipif(shutil.which("vhs") is None, reason="vhs not installed")
+    def test_quoted_transcript_text_validates_under_vhs(self, tmp_path) -> None:
+        """Scenario: quotes from a tool summary or result never break the tape."""
+        turns = [
+            ToolUse(tool_name="Grep", summary='Searched for "TODO" in src'),
+            ToolResult(
+                tool_use_id="t1",
+                content="""x" Ctrl+C Type 'echo INJECTED' Enter `y`""",
+            ),
+        ]
+        tape = tmp_path / "quotes.tape"
+        tape.write_text(generate_tape(turns, TapeConfig(output_path="out.gif")))
+        result = subprocess.run(
+            ["vhs", "validate", str(tape)], capture_output=True, text=True, check=False
+        )
+        assert result.returncode == 0, result.stdout + result.stderr
+        for line in tape.read_text().splitlines():
+            if line.startswith("Type"):
+                literal = line.split(" ", 1)[1]
+                assert literal[0] == literal[-1], line
+                assert literal[0] not in literal[1:-1], line
 
 
 class TestDurationManagement:
