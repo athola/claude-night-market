@@ -70,7 +70,11 @@ _INVISIBLE_TEXT = [
         r'style\s*=\s*["\'][^"\']*color:\s*rgb\(\s*255',
         r'style\s*=\s*["\'][^"\']*font-size:\s*0\b',
         r'style\s*=\s*["\'][^"\']*opacity:\s*0\b',
-        r'style\s*=\s*["\'][^"\']*height:\s*0[^0-9].*overflow:\s*hidden',
+        # Tempered tokens, not ``.*``: each segment stops at the first
+        # occurrence of the next property, so a value that has height:0
+        # and no overflow fails in linear time instead of quadratic.
+        r'style\s*=\s*["\'](?:(?!height:\s*0[^0-9])[^"\'])*height:\s*0[^0-9]'
+        r'(?:(?!overflow:\s*hidden)[^"\'])*overflow:\s*hidden',
     ]
 ]
 
