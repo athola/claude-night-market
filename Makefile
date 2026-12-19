@@ -23,10 +23,6 @@ ifneq ($(filter 3.7% 3.80 3.81,$(firstword $(MAKE_VERSION))),)
 SHELL := /bin/bash -euo pipefail
 endif
 
-# Local tool cache (avoids permission issues with default locations)
-UV_TOOL_DIR ?= $(abspath .)/.uv-tools
-PATH := $(UV_TOOL_DIR)/ruff/bin:$(PATH)
-
 # Plugin directories
 PLUGINS_DIR := plugins
 
@@ -50,8 +46,10 @@ ALL_PLUGIN_NAMES := $(notdir $(ALL_PLUGINS))
 # template that auto-covers any plugin that has a Makefile.
 define plugin_delegation
 .PHONY: $(1)
+# TARGET is resolved here because the sub-make runs inside the plugin
+# directory, where a root-relative path no longer points anywhere.
 $(1)-%:
-	@$$(MAKE) -C $$(PLUGINS_DIR)/$(1) $$*
+	@$$(MAKE) -C $$(PLUGINS_DIR)/$(1) $$* $$(if $$(TARGET),TARGET=$$(abspath $$(TARGET)))
 $(1):
 	@$$(MAKE) -C $$(PLUGINS_DIR)/$(1)
 endef
@@ -210,7 +208,7 @@ status: ## Show status of all plugins
 		$(MAKE) -C $$plugin status 2>/dev/null || echo "  (status unavailable)"; \
 	done
 
-prune-plugin-cache: ## Delete plugin cache versions nothing installed points at
+prune-plugin-cache: ## Delete unreferenced plugin cache versions (DRY_RUN=1 to preview)
 	@python3 scripts/prune_plugin_cache.py $(if $(DRY_RUN),--dry-run,)
 
 clean: ## Clean all plugin artifacts

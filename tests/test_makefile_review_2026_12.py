@@ -232,3 +232,28 @@ def test_conserve_check_reaches_the_overridden_uv(tmp_path: Path) -> None:
     """The override reaches the command line, not only the text."""
     uv = _shim(tmp_path, "uv", "exit 0") / "uv"
     assert f"{uv} pip check" in _plan("conserve", "check", f"UV={uv}")
+
+
+# --- root Makefile -----------------------------------------------------
+
+
+def test_root_delegation_resolves_target_from_the_root() -> None:
+    """MK-A10: `make abstract-validate-plugin TARGET=plugins/conserve`, the
+    form the root help suggests, ran in plugins/abstract and failed with
+    'Path does not exist'.
+    """
+    result = _make(ROOT, "-n", "abstract-validate-plugin", "TARGET=plugins/conserve")
+    assert result.returncode == 0, result.stderr
+    assert str(PLUGINS / "conserve") in result.stdout
+
+
+def test_root_makefile_has_no_dead_tool_path() -> None:
+    """MK-A11: nothing creates .uv-tools and every recipe calls `uv run`."""
+    assert "UV_TOOL_DIR" not in (ROOT / "Makefile").read_text()
+
+
+def test_prune_plugin_cache_help_names_its_preview() -> None:
+    """MK-A12: the one safe mode of a target that deletes was undocumented."""
+    result = _make(ROOT, "help")
+    line = next(x for x in result.stdout.splitlines() if "prune-plugin-cache" in x)
+    assert "DRY_RUN" in line
