@@ -150,8 +150,12 @@ def vhs_literals(text: str) -> list[str]:
     string ends at the next copy of its opening delimiter. Each piece is
     therefore wrapped in a delimiter it does not contain, and text that
     holds all three delimiters is cut where a piece would need a fourth.
-    No redaction happens here.
+    Characters that are not printable, tab included, become spaces. No
+    redaction happens here.
     """
+    # A bare CR, a form feed or a Unicode line separator ends the tape
+    # line as surely as a newline, so the rest would parse as directives.
+    text = "".join(ch if ch.isprintable() else " " for ch in text)
     pieces: list[str] = []
     start = 0
     seen: set[str] = set()

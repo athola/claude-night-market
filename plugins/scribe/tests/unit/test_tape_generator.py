@@ -349,6 +349,19 @@ class TestStringEscaping:
 
     @pytest.mark.bdd
     @pytest.mark.unit
+    @pytest.mark.parametrize(
+        "breaker", ["\r", "\x0b", "\x0c", "\x1b", "\x85", "\u2028"]
+    )
+    def test_no_literal_carries_a_line_break_or_control_character(
+        self, breaker: str
+    ) -> None:
+        """A bare CR or other control character would end the directive line."""
+        for piece in vhs_literals(f"x{breaker}Ctrl+C{breaker}Enter"):
+            assert breaker not in piece
+            assert all(ch.isprintable() for ch in piece)
+
+    @pytest.mark.bdd
+    @pytest.mark.unit
     def test_output_path_with_every_delimiter_is_refused(self) -> None:
         """Scenario: an Output path no single literal can hold raises."""
         config = TapeConfig(output_path="""a"b'c`d.gif""")
@@ -374,12 +387,15 @@ class TestStringEscaping:
     @pytest.mark.skipif(shutil.which("vhs") is None, reason="vhs not installed")
     def test_quoted_transcript_text_validates_under_vhs(self, tmp_path) -> None:
         """Scenario: quotes from a tool summary or result never break the tape."""
+        carriage = "x\rCtrl+C\rType 'echo INJECTED'\rEnter"
         turns = [
             ToolUse(tool_name="Grep", summary='Searched for "TODO" in src'),
             ToolResult(
                 tool_use_id="t1",
                 content="""x" Ctrl+C Type 'echo INJECTED' Enter `y`""",
             ),
+            UserTurn(text=carriage),
+            AssistantTurn(text=carriage),
         ]
         tape = tmp_path / "quotes.tape"
         tape.write_text(generate_tape(turns, TapeConfig(output_path="out.gif")))
