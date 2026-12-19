@@ -480,10 +480,24 @@ def _split_roots(roots: list) -> list:
 
     zsh does not word-split an unquoted parameter, so
     `--audit $CHANGED_FILES` arrives as one argument holding newline
-    separated paths. Splitting on whitespace here means the obvious
-    invocation works in every shell.
+    separated paths. Splitting here means the obvious invocation works
+    in every shell. An argument that is itself an existing path is kept
+    whole, since pre-commit passes each staged name, spaces and all, as
+    its own argument. Otherwise it is split on newlines, and a piece
+    that is not a path is split again on whitespace.
     """
-    return [part for root in roots for part in str(root).split() if part]
+    parts: list = []
+    for root in roots:
+        text = str(root)
+        if Path(text).exists():
+            parts.append(text)
+            continue
+        for line in text.splitlines():
+            piece = line.strip()
+            if not piece:
+                continue
+            parts.extend([piece] if Path(piece).exists() else piece.split())
+    return parts
 
 
 def _iter_markdown(roots: list, python: bool = False) -> list:

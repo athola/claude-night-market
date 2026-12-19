@@ -1670,3 +1670,33 @@ class TestAuditFixHints:
         medium = next(i for i, line in enumerate(lines) if "(medium)" in line)
         assert lines[tier1 + 1].strip().startswith("fix:")
         assert not lines[medium + 1].strip().startswith("fix:")
+
+
+class TestPathsWithSpaces:
+    """A real path holding a space is one path, not several."""
+
+    def _gate(self, *paths: str) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            [sys.executable, str(SCRIPT), "--threshold", "3.0", *paths],
+            capture_output=True,
+            text=True,
+            check=False,
+            cwd=REPO_ROOT,
+        )
+
+    def test_a_file_name_with_a_space_is_scored(self, tmp_path: Path) -> None:
+        """Pre-commit passes each staged name as its own argument."""
+        doc = tmp_path / "sp dir" / "my notes.md"
+        doc.parent.mkdir()
+        doc.write_text("The cache stores one entry per transcript path.\n" * 8)
+        result = self._gate(str(doc))
+        assert result.returncode == 0, result.stdout + result.stderr
+
+    def test_a_newline_separated_list_is_still_split(self, tmp_path: Path) -> None:
+        """Zsh passes an unquoted $FILES as one newline-joined argument."""
+        first = tmp_path / "a.md"
+        second = tmp_path / "b.md"
+        for doc in (first, second):
+            doc.write_text("The cache stores one entry per transcript path.\n" * 8)
+        result = self._gate(f"{first}\n{second}")
+        assert result.returncode == 0, result.stdout + result.stderr
