@@ -7,6 +7,7 @@ of the way. Sibling hooks already guard with isinstance(..., dict).
 
 from __future__ import annotations
 
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -42,3 +43,24 @@ def test_non_object_json_exits_zero_without_a_traceback(
     )
     assert result.returncode == 0, result.stderr
     assert "Traceback" not in result.stderr
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("payload", ["[]", "null", "not json"])
+def test_permission_request_makes_no_decision_on_unusable_input(
+    payload: str, tmp_path: Path
+) -> None:
+    """Unusable input leaves the dialog to the user: no allow, no deny."""
+    result = subprocess.run(
+        [sys.executable, str(HOOKS / "permission_request.py")],
+        input=payload,
+        capture_output=True,
+        text=True,
+        cwd=tmp_path,
+        env={"HOME": str(tmp_path), "PATH": "/usr/bin:/bin"},
+        timeout=30,
+        check=False,
+    )
+    assert json.loads(result.stdout) == {
+        "hookSpecificOutput": {"hookEventName": "PermissionRequest"}
+    }
