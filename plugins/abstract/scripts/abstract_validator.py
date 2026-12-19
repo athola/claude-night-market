@@ -513,9 +513,9 @@ def main() -> None:
     root_path = Path(args.root) if args.root else Path.cwd()
     validator = AbstractValidator(root_path)
 
-    if args.report:
-        print("Report generation complete.")
-    elif args.scan:
+    # The scan is checked first: `make check` passes --report --scan, and
+    # with --report first the scan never ran and the gate could not fail.
+    if args.scan:
         issues = validator.validate_patterns()
         if issues:
             for _issue in issues:
@@ -523,6 +523,8 @@ def main() -> None:
             # A scan that prints issues and exits 0 reports itself as clean.
             raise SystemExit(1)
         print("No issues found.")
+    elif args.report:
+        print("Report generation complete.")
     elif args.fix:
         fixes = validator.fix_patterns(dry_run=args.dry_run)
         for _fix in fixes:
