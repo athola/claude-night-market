@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import shlex
 from collections.abc import Mapping, Sequence
 from dataclasses import MISSING as NO_DEFAULT
@@ -125,8 +126,9 @@ REQUIRED_DOCS = {
 #: reuses the repository's own surgical-edit threshold.
 DEFAULT_DIFF_CAP = 200
 
-#: ``---``, the YAML block, then the body.
-_FRONTMATTER_PARTS = 3
+#: ``---`` on the first line, the YAML block, then a ``---`` line of its
+#: own. A run of dashes inside a value does not close the block.
+_FRONTMATTER = re.compile(r"\A---[ \t]*\r?\n(.*?)^---[ \t]*\r?$", re.S | re.M)
 
 #: The two values ``evidence.expect`` may take. ``objective_check`` reads
 #: the field as a binary, so the gate admits no third spelling: a task
@@ -186,11 +188,11 @@ def parse_frontmatter(text: str) -> dict[str, Any]:
     """
     if not text.startswith("---"):
         raise ValueError("no frontmatter block")
-    parts = text.split("---", 2)
-    if len(parts) < _FRONTMATTER_PARTS:
+    match = _FRONTMATTER.match(text)
+    if match is None:
         raise ValueError("unterminated frontmatter block")
     try:
-        data = yaml.safe_load(parts[1])
+        data = yaml.safe_load(match.group(1))
     except yaml.YAMLError as exc:
         raise ValueError(f"unparseable frontmatter: {exc}") from exc
     if not isinstance(data, dict):

@@ -1073,6 +1073,19 @@ class TestFrontmatterAndCommandEdgesAreRefused:
         assert result.state == "UNSAFE"
         assert "commands.test is empty" in result.problems
 
+    def test_a_dash_run_inside_a_value_does_not_end_the_block(self) -> None:
+        """Only a line of its own closes frontmatter, not "---" inside a value."""
+        text = "---\nnote: keep the --- divider\nlater: kept\n---\nbody\n"
+        assert gate.parse_frontmatter(text) == {
+            "note": "keep the --- divider",
+            "later": "kept",
+        }
+
+    def test_an_unterminated_block_is_refused(self) -> None:
+        """A block with no closing delimiter line stays malformed."""
+        with pytest.raises(ValueError, match="unterminated"):
+            gate.parse_frontmatter("---\nnote: a --- b\n")
+
     def test_from_frontmatter_names_a_missing_required_key(self) -> None:
         """The type refuses on its own, not only behind check_item."""
         data = gate.parse_frontmatter(GOOD_HANDOFF)
