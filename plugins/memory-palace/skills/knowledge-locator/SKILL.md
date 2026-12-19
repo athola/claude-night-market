@@ -62,10 +62,6 @@ python scripts/memory_palace_cli.py list
   palace structures - use memory-palace-architect
 - Processing new
   external resources - use knowledge-intake
-- Creating new
-  palace structures - use memory-palace-architect
-- Processing new
-  external resources - use knowledge-intake
 
 ## Search Modalities
 

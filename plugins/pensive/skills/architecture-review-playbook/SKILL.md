@@ -32,13 +32,6 @@ modules:
 - modules/ceremony-audit.md
 ---
 
-## Testing
-
-The review itself is manual. Run
-`pytest plugins/pensive/tests/skills/test_ceremony_audit.py` to check the
-ceremony-audit module contract.
-
-
 # Architecture Review Workflow
 
 Architecture assessment against ADRs and design principles.
@@ -59,9 +52,6 @@ Architecture assessment against ADRs and design principles.
 
 ## When NOT To Use
 
-- Selecting architecture paradigms - use archetypes
-  skills
-- API surface review - use api-review
 - Selecting architecture paradigms - use archetypes
   skills
 - API surface review - use api-review
@@ -266,6 +256,12 @@ the verifier rejects.
 - [ ] Context established, ADR audit complete, interaction mapping done,
   invariant conflicts surfaced, principle checks run, risks and actions
   documented.
-- [ ] Every reported finding carries a `Location` + verbatim `Anchor` confirmed
+- [ ] Every reported finding carries a `Location` + verbatim `Anchor`
   confirmed by `citation_verifier.py` (exit `0`), or unverified findings
   were dropped or labeled `UNVERIFIED`.
+
+## Testing
+
+The review itself is manual. Run
+`pytest plugins/pensive/tests/skills/test_ceremony_audit.py` to check the
+ceremony-audit module contract.

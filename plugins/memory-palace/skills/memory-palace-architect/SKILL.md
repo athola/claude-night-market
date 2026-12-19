@@ -68,10 +68,6 @@ python scripts/memory_palace_cli.py status
   - use knowledge-locator instead
 - Session-specific context - use
   session-palace-builder
-- Quick knowledge search
-  - use knowledge-locator instead
-- Session-specific context - use
-  session-palace-builder
 
 ## Metaphor Choices
 

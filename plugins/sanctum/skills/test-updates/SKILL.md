@@ -144,10 +144,6 @@ and exits 1 on an error.
   test suites - use pensive:test-review
 - Writing production code
   - focus on implementation first
-- Auditing
-  test suites - use pensive:test-review
-- Writing production code
-  - focus on implementation first
 
 ## Workflow Integration
 

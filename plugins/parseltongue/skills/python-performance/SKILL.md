@@ -56,9 +56,6 @@ print(f"Average: {time / 100:.6f}s")
 - Async concurrency - use python-async
   instead
 - CPU/GPU system monitoring - use conservation:cpu-gpu-performance
-- Async concurrency - use python-async
-  instead
-- CPU/GPU system monitoring - use conservation:cpu-gpu-performance
 
 ## Modules
 

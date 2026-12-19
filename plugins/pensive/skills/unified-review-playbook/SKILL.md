@@ -80,8 +80,6 @@ Intelligently selects and executes appropriate review skills based on codebase a
 - Test-review
 - Architecture-only focus - use
   architecture-review
-- Specific review type known
-  - use bug-review
 
 ## Review Skill Selection Matrix
 

@@ -60,10 +60,6 @@ python -m memory_palace.garden_metrics path/to/garden.json --format brief
   structures - use memory-palace-architect
 - Evaluating new knowledge
   - use knowledge-intake
-- Creating memory palace
-  structures - use memory-palace-architect
-- Evaluating new knowledge
-  - use knowledge-intake
 
 ## Content Maturity Levels
 
