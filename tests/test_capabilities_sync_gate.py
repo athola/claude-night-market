@@ -116,3 +116,18 @@ class TestCapabilitiesSyncGate:
 
         assert run.returncode != 0
         assert "ghost - in docs but NOT registered" in run.stdout + run.stderr
+
+    def test_a_documented_name_matches_registrations_literally(
+        self, tmp_path: Path
+    ) -> None:
+        """GIVEN a documented agent whose name reads as a regex for a real one
+        WHEN the gate runs
+        THEN the documented name is reported, not matched by pattern
+        """
+        documented = {**DOCUMENTED, "agents": ["helper", "he.per"]}
+        _write_repo(tmp_path, REGISTERED, documented)
+
+        run = _gate(tmp_path)
+
+        assert run.returncode != 0
+        assert "he.per - in docs but NOT registered" in run.stdout + run.stderr
