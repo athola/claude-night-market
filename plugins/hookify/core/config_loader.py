@@ -415,7 +415,12 @@ class ConfigLoader:
             frontmatter = _parse_frontmatter_subset(frontmatter_text)
         else:
             try:
-                frontmatter = yaml.safe_load(frontmatter_text)
+                # libyaml's loader when built in: the same safe types, and
+                # this runs for every rule on every tool call.
+                if hasattr(yaml, "CSafeLoader"):
+                    frontmatter = yaml.load(frontmatter_text, Loader=yaml.CSafeLoader)
+                else:
+                    frontmatter = yaml.safe_load(frontmatter_text)
             except yaml.YAMLError as e:
                 raise ValueError(f"Invalid YAML frontmatter: {e}") from e
 

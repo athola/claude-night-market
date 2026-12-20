@@ -3,7 +3,9 @@
 from pathlib import Path
 
 import pytest
+import yaml
 
+import hookify.core.config_loader as config_loader_module
 from hookify.core.config_loader import (
     Condition,
     ConfigLoader,
@@ -387,3 +389,32 @@ class TestLoaderErrorPaths:
         assert loader.load_errors == [
             "broken.md: No valid YAML frontmatter found",
         ]
+
+
+@pytest.mark.skipif(
+    not hasattr(yaml, "CSafeLoader"), reason="PyYAML built without libyaml"
+)
+def test_rule_frontmatter_is_parsed_by_libyaml_when_built_in(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """rule_guard parses every rule on every tool call.
+
+    The C loader builds the same safe types several times faster than
+    the pure-Python one, so the guard takes it whenever it exists.
+    """
+    module = config_loader_module
+
+    def pure_python(_text: str) -> object:
+        raise AssertionError("the pure-Python loader ran")
+
+    monkeypatch.setattr(module.yaml, "safe_load", pure_python)
+    frontmatter, message = module.ConfigLoader()._parse_markdown(
+        "---\nname: n\nenabled: true\nevent: bash\npattern: rm\n---\nBody\n"
+    )
+    assert frontmatter == {
+        "name": "n",
+        "enabled": True,
+        "event": "bash",
+        "pattern": "rm",
+    }
+    assert message == "Body\n"
