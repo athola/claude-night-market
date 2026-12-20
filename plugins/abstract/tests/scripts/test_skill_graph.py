@@ -1170,3 +1170,63 @@ class TestUnearnedUtilities:
         monkeypatch.setattr(sys.modules["skill_graph"], "_yaml", None)
         self._skill(tmp_path, "foo-core")
         assert self._flagged(tmp_path, {"foo-core": 400}) == []
+
+
+class TestAuditCost:
+    """The audit reads each skill's frontmatter once and asks git only when needed."""
+
+    NOW = datetime(2026, 10, 28, tzinfo=timezone.utc)
+
+    def test_a_consumed_utility_is_never_dated(self, tmp_path: Path) -> None:
+        """GIVEN a utility with two consumers THEN git is never asked its age."""
+        TestUnearnedUtilities._skill(tmp_path, "qux-shared")
+        TestUnearnedUtilities._skill(tmp_path, "user", body="Skill(p:qux-shared)")
+        command = tmp_path / "p" / "commands" / "go.md"
+        command.parent.mkdir(parents=True)
+        command.write_text("Load p:qux-shared first.\n")
+
+        def refuse(skill_md: Path) -> datetime:
+            raise AssertionError(f"dated {skill_md}")
+
+        flagged = detect_unearned_utilities(
+            build_graph(tmp_path), tmp_path, added_at=refuse, now=self.NOW
+        )
+        assert flagged == []
+
+    def test_a_hung_git_is_reported_not_waited_on(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        skill_md = tmp_path / "SKILL.md"
+        skill_md.write_text("x")
+        seen: dict[str, object] = {}
+
+        def hang(*args: object, **kwargs: object) -> None:
+            seen.update(kwargs)
+            raise subprocess.TimeoutExpired("git", 1)
+
+        monkeypatch.setattr(subprocess, "run", hang)
+
+        assert _git_added_at(skill_md) is None
+        assert seen.get("timeout")
+        assert "git log timed out" in capsys.readouterr().err
+
+    def test_frontmatter_is_parsed_once_per_skill(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # The module the names above were imported from, without a second import.
+        skill_graph = sys.modules["skill_graph"]
+        calls: list[int] = []
+        real = skill_graph._parse_frontmatter
+
+        def counting(text: str) -> dict:
+            calls.append(1)
+            return real(text)
+
+        monkeypatch.setattr(skill_graph, "_parse_frontmatter", counting)
+        report = skill_graph.generate_report(
+            Path(__file__).parent.parent / "fixtures" / "skill_graph"
+        )
+        assert len(calls) == report["totals"]["skills"]

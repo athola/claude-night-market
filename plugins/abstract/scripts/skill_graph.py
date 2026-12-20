@@ -81,6 +81,8 @@ class SkillNode:
     # Raw SKILL.md text, read once by _discover_skills so that reference
     # extraction does not re-read every file (three reads per skill before).
     text: str = ""
+    # Parsed frontmatter, kept so the audit does not reparse it per check.
+    frontmatter: dict[str, Any] = field(default_factory=dict, compare=False)
 
     def __str__(self) -> str:
         """Return the canonical 'plugin:name' identifier."""
@@ -176,7 +178,11 @@ def _parse_frontmatter(text: str) -> dict[str, Any]:
     if _yaml is None:
         return {}
     try:
-        data = _yaml.safe_load(m.group(1))
+        # libyaml's loader when built in: same safe subset, several times faster.
+        if hasattr(_yaml, "CSafeLoader"):
+            data = _yaml.load(m.group(1), Loader=_yaml.CSafeLoader)
+        else:
+            data = _yaml.safe_load(m.group(1))
     except _yaml.YAMLError as exc:
         print(
             f"skill_graph: malformed YAML frontmatter ({exc})",
@@ -234,7 +240,7 @@ def _resolve_dep_to_skill_ref(
     return None
 
 
-def _fm_refs_from_text(text: str, default_plugin: str) -> set[tuple[str, str]]:
+def _fm_refs(fm: dict[str, Any], default_plugin: str) -> set[tuple[str, str]]:
     """Extract skill references declared in frontmatter dep arrays.
 
     Two fields contribute, with different bare-name semantics:
@@ -249,7 +255,6 @@ def _fm_refs_from_text(text: str, default_plugin: str) -> set[tuple[str, str]]:
     File-path entries (e.g. ``modules/usage.md``) are filtered out
     everywhere.
     """
-    fm = _parse_frontmatter(text)
     refs: set[tuple[str, str]] = set()
     for field_name, allow_bare in _FRONTMATTER_DEP_FIELDS:
         items = fm.get(field_name) or []
@@ -286,6 +291,7 @@ def _discover_skills(plugins_root: Path) -> list[SkillNode]:
                 description=description,
                 role=role,
                 text=text,
+                frontmatter=fm,
             )
         )
     return nodes
@@ -315,7 +321,7 @@ def build_graph(plugins_root: Path) -> SkillGraph:
         # Inline Skill() refs, from the text _discover_skills already read.
         inline_refs = _refs_from_text(node.text)
         # Frontmatter declarative deps. Bare names resolve to same-plugin.
-        fm_refs = _fm_refs_from_text(node.text, default_plugin=node.plugin)
+        fm_refs = _fm_refs(node.frontmatter, default_plugin=node.plugin)
         # Merge: inline refs may have None plugin (unqualified, ignored
         # below). Frontmatter refs always have a concrete plugin.
         all_refs: set[tuple[str | None, str]] = set(inline_refs)
@@ -393,6 +399,11 @@ MIN_UTILITY_CONSUMERS = 2
 UTILITY_GRACE_DAYS = 30
 
 
+# --follow walks the whole history for one path; a pre-commit run must
+# not wait on it indefinitely.
+GIT_TIMEOUT_S = 30
+
+
 def _git_added_at(skill_md: Path) -> datetime | None:
     """When git first saw ``skill_md``, or None when git cannot say.
 
@@ -415,9 +426,13 @@ def _git_added_at(skill_md: Path) -> datetime | None:
             capture_output=True,
             text=True,
             check=False,
+            timeout=GIT_TIMEOUT_S,
         )
     except FileNotFoundError:
         sys.stderr.write("skill_graph: git unavailable; skill ages are unknown\n")
+        return None
+    except subprocess.TimeoutExpired:
+        sys.stderr.write(f"skill_graph: git log timed out for {skill_md}\n")
         return None
     if log.returncode != 0:
         sys.stderr.write(f"skill_graph: git log failed: {log.stderr.strip()}\n")
@@ -460,19 +475,21 @@ def detect_unearned_utilities(
             _PARADIGM_PREFIX
         ):
             continue
-        if "fold_back_exception" in _parse_frontmatter(node.text):
+        if "fold_back_exception" in node.frontmatter:
+            continue
+        # Count consumers before dating: git log --follow is the costly
+        # step, and a skill with enough consumers passes at any age.
+        mention = re.compile(rf"(?<![\w-]){re.escape(key)}(?![\w-])")
+        consumers = len(graph.inbound.get(key, ())) + sum(
+            1 for text in prose if mention.search(text)
+        )
+        if consumers >= MIN_UTILITY_CONSUMERS:
             continue
         added = added_at(node.path)
         if added is None:
             undated += 1
             continue
-        if (now - added).days < UTILITY_GRACE_DAYS:
-            continue
-        mention = re.compile(rf"(?<![\w-]){re.escape(key)}(?![\w-])")
-        consumers = len(graph.inbound.get(key, ())) + sum(
-            1 for text in prose if mention.search(text)
-        )
-        if consumers < MIN_UTILITY_CONSUMERS:
+        if (now - added).days >= UTILITY_GRACE_DAYS:
             unearned.append(key)
     if undated:
         sys.stderr.write(
