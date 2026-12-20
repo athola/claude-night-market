@@ -141,6 +141,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Math review, December 2026.** 16 scoring and arithmetic defects,
+  each pinned by a `test_math_review_2026_12.py` in the plugin it
+  touches.
+  - memory-palace: a full keyword match no longer scores below the
+    keyword match alone. The prompt-injection check scans the whole
+    input instead of returning a truncated copy. Session date filters
+    compare instants rather than ISO strings. Naive timestamps, future
+    tended dates, never-used entries and negative cosine scores are each
+    handled.
+  - gauntlet: no parser emits `TESTED_BY`, so every node scored as
+    untested. A call from a test node now counts as coverage. Flow depth
+    uses the traced depth, and a file's `CONTAINS` edges no longer count
+    against community cohesion.
+  - abstract: an untimed failing skill scored priority 0 because a
+    missing success rate read as 100%. The friction graduation score is
+    now a sum, with tiers above 1 gated on 3+ occurrences across 2+
+    sessions, so more evidence never lowers a tier. A zero trend reads
+    "flat".
+  - conjure counts the per-file token overhead once. leyline leaves
+    `glm-5.3-flash` unpriced. `fix_coverage_threshold.py` rounds a
+    fractional threshold up instead of truncating it.
 - **Makefile review, December 2026.** 44 findings across the root,
   the shared includes and 23 plugin Makefiles, each pinned by a test in
   `tests/test_makefile_review_2026_12.py`.
