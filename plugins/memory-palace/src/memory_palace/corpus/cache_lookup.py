@@ -124,8 +124,17 @@ class CacheLookup:
         # Filter by minimum score
         filtered_results = [r for r in merged_results if r["match_score"] >= min_score]
 
-        # Sort by score (highest first)
-        return sorted(filtered_results, key=lambda x: x["match_score"], reverse=True)
+        # Sort by score (highest first). Every full keyword match scores 1.0,
+        # so the query and keyword scores break the tie between them.
+        return sorted(
+            filtered_results,
+            key=lambda x: (
+                x["match_score"],
+                x["query_score"],
+                x["keyword_score"],
+            ),
+            reverse=True,
+        )
 
     def _search_keywords(self, query: str | list[str]) -> list[dict[str, Any]]:
         """Search using keyword index.

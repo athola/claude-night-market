@@ -67,6 +67,33 @@ def test_cache_merge_still_rewards_a_strong_query_match() -> None:
     assert merged[0]["match_score"] == pytest.approx(0.76)
 
 
+def test_full_keyword_matches_still_rank_by_query_score(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Two full keyword matches tie at 1.0; the stronger query hit ranks first."""
+    lookup = CacheLookup.__new__(CacheLookup)
+    lookup.embedding_index = None
+    monkeypatch.setattr(
+        lookup,
+        "_search_keywords",
+        lambda _q: [
+            {"entry_id": "weak", "keyword_score": 1.0},
+            {"entry_id": "strong", "keyword_score": 1.0},
+        ],
+    )
+    monkeypatch.setattr(
+        lookup,
+        "_search_queries",
+        lambda _q: [
+            {"entry_id": "weak", "query_score": 0.1},
+            {"entry_id": "strong", "query_score": 0.9},
+        ],
+    )
+    ranked = lookup.search(query="learning", mode="unified")
+
+    assert [r["entry_id"] for r in ranked] == ["strong", "weak"]
+
+
 def test_injection_past_half_a_megabyte_is_sanitized() -> None:
     """MP-M2: the scan stopped at 500,000 chars, the size gate at 512,000 bytes."""
     safety = _safety()
