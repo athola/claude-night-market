@@ -162,6 +162,8 @@ plugins/memory-palace/data/staging/archive/
 # plugins/memory-palace/scripts/build_indexes.py; committing it would
 # track 9MB of entries pointing at files no other checkout has.
 plugins/memory-palace/data/indexes/keyword-index.yaml
+# Its JSON copy, kept so each hook process skips the YAML parse.
+plugins/memory-palace/data/indexes/keyword-index.yaml.json
 **/*.claude/session-state.md
 clawhub/
 
