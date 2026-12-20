@@ -440,3 +440,50 @@ class TestASkippedStageGoesFirstNextTime:
         monkeypatch.setattr(_mod, "_START", _mod.time.monotonic())
         _mod.main()
         assert pipeline_calls == ["promote", "post"]
+
+
+class TestLensesRunOncePerChange:
+    """Stop fires every turn. The lenses read the skill logs and nothing else,
+    so with no new log they would refile the findings already filed.
+    """
+
+    @staticmethod
+    def _log(tmp_path: Path, name: str) -> None:
+        log = tmp_path / ".claude" / "skills" / "logs" / "abstract" / "auditor"
+        log.mkdir(parents=True, exist_ok=True)
+        (log / name).write_text('{"outcome": "success"}\n')
+
+    @pytest.mark.unit
+    def test_unchanged_logs_skip_the_second_pass(
+        self, lens_env: dict, tmp_path: Path
+    ) -> None:
+        self._log(tmp_path, "2026-12-20.jsonl")
+        _mod.main()
+        _mod.main()
+        assert lens_env["ingested"] == [["f1"]]
+        assert len(lens_env["registry"].saved) == 1
+
+    @pytest.mark.unit
+    def test_a_new_log_runs_the_lenses_again(
+        self, lens_env: dict, tmp_path: Path
+    ) -> None:
+        self._log(tmp_path, "2026-12-20.jsonl")
+        _mod.main()
+        self._log(tmp_path, "2026-12-21.jsonl")
+        _mod.main()
+        assert lens_env["ingested"] == [["f1"], ["f1"]]
+
+    @pytest.mark.unit
+    def test_a_failed_pass_is_retried_next_stop(
+        self, lens_env: dict, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        self._log(tmp_path, "2026-12-20.jsonl")
+
+        def broken(ctx: object, weight_filter: str) -> list:
+            raise RuntimeError("lens crashed")
+
+        monkeypatch.setattr(_mod, "run_analysis", broken)
+        _mod.main()
+        monkeypatch.setattr(_mod, "run_analysis", lambda ctx, weight_filter: ["f1"])
+        _mod.main()
+        assert lens_env["ingested"] == [["f1"]]

@@ -16,8 +16,10 @@ Part of the improvement feedback loop (Issue #69).
 from __future__ import annotations
 
 import json
+import os
 import sys
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
 
@@ -49,6 +51,7 @@ if str(_src) not in sys.path:
 from abstract.paths import (  # noqa: E402 - import after path setup
     get_config_dir,
     get_learnings_path,
+    get_log_directory,
 )
 from abstract.stdlib_helpers import (  # noqa: E402 - import after path setup
     GITHUB_POSTING_ENV,
@@ -181,7 +184,60 @@ def _run_posting_stages() -> None:
     _record_skipped(skipped[0] if skipped else None)
 
 
+def _lens_inputs_file() -> Path:
+    return get_config_dir() / "insight-lens-inputs"
+
+
+def _lens_inputs() -> list[object]:
+    """Fingerprint what the lenses read: the logs, and today's date.
+
+    The date is part of it because the 30-day window moves even when no
+    log changes.
+    """
+    count = size = newest = 0
+    for dirpath, _dirs, files in os.walk(get_log_directory()):
+        for name in files:
+            try:
+                st = os.stat(os.path.join(dirpath, name))
+            except OSError:
+                continue
+            count += 1
+            size += st.st_size
+            newest = max(newest, st.st_mtime_ns)
+    today = datetime.now(timezone.utc).date().isoformat()
+    return [today, count, size, newest]
+
+
+def _lenses_already_ran(inputs: list[object]) -> bool:
+    try:
+        return bool(json.loads(_lens_inputs_file().read_text()) == inputs)
+    except (OSError, ValueError):
+        return False
+
+
+def _record_lens_inputs(inputs: list[object]) -> None:
+    path = _lens_inputs_file()
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(inputs))
+    except OSError:
+        pass
+
+
 def _run_insight_lenses() -> None:
+    """Run lightweight insight lenses, and post findings when opted in.
+
+    Skipped when the logs have not changed since the last completed pass,
+    so an idle Stop does not re-ingest the same findings into the palace.
+    """
+    inputs = _lens_inputs()
+    if _lenses_already_ran(inputs):
+        return
+    _run_lens_pass()
+    _record_lens_inputs(inputs)
+
+
+def _run_lens_pass() -> None:
     """Run lightweight insight lenses, and post findings when opted in."""
     result = aggregate_logs(days_back=30)
     registry = InsightRegistry()
