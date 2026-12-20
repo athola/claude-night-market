@@ -234,7 +234,7 @@ class TestComputeCriticality:
             )
             store.upsert_node(n)
             nodes.append(n)
-        score = compute_criticality(nodes, store)
+        score = compute_criticality(nodes, store, max_depth=1)
         assert score > 0.0
 
     @pytest.mark.unit
@@ -245,7 +245,7 @@ class TestComputeCriticality:
         When I compute criticality
         Then the score is 0.0
         """
-        score = compute_criticality([], store)
+        score = compute_criticality([], store, max_depth=0)
         assert score == 0.0
 
     @pytest.mark.unit
@@ -262,7 +262,7 @@ class TestComputeCriticality:
             )
             store.upsert_node(n)
             nodes.append(n)
-        score = compute_criticality(nodes, store)
+        score = compute_criticality(nodes, store, max_depth=1)
         assert score <= 1.0
 
 

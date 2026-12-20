@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from gauntlet.constants import SECURITY_KEYWORDS
+from gauntlet.flows import is_tested
 from gauntlet.graph import GraphStore
 from gauntlet.incremental import validate_ref
 from gauntlet.models import EdgeKind, GraphNode, NodeKind, Resolution
@@ -201,14 +202,10 @@ def compute_risk_score(
     score = 0.0
 
     # Factor 1: Test coverage gap
-    tested_by = [
-        e
-        for e in graph.get_edges_by_source(node.qualified_name)
-        if e.kind == EdgeKind.TESTED_BY
-    ]
     # Tested code keeps a sixth of the weight (0.05 at the default 0.30):
     # a fixed 0.05 outscored untested code once the weight went below it.
-    score += w["test_gap"] if not tested_by else w["test_gap"] / 6
+    tested = is_tested(node.qualified_name, graph)
+    score += w["test_gap"] / 6 if tested else w["test_gap"]
 
     # Factor 2: Security sensitivity
     qn_lower = node.qualified_name.lower()
@@ -294,11 +291,7 @@ def analyze_changes(
     untested = [
         n
         for n in all_affected
-        if n.kind == NodeKind.FUNCTION
-        and not any(
-            e.kind == EdgeKind.TESTED_BY
-            for e in graph.get_edges_by_source(n.qualified_name)
-        )
+        if n.kind == NodeKind.FUNCTION and not is_tested(n.qualified_name, graph)
     ]
 
     # A caller linked by a bare-name pick may not call this node at all, so

@@ -68,10 +68,10 @@ def detect_communities(
             final.append(comm)
 
     # Calculate cohesion and store
+    file_qns = {n.qualified_name for n in all_nodes if n.kind == NodeKind.FILE}
     for comm in final:
         comm["cohesion"] = calculate_cohesion(
-            set(comm["node_qns"]),
-            all_edges,
+            set(comm["node_qns"]), all_edges, ignore_qns=file_qns
         )
 
     # store_communities replaces every stored row, so a language subset
@@ -192,12 +192,20 @@ def _generate_name(nodes: list[GraphNode]) -> str:
 def calculate_cohesion(
     community_qns: set[str],
     all_edges: list[GraphEdge],
+    ignore_qns: set[str] | frozenset[str] = frozenset(),
 ) -> float:
-    """Calculate cohesion: internal / (internal + external) edges."""
+    """Calculate cohesion: internal / (internal + external) edges.
+
+    Edges touching ``ignore_qns`` are left out. File nodes go there: no
+    community holds one, so a file's CONTAINS edge would otherwise count
+    as external coupling for every class it defines.
+    """
     internal = 0
     external = 0
 
     for edge in all_edges:
+        if edge.source_qn in ignore_qns or edge.target_qn in ignore_qns:
+            continue
         src_in = edge.source_qn in community_qns
         tgt_in = edge.target_qn in community_qns
         if src_in and tgt_in:
