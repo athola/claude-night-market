@@ -96,9 +96,17 @@ _PRICE_BOUNDS: tuple[tuple[str, float, float], ...] = (
 )
 
 
+# Models a shorter prefix row would otherwise match. glm-5.3-flash lists
+# 0.15 in and 0.50 out but no cached price, so its floor is unknown; the
+# glm-5.3 row would bound it at 0.26 to 4.40, above its own list price.
+_UNPRICED_PREFIXES: tuple[str, ...] = ("glm-5.3-flash",)
+
+
 def price_bounds(model: str) -> tuple[float, float] | None:
     """Return (cheapest, dearest) USD per 1M tokens for *model*, or None."""
     lowered = model.lower()
+    if lowered.startswith(_UNPRICED_PREFIXES):
+        return None
     for prefix, low, high in sorted(_PRICE_BOUNDS, key=lambda row: -len(row[0])):
         if lowered.startswith(prefix):
             return low, high
