@@ -1,6 +1,7 @@
 """Tests for update_versions.py script."""
 
 import importlib.util
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -533,3 +534,38 @@ if __name__ == "__main__":
     test_update_version_file_pyproject()
     test_nested_hooks_directory()
     print("All tests passed.")
+
+
+def test_find_version_files_never_enters_an_excluded_directory(monkeypatch):
+    """GIVEN a .venv full of manifests THEN the walk prunes it, not filters it.
+
+    Eight rglob passes each walked every excluded tree before discarding
+    what they found, which is most of the run time in a checkout with a venv.
+    """
+    with tempfile.TemporaryDirectory() as tmpdir:
+        root = Path(tmpdir)
+        (root / "pyproject.toml").write_text('version = "1.0.0"\n')
+        venv = root / ".venv" / "lib"
+        venv.mkdir(parents=True)
+        (venv / "pyproject.toml").write_text('version = "9.9.9"\n')
+        plugin = root / "plugins" / "p" / ".claude-plugin"
+        plugin.mkdir(parents=True)
+        (plugin / "plugin.json").write_text('{"version": "1.0.0"}')
+
+        visited: list[str] = []
+        real_walk = os.walk
+
+        def recording_walk(top, *args, **kwargs):
+            for dirpath, dirnames, filenames in real_walk(top, *args, **kwargs):
+                visited.append(dirpath)
+                yield dirpath, dirnames, filenames
+
+        monkeypatch.setattr(os, "walk", recording_walk)
+        files = update_versions.find_version_files(root, include_cache=False)
+
+        assert [f.relative_to(root).as_posix() for f in files] == [
+            "plugins/p/.claude-plugin/plugin.json",
+            "pyproject.toml",
+        ]
+        assert visited, "find_version_files must walk with os.walk"
+        assert not any(".venv" in Path(d).parts for d in visited)
