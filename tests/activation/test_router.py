@@ -10,7 +10,16 @@ from dataclasses import replace
 
 from scripts.activation.inventory import Item
 from scripts.activation.labels import Case
-from scripts.activation.router import Router, check, evaluate, main, snapshot
+from scripts.activation.router import (
+    K1,
+    B,
+    Router,
+    check,
+    evaluate,
+    main,
+    snapshot,
+    tokenize,
+)
 
 
 def _item(name: str, description: str) -> Item:
@@ -179,3 +188,30 @@ def test_a_target_outranked_only_by_its_alias_ranks_first():
 
     assert metrics["cases"]["rev.p1"]["rank"] == 1
     assert metrics["collisions"] == {}
+
+
+def _reference_scores(router: Router, prompt: str) -> dict[str, float]:
+    """The per-document BM25 loop the postings index replaced."""
+    terms = tokenize(prompt)
+    out = {}
+    for item_id, doc, length in zip(router.ids, router.docs, router.lengths):
+        score = 0.0
+        for term in terms:
+            tf = doc.get(term, 0)
+            if tf:
+                norm = K1 * (1 - B + B * length / router.avgdl)
+                score += router.idf[term] * tf * (K1 + 1) / (tf + norm)
+        out[item_id] = score
+    return out
+
+
+def test_postings_scores_equal_the_per_document_loop_exactly() -> None:
+    router = Router(
+        [
+            _item("alpha", "review review the code diff"),
+            _item("beta", "write a commit message for staged changes"),
+            _item("gamma", "review pull request comments"),
+        ]
+    )
+    for prompt in ("review the diff review", "commit staged", "nothing matches", ""):
+        assert router.scores(prompt) == _reference_scores(router, prompt)

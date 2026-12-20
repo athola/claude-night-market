@@ -22,6 +22,7 @@ import re
 import sys
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
+from typing import Any
 
 import yaml
 
@@ -46,9 +47,20 @@ def normalize(text: str) -> str:
     return " ".join(text.split())
 
 
+def safe_load(text: str) -> Any:
+    """``yaml.safe_load``, through libyaml when PyYAML was built with it.
+
+    The C loader parses the same documents about 9x faster, and the gate
+    reads every skill and command frontmatter plus every label file.
+    """
+    if hasattr(yaml, "CSafeLoader"):
+        return yaml.load(text, Loader=yaml.CSafeLoader)
+    return yaml.safe_load(text)
+
+
 def _frontmatter(path: Path) -> dict:
     match = _FRONTMATTER.match(path.read_text(encoding="utf-8"))
-    return yaml.safe_load(match.group(1)) or {} if match else {}
+    return safe_load(match.group(1)) or {} if match else {}
 
 
 def _js_field(source: str, key: str) -> str | None:

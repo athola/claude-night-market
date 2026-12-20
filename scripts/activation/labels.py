@@ -15,9 +15,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-import yaml
-
-from .inventory import Item, _frontmatter, alias_map, build_inventory
+from .inventory import Item, _frontmatter, alias_map, build_inventory, safe_load
 
 TYPES = ("positive", "near_miss", "negative")
 _ID = re.compile(r"^[a-z0-9.-]+$")
@@ -75,7 +73,7 @@ class Case:
 def load_cases(labels_dir: Path) -> list[Case]:
     cases = []
     for path in sorted(labels_dir.glob("*.yaml")):
-        doc = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        doc = safe_load(path.read_text(encoding="utf-8")) or {}
         if doc.get("schema_version") != 1:
             raise LabelError(f"{path}: schema_version must be 1")
         cases.extend(Case.from_dict(row) for row in doc.get("cases") or [])

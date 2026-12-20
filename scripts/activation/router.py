@@ -49,19 +49,24 @@ class Router:
             df.update(doc.keys())
         n = len(self.docs)
         self.idf = {t: math.log(1 + (n - c + 0.5) / (c + 0.5)) for t, c in df.items()}
+        # Each (term, document) weight depends on the document alone, so it
+        # is computed once here. A prompt then touches only its own terms'
+        # postings instead of every document for every term: the gate scored
+        # 358 items for each of ~1,000 cases. Weights are added per document
+        # in prompt-term order, as before, so the sums are bit-identical.
+        self.postings: dict[str, list[tuple[int, float]]] = {}
+        for idx, (doc, length) in enumerate(zip(self.docs, self.lengths)):
+            norm = K1 * (1 - B + B * length / self.avgdl)
+            for term, tf in doc.items():
+                weight = self.idf[term] * tf * (K1 + 1) / (tf + norm)
+                self.postings.setdefault(term, []).append((idx, weight))
 
     def scores(self, prompt: str) -> dict[str, float]:
-        terms = tokenize(prompt)
-        out = {}
-        for item_id, doc, length in zip(self.ids, self.docs, self.lengths):
-            score = 0.0
-            for term in terms:
-                tf = doc.get(term, 0)
-                if tf:
-                    norm = K1 * (1 - B + B * length / self.avgdl)
-                    score += self.idf[term] * tf * (K1 + 1) / (tf + norm)
-            out[item_id] = score
-        return out
+        totals = [0.0] * len(self.ids)
+        for term in tokenize(prompt):
+            for idx, weight in self.postings.get(term, ()):
+                totals[idx] += weight
+        return dict(zip(self.ids, totals))
 
     def rank(self, prompt: str) -> list[tuple[str, float]]:
         """Total, deterministic order: score descending, then id ascending."""
