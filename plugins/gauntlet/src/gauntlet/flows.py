@@ -6,7 +6,7 @@ from collections import deque
 
 from gauntlet.constants import SECURITY_KEYWORDS
 from gauntlet.graph import GraphStore, bare_name
-from gauntlet.models import EdgeKind, GraphEdge, GraphNode, NodeKind
+from gauntlet.models import EdgeKind, GraphEdge, GraphNode, NodeKind, Resolution
 
 _CONVENTIONAL_ENTRY_NAMES = {
     "main",
@@ -117,14 +117,16 @@ def is_tested(qualified_name: str, graph: GraphStore | CachedGraphReads) -> bool
 
     No parser emits ``TESTED_BY`` edges, so a ``CALLS`` edge from a test
     node is the coverage signal. A ``TESTED_BY`` edge still counts, for a
-    graph that carries one.
+    graph that carries one. A call linked by a bare-name guess does not:
+    blast_radius reports those links as unconfirmed, and crediting one
+    would lower a node's risk on a link that may not exist.
     """
     if any(
         e.kind == EdgeKind.TESTED_BY for e in graph.get_edges_by_source(qualified_name)
     ):
         return True
     for edge in graph.get_edges_by_target(qualified_name):
-        if edge.kind != EdgeKind.CALLS:
+        if edge.kind != EdgeKind.CALLS or edge.resolution == Resolution.NAME_GUESS:
             continue
         caller = graph.get_node(edge.source_qn)
         if caller is not None and (caller.is_test or caller.kind == NodeKind.TEST):

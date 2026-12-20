@@ -10,7 +10,8 @@ from gauntlet.blast_radius import compute_risk_score
 from gauntlet.communities import calculate_cohesion
 from gauntlet.flows import CachedGraphReads, compute_criticality, is_tested
 from gauntlet.graph import GraphStore
-from gauntlet.models import EdgeKind, GraphEdge, GraphNode, NodeKind
+from gauntlet.incremental import full_build
+from gauntlet.models import EdgeKind, GraphEdge, GraphNode, NodeKind, Resolution
 
 
 @pytest.fixture()
@@ -90,3 +91,40 @@ def test_gt_m3_file_containment_is_not_external_coupling() -> None:
     community = {"app.py::A", "app.py::b"}
     assert calculate_cohesion(community, edges, ignore_qns={"app.py"}) == 1.0
     assert calculate_cohesion(community, edges) == 0.5
+
+
+@pytest.mark.unit
+def test_gt_m1_a_built_graph_credits_the_tested_function(
+    tmp_path: Path, store: GraphStore
+) -> None:
+    """The real parser and resolver produce the test call is_tested reads."""
+    proj = tmp_path / "proj"
+    (proj / "tests").mkdir(parents=True)
+    (proj / "app.py").write_text(
+        "def parse(text):\n    return text.split()\n\n\n"
+        "def render(items):\n    return ' '.join(items)\n"
+    )
+    (proj / "tests" / "test_app.py").write_text(
+        "from app import parse\n\n\ndef test_parse():\n"
+        "    assert parse('a b') == ['a', 'b']\n"
+    )
+    full_build(str(proj), store)
+
+    assert is_tested(f"{proj}/app.py::parse", store)
+    assert not is_tested(f"{proj}/app.py::render", store)
+
+
+@pytest.mark.unit
+def test_gt_m1_a_name_guess_link_is_not_coverage(store: GraphStore) -> None:
+    """blast_radius treats a bare-name pick as unconfirmed, so it is not coverage."""
+    for node in (_fn("app.py::parse"), _fn("tests/t.py::test_parse", NodeKind.TEST)):
+        store.upsert_node(node)
+    store.upsert_edge(
+        GraphEdge(
+            kind=EdgeKind.CALLS,
+            source_qn="tests/t.py::test_parse",
+            target_qn="app.py::parse",
+            resolution=Resolution.NAME_GUESS,
+        )
+    )
+    assert not is_tested("app.py::parse", store)
