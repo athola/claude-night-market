@@ -343,14 +343,16 @@ repos:
     hooks:
       - id: bandit
         name: bandit (production profile)
-        # pyproject.toml [tool.bandit] excludes tests/ directories.
-        args: ["-c", "pyproject.toml", "-r", "."]
+        # Scans the staged files only. `-r .` rescanned all ~600 modules on
+        # every commit; CI's security workflow and `make security` keep the
+        # whole-repo scan. Test files go to the tests profile below.
+        args: ["-c", "pyproject.toml"]
         # The pinned rev controls the bandit version; this only adds the
         # `toml` extra (tomli) so bandit can read pyproject.toml config.
         # Re-requesting bandit[toml] here would conflict with the cloned
         # hook repo's own bandit install.
         additional_dependencies: ["tomli"]
-        exclude: \.venv/|\.uv-cache/|__pycache__/|node_modules/|\.egg-info/
+        exclude: (^|/)tests/|\.venv/|\.uv-cache/|__pycache__/|node_modules/|\.egg-info/
       - id: bandit
         name: bandit (tests profile)
         args: ["-c", "bandit-tests.toml"]
