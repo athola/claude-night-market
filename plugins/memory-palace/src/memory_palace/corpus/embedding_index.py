@@ -235,7 +235,9 @@ class EmbeddingIndex:
         for entry, vector in self.entries.items():
             score = self._dot(query_vec, vector)
             if weights is not None:
-                score *= weights.get(entry, 1.0)
+                # Cosine can be negative, and a smaller weight would then
+                # raise the score. Weighting applies to relevance only.
+                score = max(score, 0.0) * weights.get(entry, 1.0)
             scores.append((entry, score))
         scores.sort(key=lambda x: x[1], reverse=True)
         return scores[:top_k]

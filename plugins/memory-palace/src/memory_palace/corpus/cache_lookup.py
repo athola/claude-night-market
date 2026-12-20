@@ -258,11 +258,11 @@ class CacheLookup:
 
             # Calculate unified match score
             # Query matches are weighted higher (70%) than keyword matches (30%)
-            # because they indicate semantic relevance
-            if query_score > 0:
-                match_score = (0.7 * query_score) + (0.3 * keyword_score)
-            else:
-                match_score = keyword_score
+            # because they indicate semantic relevance. The blend is a floor
+            # under the keyword score, never a replacement: a weak query hit
+            # beside a full keyword match must not demote it.
+            blended = (0.7 * query_score) + (0.3 * keyword_score)
+            match_score = max(keyword_score, blended)
 
             merged_entry["match_score"] = match_score
             merged_entry["keyword_score"] = keyword_score

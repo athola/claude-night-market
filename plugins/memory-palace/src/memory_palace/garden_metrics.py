@@ -117,7 +117,8 @@ def compute_metrics(data: dict[str, Any], now: datetime) -> dict[str, Any]:
         last_tended = plot.get("last_tended")
         if last_tended:
             dt = iso_to_datetime(last_tended)
-            days = (now - dt).total_seconds() / SECONDS_PER_DAY
+            # A future stamp is clock skew, not negative staleness.
+            days = max(0.0, (now - dt).total_seconds() / SECONDS_PER_DAY)
             days_since_tend.append(days)
 
     avg_links = mean(link_counts) if link_counts else 0.0

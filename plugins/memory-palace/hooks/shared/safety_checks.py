@@ -205,21 +205,21 @@ def check_prompt_injection(content: str) -> SafetyCheckResult | None:
     """Check for prompt injection attempts - sanitize rather than block.
 
     Every pattern is applied: returning after the first match left the
-    other kinds of injection in content marked as sanitized. Detection
-    covers the same capped range as the substitution, so an injection
-    past the first few kilobytes is neither missed nor kept.
+    other kinds of injection in content marked as sanitized. The scan
+    covers the whole content: check_data_bombs runs first and bounds its
+    size, and a fixed cap below that bound let a trailing injection
+    through unsanitized.
     """
-    capped = content[: _MAX_REGEX_INPUT_LEN * 10]
-    sanitized = capped
+    sanitized = content
     for pattern in _PROMPT_INJECTION_PATTERNS:
         sanitized = pattern.sub("[REMOVED]", sanitized)
-    if sanitized == capped:
+    if sanitized == content:
         return None
     return SafetyCheckResult(
         is_safe=True,  # Safe after sanitization
         reason="Prompt injection pattern sanitized",
         should_sanitize=True,
-        sanitized_content=sanitized + content[len(capped) :],
+        sanitized_content=sanitized,
     )
 
 

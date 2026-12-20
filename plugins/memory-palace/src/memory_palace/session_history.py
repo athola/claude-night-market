@@ -167,15 +167,42 @@ class SessionRecord:
         return cls(**filtered)
 
 
+_BARE_DATE_LEN = len("YYYY-MM-DD")
+
+
+def _instant(stamp: str) -> datetime | None:
+    """Parse an ISO timestamp as an aware instant; naive means UTC."""
+    try:
+        parsed = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+
+
 def _started_on_or_before(started_at: str, until: str) -> bool:
     """Compare a start timestamp against an inclusive ISO upper bound.
 
     A bare date bound ("2026-10-07") covers that whole day, so a session
-    that started at 10:00 that day must not sort after it.
+    that started at 10:00 that day must not sort after it. Timestamps
+    compare as instants: comparing the strings put 23:30Z before
+    01:00+02:00 on the next day, which is 23:00Z.
     """
-    if len(until) == len("YYYY-MM-DD"):
-        return started_at[: len(until)] <= until
-    return started_at <= until
+    if len(until) == _BARE_DATE_LEN:
+        return started_at[:_BARE_DATE_LEN] <= until
+    start, bound = _instant(started_at), _instant(until)
+    if start is None or bound is None:
+        return started_at <= until
+    return start <= bound
+
+
+def _started_on_or_after(started_at: str, since: str) -> bool:
+    """Compare a start timestamp against an inclusive ISO lower bound."""
+    if len(since) == _BARE_DATE_LEN:
+        return started_at[:_BARE_DATE_LEN] >= since
+    start, bound = _instant(started_at), _instant(since)
+    if start is None or bound is None:
+        return started_at >= since
+    return start >= bound
 
 
 @dataclass
@@ -399,7 +426,9 @@ class SessionHistoryManager:
             if query.tag and query.tag not in entry.get("tags", []):
                 continue
 
-            if query.since and entry.get("started_at", "") < query.since:
+            if query.since and not _started_on_or_after(
+                entry.get("started_at", ""), query.since
+            ):
                 continue
 
             if query.until and not _started_on_or_before(

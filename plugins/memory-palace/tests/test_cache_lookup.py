@@ -237,22 +237,26 @@ class TestCacheLookup:
         assert len(results) > 0
 
     def test_match_score_thresholds(self, cache_lookup) -> None:
-        """Test filtering by match score threshold."""
-        # Get all results
-        all_results = cache_lookup.search(query="learning", mode="unified")
+        """Test filtering by match score threshold.
 
-        # Filter for strong matches only
-        strong_results = cache_lookup.search(
-            query="learning", mode="unified", min_score=0.8
+        "learning" is one of the fixture entry's tags, so its keyword
+        coverage is 1.0 and the unified score is 1.0: a full keyword match
+        stays strong however weak the embedding hit beside it. The
+        query-only score for the same entry is about 0.23, which is the
+        one a floor between 0.2 and 0.8 separates.
+        """
+        unified = cache_lookup.search(query="learning", mode="unified")
+        assert [r["entry_id"] for r in unified] == ["franklin-protocol"]
+        assert unified[0]["match_score"] == 1.0
+        strong = cache_lookup.search(query="learning", mode="unified", min_score=0.8)
+        assert [r["entry_id"] for r in strong] == ["franklin-protocol"]
+
+        queries = cache_lookup.search(query="learning", mode="queries")
+        assert queries[0]["match_score"] < 0.8
+        assert (
+            cache_lookup.search(query="learning", mode="queries", min_score=0.8) == []
         )
-
-        # The fixture's one "learning" match scores about 0.25: a floor
-        # under it keeps the entry, a floor over it drops it.
-        kept = cache_lookup.search(query="learning", mode="unified", min_score=0.2)
-
-        assert [r["entry_id"] for r in all_results] == ["franklin-protocol"]
-        assert all_results[0]["match_score"] < 0.8
-        assert strong_results == []
+        kept = cache_lookup.search(query="learning", mode="queries", min_score=0.2)
         assert [r["entry_id"] for r in kept] == ["franklin-protocol"]
 
     def test_multiple_keyword_search(self, cache_lookup) -> None:
