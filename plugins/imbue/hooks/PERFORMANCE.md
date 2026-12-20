@@ -30,6 +30,12 @@ levels and message, applies the per-session announce check, and prints.
 - Subsequent prompts within 60s: about 30ms (cache hit, including the
   `jq` call that reads `session_id`)
 
+A miss with no uncommitted change reuses the branch diff, kept in
+`scope-guard-diff-<hash>.txt` under the merge base and HEAD it was taken
+from. That diff is most of a miss: a clean-tree miss took 0.21 s against
+0.9 s on this repository (2026-12-20). A dirty tree, or a moved
+merge base or HEAD, is diffed again.
+
 The 51ms and 12ms figures elsewhere in this document predate the
 announce check and the session lookup, and were measured on a smaller
 repository.

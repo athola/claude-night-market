@@ -195,7 +195,8 @@ main() {
   # variable is a no-op, so the trap is safe before the assignments land.
   cache_tmp=""
   state_tmp=""
-  trap 'rm -f "${cache_tmp}" "${state_tmp}"' EXIT
+  diff_tmp=""
+  trap 'rm -f "${cache_tmp}" "${state_tmp}" "${diff_tmp}"' EXIT
 
   # Performance optimization: cache the measurement for 60 seconds.
   # A cache in shared /tmp at a predictable name is readable and writable by
@@ -250,7 +251,28 @@ main() {
   lines_changed=0
   # From the merge-base, not the base tip: commits that landed on the base
   # after the fork are not this branch's work.
-  diff_out=$(git diff "${merge_base}" --raw --numstat 2>/dev/null) || diff_out=""
+  #
+  # With no uncommitted change, that diff is the merge-base-to-HEAD diff,
+  # which the two commits fix exactly, so it is kept and reused until
+  # either moves. `git diff HEAD --quiet` costs nothing next to the full
+  # diff (0.7 s on a 600-file branch). A dirty tree is always diffed.
+  diff_cache="${CACHE_DIR}/scope-guard-diff-$(_hash_str "${repo_root}").txt"
+  diff_key="${merge_base} $(git rev-parse HEAD 2>/dev/null)"
+  tree_clean=0
+  git diff HEAD --quiet 2>/dev/null && tree_clean=1
+  if [ "${tree_clean}" = 1 ] && [ -f "${diff_cache}" ] && [ -O "${diff_cache}" ] &&
+    [ "$(sed -n 1p "${diff_cache}")" = "${diff_key}" ]; then
+    diff_out=$(sed 1d "${diff_cache}")
+  else
+    diff_out=$(git diff "${merge_base}" --raw --numstat 2>/dev/null) || diff_out=""
+    # Renamed into place, so a concurrent prompt never reads half a diff
+    # under a key that already matches.
+    if [ "${tree_clean}" = 1 ] &&
+      diff_tmp=$(mktemp "${CACHE_DIR}/scope-guard-diff.XXXXXX" 2>/dev/null); then
+      { printf '%s\n%s\n' "${diff_key}" "${diff_out}" >"${diff_tmp}" &&
+        mv -f "${diff_tmp}" "${diff_cache}"; } 2>/dev/null || true
+    fi
+  fi
   if [ -n "${diff_out}" ]; then
     insertions=$(printf '%s\n' "${diff_out}" | awk -F'\t' '$0 !~ /^:/ && $1 ~ /^[0-9]+$/ { a += $1 } END { print a + 0 }')
     deletions=$(printf '%s\n' "${diff_out}" | awk -F'\t' '$0 !~ /^:/ && $2 ~ /^[0-9]+$/ { d += $2 } END { print d + 0 }')
