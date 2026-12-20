@@ -280,7 +280,8 @@ class GeminiQuotaTracker(QuotaTracker):  # ty: ignore[unsupported-base]
         tokens = int(prompt_length / 4.0)  # Default ratio
 
         for path in self._iter_source_paths(file_paths):
-            tokens += self.estimate_file_tokens(Path(path)) + FILE_OVERHEAD_TOKENS
+            # estimate_file_tokens already includes FILE_OVERHEAD_TOKENS.
+            tokens += self.estimate_file_tokens(Path(path))
 
         return int(tokens)
 
