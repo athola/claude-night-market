@@ -363,6 +363,114 @@ def _record_tool_uses(
     return count
 
 
+_SCAN_CACHE_DIR = DATA_ROOT / "data" / "state" / "transcript_scans"
+# A scan is resumable for as long as its session might still stop again.
+_SCAN_CACHE_MAX_AGE_S = 14 * 24 * 3600
+
+
+def _parse_record(line: str) -> dict | None:
+    """One transcript line as a user or assistant record, else None."""
+    # Only user and assistant records carry facts. The substring test
+    # skips the rest without parsing a long transcript.
+    if '"user"' not in line and '"assistant"' not in line:
+        return None
+    try:
+        record = json.loads(line)
+    except ValueError:
+        return None
+    return record if isinstance(record, dict) else None
+
+
+def _empty_scan() -> dict:
+    return {
+        "offset": 0,
+        "tools": {},
+        "skills": {},
+        "files": {},
+        "tool_uses": 0,
+        "first_ts": "",
+        "last_ts": "",
+        "summary": "",
+    }
+
+
+# The ordered-set fields of a scan: dicts in memory, lists on disk.
+_SCAN_SETS = ("tools", "skills", "files")
+
+
+def _fold_line(scan: dict, line: str) -> None:
+    """Add what one transcript line records to *scan*, in place."""
+    record = _parse_record(line)
+    if record is None:
+        return
+    stamp = record.get("timestamp")
+    if isinstance(stamp, str) and stamp:
+        scan["first_ts"] = scan["first_ts"] or stamp
+        scan["last_ts"] = stamp
+    content = (record.get("message") or {}).get("content")
+    kind = record.get("type")
+    if (
+        kind == "user"
+        and not scan["summary"]
+        and not record.get("isMeta")
+        and not record.get("isCompactSummary")
+    ):
+        # Redacted like the research queue: the record outlives the
+        # session on disk.
+        scan["summary"] = SECRET_PATTERN.sub("[redacted]", _first_prompt(content))[
+            :_SUMMARY_CHARS
+        ]
+    if kind != "assistant" or not isinstance(content, list):
+        return
+    scan["tool_uses"] += _record_tool_uses(
+        content, scan["tools"], scan["skills"], scan["files"]
+    )
+
+
+def _scan_cache_path(transcript_path: str) -> Path:
+    digest = hashlib.sha256(transcript_path.encode("utf-8")).hexdigest()[:32]
+    return _SCAN_CACHE_DIR / f"{digest}.json"
+
+
+def _load_scan(cache: Path, identity: list[int], size: int) -> dict:
+    """Return the saved scan of this same file, or an empty one.
+
+    A transcript only grows. A different inode, or a file shorter than
+    the saved offset, means it was replaced, so the scan starts over.
+    """
+    try:
+        saved = json.loads(cache.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return _empty_scan()
+    if (
+        not isinstance(saved, dict)
+        or saved.get("identity") != identity
+        or not isinstance(saved.get("offset"), int)
+        or saved["offset"] > size
+        or set(_empty_scan()) - set(saved)
+    ):
+        return _empty_scan()
+    for key in _SCAN_SETS:
+        saved[key] = dict.fromkeys(saved[key])
+    return saved
+
+
+def _save_scan(cache: Path, scan: dict, identity: list[int]) -> None:
+    """Best effort: a scan that cannot be saved is redone next Stop."""
+    try:
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        tmp = cache.with_suffix(".tmp")
+        on_disk = {**scan, **{key: list(scan[key]) for key in _SCAN_SETS}}
+        tmp.write_text(json.dumps({**on_disk, "identity": identity}), encoding="utf-8")
+        os.replace(tmp, cache)
+        cutoff = time.time() - _SCAN_CACHE_MAX_AGE_S
+        for old in cache.parent.glob("*.json"):
+            if old.stat().st_mtime < cutoff:
+                old.unlink()
+    except OSError as exc:
+        logging.debug("session_lifecycle: transcript scan not saved: %s", exc)
+
+
 def _transcript_facts(transcript_path: str) -> dict:
     """Read what the session did from its transcript.
 
@@ -372,58 +480,41 @@ def _transcript_facts(transcript_path: str) -> dict:
     written to read. So all 246 recorded sessions were empty. The
     transcript holds the facts, and is the only source of them.
 
+    Stop fires every turn, so the scan resumes from the byte offset the
+    last one reached and reads only the lines appended since. A final
+    line without its newline may still be being written: it is counted
+    in the answer but not in the saved scan.
+
     Returns an empty dict for a transcript that cannot be read.
     """
-    tools: dict[str, None] = {}
-    skills: dict[str, None] = {}
-    files: dict[str, None] = {}
-    tool_uses = 0
-    first_ts = ""
-    last_ts = ""
-    summary = ""
+    cache = _scan_cache_path(transcript_path)
     try:
-        with open(transcript_path, encoding="utf-8", errors="replace") as handle:
-            for line in handle:
-                # Only user and assistant records carry facts. The substring
-                # test skips the rest without parsing a long transcript.
-                if '"user"' not in line and '"assistant"' not in line:
-                    continue
-                try:
-                    record = json.loads(line)
-                except ValueError:
-                    continue
-                if not isinstance(record, dict):
-                    continue
-                stamp = record.get("timestamp")
-                if isinstance(stamp, str) and stamp:
-                    first_ts = first_ts or stamp
-                    last_ts = stamp
-                content = (record.get("message") or {}).get("content")
-                kind = record.get("type")
-                if (
-                    kind == "user"
-                    and not summary
-                    and not record.get("isMeta")
-                    and not record.get("isCompactSummary")
-                ):
-                    # Redacted like the research queue: the record outlives
-                    # the session on disk.
-                    summary = SECRET_PATTERN.sub("[redacted]", _first_prompt(content))[
-                        :_SUMMARY_CHARS
-                    ]
-                if kind != "assistant" or not isinstance(content, list):
-                    continue
-                tool_uses += _record_tool_uses(content, tools, skills, files)
+        with open(transcript_path, "rb") as handle:
+            stat = os.fstat(handle.fileno())
+            identity = [stat.st_dev, stat.st_ino]
+            scan = _load_scan(cache, identity, stat.st_size)
+            handle.seek(scan["offset"])
+            partial = b""
+            for raw in handle:
+                if not raw.endswith(b"\n"):
+                    partial = raw
+                    break
+                scan["offset"] += len(raw)
+                _fold_line(scan, raw.decode("utf-8", errors="replace"))
     except OSError:
         return {}
+    _save_scan(cache, scan, identity)
+    if partial:
+        scan = {**scan, **{key: dict(scan[key]) for key in _SCAN_SETS}}
+        _fold_line(scan, partial.decode("utf-8", errors="replace"))
     return {
-        "tools_used": list(tools),
-        "skills_used": list(skills),
-        "files_modified": list(files),
-        "tool_use_count": tool_uses,
-        "started_at": first_ts,
-        "last_at": last_ts,
-        "summary": summary,
+        "tools_used": list(scan["tools"]),
+        "skills_used": list(scan["skills"]),
+        "files_modified": list(scan["files"]),
+        "tool_use_count": scan["tool_uses"],
+        "started_at": scan["first_ts"],
+        "last_at": scan["last_ts"],
+        "summary": scan["summary"],
     }
 
 

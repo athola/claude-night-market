@@ -691,3 +691,92 @@ def test_a_credential_in_the_first_prompt_is_redacted(tmp_path: Path) -> None:
 
     assert "abc123secret" not in record.summary
     assert "[redacted]" in record.summary
+
+
+class TestTranscriptScansAreIncremental:
+    """The Stop hook fires every turn, and a transcript only grows.
+
+    Rereading a 38 MB transcript cost about 240 ms per Stop. The hook keeps
+    the byte offset it reached and the facts so far, and reads only what
+    was appended since.
+    """
+
+    @staticmethod
+    def _tool_record(name: str, path: str, stamp: str) -> str:
+        return json.dumps(
+            {
+                "type": "assistant",
+                "timestamp": stamp,
+                "message": {
+                    "content": [
+                        {"type": "tool_use", "name": name, "input": {"file_path": path}}
+                    ]
+                },
+            }
+        )
+
+    @staticmethod
+    def _fresh(path: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> dict:
+        monkeypatch.setattr(lc, "_SCAN_CACHE_DIR", tmp_path / "fresh-scan")
+        return lc._transcript_facts(str(path))
+
+    def test_a_second_scan_parses_only_appended_lines(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """One appended record costs one parse, and the facts stay whole."""
+        path = TestTheRecordComesFromTheTranscript._transcript(tmp_path)
+        lc._transcript_facts(str(path))
+        with path.open("a") as handle:
+            handle.write(self._tool_record("Edit", "/r/new.py", "2026-12-01T10:09:00Z"))
+            handle.write("\n")
+
+        parsed: list[str] = []
+        real = lc._parse_record
+
+        def counting(line: str) -> object:
+            parsed.append(line)
+            return real(line)
+
+        with patch.object(lc, "_parse_record", counting):
+            facts = lc._transcript_facts(str(path))
+
+        assert len(parsed) == 1
+        assert facts["files_modified"] == [
+            "/r/tokens.py",
+            "/r/test_tokens.py",
+            "/r/new.py",
+        ]
+        assert facts["tool_use_count"] == 5
+        assert facts["last_at"] == "2026-12-01T10:09:00Z"
+
+    def test_a_trailing_partial_line_is_counted_once(self, tmp_path: Path) -> None:
+        """A line still being written is read now and not saved as scanned."""
+        path = tmp_path / "t.jsonl"
+        path.write_text(self._tool_record("Edit", "/r/a.py", "2026-12-01T10:00:00Z"))
+        assert lc._transcript_facts(str(path))["tool_use_count"] == 1
+
+        with path.open("a") as handle:
+            handle.write(
+                "\n"
+                + self._tool_record("Write", "/r/b.py", "2026-12-01T10:01:00Z")
+                + "\n"
+            )
+
+        facts = lc._transcript_facts(str(path))
+        assert facts["tool_use_count"] == 2
+        assert facts["files_modified"] == ["/r/a.py", "/r/b.py"]
+
+    def test_a_shorter_transcript_is_scanned_from_the_start(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """A replaced transcript is not read from the old offset."""
+        path = TestTheRecordComesFromTheTranscript._transcript(tmp_path)
+        lc._transcript_facts(str(path))
+        path.write_text(
+            self._tool_record("Write", "/r/only.py", "2026-12-02T09:00:00Z") + "\n"
+        )
+
+        facts = lc._transcript_facts(str(path))
+
+        assert facts == self._fresh(path, monkeypatch, tmp_path)
+        assert facts["files_modified"] == ["/r/only.py"]

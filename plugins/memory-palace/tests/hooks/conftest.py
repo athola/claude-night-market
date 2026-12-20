@@ -36,3 +36,16 @@ def _staging_is_disposable(tmp_path, monkeypatch):
     for name in ("STAGING_DIR", "QUEUE_DIR"):
         if hasattr(handler, name):
             monkeypatch.setattr(handler, name, staging)
+
+
+@pytest.fixture(autouse=True)
+def _transcript_scans_are_disposable(tmp_path, monkeypatch):
+    """Keep the Stop hook's incremental transcript scans out of real state."""
+    try:
+        import session_lifecycle
+    except ImportError:  # pragma: no cover - module not on the path
+        return
+    if hasattr(session_lifecycle, "_SCAN_CACHE_DIR"):
+        monkeypatch.setattr(
+            session_lifecycle, "_SCAN_CACHE_DIR", tmp_path / "transcript-scans"
+        )
