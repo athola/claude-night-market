@@ -141,7 +141,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **Math review, December 2026.** 16 scoring and arithmetic defects,
+- **Math review, December 2026.** 19 scoring and arithmetic defects,
   each pinned by a `test_math_review_2026_12.py` in the plugin it
   touches.
   - memory-palace: a full keyword match no longer scores below the
@@ -149,16 +149,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     input instead of returning a truncated copy. Session date filters
     compare instants rather than ISO strings. Naive timestamps, future
     tended dates, never-used entries and negative cosine scores are each
-    handled.
+    handled. Tied full keyword matches rank by query score. A scoreless
+    review entry gets its room's default importance in every sort, and
+    duplicate synapses keep the strongest link.
   - gauntlet: no parser emits `TESTED_BY`, so every node scored as
-    untested. A call from a test node now counts as coverage. Flow depth
+    untested. A resolved call from a test node now counts as coverage,
+    and a name-guess link does not. Flow depth
     uses the traced depth, and a file's `CONTAINS` edges no longer count
     against community cohesion.
   - abstract: an untimed failing skill scored priority 0 because a
     missing success rate read as 100%. The friction graduation score is
     now a sum, with tiers above 1 gated on 3+ occurrences across 2+
     sessions, so more evidence never lowers a tier. A zero trend reads
-    "flat".
+    "flat", and an issue with no readable rate is skipped with a
+    warning.
   - conjure counts the per-file token overhead once. leyline leaves
     `glm-5.3-flash` unpriced. `fix_coverage_threshold.py` rounds a
     fractional threshold up instead of truncating it.
