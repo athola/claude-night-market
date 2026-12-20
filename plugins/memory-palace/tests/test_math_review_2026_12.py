@@ -20,6 +20,8 @@ from memory_palace.corpus.cache_lookup import CacheLookup
 from memory_palace.corpus.embedding_index import EmbeddingIndex
 from memory_palace.corpus.knowledge_orchestrator import KnowledgeOrchestrator
 from memory_palace.garden_metrics import compute_metrics
+from memory_palace.graph_analyzer import PalaceGraphAnalyzer
+from memory_palace.project_palace.entry import importance_of
 
 PLUGIN = Path(__file__).resolve().parents[1]
 
@@ -192,3 +194,44 @@ def test_decay_weight_never_lifts_a_dissimilar_entry(
     monkeypatch.setattr(index, "_check_model", lambda: None)
     ranked = dict(index.search("q", weights={"fresh": 1.0, "stale": 0.1}))
     assert ranked["stale"] <= ranked["fresh"]
+
+
+def test_session_duration_spans_a_naive_and_an_aware_stamp() -> None:
+    """A naive stamp beside an aware one raised TypeError past the try block."""
+    hooks = str(PLUGIN / "hooks")
+    if hooks not in sys.path:
+        sys.path.insert(0, hooks)
+    lifecycle = _load("mp_math_lifecycle", PLUGIN / "hooks" / "session_lifecycle.py")
+
+    seconds = lifecycle._duration_seconds(
+        "2026-12-20T10:00:00", "2026-12-20T10:01:30+00:00"
+    )
+
+    assert seconds == 90.0
+
+
+def test_stored_entry_without_a_score_ranks_at_its_room_default() -> None:
+    """Search sorted a scoreless entry as 0, stats as 40, the dataclass as 40 or 70."""
+    assert importance_of({"room_type": "decisions"}) == 70
+    assert importance_of({"room_type": "patterns"}) == 40
+    assert importance_of({"room_type": "decisions", "importance_score": 0}) == 0
+
+
+class _TwoSynapseGraph:
+    def get_entity_summaries(self) -> list[dict[str, str]]:
+        return [
+            {"entity_id": i, "entity_type": "concept", "name": i} for i in ("a", "b")
+        ]
+
+    def get_synapse_edges(self) -> list[dict[str, object]]:
+        return [
+            {"source_id": "a", "target_id": "b", "strength": 0.9},
+            {"source_id": "a", "target_id": "b", "strength": 0.1},
+        ]
+
+
+def test_duplicate_synapses_keep_the_strongest_link() -> None:
+    """A DiGraph edge kept the last duplicate's strength, whichever it was."""
+    graph = PalaceGraphAnalyzer(_TwoSynapseGraph()).build_graph()
+
+    assert graph["a"]["b"]["weight"] == 0.9

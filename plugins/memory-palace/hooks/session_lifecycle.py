@@ -434,6 +434,11 @@ def _duration_seconds(started_at: str, ended_at: str) -> float:
         end = datetime.fromisoformat(ended_at.replace("Z", "+00:00"))
     except ValueError:
         return 0.0
+    # A naive stamp is UTC. Subtracting a naive from an aware datetime raises.
+    if start.tzinfo is None:
+        start = start.replace(tzinfo=timezone.utc)
+    if end.tzinfo is None:
+        end = end.replace(tzinfo=timezone.utc)
     return max((end - start).total_seconds(), 0.0)
 
 

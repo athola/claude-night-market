@@ -71,7 +71,13 @@ class PalaceGraphAnalyzer:
 
         synapses = self._kg.get_synapse_edges()
         for s in synapses:
-            dg.add_edge(s["source_id"], s["target_id"], weight=s["strength"])
+            # Nothing stops two synapses joining the same pair, and a DiGraph
+            # holds one edge per pair. Keep the strongest, not the last read.
+            src, tgt = s["source_id"], s["target_id"]
+            weight = s["strength"]
+            if dg.has_edge(src, tgt):
+                weight = max(weight, dg[src][tgt]["weight"])
+            dg.add_edge(src, tgt, weight=weight)
 
         self._nx = dg
         return dg

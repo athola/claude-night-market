@@ -15,7 +15,7 @@ from typing import Any
 
 from ..palace_manager import MemoryPalaceManager
 from ..palace_repository import _atomic_write_json
-from .entry import ReviewEntry
+from .entry import ReviewEntry, importance_of
 from .rooms import (
     PROJECT_PALACE_ROOMS,
     REVIEW_CHAMBER_ROOMS,
@@ -249,7 +249,7 @@ class ProjectPalaceManager(MemoryPalaceManager):
 
         if sort_by == SortBy.IMPORTANCE:
             results.sort(
-                key=lambda r: r["entry"].get("importance_score", 0),
+                key=lambda r: importance_of(r["entry"]),
                 reverse=True,
             )
 
@@ -398,7 +398,7 @@ class ProjectPalaceManager(MemoryPalaceManager):
 
         # Sort by importance (top entries) instead of recency
         all_entries.sort(
-            key=lambda x: x.get("importance_score", 40),
+            key=importance_of,
             reverse=True,
         )
         stats["top_entries"] = all_entries[:5]
