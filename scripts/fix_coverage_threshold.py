@@ -14,9 +14,19 @@ threshold when run in isolation.
 
 from __future__ import annotations
 
+import math
 import re
 import sys
 from pathlib import Path
+
+
+def _whole_threshold(value: str) -> int:
+    """Round a coverage threshold up to a whole percent.
+
+    run-plugin-tests.sh accepts only a whole number, and rounding down would
+    migrate a fractional fail_under to a looser gate than the source.
+    """
+    return math.ceil(float(value))
 
 
 def extract_threshold(content: str) -> int:
@@ -30,14 +40,14 @@ def extract_threshold(content: str) -> int:
         elif stripped.startswith("[") and stripped.endswith("]"):
             in_report = False
         elif in_report:
-            m = re.match(r"^fail_under\s*=\s*(\d+)", stripped)
+            m = re.match(r"^fail_under\s*=\s*(\d+(?:\.\d+)?)", stripped)
             if m:
-                return int(m.group(1))
+                return _whole_threshold(m.group(1))
 
     # Fallback: try --cov-fail-under in addopts
-    m = re.search(r"--cov-fail-under=(\d+)", content)
+    m = re.search(r"--cov-fail-under=(\d+(?:\.\d+)?)", content)
     if m:
-        return int(m.group(1))
+        return _whole_threshold(m.group(1))
 
     return 0
 
@@ -45,9 +55,9 @@ def extract_threshold(content: str) -> int:
 def remove_cov_fail_under_from_addopts(content: str) -> str:
     """Remove --cov-fail-under=N from addopts in both array and string forms."""
     # Array form: "    \"--cov-fail-under=90\",\n"
-    content = re.sub(r'\n?\s*"--cov-fail-under=\d+",?', "", content)
+    content = re.sub(r'\n?\s*"--cov-fail-under=\d+(?:\.\d+)?",?', "", content)
     # String form inline: " --cov-fail-under=90"
-    content = re.sub(r"\s*--cov-fail-under=\d+", "", content)
+    content = re.sub(r"\s*--cov-fail-under=\d+(?:\.\d+)?", "", content)
     return content
 
 

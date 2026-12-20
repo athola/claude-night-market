@@ -328,3 +328,23 @@ class TestMigratePlugin:
 
         assert changed is True
         assert pyproject.read_text() == CONTENT_ARRAY_ADDOPTS
+
+
+class TestFractionalThreshold:
+    """AB-M6: a fractional fail_under is never migrated looser than it was."""
+
+    def test_report_fail_under_rounds_up(self) -> None:
+        content = "[tool.coverage.report]\nfail_under = 87.5\n"
+        assert fct.extract_threshold(content) == 88
+
+    def test_addopts_cov_fail_under_rounds_up(self) -> None:
+        assert fct.extract_threshold('addopts = "--cov-fail-under=92.5"') == 93
+
+    def test_whole_number_is_unchanged(self) -> None:
+        assert fct.extract_threshold("[tool.coverage.report]\nfail_under = 85\n") == 85
+
+    def test_fractional_flag_is_removed_from_addopts(self) -> None:
+        out = fct.remove_cov_fail_under_from_addopts(
+            'addopts = "-q --cov-fail-under=92.5"'
+        )
+        assert out == 'addopts = "-q"'
