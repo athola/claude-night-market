@@ -220,7 +220,8 @@ def calculate_priority(item: dict[str, Any]) -> float:
     # Calculate impact based on issue type
     impact = 0.0
     if issue_type == "high_failure_rate":
-        success_rate = item.get("success_rate", 100.0)
+        # No default: a missing rate read as 100% scored a failing skill 0.
+        success_rate = item["success_rate"]
         # Impact scales with failure severity: 0% success = 10, 50% = 5
         impact = max(0, (100.0 - success_rate) / FAILURE_IMPACT_DIVISOR)
     elif issue_type == "low_rating":
@@ -257,7 +258,7 @@ def _parse_summary_table(content: str) -> dict[str, dict[str, Any]]:
         return metrics
 
     for match in re.finditer(
-        r"\|\s*`([^`]+)`\s*\|\s*(\d+)\s*\|\s*([\d.]+)%\s*\|\s*([\d.]+)s\s*\|\s*([^\|]+)\s*\|",
+        r"\|\s*`([^`]+)`\s*\|\s*(\d+)\s*\|\s*([\d.]+)%\s*\|\s*(?:([\d.]+)s|N/A)\s*\|\s*([^\|]+)\s*\|",
         table_section,
     ):
         skill = match.group(1).strip()
@@ -272,11 +273,22 @@ def _parse_summary_table(content: str) -> dict[str, dict[str, Any]]:
         metrics[skill] = {
             "executions": int(match.group(2)),
             "success_rate": float(match.group(3)),
-            "avg_duration_s": float(match.group(4)),
+            # An untimed skill prints N/A; its row still carries the rate.
+            "avg_duration_s": float(match.group(4)) if match.group(4) else None,
             "avg_rating": rating,
         }
 
     return metrics
+
+
+def _fill_failure_rate(item: dict[str, Any]) -> None:
+    """Set success_rate and executions from the issue's Metric and Detail."""
+    rate = re.match(r"([\d.]+)% success rate", item.get("metric") or "")
+    if rate:
+        item["success_rate"] = float(rate.group(1))
+    runs = re.match(r"\d+/(\d+) failures", item.get("detail") or "")
+    if runs:
+        item["executions"] = int(runs.group(1))
 
 
 def _parse_high_impact(
@@ -304,6 +316,10 @@ def _parse_high_impact(
         # Enrich with summary table data
         if skill in summary_metrics:
             item.update(summary_metrics[skill])
+        # The summary table lists only the top 20 skills, so a failure-rate
+        # issue takes its rate and run count from its own fields.
+        if item["type"] == "high_failure_rate":
+            _fill_failure_rate(item)
         items.append(item)
     return items
 

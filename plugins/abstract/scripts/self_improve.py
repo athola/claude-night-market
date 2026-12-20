@@ -62,6 +62,9 @@ WEIGHTS = {
 #: friction-detector tiers.
 TIER_TWO = 6.0
 TIER_THREE = 12.0
+#: friction-detector Tier 2 recurrence rule: 3+ occurrences, 2+ sessions.
+RECUR_MIN_OCCURRENCES = 3
+RECUR_MIN_SESSIONS = 2
 
 #: friction-detector recency_factor: (max age in days, factor).
 _RECENCY = ((7, 1.0), (14, 0.7), (30, 0.4))
@@ -545,8 +548,10 @@ def _recency(age_days: float) -> float:
 def aggregate(digests: Iterable[dict], now: datetime | None = None) -> list[dict]:
     """Score each fingerprint across digests, highest first.
 
-    ``score = sum(weight * recency) / sessions_seen``, the friction-detector
-    graduation formula, with recency taken from each session's start.
+    ``score = sum(weight * recency)``, with recency taken from each session's
+    start. Tier 2 and above also need the friction-detector recurrence rule,
+    3+ occurrences across 2+ sessions. A per-session average was used before
+    and fell when a pattern showed up in one more session.
     """
     now = now or datetime.now(timezone.utc)
     weighted: dict[str, float] = defaultdict(float)
@@ -564,8 +569,15 @@ def aggregate(digests: Iterable[dict], now: datetime | None = None) -> list[dict
             example.setdefault(fp, {**signal, "session_id": digest.get("session_id")})
     rows = []
     for fp, total in weighted.items():
-        score = total / len(sessions[fp])
-        tier = 3 if score >= TIER_THREE else 2 if score >= TIER_TWO else 1
+        score = total
+        recurs = (
+            occurrences[fp] >= RECUR_MIN_OCCURRENCES
+            and len(sessions[fp]) >= RECUR_MIN_SESSIONS
+        )
+        if not recurs:
+            tier = 1
+        else:
+            tier = 3 if score >= TIER_THREE else 2 if score >= TIER_TWO else 1
         rows.append(
             {
                 "fingerprint": fp,

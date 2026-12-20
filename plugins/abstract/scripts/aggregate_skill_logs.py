@@ -715,6 +715,15 @@ def extract_pinned_section(content: str) -> str:
 _MAX_TREND_SKILLS = 20
 
 
+def _trend_label(trend: float) -> str:
+    """Name a PerformanceTracker trend: positive improves, negative degrades."""
+    if trend > 0:
+        return "improving"
+    if trend < 0:
+        return "degrading"
+    return "flat"
+
+
 def _format_performance_trends() -> list[str]:
     """Format per-skill trends from PerformanceTracker, or nothing."""
     if not _HAS_PERFORMANCE_TRACKER:
@@ -736,7 +745,7 @@ def _format_performance_trends() -> list[str]:
             seen.add(ref)
             trend = tracker.get_improvement_trend(ref)
             if trend is not None:
-                direction = "improving" if trend > 0 else "degrading"
+                direction = _trend_label(trend)
                 lines.append(f"- `{ref}`: {direction} (trend: {trend:+.3f})")
             if len(seen) >= _MAX_TREND_SKILLS:
                 break

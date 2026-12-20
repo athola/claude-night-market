@@ -60,7 +60,7 @@ Tier 3: Graduated Rule (CLAUDE.md or skill update)
 ### Graduation Formula
 
 ```
-graduation_score = (weighted_count * recency_factor) / sessions_seen
+graduation_score = sum(weight * recency_factor) over occurrences
 
 recency_factor:
   last 7 days  = 1.0
@@ -70,6 +70,7 @@ recency_factor:
 
 Tier 2 threshold: graduation_score >= 6.0
 Tier 3 proposal:  graduation_score >= 12.0
+Both tiers also need 3+ occurrences across 2+ sessions.
 ```
 
 ## Detection Workflow

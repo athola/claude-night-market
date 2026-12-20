@@ -339,7 +339,7 @@ def _digest(session: str, fingerprints: list[str], days_ago: int) -> dict:
 class TestAggregate:
     """Scenario: graduation uses the friction-detector formula."""
 
-    def test_recent_recurring_signal_reaches_tier_two(self) -> None:
+    def test_recent_recurring_signal_reaches_tier_three(self) -> None:
         now = datetime(2026, 12, 15, tzinfo=timezone.utc)
         digests = [
             _digest("s1", ["hook_block:x", "hook_block:x"], 1),
@@ -349,8 +349,8 @@ class TestAggregate:
         rows = {r["fingerprint"]: r for r in aggregate(digests, now=now)}
 
         assert rows["hook_block:x"]["sessions"] == 3
-        assert rows["hook_block:x"]["score"] == pytest.approx(6.0)
-        assert rows["hook_block:x"]["tier"] == 2
+        assert rows["hook_block:x"]["score"] == pytest.approx(18.0)
+        assert rows["hook_block:x"]["tier"] == 3
         assert rows["reread:y"]["tier"] == 1
 
     def test_old_signals_decay(self) -> None:
