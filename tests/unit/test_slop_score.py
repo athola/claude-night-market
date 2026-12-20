@@ -1710,3 +1710,41 @@ class TestPathsWithSpaces:
             docs.append(str(doc))
         result = self._gate("\n".join(docs))
         assert result.returncode == 0, result.stdout[-400:] + result.stderr[-400:]
+
+
+class TestLiteralPrefilter:
+    """A literal rule whose text is absent from a body is not run on it."""
+
+    def test_every_vocabulary_rule_carries_a_needle(self) -> None:
+        """tier1, tier2 and sycophantic rules are literals, so all qualify."""
+        literal = {"tier1", "tier2", "sycophantic"}
+        for rules in (slop_score._rules(), slop_score._audit_rules()):
+            for category, regex, _ in rules:
+                if category in literal:
+                    assert regex in slop_score._NEEDLES, (category, regex.pattern)
+
+    @pytest.mark.parametrize("root", ["docs", "book/src", "plugins/scribe"])
+    def test_scores_and_findings_equal_the_unfiltered_scan(
+        self, root: str, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """GIVEN a real corpus THEN the filter changes no score or finding."""
+        texts = [
+            Path(path).read_text(encoding="utf-8", errors="replace")
+            for path in slop_score._iter_markdown([str(REPO_ROOT / root)])
+        ]
+        texts.append("A ROBUST plan, a robuſt plan, and a seamleſs one.")
+        filtered = [(slop_score.score_text(t), slop_score.audit_text(t)) for t in texts]
+        monkeypatch.setattr(slop_score, "_NEEDLES", {})
+        unfiltered = [
+            (slop_score.score_text(t), slop_score.audit_text(t)) for t in texts
+        ]
+        assert filtered == unfiltered
+
+    def test_pytest_cache_readmes_are_not_scored(self, tmp_path: Path) -> None:
+        """pytest writes an untracked README.md into every .pytest_cache."""
+        cache = tmp_path / ".pytest_cache"
+        cache.mkdir()
+        (cache / "README.md").write_text("A robust cache.\n")
+        (tmp_path / "doc.md").write_text("The parser reads one line.\n")
+        found = slop_score._iter_markdown([str(tmp_path)])
+        assert [Path(p).name for p in found] == ["doc.md"]
