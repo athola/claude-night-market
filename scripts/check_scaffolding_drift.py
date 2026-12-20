@@ -40,10 +40,8 @@ def current_counts(root: Path) -> dict[str, int]:
     """Pressure hits per shipped skill, keyed ``plugin:name``."""
     scanner = _scanner()
     return {
-        row["skill"]: len(row["pressure"])
-        for row in (
-            scanner.audit_skill(d, root) for d in scanner.skill_dirs(root / "plugins")
-        )
+        f"{d.parent.parent.name}:{d.name}": len(scanner.pressure_hits(d))
+        for d in scanner.skill_dirs(root / "plugins")
     }
 
 

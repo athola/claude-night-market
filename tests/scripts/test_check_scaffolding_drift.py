@@ -88,3 +88,33 @@ class TestUpdate:
         monkeypatch.setattr(gate, "current_counts", lambda root: {"a:b": 0, "c:d": 1})
         assert gate.main(["--update"]) == 0
         assert json.loads(baseline.read_text())["max_pressure_hits"] == {"c:d": 1}
+
+
+class TestCountingCost:
+    """The gate reads only the skills it counts."""
+
+    def test_counts_skip_the_repository_reference_index(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """GIVEN an index that raises WHEN counting THEN counts still return.
+
+        Inbound references feed the audit's verdict, never the pressure
+        count, and building their index reads every file under plugins/.
+        """
+        scanner = gate._scanner()
+
+        def refuse(root: Path) -> dict[str, tuple[str, ...]]:
+            raise AssertionError(f"reference index built for {root}")
+
+        monkeypatch.setattr(scanner, "_ref_index", refuse)
+        monkeypatch.setattr(gate, "_scanner", lambda: scanner)
+        counts = gate.current_counts(REPO_ROOT)
+        assert counts
+        assert all(isinstance(n, int) and n >= 0 for n in counts.values())
+
+    def test_pressure_hits_match_the_full_audit(self) -> None:
+        """GIVEN every shipped skill THEN the cheap count equals the audit's."""
+        scanner = gate._scanner()
+        for skill_dir in scanner.skill_dirs(REPO_ROOT / "plugins"):
+            row = scanner.audit_skill(skill_dir, REPO_ROOT)
+            assert scanner.pressure_hits(skill_dir) == row["pressure"], row["skill"]

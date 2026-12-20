@@ -69,7 +69,15 @@ _INLINE = re.compile(r"`([^`\n]+)`")
 _PATHLIKE = re.compile(r"/|\.(py|sh|md|json|toml|ya?ml|lock)$")
 _NUMBER = re.compile(r"(?<![\w.])\d[\d,]*(?:\.\d+)?%?(?![\w.])")
 _SHELL = {"", "bash", "sh", "shell", "console", "zsh"}
-_SKIP_DIRS = {".git", ".venv", "node_modules", "__pycache__", "htmlcov"}
+_SKIP_DIRS = {
+    ".git",
+    ".venv",
+    ".uv-cache",
+    ".pytest_cache",
+    "node_modules",
+    "__pycache__",
+    "htmlcov",
+}
 
 
 def _split(text: str) -> tuple[str, str]:
@@ -148,18 +156,35 @@ def _inbound(skill_dir: Path, ref: str, root: Path) -> int:
     return sum(1 for path in paths if not str(Path(path).resolve()).startswith(own))
 
 
-def audit_skill(skill_dir: Path, root: Path) -> dict[str, Any]:
-    """Audit one skill directory against the repository at ``root``."""
-    skill_md = skill_dir / "SKILL.md"
-    frontmatter, body = _split(skill_md.read_text())
-    plugin = skill_dir.parent.parent.name
-    ref = f"{plugin}:{skill_dir.name}"
+def _bodies(skill_dir: Path) -> tuple[str, list[tuple[str, str]]]:
+    """The SKILL.md frontmatter, and each body keyed by its relative path."""
+    frontmatter, body = _split((skill_dir / "SKILL.md").read_text())
     texts = [("SKILL.md", body)]
     texts += [
         (str(p.relative_to(skill_dir)), _split(p.read_text())[1])
         for p in sorted((skill_dir / "modules").glob("*.md"))
     ]
-    pressure = [hit for source, text in texts for hit in _pressure(text, source)]
+    return frontmatter, texts
+
+
+def _pressure_in(texts: list[tuple[str, str]]) -> list[dict[str, Any]]:
+    return [hit for source, text in texts for hit in _pressure(text, source)]
+
+
+def pressure_hits(skill_dir: Path) -> list[dict[str, Any]]:
+    """Pressure hits in one skill, read without the repository index.
+
+    The drift gate needs only this count, so it skips the inbound-reference
+    scan that ``audit_skill`` runs over every file under ``plugins/``.
+    """
+    return _pressure_in(_bodies(skill_dir)[1])
+
+
+def audit_skill(skill_dir: Path, root: Path) -> dict[str, Any]:
+    """Audit one skill directory against the repository at ``root``."""
+    frontmatter, texts = _bodies(skill_dir)
+    ref = f"{skill_dir.parent.parent.name}:{skill_dir.name}"
+    pressure = _pressure_in(texts)
     local = sum(_local_facts(text) for _, text in texts)
     inbound = _inbound(skill_dir, ref, root)
     if pressure:
