@@ -320,6 +320,13 @@ def _parse_high_impact(
         # issue takes its rate and run count from its own fields.
         if item["type"] == "high_failure_rate":
             _fill_failure_rate(item)
+            if "success_rate" not in item:
+                print(
+                    f"[auto_promote] no success rate readable for '{skill}'; "
+                    "skipping its high_failure_rate issue",
+                    file=sys.stderr,
+                )
+                continue
         items.append(item)
     return items
 

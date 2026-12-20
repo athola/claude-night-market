@@ -109,3 +109,18 @@ class TestGraduationTiers:
 def test_trend_label_has_a_flat_band(trend: float, label: str) -> None:
     """AB-M5: a trend of exactly zero is flat, not degrading."""
     assert aggregate_skill_logs._trend_label(trend) == label
+
+
+def test_unparseable_failure_rate_is_skipped_with_a_warning(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """LEARNINGS.md is input: an issue with no readable rate is skipped, not fatal."""
+    text = (
+        _UNTIMED_FAILING_SKILL.replace("| `abstract:x` | 6 | 33.3% | N/A | N/A |\n", "")
+        .replace("33.3% success rate", "mostly failing")
+        .replace("4/6 failures", "several failures")
+    )
+    items = auto_promote_learnings.parse_improvement_items(text)
+
+    assert [i for i in items if i["type"] == "high_failure_rate"] == []
+    assert "abstract:x" in capsys.readouterr().err
