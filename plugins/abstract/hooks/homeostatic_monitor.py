@@ -418,11 +418,8 @@ def _stewardship_velocity(project_dir: Path) -> int:
     if not actions_file.exists():
         return 0
     try:
-        return sum(
-            1
-            for line in actions_file.read_text(encoding="utf-8").splitlines()
-            if line.strip()
-        )
+        with actions_file.open(encoding="utf-8") as lines:
+            return sum(1 for line in lines if line.strip())
     except FileNotFoundError:
         return 0
     except OSError as e:

@@ -367,13 +367,31 @@ class TestStewardshipVelocity:
         def boom(*args: object, **kwargs: object) -> str:
             raise OSError("disk gone")
 
-        monkeypatch.setattr(Path, "read_text", boom)
+        monkeypatch.setattr(Path, "open", boom)
 
         assert hm._stewardship_velocity(tmp_path) == 0
 
         stderr = capsys.readouterr().err
         assert str(actions_file) in stderr
         assert "disk gone" in stderr
+
+    def test_streams_the_tracker_rather_than_loading_it_whole(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Given: an append-only tracker, which grows for the life of a project
+        When: _stewardship_velocity counts it on every prompt
+        Then: it reads line by line and never loads the whole file
+        """
+        actions_dir = tmp_path / ".claude" / "stewardship"
+        actions_dir.mkdir(parents=True)
+        (actions_dir / "actions.jsonl").write_text('{"a": 1}\n' * 500)
+
+        def whole_file(*args: object, **kwargs: object) -> str:
+            raise AssertionError("the tracker was loaded whole")
+
+        monkeypatch.setattr(Path, "read_text", whole_file)
+
+        assert hm._stewardship_velocity(tmp_path) == 500
 
 
 class TestBuildOutput:
