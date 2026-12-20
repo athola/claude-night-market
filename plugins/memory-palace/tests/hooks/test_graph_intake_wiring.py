@@ -269,16 +269,23 @@ class TestOneGraphRegistration:
     """
 
     @pytest.mark.parametrize(
-        "hook", [local_doc_processor, web_research_handler], ids=lambda m: m.__name__
+        ("hook", "helper"),
+        [
+            # local_doc_processor imports the helper at call time, after
+            # its fast paths, so the patch goes where the name is defined.
+            (local_doc_processor, "shared.graph_entity.try_register_graph_entity"),
+            (web_research_handler, "web_research_handler.try_register_graph_entity"),
+        ],
+        ids=["local_doc_processor", "web_research_handler"],
     )
-    def test_each_hook_passes_its_own_label(self, hook: object) -> None:
+    def test_each_hook_passes_its_own_label(self, hook: object, helper: str) -> None:
         """The wrapper names the hook, so a skipped write says where.
 
         GIVEN an intake hook
         WHEN its registration wrapper is called
         THEN the shared helper receives the entity and the hook's name.
         """
-        with patch.object(hook, "try_register_graph_entity") as shared:
+        with patch(helper) as shared:
             hook._try_register_graph_entity(Path("/p"), "e1", "Name", "doc")
 
         shared.assert_called_once_with(
@@ -365,7 +372,7 @@ class TestPartialReadsAreNotIndexed:
 
         with (
             patch("sys.stdin", StringIO(json.dumps(payload))),
-            patch.object(local_doc_processor, "get_config", must_not_run),
+            patch("shared.config.get_config", must_not_run),
             pytest.raises(SystemExit) as stopped,
         ):
             local_doc_processor.main()
