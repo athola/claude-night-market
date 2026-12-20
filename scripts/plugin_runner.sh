@@ -7,6 +7,11 @@
 # Each runner argument is the name of a function that takes one plugin
 # directory. It is called with `|| true` so one failing plugin does not
 # stop the loop. The runner records the outcome in the arrays.
+#
+# PLUGIN_JOBS=N runs N plugins at once (default 1, in series). Each job's
+# output is held and replayed in plugin order, so the log reads the same.
+# PLUGIN_TIMEOUT_S bounds each command a runner wraps in plugin_timeout
+# (default 1800 s, 0 for none).
 
 # depcheck "UTILITY...": return 1, logging the missing ones, unless every
 # space-separated utility is on PATH.
@@ -32,14 +37,96 @@ is_plugin_dir() {
   [ -f "${dir}/.claude-plugin/plugin.json" ] || [ -f "${dir}/openpackage.yml" ]
 }
 
-# run_each_plugin RUNNER: run RUNNER on every plugin under plugins/.
-run_each_plugin() {
-  local runner="${1}" plugin_dir
-  for plugin_dir in plugins/*/; do
-    if is_plugin_dir "${plugin_dir}"; then
-      "${runner}" "${plugin_dir}" || true
+# plugin_timeout CMD...: run CMD, stopped after PLUGIN_TIMEOUT_S seconds
+# with exit 124. Without timeout(1), as on stock macOS, CMD runs unbounded.
+plugin_timeout() {
+  local limit="${PLUGIN_TIMEOUT_S:-1800}"
+  case "${limit}" in
+    0) "$@"; return ;;
+  esac
+  if command -v timeout >/dev/null 2>&1; then
+    timeout --kill-after=30 "${limit}" "$@"
+  else
+    "$@"
+  fi
+}
+
+# _save_outcomes FILE_PREFIX P S F: write the entries each outcome array
+# gained past the base lengths P, S and F, one entry per line.
+_save_outcomes() {
+  printf '%s\n' ${PASSED_PLUGINS[@]+"${PASSED_PLUGINS[@]:${2}}"} >"${1}.passed"
+  printf '%s\n' ${SKIPPED_PLUGINS[@]+"${SKIPPED_PLUGINS[@]:${3}}"} >"${1}.skipped"
+  printf '%s\n' ${FAILED_PLUGINS[@]+"${FAILED_PLUGINS[@]:${4}}"} >"${1}.failed"
+}
+
+# _load_outcomes FILE_PREFIX: append what _save_outcomes wrote.
+_load_outcomes() {
+  local entry
+  while IFS= read -r entry; do
+    if [ -n "${entry}" ]; then PASSED_PLUGINS+=("${entry}"); fi
+  done <"${1}.passed"
+  while IFS= read -r entry; do
+    if [ -n "${entry}" ]; then SKIPPED_PLUGINS+=("${entry}"); fi
+  done <"${1}.skipped"
+  while IFS= read -r entry; do
+    if [ -n "${entry}" ]; then FAILED_PLUGINS+=("${entry}"); fi
+  done <"${1}.failed"
+}
+
+# run_dirs RUNNER DIR...: run RUNNER on each DIR, PLUGIN_JOBS at a time.
+# Jobs run in batches of PLUGIN_JOBS, because `wait -n` needs bash 4.3.
+run_dirs() {
+  local runner="${1}" jobs="${PLUGIN_JOBS:-1}" dir work count=0 index=0
+  local pids=()
+  shift
+  case "${jobs}" in
+    "" | *[!0-9]* | 0) jobs=1 ;;
+  esac
+  if [ "${jobs}" -le 1 ] || [ "${#}" -le 1 ]; then
+    for dir in "$@"; do
+      "${runner}" "${dir}" || true
+    done
+    return 0
+  fi
+
+  # A job starts with the parent's arrays and saves only what it adds.
+  local base_p="${#PASSED_PLUGINS[@]}" base_s="${#SKIPPED_PLUGINS[@]}"
+  local base_f="${#FAILED_PLUGINS[@]}"
+  work=$(mktemp -d)
+  for dir in "$@"; do
+    count=$((count + 1))
+    (
+      "${runner}" "${dir}" >"${work}/${count}.log" 2>&1 || true
+      _save_outcomes "${work}/${count}" "${base_p}" "${base_s}" "${base_f}"
+      if declare -F _cleanup_temp >/dev/null; then
+        _cleanup_temp
+      fi
+    ) &
+    pids+=("$!")
+    if [ "${#pids[@]}" -ge "${jobs}" ]; then
+      wait "${pids[@]}" || true
+      pids=()
     fi
   done
+  wait || true
+
+  while [ "${index}" -lt "${count}" ]; do
+    index=$((index + 1))
+    cat "${work}/${index}.log"
+    _load_outcomes "${work}/${index}"
+  done
+  rm -r "${work}"
+}
+
+# run_each_plugin RUNNER: run RUNNER on every plugin under plugins/.
+run_each_plugin() {
+  local runner="${1}" plugin_dir dirs=()
+  for plugin_dir in plugins/*/; do
+    if is_plugin_dir "${plugin_dir}"; then
+      dirs+=("${plugin_dir}")
+    fi
+  done
+  run_dirs "${runner}" ${dirs[@]+"${dirs[@]}"}
 }
 
 # run_changed_plugins RUNNER PATHS: run RUNNER on each plugin directory
@@ -56,27 +143,30 @@ run_changed_plugins() {
       ;;
   esac
 
+  local dirs=()
   while IFS= read -r plugin_dir; do
     if [ -d "${plugin_dir}" ]; then
-      "${runner}" "${plugin_dir}" || true
+      dirs+=("${plugin_dir}")
     fi
   done <<<"${changed_plugins}"
+  run_dirs "${runner}" ${dirs[@]+"${dirs[@]}"}
 }
 
 # run_named_plugins RUNNER NAME...: run RUNNER on plugins/NAME for each
 # NAME. A name with no directory is logged and counted as failed.
 run_named_plugins() {
-  local runner="${1}" plugin_name plugin_dir
+  local runner="${1}" plugin_name plugin_dir dirs=()
   shift
   for plugin_name in "$@"; do
     plugin_dir="plugins/${plugin_name}"
     if [ -d "${plugin_dir}" ]; then
-      "${runner}" "${plugin_dir}" || true
+      dirs+=("${plugin_dir}")
     else
       log "✗ Plugin not found: ${plugin_name}"
       FAILED_PLUGINS+=("${plugin_name}")
     fi
   done
+  run_dirs "${runner}" ${dirs[@]+"${dirs[@]}"}
 }
 
 # report_summary TITLE FAILURE_LINE SUCCESS_LINE: print the outcome

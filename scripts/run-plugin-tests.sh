@@ -149,7 +149,7 @@ run_plugin_tests() {
       local coverage_marker
       coverage_marker=$(mktemp "/tmp/coverage_marker_${plugin_name}_XXXXXX")
       _TEMP_FILES+=("${coverage_marker}")
-      if (cd "${plugin_dir}" && "${WITHOUT_GIT_ENV}" make test --quiet >"${temp_output}" 2>&1) &&
+      if (cd "${plugin_dir}" && plugin_timeout "${WITHOUT_GIT_ENV}" make test --quiet >"${temp_output}" 2>&1) &&
         enforce_coverage_threshold "${plugin_dir}" "${fail_under}" "${coverage_marker}" >>"${temp_output}" 2>&1; then
         log "  ✓ Tests passed"
         PASSED_PLUGINS+=("${plugin_name}")
@@ -165,7 +165,7 @@ run_plugin_tests() {
         cat "${temp_output}"
         log "Re-running with verbose output:"
         touch "${coverage_marker}"
-        (cd "${plugin_dir}" && "${WITHOUT_GIT_ENV}" make test 2>&1) &&
+        (cd "${plugin_dir}" && plugin_timeout "${WITHOUT_GIT_ENV}" make test 2>&1) &&
           enforce_coverage_threshold "${plugin_dir}" "${fail_under}" "${coverage_marker}" 2>&1
         FAILED_PLUGINS+=("${plugin_name}")
         rm -f "${temp_output}"
@@ -179,7 +179,7 @@ run_plugin_tests() {
     if grep -q "pytest" "${plugin_dir}/pyproject.toml" 2>/dev/null; then
       # Run using uv/pytest - capture output, show on failure.
       # Redirect stdout before stderr; see the Makefile branch above.
-      if (cd "${plugin_dir}" && "${WITHOUT_GIT_ENV}" uv run python -m pytest tests/ --tb=short --quiet ${cov_flag[@]+"${cov_flag[@]}"} >"${temp_output}" 2>&1); then
+      if (cd "${plugin_dir}" && plugin_timeout "${WITHOUT_GIT_ENV}" uv run python -m pytest tests/ --tb=short --quiet ${cov_flag[@]+"${cov_flag[@]}"} >"${temp_output}" 2>&1); then
         log "  ✓ Tests passed"
         PASSED_PLUGINS+=("${plugin_name}")
         rm -f "${temp_output}"
@@ -191,7 +191,7 @@ run_plugin_tests() {
         log "Output of the failing run:"
         cat "${temp_output}"
         log "Re-running with verbose output:"
-        (cd "${plugin_dir}" && "${WITHOUT_GIT_ENV}" uv run python -m pytest tests/ --tb=short ${cov_flag[@]+"${cov_flag[@]}"} 2>&1)
+        (cd "${plugin_dir}" && plugin_timeout "${WITHOUT_GIT_ENV}" uv run python -m pytest tests/ --tb=short ${cov_flag[@]+"${cov_flag[@]}"} 2>&1)
         FAILED_PLUGINS+=("${plugin_name}")
         rm -f "${temp_output}"
         return 1
