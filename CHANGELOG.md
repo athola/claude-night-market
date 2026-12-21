@@ -79,6 +79,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Dependency refresh, December 2026.** All 21 `uv.lock` files moved to
+  the newest releases their declared ranges allow. No range changed.
+  ruff 0.17.8 lints and formats the tree as before. The `mypy<2` and
+  `tree-sitter-language-pack<1.17` pins stay, for the reasons in their
+  comments. A `pip-audit` of every locked version finds advisories only
+  on the Python 3.9 and 3.10 branches, where each fix needs a newer
+  Python: filelock, pytest and anyio, plus requests and urllib3 through
+  conjure's `full` extra.
 - **Performance review, December 2026.** 25 hot spots fixed across
   hooks, gates and plugin libraries, each covered by a test. Outputs are
   unchanged unless a line below says so.
