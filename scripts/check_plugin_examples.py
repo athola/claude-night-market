@@ -158,7 +158,7 @@ def main() -> int:
     parser.add_argument(
         "--plugins-root",
         type=Path,
-        default=Path(__file__).parents[2] / "plugins",
+        default=Path(__file__).parents[1] / "plugins",
         help="Root directory containing plugins",
     )
     parser.add_argument(

@@ -39,7 +39,6 @@ addopts = [
     "--strict-config",
     "--tb=short",
     "-ra",
-    "--disable-warnings",
 ]
 # prototypes/ is collected alongside tests/. An unwired prototype is
 # still shipped code: forced-eval went out in a tagged release with 20

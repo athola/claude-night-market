@@ -28,13 +28,18 @@ status: ## Show project overview
 clean: ## Clean any generated files
 	@echo "Nothing to clean (markdown-only plugin)"
 
-# ---------- Quality (no-ops for markdown-only) ----------
+# ---------- Quality ----------
 .PHONY: typecheck type-check lint format test
 typecheck type-check: ## No-op: no Python code to check
 	@echo "No type checking needed (markdown-only plugin)"
 
-lint format test: ## No-op: no code to lint/format/test
+lint format: ## No-op: no code to lint/format
 	@echo "No $@ needed (markdown-only plugin)"
+
+# The skills are markdown, but tests/ checks their content. This target
+# was a no-op that printed "No test needed" over 31 passing tests.
+test: ## Run the paradigm content tests
+	@uv run python -m pytest tests/ --quiet
 
 # ---------- Demo/Dogfood Targets ----------
 demo-paradigms: ## List available architecture paradigms

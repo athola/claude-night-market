@@ -254,7 +254,7 @@ plugin-check: ## Run demo/dogfood checks across all plugins
 
 check-examples: ## Verify all plugins have proper examples
 	@echo "=== Checking Plugin Examples ==="
-	@python3 tests/integration/test_all_plugin_examples.py --report
+	@python3 scripts/check_plugin_examples.py --report
 	@echo ""
 	@echo "=== Example Check Complete ==="
 
