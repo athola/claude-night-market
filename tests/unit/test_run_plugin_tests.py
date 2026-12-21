@@ -731,3 +731,40 @@ class TestMakefilePluginsGetTheCoverageGate:
 
         assert result.returncode == 0, result.stdout + result.stderr
         assert (plugin / "addopts.txt").read_text() == ""
+
+
+class TestATimedOutSuiteIsNotRunAgain:
+    """Feature: a suite stopped by PLUGIN_TIMEOUT_S reports once.
+
+    The failure branch re-ran every failing suite verbose under a fresh
+    timeout, so a hung suite cost the limit twice before it reported: about
+    an hour at the 1800 s default, with the pre-commit hook blocking the
+    commit throughout.
+    """
+
+    @pytest.mark.unit
+    def test_a_hung_make_test_runs_once(self, tmp_path: Path) -> None:
+        """
+        Scenario: make test outlives the limit
+        Given a plugin whose make test hangs and counts its runs
+        When the runner is invoked with a one-second limit
+        Then the suite ran once, the plugin failed, and the log says why.
+        """
+        repo = _fake_repo(tmp_path)
+        plugin = _add_plugin(repo, "hung")
+        (plugin / "tests").mkdir()
+        (plugin / "Makefile").write_text("test:\n\techo run >> runs.txt\n\tsleep 20\n")
+
+        result = subprocess.run(
+            [str(repo / "scripts" / "run-plugin-tests.sh"), "--all"],
+            capture_output=True,
+            text=True,
+            cwd=repo,
+            env={**os.environ, "PLUGIN_TIMEOUT_S": "1"},
+            timeout=60,
+            check=False,
+        )
+
+        assert result.returncode == 1, result.stdout + result.stderr
+        assert (plugin / "runs.txt").read_text().count("run") == 1
+        assert "timed out after 1s" in result.stdout

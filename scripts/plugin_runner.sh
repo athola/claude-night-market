@@ -81,6 +81,12 @@ plugin_timeout() {
   return "${rc}"
 }
 
+# timed_out STATUS: true when plugin_timeout stopped the command, which
+# exits 124 on TERM and 137 when it had to send KILL.
+timed_out() {
+  [ "${1}" -eq 124 ] || [ "${1}" -eq 137 ]
+}
+
 # _kill_tree PID: TERM PID and every descendant, children first, so none
 # is reparented out of reach before it is signalled.
 _kill_tree() {
