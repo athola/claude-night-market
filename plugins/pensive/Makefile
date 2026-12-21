@@ -311,22 +311,9 @@ demo-skill-history: ## Demo skill usage history (LIVE)
 	@echo ""
 	@echo "Use /pensive:skill-history for detailed analysis."
 
-demo-skill-review: ## Demo skill quality review (LIVE)
+demo-skill-review: ## Demo skill execution metrics from the local log store (LIVE)
 	@echo "=== Pensive Skill Review Demo (LIVE) ==="
-	@echo ""
-	@echo "Skill frontmatter validation:"
-	@for skill in skills/*/SKILL.md; do \
-		name=$$(basename $$(dirname "$$skill")); \
-		has_name=$$(head -20 "$$skill" | grep -c '^name:' || true); \
-		has_desc=$$(head -20 "$$skill" | grep -c '^description:' || true); \
-		if [ "$$has_name" -gt 0 ] && [ "$$has_desc" -gt 0 ]; then \
-			echo "  [OK] $$name"; \
-		else \
-			echo "  [WARN] $$name - missing frontmatter"; \
-		fi; \
-	done
-	@echo ""
-	@echo "Use /pensive:skill-review for comprehensive review."
+	@python3 scripts/skill_review.py --recommendations --top 10
 
 demo-pensive-commands: demo-full-review demo-api-review demo-architecture-review demo-bug-review demo-rust-review demo-test-review demo-math-review demo-makefile-review demo-shell-review demo-refine-code demo-skill-history demo-skill-review ## Run all pensive documented command demos
 	@echo ""
@@ -368,8 +355,8 @@ test-refine-code: ## Test code refinement (runs refinement tests)
 test-skill-history: ## Test skill history (not applicable: skill-only, no unit tests)
 	@echo "Not applicable: skill-history is a skill-only command with no unit tests"
 
-test-skill-review: ## Test skill review (not applicable: skill-only, no unit tests)
-	@echo "Not applicable: skill-review is a skill-only command with no unit tests"
+test-skill-review: ## Test the skill-review metrics script
+	$(PYTEST) tests/unit/test_skill_review.py -v
 
 # ---------------------------------------------------------------------------
 # performance-review: AST-based time/space complexity hotspot detection.
