@@ -53,9 +53,8 @@ with that in mind:
 Test, dogfood and fixture sessions are skipped. Fixture runs once wrote
 into the live store (Discussion #654). If the homeostatic monitor flags a
 skill this report calls healthy, its `.history.json` still holds those
-runs: rebuild it with
-`plugins/abstract/scripts/rebuild_skill_history.py`, a dry run until given
-`--apply`.
+runs. Commit `74ba4b7cf` added a one-shot script that rebuilds the history
+from the logs. It was run and then removed, and `git show` recovers it.
 
 ## Data source
 

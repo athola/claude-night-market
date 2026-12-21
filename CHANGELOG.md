@@ -176,10 +176,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     `<plugin>/<skill>/<date>.jsonl` with `continual_metrics`, and every
     list came back empty. It now reads the real layout, computes the gap
     from the outcomes, and skips test and dogfood sessions.
-  - abstract: `scripts/rebuild_skill_history.py` rebuilds
-    `.history.json` from the logs without the fixture runs written
-    before Discussion #654. On the recorded store those runs held
-    `abstract:skill-auditor` at a 0.80 gap. Dry run by default.
+  - abstract: a one-shot script rebuilt `.history.json` from the logs
+    without the fixture runs written before Discussion #654, which held
+    `abstract:skill-auditor` at a 0.80 gap. The 317 fixture entries
+    moved from the logs to `logs.synthetic-archive/`. The script was
+    run and removed. Commit `74ba4b7cf` holds it for other stores.
   - pensive: `/skill-review` and `/skill-history` documented options
     no code implemented. `scripts/skill_review.py` and
     `scripts/skill_history.py` now back every one. The docs use the

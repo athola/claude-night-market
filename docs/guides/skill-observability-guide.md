@@ -79,8 +79,9 @@ rates across all skills in a session.
 the JSONL logs, skipping test and dogfood sessions.
 `.history.json` cannot make that cut, because it keeps no session ids.
 Fixture runs written before Discussion #654 are still in it and can flag a
-healthy skill. `plugins/abstract/scripts/rebuild_skill_history.py` rebuilds
-it from the logs, as a dry run until given `--apply`.
+healthy skill. Commit `74ba4b7cf` added a one-shot script that rebuilds
+the history from the logs. It was run and then removed, and `git show`
+recovers it.
 
 ## Technical Constraints
 
