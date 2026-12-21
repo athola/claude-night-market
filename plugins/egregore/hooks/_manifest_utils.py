@@ -10,6 +10,13 @@ import os
 import sys
 from pathlib import Path
 
+# Hooks import helpers kept in scripts/, as pytest does through
+# pythonpath. Every hook imports this module first, so the path is set
+# before those imports run.
+SCRIPTS_DIR = Path(__file__).resolve().parent.parent / "scripts"
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+
 
 def consume_stdin() -> None:
     """Consume and discard stdin JSON payload."""

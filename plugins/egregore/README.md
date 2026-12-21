@@ -96,6 +96,10 @@ checks every 5 minutes and relaunches after cooldown.
 **Crashes:** The watchdog detects stale pidfiles (process
 died) and relaunches automatically. An alert is created
 as a GitHub issue so the overseer knows what happened.
+A session that starts with active work records its own
+pid in `.egregore/pid`. An interactive `/egregore:summon`
+session therefore counts as running, and the watchdog
+starts no second session beside it.
 
 ## Notifications
 

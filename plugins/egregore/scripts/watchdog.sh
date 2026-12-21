@@ -103,10 +103,25 @@ check_cooldown() {
   fi
 }
 
+# Exits 0 when the word names claude: its basename starts with claude, or
+# it sits under a claude/versions/ directory, where the native installer
+# keeps binaries named after their version.
+names_claude() {
+  case "${1##*/}" in
+    claude*) return 0 ;;
+  esac
+  case "${1}" in
+    */claude/versions/*) return 0 ;;
+  esac
+  return 1
+}
+
 # Exits 0 when the recorded session is still alive. A pidfile survives a
 # reboot, and by then its pid may name any process, so a live pid counts
-# only when ps names it claude. An npm install runs claude as
-# `node /path/to/claude`, where ps names node and the arguments name claude.
+# only when it is claude. Only the program and its first operand are
+# consulted: an npm install runs `node /path/to/claude`, and the native
+# installer runs a version-named binary ps reports as e.g. 2.1.346. A
+# claude path later in the arguments says nothing about the process.
 check_running() {
   [ -f "${PIDFILE}" ] || return 0
   pid=$(cat "${PIDFILE}")
@@ -114,13 +129,15 @@ check_running() {
     # The pid can exit between kill -0 and ps; under set -e a failed ps
     # would abort the tick with no log line.
     comm="$(ps -p "${pid}" -o comm= 2>/dev/null)" || comm=""
-    case "${comm##*/}" in
-      claude*) exit 0 ;; # session alive
-    esac
     args="$(ps -p "${pid}" -o args= 2>/dev/null)" || args=""
-    case " ${args} " in
-      *" claude "* | *"/claude "*) exit 0 ;; # session alive behind a shim
-    esac
+    read -r argv0 argv1 _ <<ARGS || true
+${args}
+ARGS
+    for word in "${comm}" "${argv0:-}" "${argv1:-}"; do
+      if [ -n "${word}" ] && names_claude "${word}"; then
+        exit 0 # session alive
+      fi
+    done
     wlog "pid ${pid} is alive but is '${comm}', not claude: the pid was reused. Cleaning up."
   else
     wlog "Stale pid ${pid} detected (crash). Cleaning up."
