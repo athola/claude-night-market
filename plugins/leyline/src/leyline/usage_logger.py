@@ -19,7 +19,7 @@ import json
 import logging
 import time
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -27,6 +27,16 @@ from leyline.atomic_file import read_json_object, write_atomic
 from leyline.plugin_data import claude_home
 
 _log = logging.getLogger(__name__)
+
+
+def _utc_now_naive() -> datetime:
+    """Current UTC as a naive datetime, the shape stored entries use.
+
+    ``datetime.utcnow`` returns the same value and is deprecated.
+    Dropping the tzinfo keeps new stamps identical to old ones and keeps
+    the cutoff comparable with entries parsed from disk.
+    """
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 @dataclass
@@ -236,7 +246,7 @@ class UsageLogger:
         timing out while it is in use.
         """
         entry = LogEntry(
-            timestamp=datetime.utcnow().isoformat() + "Z",
+            timestamp=_utc_now_naive().isoformat() + "Z",
             session_id=self.session_id,
             service=self.service,
             operation=event.operation,
@@ -259,7 +269,7 @@ class UsageLogger:
         if not self.log_file.exists():
             return []
 
-        cutoff = datetime.utcnow() - timedelta(hours=hours)
+        cutoff = _utc_now_naive() - timedelta(hours=hours)
         operations = []
 
         for line in self.log_file.read_text().splitlines():
