@@ -874,3 +874,60 @@ def test_bare_name_keeps_the_part_after_the_last_separator(
     Then it returns the part after the last separator, or the name itself.
     """
     assert bare_name(qualified_name) == expected
+
+
+class TestPerFileDeletesUseAnIndex:
+    """A build replaces every changed file, so each per-file delete must be a
+    lookup. A scan per file makes one build cost files times nodes.
+    """
+
+    @staticmethod
+    def _delete_plans(store: GraphStore, action) -> list[str]:
+        statements: list[str] = []
+        store._conn.set_trace_callback(statements.append)
+        try:
+            action()
+        finally:
+            store._conn.set_trace_callback(None)
+        return [
+            row[3]
+            for sql in statements
+            if sql.lstrip().upper().startswith("DELETE")
+            for row in store._conn.execute("EXPLAIN QUERY PLAN " + sql)
+        ]
+
+    @pytest.mark.unit
+    def test_store_file_and_delete_files_never_scan(self, store: GraphStore) -> None:
+        store.store_file(
+            "src/a/b.py", [_make_node("src/a/b.py::f", file_path="src/a/b.py")], []
+        )
+        plans = self._delete_plans(
+            store,
+            lambda: store.store_file(
+                "src/a/b.py", [_make_node("src/a/b.py::g", file_path="src/a/b.py")], []
+            ),
+        )
+        plans += self._delete_plans(store, lambda: store.delete_files(["src/a/b.py"]))
+        assert plans, "no DELETE was traced"
+        scans = [p for p in plans if p.startswith("SCAN") and not p.endswith(":M5")]
+        assert scans == []
+
+    @pytest.mark.unit
+    def test_indexed_fts_delete_spares_a_path_that_contains_this_one(
+        self, store: GraphStore
+    ) -> None:
+        store.store_file("a/b.py", [_make_node("a/b.py::f", file_path="a/b.py")], [])
+        store.store_file(
+            "x/a/b.py", [_make_node("x/a/b.py::f", file_path="x/a/b.py")], []
+        )
+        store.delete_files(["a/b.py"])
+        assert [n.qualified_name for n in store.search_fts("f")] == ["x/a/b.py::f"]
+
+    @pytest.mark.unit
+    def test_a_path_without_words_is_still_removed_from_search(
+        self, store: GraphStore
+    ) -> None:
+        store.store_file("_/-", [_make_node("_/-::f", file_path="_/-")], [])
+        store.delete_files(["_/-"])
+        rows = store._conn.execute("SELECT COUNT(*) FROM nodes_fts").fetchone()
+        assert rows[0] == 0

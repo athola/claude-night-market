@@ -63,6 +63,7 @@ CREATE TABLE IF NOT EXISTS edges (
 CREATE INDEX IF NOT EXISTS idx_edges_src ON edges(source_qn);
 CREATE INDEX IF NOT EXISTS idx_edges_tgt ON edges(target_qn);
 CREATE INDEX IF NOT EXISTS idx_edges_kind ON edges(kind);
+CREATE INDEX IF NOT EXISTS idx_edges_file ON edges(file_path);
 CREATE INDEX IF NOT EXISTS idx_edges_kind_src_tgt ON edges(kind, source_qn, target_qn);
 
 CREATE TABLE IF NOT EXISTS flows (
@@ -373,9 +374,27 @@ class GraphStore(SqliteGraphBase):
     def _delete_fts_rows(self, file_path: str) -> None:
         """Remove a file's search rows, when this database has an FTS index."""
         if self._has_fts:
+            self._delete_fts_rows_unchecked(file_path)
+
+    def _delete_fts_rows_unchecked(self, file_path: str) -> None:
+        """Remove a file's search rows through the FTS index.
+
+        An equality filter on an FTS5 column reads every row, which made a
+        build cost files times nodes. A column phrase MATCH is an index
+        lookup, and the equality on the same row then drops the phrase's
+        superset hits (``a/b.py`` also matches ``x/a/b.py``). A path with no
+        word characters gives an empty phrase, so it keeps the exact scan.
+        """
+        if not any(ch.isalnum() for ch in file_path):
             self._conn.execute(
                 "DELETE FROM nodes_fts WHERE file_path = ?", (file_path,)
             )
+            return
+        phrase = 'file_path : "' + file_path.replace('"', '""') + '"'
+        self._conn.execute(
+            "DELETE FROM nodes_fts WHERE nodes_fts MATCH ? AND file_path = ?",
+            (phrase, file_path),
+        )
 
     def node_count(self) -> int:
         """Return total node count."""
@@ -545,9 +564,7 @@ class GraphStore(SqliteGraphBase):
         with self._conn:
             # Remove stale FTS entries before deleting nodes
             try:
-                self._conn.execute(
-                    "DELETE FROM nodes_fts WHERE file_path = ?", (file_path,)
-                )
+                self._delete_fts_rows_unchecked(file_path)
             except sqlite3.OperationalError:
                 pass  # FTS unavailable
             self._conn.execute("DELETE FROM nodes WHERE file_path = ?", (file_path,))
