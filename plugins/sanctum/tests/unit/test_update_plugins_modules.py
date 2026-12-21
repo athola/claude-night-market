@@ -62,7 +62,7 @@ class TestPerformanceAnalyzer:
         """
         Scenario: Detecting skills with high stability gap
 
-        Given a skill with stability_gap > 0.3
+        Given a skill whose last five runs failed three times
         When performance analysis is run
         Then the skill should be flagged as unstable
         """
@@ -70,14 +70,19 @@ class TestPerformanceAnalyzer:
         log_file = temp_log_dir / "test.jsonl"
         timestamp = datetime.now().isoformat()
 
-        log_entry = {
-            "skill": "test-plugin:unstable-skill",
-            "timestamp": timestamp,
-            "outcome": "success",
-            "continual_metrics": {"stability_gap": 0.5},
-        }
-
-        log_file.write_text(json.dumps(log_entry))
+        outcomes = ["failure", "failure", "success", "failure", "success"]
+        log_file.write_text(
+            "\n".join(
+                json.dumps(
+                    {
+                        "skill": "test-plugin:unstable-skill",
+                        "timestamp": timestamp,
+                        "outcome": outcome,
+                    }
+                )
+                for outcome in outcomes
+            )
+        )
 
         analyzer = PerformanceAnalyzer(log_dir=temp_log_dir)
 
@@ -87,7 +92,7 @@ class TestPerformanceAnalyzer:
         # Assert
         assert len(result["unstable_skills"]) == 1
         assert result["unstable_skills"][0]["skill"] == "test-plugin:unstable-skill"
-        assert result["unstable_skills"][0]["stability_gap"] == 0.5
+        assert result["unstable_skills"][0]["stability_gap"] == 0.6
 
     @pytest.mark.unit
     def test_detects_recent_failures(self, temp_log_dir):

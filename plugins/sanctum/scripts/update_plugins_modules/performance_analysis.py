@@ -36,6 +36,22 @@ def _parse_timestamp(text: str) -> datetime | None:
 _SYNTHETIC_SESSION_PREFIXES = ("test-", "dogfood-", "fixture-")
 
 
+# Copied from abstract/hooks/shared/stability.py (ADR-0006), since plugins
+# cannot import each other. A unit test checks parity.
+_WINDOW = 5
+_RECENT_RUNS = 20
+
+
+def stability_gap(outcomes: list[int]) -> float:
+    """Shortfall from perfect of the worst 5-run window in the last 20 runs."""
+    if len(outcomes) < _WINDOW:
+        return 0.0
+    recent = outcomes[-_RECENT_RUNS:]
+    return 1.0 - min(
+        sum(recent[i : i + _WINDOW]) / _WINDOW for i in range(len(recent) - _WINDOW + 1)
+    )
+
+
 def _is_synthetic(entry: dict[str, Any]) -> bool:
     context = entry.get("context")
     session = context.get("session_id", "") if isinstance(context, dict) else ""
@@ -126,7 +142,7 @@ class PerformanceAnalyzer:
                         skill_stats[skill] = {
                             "success": 0,
                             "failure": 0,
-                            "latest_gap": None,
+                            "runs": [],
                         }
 
                     # Track outcomes
@@ -136,18 +152,12 @@ class PerformanceAnalyzer:
                     elif outcome in ["failure", "error"]:
                         skill_stats[skill]["failure"] += 1
 
-                    # Each entry records the gap as of its own run, so the
-                    # newest one is the current reading. Averaging them kept
-                    # a recovered skill flagged.
-                    metrics = entry.get("continual_metrics")
-                    if isinstance(metrics, dict) and "stability_gap" in metrics:
-                        when = timestamp or datetime.min.replace(tzinfo=timezone.utc)
-                        latest = skill_stats[skill]["latest_gap"]
-                        if latest is None or when >= latest[0]:
-                            skill_stats[skill]["latest_gap"] = (
-                                when,
-                                metrics["stability_gap"],
-                            )
+                    # The gap is computed from the outcomes. The snapshot an
+                    # entry stores was computed over the history at the time,
+                    # which may hold test runs or predate ADR-0006.
+                    skill_stats[skill]["runs"].append(
+                        (entry.get("timestamp", ""), 1 if outcome == "success" else 0)
+                    )
 
             except (json.JSONDecodeError, OSError, KeyError):
                 continue
@@ -170,12 +180,12 @@ class PerformanceAnalyzer:
             success_rate = stats["success"] / total
 
             # Check unstable skills (stability_gap > 0.3)
-            if stats["latest_gap"] is not None:
-                gap = stats["latest_gap"][1]
-                if gap > self.STABILITY_GAP_THRESHOLD:
-                    performance_data["unstable_skills"].append(
-                        {"skill": skill, "stability_gap": round(gap, 2)}
-                    )
+            outcomes = [ok for _, ok in sorted(stats["runs"], key=lambda r: str(r[0]))]
+            gap = stability_gap(outcomes)
+            if gap > self.STABILITY_GAP_THRESHOLD:
+                performance_data["unstable_skills"].append(
+                    {"skill": skill, "stability_gap": round(gap, 2)}
+                )
 
             # Check low success rate
             if success_rate < self.SUCCESS_RATE_THRESHOLD:

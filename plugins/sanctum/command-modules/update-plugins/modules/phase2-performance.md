@@ -20,7 +20,6 @@ Look for:
 
 - Unstable skills (stability_gap > 0.3)
 - Recent failure patterns
-- Performance degradation trends
 - Low success rates (< 80%)
 
 ## Step 2: Surface Recent Failures

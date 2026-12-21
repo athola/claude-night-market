@@ -7,12 +7,20 @@ key. The logger writes ``<plugin>/<skill>/<date>.jsonl`` and calls the key
 
 from __future__ import annotations
 
+import importlib.util
+import itertools
 import json
 from pathlib import Path
 
-from update_plugins_modules.performance_analysis import PerformanceAnalyzer
+from update_plugins_modules.performance_analysis import (
+    PerformanceAnalyzer,
+    stability_gap,
+)
 
 TS = "2099-01-01T00:00:{:02d}+00:00"
+ABSTRACT_STABILITY = (
+    Path(__file__).resolve().parents[3] / "abstract/hooks/shared/stability.py"
+)
 
 
 def _write(store: Path, entries: list[dict]) -> None:
@@ -25,7 +33,7 @@ def _write(store: Path, entries: list[dict]) -> None:
             f.write(json.dumps(entry) + "\n")
 
 
-def _entry(n: int, outcome: str, gap: float, session: str = "a1b2") -> dict:
+def _entry(n: int, outcome: str, gap: float = 0.0, session: str = "a1b2") -> dict:
     return {
         "skill": "demo:wobbly",
         "timestamp": TS.format(n),
@@ -35,37 +43,53 @@ def _entry(n: int, outcome: str, gap: float, session: str = "a1b2") -> dict:
     }
 
 
-def test_reads_the_nested_layout_the_logger_writes(tmp_path: Path) -> None:
-    _write(tmp_path, [_entry(i, "failure", 0.6) for i in range(5)])
+def _analyze(store: Path) -> dict:
+    return PerformanceAnalyzer(log_dir=store).analyze_plugin("demo", days=36500)
 
-    result = PerformanceAnalyzer(log_dir=tmp_path).analyze_plugin("demo", days=36500)
+
+def test_reads_the_nested_layout_the_logger_writes(tmp_path: Path) -> None:
+    _write(tmp_path, [_entry(i, "failure") for i in range(5)])
+
+    result = _analyze(tmp_path)
 
     assert result["recent_failures"] == [{"skill": "demo:wobbly", "failures": 5}]
-    assert result["unstable_skills"] == [{"skill": "demo:wobbly", "stability_gap": 0.6}]
+    assert result["unstable_skills"] == [{"skill": "demo:wobbly", "stability_gap": 1.0}]
 
 
-def test_the_latest_gap_decides_not_the_average(tmp_path: Path) -> None:
-    """Each entry carries the gap as of that run, so the newest is current.
+def test_one_stray_failure_is_not_instability(tmp_path: Path) -> None:
+    runs = ["success", "failure", "success", "success", "success", "success"]
+    _write(tmp_path, [_entry(i, o) for i, o in enumerate(runs)])
 
-    Averaging the snapshots kept a skill flagged long after it recovered.
-    """
-    early = [_entry(i, "failure", 0.8) for i in range(5)]
-    _write(tmp_path, [*early, _entry(9, "success", 0.0)])
+    assert _analyze(tmp_path)["unstable_skills"] == []
 
-    result = PerformanceAnalyzer(log_dir=tmp_path).analyze_plugin("demo", days=36500)
 
-    assert result["unstable_skills"] == []
+def test_gap_comes_from_the_outcomes_not_a_stored_snapshot(tmp_path: Path) -> None:
+    """A snapshot can carry a polluted history or the retired formula."""
+    _write(tmp_path, [_entry(i, "success", gap=0.39) for i in range(6)])
+
+    assert _analyze(tmp_path)["unstable_skills"] == []
 
 
 def test_test_sessions_are_not_real_usage(tmp_path: Path) -> None:
     """Fixture runs once wrote into the live store (Discussion #654)."""
-    fixtures = [_entry(i, "failure", 1.0, session="test-session") for i in range(8)]
-    _write(tmp_path, [*fixtures, _entry(9, "success", 0.0)])
+    fixtures = [_entry(i, "failure", session="test-session") for i in range(8)]
+    _write(tmp_path, [*fixtures, _entry(9, "success")])
 
-    result = PerformanceAnalyzer(log_dir=tmp_path).analyze_plugin("demo", days=36500)
-
-    assert result == {
+    assert _analyze(tmp_path) == {
         "unstable_skills": [],
         "recent_failures": [],
         "low_success_rate": [],
     }
+
+
+def test_gap_matches_abstract_for_every_short_sequence() -> None:
+    """The formula is copied, since plugins cannot import each other."""
+    spec = importlib.util.spec_from_file_location(
+        "abstract_stability", ABSTRACT_STABILITY
+    )
+    assert spec is not None and spec.loader is not None
+    abstract = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(abstract)
+    for n in range(12):
+        for runs in itertools.product((0, 1), repeat=n):
+            assert stability_gap(list(runs)) == abstract.stability_gap(list(runs))
