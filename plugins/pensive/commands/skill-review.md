@@ -19,6 +19,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/skill_review.py" [options]
 | Option | Effect |
 |--------|--------|
 | (none) | Every skill, most executed first |
+| `--plugin <name>` | One plugin's skills |
 | `--skill <plugin:skill>` | One skill |
 | `--unstable-only` | Skills with a stability gap above 0.3 |
 | `--top <n>` | The `n` most executed skills |

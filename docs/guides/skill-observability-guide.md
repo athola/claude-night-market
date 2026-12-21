@@ -75,10 +75,12 @@ rates across all skills in a session.
 
 ### Stability Monitoring
 
-The stability gap for the top 10 most brittle skills can be calculated by
-processing `.history.json`.
-This analysis identifies candidates for refactoring by ranking them by their
-accuracy variance.
+`/pensive:skill-review --unstable-only` ranks skills by stability gap from
+the JSONL logs, skipping test and dogfood sessions.
+`.history.json` cannot make that cut, because it keeps no session ids.
+Fixture runs written before Discussion #654 are still in it and can flag a
+healthy skill. `plugins/abstract/scripts/rebuild_skill_history.py` rebuilds
+it from the logs, as a dry run until given `--apply`.
 
 ## Technical Constraints
 

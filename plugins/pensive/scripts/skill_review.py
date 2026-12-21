@@ -13,7 +13,7 @@ errors. A skill that loads and is then followed badly still logs a success.
 
 Standard library only, Python 3.9.
 
-Usage: skill_review.py [--skill REF] [--unstable-only] [--top N]
+Usage: skill_review.py [--plugin NAME] [--skill REF] [--unstable-only] [--top N]
                        [--all-plugins] [--recommendations]
                        [--format text|json] [--log-dir DIR]
 """
@@ -170,6 +170,7 @@ def _text(summaries: list[dict], recommendations: bool) -> str:
 def main(argv: list[str] | None = None) -> int:
     """Print the report the arguments select."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--plugin")
     parser.add_argument("--skill")
     parser.add_argument("--unstable-only", action="store_true")
     parser.add_argument("--top", type=int)
@@ -181,6 +182,8 @@ def main(argv: list[str] | None = None) -> int:
 
     log_dir = args.log_dir or default_log_dir()
     summaries = summarize(log_dir) if log_dir.is_dir() else []
+    if args.plugin:
+        summaries = [s for s in summaries if s["plugin"] == args.plugin]
     if args.skill:
         summaries = [s for s in summaries if s["skill"] == args.skill]
     if args.unstable_only:

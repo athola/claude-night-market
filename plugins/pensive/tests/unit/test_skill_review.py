@@ -100,6 +100,11 @@ def test_top_and_skill_filters(store: Path, capsys: pytest.CaptureFixture[str]) 
     assert len(json.loads(capsys.readouterr().out)) == 1
     main(["--log-dir", str(store), "--skill", "other:tool", "--format", "json"])
     assert [r["skill"] for r in json.loads(capsys.readouterr().out)] == ["other:tool"]
+    main(["--log-dir", str(store), "--plugin", "demo", "--format", "json"])
+    assert {r["skill"] for r in json.loads(capsys.readouterr().out)} == {
+        "demo:steady",
+        "demo:flaky",
+    }
 
 
 def test_all_plugins_and_text(store: Path, capsys: pytest.CaptureFixture[str]) -> None:

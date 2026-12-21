@@ -85,8 +85,11 @@ Trigger specialized reviews directly for focused audits: `/rust-review`,
 
 Use `/skill-review` to view health metrics across all skills.
 Append `--unstable-only` to identify skills with a stability gap greater than
-0.3. Use `/skill-history` to view executions from the last hour
+0.3. Use `/skill-history --last 1h` to view recent executions,
 or filter by failures using `--failures-only`.
+Both read the logs abstract's skill hooks write. An entry records the Skill
+tool call that loads a skill. Its duration is load time, and its outcome
+says whether the skill loaded.
 
 ## Skill Selection Logic
 
