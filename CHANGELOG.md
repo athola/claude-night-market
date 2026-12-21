@@ -39,6 +39,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `parse_yaml_frontmatter`) were announced for removal in 1.11.0 and are
   now gone. Use `abstract.tokens.estimate_text_tokens` and
   `abstract.frontmatter.FrontmatterProcessor`.
+- **tome and phantom names announced for removal in 1.11.0
+  (breaking).** 1.11.0 shipped with all of them. tome
+  `synthesis.ranker.group_by_theme` (use `group_by_channel`); phantom
+  `cost.estimate_screenshot_tokens`, `ScreenshotTracker.hash_history`
+  with its `max_history` argument, `StuckPolicy(recovery_action=...)`,
+  and `loop.ClientSetup`, `IterationConfig` and `IterationContext`. A
+  root test now fails once a plugin's version is at or past the release
+  named in one of its deprecation warnings.
 - **conjure `DEFAULT_LIMITS`.** It repeated `GEMINI_QUOTA_CONFIG`; read
   the config, or a tracker's `limits`, instead.
 - **Code only tests reached**, in abstract (`optimize_suggestions`,
@@ -168,6 +176,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   states each MECW fact once.
 
 ### Fixed
+
+- **Test review, December 2026.** Every suite now runs with zero
+  warnings, and four root tests guard what the review found.
+  - conjure's tests overwrote the developer's
+    `~/.claude/hooks/delegation/provider-state.json` on every run. The
+    ledger's default path was `Path.home()` frozen at import, before the
+    HOME fixture ran. It is read when a ledger is built, and a root test
+    rejects a module-level home path in shipped code.
+  - tome's metrics doc cited three memory-palace lines that had moved.
+    Only tome's suite runs that check. The memory-palace change that
+    moved them stayed green.
+  - leyline's usage logger called the deprecated `datetime.utcnow()`.
+    Stored stamps keep their shape.
+  - conjure's war-room tests mocked a synchronous `Process.kill` as
+    async, and one replaced `wait_for` with a stand-in that hid a failed
+    call from the test. imbue's class-scoped fixtures were instance
+    methods, which pytest 10 removes. Five test files left files open.
+  - Ten plugin suites accepted unregistered markers. All now run with
+    `--strict-markers`.
+  - archetypes' `make test` printed "No test needed" over 31 tests. It
+    runs them, and a root test dry-runs every plugin's test target.
+  - `tests/integration/test_all_plugin_examples.py` held no tests. It is
+    `scripts/check_plugin_examples.py`. The root config no longer passes
+    `--disable-warnings`.
 
 - **Skill review, December 2026.** The skill metrics pipeline reported
   numbers that did not come from real use.
