@@ -53,8 +53,9 @@ with that in mind:
 Test, dogfood and fixture sessions are skipped. Fixture runs once wrote
 into the live store (Discussion #654). If the homeostatic monitor flags a
 skill this report calls healthy, its `.history.json` still holds those
-runs: rebuild it with abstract's `scripts/rebuild_skill_history.py`, a dry
-run until given `--apply`.
+runs: rebuild it with
+`plugins/abstract/scripts/rebuild_skill_history.py`, a dry run until given
+`--apply`.
 
 ## Data source
 

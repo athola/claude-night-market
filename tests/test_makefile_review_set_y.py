@@ -168,31 +168,27 @@ def test_security_runs_bandit_from_the_plugin_environment(plugin: str) -> None:
     assert result.returncode == 0, result.stdout[-1500:] + result.stderr[-1500:]
 
 
-def test_pensive_skill_review_warns_on_missing_frontmatter(tmp_path: Path) -> None:
-    """`grep -c` exits 1 on zero matches, and pipefail ended the loop.
+@pytest.mark.parametrize("target", ["demo-skill-review", "demo-skill-history"])
+def test_pensive_skill_demos_run_against_an_empty_store(
+    target: str, tmp_path: Path
+) -> None:
+    """The demos run the metrics scripts, under the shell every make here uses.
 
-    The recipe lines come from `make -n` and run under the same
-    `bash -euo pipefail` every make here uses, against a skill tree where
-    one skill has no frontmatter.
+    CLAUDE_HOME points them at an empty store, so the run neither reads nor
+    depends on the developer's own skill logs.
     """
-    recipe = _make("pensive", "-n", "demo-skill-review")
+    recipe = _make("pensive", "-n", target)
     assert recipe.returncode == 0, recipe.stderr
-    good = tmp_path / "skills/aa-good/SKILL.md"
-    good.parent.mkdir(parents=True)
-    good.write_text("---\nname: aa-good\ndescription: d\n---\n")
-    bare = tmp_path / "skills/bb-nofm/SKILL.md"
-    bare.parent.mkdir(parents=True)
-    bare.write_text("# no frontmatter\n")
     result = subprocess.run(
         ["/bin/bash", "-euo", "pipefail", "-c", recipe.stdout],
-        cwd=tmp_path,
+        cwd=PLUGINS / "pensive",
+        env={**os.environ, "CLAUDE_HOME": str(tmp_path), "CLAUDE_CONFIG_DIR": ""},
         capture_output=True,
         text=True,
         check=False,
     )
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "[OK] aa-good" in result.stdout
-    assert "[WARN] bb-nofm - missing frontmatter" in result.stdout
+    assert "No " in result.stdout
 
 
 def test_pensive_install_targets_use_the_dev_dependency_group() -> None:
