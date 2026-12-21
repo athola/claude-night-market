@@ -239,3 +239,26 @@ def test_maintenance_keeps_old_skill_logs(tmp_path: Path) -> None:
 
     assert result.returncode == 0, result.stderr
     assert old.exists()
+
+
+@pytest.mark.unit
+def test_an_unreadable_garden_subdirectory_does_not_abort_maintenance(
+    tmp_path: Path,
+) -> None:
+    """Scenario: a category holds a directory find cannot enter.
+
+    find exits 1 on it, and pipefail inside the count substitution ended
+    the hook before it printed any JSON. The readable entries still count.
+    """
+    garden = tmp_path / ".claude" / "knowledge-garden"
+    for name in ("seeds", "seedlings", "evergreen", "compost", "meta"):
+        (garden / name).mkdir(parents=True)
+    (garden / "evergreen" / "a.md").write_text("x")
+    locked = garden / "evergreen" / "locked"
+    locked.mkdir()
+    locked.chmod(0)
+    try:
+        context = _context(_run("maintenance", tmp_path))
+    finally:
+        locked.chmod(0o755)
+    assert "1 active entries" in context

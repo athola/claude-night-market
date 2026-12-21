@@ -29,10 +29,11 @@ script_dir() {
 }
 
 # Count markdown files under a directory, 0 when it does not exist. A
-# missing category made find fail, and pipefail ended the hook.
+# missing category, or a subdirectory find cannot enter, made find fail,
+# and pipefail ended the hook. The readable entries are still counted.
 count_markdown() {
   if [ -d "${1}" ]; then
-    find "${1}" -type f -name "*.md" | wc -l | tr -d ' '
+    { find "${1}" -type f -name '*.md' 2>/dev/null || true; } | wc -l | tr -d ' '
   else
     printf '0'
   fi
