@@ -42,7 +42,10 @@ is_plugin_dir() {
 plugin_timeout() {
   local limit="${PLUGIN_TIMEOUT_S:-1800}"
   case "${limit}" in
-    0) "$@"; return ;;
+    0)
+      "$@"
+      return
+      ;;
   esac
   if command -v timeout >/dev/null 2>&1; then
     timeout --kill-after=30 "${limit}" "$@"
