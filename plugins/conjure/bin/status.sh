@@ -94,12 +94,19 @@ except Exception:
   log ""
 }
 
+# `gemini auth status` is not evidence: it has exited 0 printing an
+# authentication error, and 1 with a stack trace over a working key (see
+# skills/delegation-core/modules/observed-failures.md). This checks the two
+# credential sources instead of running the CLI. Finding one does not
+# prove it works.
 report_auth() {
   log "**Authentication**:"
-  if gemini auth status >/dev/null 2>&1; then
-    log "  Authenticated"
+  if [ -n "${GEMINI_API_KEY:-}" ]; then
+    log "  Credentials: GEMINI_API_KEY is set"
+  elif [ -f "${HOME}/.gemini/oauth_creds.json" ]; then
+    log "  Credentials: ~/.gemini/oauth_creds.json exists"
   else
-    log "  Not authenticated or quota exhausted"
+    log "  No gemini credentials found (set GEMINI_API_KEY or run gemini to sign in)"
   fi
   log ""
 }
@@ -108,7 +115,6 @@ report_commands() {
   log "**Quick Commands**:"
   log "  • Monitor quota: python3 ${SCRIPTS}/quota_tracker.py --status"
   log "  • View usage: PYTHONPATH=${SCRIPTS} python3 -c 'from usage_logger import GeminiUsageLogger; print(GeminiUsageLogger().get_usage_summary())'"
-  log "  • Check auth: gemini auth status"
 }
 
 main() {
