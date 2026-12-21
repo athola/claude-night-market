@@ -47,7 +47,7 @@ ignore = ["UP017", "S101", "E501"]  # E501 line length handled by formatter (mat
 testpaths = ["tests"]
 python_files = ["test_*.py"]
 pythonpath = ["src", "."]
-addopts = "-v --tb=short --cov=tome --cov-report=term-missing"
+addopts = "-v --strict-markers --tb=short --cov=tome --cov-report=term-missing"
 markers = [
     "unit: Unit tests",
     "integration: Integration tests",

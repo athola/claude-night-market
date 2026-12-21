@@ -61,7 +61,7 @@ disallow_untyped_defs = true
 minversion = "8.0"
 testpaths = ["tests"]
 pythonpath = ["scripts"]
-addopts = "-v --cov=scripts --cov=hooks --cov-report=term-missing"
+addopts = "-v --strict-markers --cov=scripts --cov=hooks --cov-report=term-missing"
 markers = [
     "unit: Unit tests",
 ]

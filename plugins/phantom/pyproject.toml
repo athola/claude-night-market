@@ -71,7 +71,7 @@ follow_imports_for_stubs = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
-addopts = "-v --tb=short --cov=phantom --cov-report=term-missing"
+addopts = "-v --strict-markers --tb=short --cov=phantom --cov-report=term-missing"
 
 [tool.coverage.run]
 source = ["src/phantom"]

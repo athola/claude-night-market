@@ -105,7 +105,7 @@ follow_imports_for_stubs = true
 minversion = "8.0"
 testpaths = ["tests"]
 pythonpath = ["src", "scripts", "hooks"]
-addopts = "-v --cov=src/gauntlet --cov-report=term-missing"
+addopts = "-v --strict-markers --cov=src/gauntlet --cov-report=term-missing"
 markers = [
     "unit: Unit tests",
     "integration: Integration tests",

@@ -73,7 +73,7 @@ mypy_path = ["src"]
 minversion = "8.0"
 testpaths = ["tests"]
 pythonpath = ["src", "hooks"]
-addopts = "-v --cov=src/oracle --cov-report=term-missing"
+addopts = "-v --strict-markers --cov=src/oracle --cov-report=term-missing"
 markers = [
     "unit: Unit tests",
     "integration: Integration tests",

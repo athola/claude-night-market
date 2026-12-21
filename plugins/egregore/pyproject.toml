@@ -83,7 +83,7 @@ disable_error_code = ["assignment", "arg-type"]
 minversion = "8.0"
 testpaths = ["tests"]
 pythonpath = ["scripts"]
-addopts = "-v --cov=scripts --cov-report=term-missing"
+addopts = "-v --strict-markers --cov=scripts --cov-report=term-missing"
 markers = [
     "unit: Unit tests",
     "integration: Integration tests",

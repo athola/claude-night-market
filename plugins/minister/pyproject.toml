@@ -69,7 +69,7 @@ strict = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
-addopts = "-v --cov=minister --cov-report=term-missing"
+addopts = "-v --strict-markers --cov=minister --cov-report=term-missing"
 markers = [
     "unit: Unit tests",
     "integration: Integration tests",
