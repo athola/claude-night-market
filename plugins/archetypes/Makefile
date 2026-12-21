@@ -10,6 +10,8 @@
 ABSTRACT_DIR := ../abstract
 include $(ABSTRACT_DIR)/config/make/markdown-only.mk
 
+UV ?= uv
+
 # Default target
 help: ## Show this help message
 	@echo "Archetypes Plugin - Make Targets"
@@ -39,7 +41,7 @@ lint format: ## No-op: no code to lint/format
 # The skills are markdown, but tests/ checks their content. This target
 # was a no-op that printed "No test needed" over 31 passing tests.
 test: ## Run the paradigm content tests
-	@uv run python -m pytest tests/ --quiet
+	@$(UV) run python -m pytest tests/ --quiet
 
 # ---------- Demo/Dogfood Targets ----------
 demo-paradigms: ## List available architecture paradigms
