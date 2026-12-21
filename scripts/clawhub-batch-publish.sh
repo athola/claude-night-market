@@ -318,11 +318,14 @@ for slug in published:
     if slug not in progress['published']:
         progress['published'].append(slug)
 
+# A slug that fails again goes to the back of the list, so the next
+# --retry-failed reaches the ones behind it rather than the same head.
 for slug in failed:
     if slug in progress['pending']:
         progress['pending'].remove(slug)
-    if slug not in progress['failed']:
-        progress['failed'].append(slug)
+    if slug in progress['failed']:
+        progress['failed'].remove(slug)
+    progress['failed'].append(slug)
 
 progress['batches_completed'] += 1
 
