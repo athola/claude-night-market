@@ -71,6 +71,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Performance review, December 2026.** 26 hot spots fixed across
+  hooks, gates and plugin libraries, each pinned by a test. Outputs are
+  unchanged unless a line below says so.
+  - Commit and CI gates: bandit scans only staged files. The activation
+    router walks BM25 postings. The scaffolding drift and capabilities
+    sync checks drop the work whose result they never used. The
+    capabilities check matches names literally: a documented `he.per`
+    no longer matches `helper`. The slop
+    scorer skips vocabulary regexes a document cannot match: 7.9 s on
+    `plugins/` against 20.9 s.
+  - `scripts/plugin_runner.sh` runs plugin gates in parallel when
+    `PLUGIN_JOBS` is set (default 1) and stops a plugin after
+    `PLUGIN_TIMEOUT_S` (default 1800).
+  - Hooks: memory-palace resumes its transcript scan where it ended and
+    caches the parsed keyword index (2.66 s to 0.06 s per process). The
+    scope guard reuses the branch diff while the tree matches HEAD.
+    abstract skips the Stop insight lenses when no log changed.
+  - gauntlet: per-file deletes in a build use an index, community
+    cohesion takes one pass over the edges, and file collection prunes
+    excluded directories (4.15 s to 0.08 s). A build stores its flows
+    once.
+  - memory-palace: link prediction scores only pairs two hops apart
+    (4.44 s to 0.16 s at 2,000 entities). Pairs with equal scores now
+    come out in node insertion order. Entity upserts find their old
+    search row through the index, and session queries stop loading
+    records once the page is full.
+  - egregore keeps the newest 1,000 entries of the manifest history log.
+
 - **Make target semantics (breaking for scripts that call them).**
   phantom `check` now runs lint, typecheck and test, and the display
   probe it used to run is `check-env`, which exits 1 when a tool is
