@@ -110,6 +110,7 @@ main() {
         esac
       fi
       if [ ! -f "${SESSION_STATE_FILE}" ]; then
+        mkdir -p "${SESSION_STATE_FILE%/*}"
         cat >"${SESSION_STATE_FILE}" <<'TEMPLATE'
 # Session State
 
@@ -171,20 +172,7 @@ $(printf '  - %s\n' "${setup_tasks[@]}")"
         fi
       fi
 
-      # 2. Check for stale continuation audit logs
-      AUDIT_LOG="${CLAUDE_CODE_TMPDIR:-/tmp}/continuation-audit.log"
-      if [ -f "${AUDIT_LOG}" ]; then
-        line_count=$(wc -l <"${AUDIT_LOG}" 2>/dev/null | tr -d ' ')
-        if [ "${line_count}" -gt 1000 ]; then
-          # Rotate: keep last 500 lines
-          tail -500 "${AUDIT_LOG}" >"${AUDIT_LOG}.tmp" && mv "${AUDIT_LOG}.tmp" "${AUDIT_LOG}"
-          maintenance_tasks+=("Rotated continuation audit log (was ${line_count} lines, kept 500)")
-        else
-          maintenance_tasks+=("Continuation audit log: OK (${line_count} lines)")
-        fi
-      fi
-
-      # 3. Validate hook dependencies
+      # 2. Validate hook dependencies
       deps_ok=true
       for dep in jq python3; do
         if ! command -v "${dep}" >/dev/null 2>&1; then
