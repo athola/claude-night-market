@@ -97,11 +97,16 @@ main() {
   log "Display environment ready on :1 (1920x1080)"
   log "Run tasks with: python -m phantom.cli <task>"
 
-  # If arguments provided, run them; otherwise keep alive
-  case "${#}" in
-    0) exec bash ;;
-    *) exec "$@" ;;
-  esac
+  # Run the task when one is given. Without one, open a shell on a
+  # terminal; detached (`docker run -d`) there is none, bash would read
+  # EOF and exit, so hold the container on Xvfb instead.
+  if [ "${#}" -gt 0 ]; then
+    exec "$@"
+  fi
+  if [ -t 0 ]; then
+    exec bash
+  fi
+  wait "${xvfb_pid}"
 }
 
 main "$@"
