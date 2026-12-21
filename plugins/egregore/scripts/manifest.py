@@ -29,6 +29,10 @@ from typing import Any
 
 from _vendored_leyline_atomic_file import write_atomic
 
+#: Entries kept in the history log. The manifest is rewritten on every save
+#: and an indefinite run appends forever, so the oldest entries are dropped.
+HISTORY_LIMIT = 1000
+
 PIPELINE: dict[str, list[str]] = {
     "intake": ["parse", "validate", "prioritize"],
     "build": ["brainstorm", "specify", "blueprint", "execute"],
@@ -288,6 +292,7 @@ class Manifest:
                 "detail": detail,
             }
         )
+        del self.history[:-HISTORY_LIMIT]
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize the entire manifest to a plain dictionary."""
