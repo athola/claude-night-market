@@ -58,30 +58,14 @@ def test_loop_all_lists_only_public_api():
     }
 
 
-@pytest.mark.parametrize(
-    ("old", "new"),
-    [
-        ("ClientSetup", "_ClientSetup"),
-        ("IterationConfig", "_IterationConfig"),
-        ("IterationContext", "_IterationContext"),
-    ],
-)
-def test_old_plumbing_names_resolve_with_deprecation_warning(old, new):
-    with pytest.warns(DeprecationWarning, match=old):
-        resolved = getattr(loop, old)
-    assert resolved is getattr(loop, new)
+@pytest.mark.parametrize("old", ["ClientSetup", "IterationConfig", "IterationContext"])
+def test_old_plumbing_names_are_gone(old):
+    """The public aliases were promised gone in 1.11.0."""
+    with pytest.raises(AttributeError, match=old):
+        getattr(loop, old)
 
 
 def test_new_plumbing_names_resolve_without_warning():
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         assert loop._ClientSetup is not None
-
-
-@pytest.mark.parametrize("old", ["ClientSetup", "IterationConfig", "IterationContext"])
-def test_deprecation_warning_does_not_point_at_the_private_name(old):
-    with pytest.warns(DeprecationWarning) as caught:
-        getattr(loop, old)
-    message = str(caught[0].message)
-    assert f"_{old}" not in message
-    assert "will be removed" in message

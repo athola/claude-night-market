@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import itertools
 import re
-import warnings
 from datetime import datetime, timezone
 from typing import Any
 
@@ -189,14 +188,3 @@ def group_by_channel(findings: list[Finding]) -> dict[str, list[Finding]]:
             groups[channel] = []
         groups[channel].append(finding)
     return groups
-
-
-def group_by_theme(findings: list[Finding]) -> dict[str, list[Finding]]:
-    """Deprecated alias for :func:`group_by_channel`."""
-    warnings.warn(
-        "group_by_theme is deprecated and will be removed in 1.11.0; "
-        "use group_by_channel",
-        DeprecationWarning,
-        stacklevel=2,
-    )
-    return group_by_channel(findings)

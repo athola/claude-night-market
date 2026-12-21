@@ -84,19 +84,6 @@ class TestScreenshotTracker:
         tracker.record(img_b)
         assert tracker.stuck_count == 0
 
-    def test_history_limited(self):
-        """
-        Scenario: History size limit
-        Given max_history=3
-        When 5 screenshots are recorded
-        Then only 3 hashes are kept
-        """
-        tracker = ScreenshotTracker(max_history=3)
-        for i in range(5):
-            tracker.record(_make_png(bytes([i, i, i])))
-        with pytest.deprecated_call():
-            assert len(tracker.hash_history) == 3
-
     def test_identical_run_counts_screenshots_not_repeats(self):
         """
         Scenario: Three identical screenshots in a row
@@ -121,19 +108,15 @@ class TestStuckPolicy:
         policy = StuckPolicy()
         assert policy.max_stuck == 3
 
-    def test_recovery_action_is_deprecated_on_read(self):
+    def test_recovery_action_is_gone(self):
         """
-        Scenario: A caller reads the unused recovery_action field
-        Given no source code acts on recovery_action
-        When it is read
-        Then a DeprecationWarning is raised and the old default returned
+        Scenario: A caller still passes the field removed in 1.11.0
+        Given recovery_action had no reader and its removal was announced
+        When a policy is built with it
+        Then construction fails instead of ignoring it
         """
-        with pytest.deprecated_call():
-            assert StuckPolicy().recovery_action == "screenshot"
-
-    def test_recovery_action_is_deprecated_when_passed(self):
-        with pytest.deprecated_call():
-            StuckPolicy(recovery_action="click")
+        with pytest.raises(TypeError, match="recovery_action"):
+            StuckPolicy(**{"recovery_action": "click"})
 
     @pytest.mark.parametrize("max_stuck", [0, -1])
     def test_max_stuck_below_one_is_rejected(self, max_stuck):
@@ -168,7 +151,7 @@ def _make_png(pixel_bytes: bytes) -> str:
 
 
 def test_reading_an_unknown_attribute_raises_attribute_error_naming_it() -> None:
-    """Only recovery_action is served by __getattr__; other names still fail.
+    """Reading a name the policy lacks fails loudly.
 
     GIVEN a StuckPolicy
     WHEN an attribute it does not have is read

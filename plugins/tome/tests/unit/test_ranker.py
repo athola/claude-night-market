@@ -18,7 +18,7 @@ from tome.synthesis import ranker
 from tome.synthesis.ranker import (
     compute_ranked_score,
     compute_relevance_score,
-    group_by_theme,
+    group_by_channel,
     rank_findings,
 )
 
@@ -322,7 +322,7 @@ class TestRankFindings:
         assert result[0].url == "https://github.com/popular"
 
 
-class TestGroupByTheme:
+class TestGroupByChannel:
     """
     Feature: Channel-based grouping
 
@@ -336,7 +336,7 @@ class TestGroupByTheme:
         """
         Scenario: Findings from three channels
         Given one code, one discourse, and one academic finding
-        When group_by_theme is called
+        When group_by_channel is called
         Then each channel key maps to its finding
         """
         code = make_finding(0.8, channel="code", url="https://github.com/x")
@@ -353,7 +353,7 @@ class TestGroupByTheme:
             url="https://arxiv.org/x",
         )
 
-        groups = group_by_theme([code, discourse, academic])
+        groups = group_by_channel([code, discourse, academic])
 
         assert set(groups.keys()) == {"code", "discourse", "academic"}
         assert groups["code"] == [code]
@@ -365,13 +365,13 @@ class TestGroupByTheme:
         """
         Scenario: Two findings share the same channel
         Given two code findings
-        When group_by_theme is called
+        When group_by_channel is called
         Then the code group contains both
         """
         f1 = make_finding(0.8, channel="code", url="https://github.com/a")
         f2 = make_finding(0.6, channel="code", url="https://github.com/b")
 
-        groups = group_by_theme([f1, f2])
+        groups = group_by_channel([f1, f2])
 
         assert len(groups["code"]) == 2
 
@@ -380,10 +380,10 @@ class TestGroupByTheme:
         """
         Scenario: No findings
         Given an empty list
-        When group_by_theme is called
+        When group_by_channel is called
         Then an empty dict is returned
         """
-        assert group_by_theme([]) == {}
+        assert group_by_channel([]) == {}
 
     @pytest.mark.unit
     def test_semantic_scholar_gets_academic_bonus(self) -> None:

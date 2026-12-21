@@ -293,7 +293,7 @@ def test_citation_docstring_does_not_promise_an_owner_repo_prefix() -> None:
     assert "Owner/Repo" not in (format_citation.__doc__ or "")
 
 
-# --- group_by_channel, group_by_theme deprecated --------------------
+# --- group_by_channel, group_by_theme removed --------------------
 
 
 class TestGroupByChannel:
@@ -304,13 +304,9 @@ class TestGroupByChannel:
         assert set(ranker.group_by_channel(findings)) == {"code", "web"}
 
     @pytest.mark.unit
-    def test_group_by_theme_warns_and_delegates(self) -> None:
-        findings = [make_finding(channel="code")]
-
-        with pytest.warns(DeprecationWarning, match="group_by_channel"):
-            grouped = ranker.group_by_theme(findings)
-
-        assert grouped == ranker.group_by_channel(findings)
+    def test_group_by_theme_is_gone(self) -> None:
+        """The alias was promised gone in 1.11.0, and 1.11.0 shipped it."""
+        assert not hasattr(ranker, "group_by_theme")
 
     @pytest.mark.unit
     def test_group_by_channel_does_not_warn(self) -> None:

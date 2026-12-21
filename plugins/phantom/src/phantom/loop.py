@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import logging
 import subprocess
-import warnings
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -24,22 +23,6 @@ from phantom.stuck import ScreenshotTracker, StuckPolicy
 logger = logging.getLogger(__name__)
 
 __all__ = ["LoopConfig", "LoopHooks", "LoopResult", "LoopSetup", "run_loop"]
-
-_DEPRECATED_PLUMBING_NAMES = ("ClientSetup", "IterationConfig", "IterationContext")
-
-
-def __getattr__(name: str) -> Any:
-    """Keep the pre-underscore plumbing names importable, with a warning."""
-    if name in _DEPRECATED_PLUMBING_NAMES:
-        warnings.warn(
-            f"phantom.loop.{name} is internal and will be removed in 1.11.0; "
-            "use run_loop and the names in phantom.loop.__all__",
-            DeprecationWarning,
-            stacklevel=2,
-        )
-        return globals()[f"_{name}"]
-    msg = f"module {__name__!r} has no attribute {name!r}"
-    raise AttributeError(msg)
 
 
 def _extract_screenshot_b64(tool_result: dict) -> str | None:
