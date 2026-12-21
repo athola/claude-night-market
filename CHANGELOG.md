@@ -169,6 +169,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Skill review, December 2026.** The skill metrics pipeline reported
+  numbers that did not come from real use.
+  - sanctum: `/update-plugins` Phase 2 globbed the root of the log store
+    and read a `metrics` key. The logger writes
+    `<plugin>/<skill>/<date>.jsonl` with `continual_metrics`, and every
+    list came back empty. It now reads the real layout, takes the newest
+    gap, and skips test and dogfood sessions.
+  - abstract: `scripts/rebuild_skill_history.py` rebuilds
+    `.history.json` from the logs without the fixture runs written
+    before Discussion #654. On the recorded store those runs held
+    `abstract:skill-auditor` at a 0.80 gap. Dry run by default.
+  - pensive: `/skill-review` and `/skill-history` documented options
+    no code implemented. `scripts/skill_review.py` and
+    `scripts/skill_history.py` now back every one. The docs use the
+    ADR-0006 gap and say that duration and outcome describe the Skill
+    call that loads `SKILL.md`.
+
 - **Shell review, December 2026.** 17 findings across 41 shell scripts
   and the workflow run blocks, each fixed with a test that failed first.
   - Ctrl-C stops `make test` and the run-plugin-tests hook again. The
