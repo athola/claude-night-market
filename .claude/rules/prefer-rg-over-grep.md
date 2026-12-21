@@ -31,6 +31,13 @@ Use `rg "pattern"` (or `grep` if rg unavailable).
 | `--include="*.py"` | `--type py` or `--glob "*.py"` |
 | `grep -oP` | `rg -oP` |
 
+**Always name a path.** With no path argument, rg searches
+its standard input whenever that input is not a terminal.
+Inside a heredoc command, a hook or a background job it then
+waits for input that never arrives, and the command hangs
+until its timeout. `rg -n "pattern" plugins docs` is safe.
+`rg -n "pattern"` is safe only at an interactive prompt.
+
 **When grep is acceptable (no rg needed):**
 
 - Piped single-line input: `echo "$var" | grep -q "pat"`

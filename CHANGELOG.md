@@ -181,6 +181,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     `abstract:skill-auditor` at a 0.80 gap. The 317 fixture entries
     moved from the logs to `logs.synthetic-archive/`. The script was
     run and removed. Commit `74ba4b7cf` holds it for other stores.
+  - memory-palace: `/skill-logs` is removed. No code implemented it,
+    `/pensive:skill-history` now covers its listing, and its cleanup
+    would have deleted logs the setup hook keeps on purpose. sanctum's
+    `/fix-workflow` records changed skills with
+    `record_skill_improvement.py` instead of a `/skill-logs add` that
+    never existed.
+  - Docs named nine slash commands that do not exist. Each now names a
+    real one, and a root test fails on the next.
   - pensive: `/skill-review` and `/skill-history` documented options
     no code implemented. `scripts/skill_review.py` and
     `scripts/skill_history.py` now back every one. The docs use the

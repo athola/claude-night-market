@@ -31,6 +31,7 @@ so the team replicates what worked and avoids what did not.
 | LL-016 | open | A script's default output path is a write to a committed file | 2026-11-16 |
 | LL-017 | open | Review suggestions on stacked MRs went out unverified or stale | 2026-12-11 |
 | LL-018 | open | A posted review finding and a mutation check both trusted a stale read | 2026-12-13 |
+| LL-019 | open | A claim that every log reader filtered test runs came from a search that cannot see prose commands | 2026-12-21 |
 
 ## Lessons
 
@@ -942,6 +943,49 @@ changed, so the interpreter kept running the mutated bytecode.
 Follow every call a function makes before posting a finding about it, and write
 the failing test before the finding goes out. After a mutation check, delete the
 matching `__pycache__` entries before rerunning the suite.
+
+## LL-019: A claim that every log reader filtered test runs came from a search that cannot see prose commands
+
+- Status: open
+- Date: 2026-12-21
+- Phase: review
+- Category: process
+- Owner: maintainer
+- Links: 74ba4b7cf, 742ac63b3, tests/unit/test_doc_slash_commands_exist.py
+<!-- key: 4ee5c7a6e3f1 -->
+
+### What happened
+
+The skill review kept 317 fixture entries in the live skill logs on the grounds
+that every reader skipped them. The readers were found with a code search for
+the log directory. memory-palace's /skill-logs reads the raw logs too, but it is
+a prose command the model carries out by reading files, so no search for code
+finds it. It had no filter, no implementation, and an add subcommand that
+sanctum's /fix-workflow told the model to run.
+
+### What went well / where we got lucky
+
+The claim was checked before the next decision built on it. The entries moved to
+logs.synthetic-archive/ instead of being deleted, so the evidence for #654
+survived.
+
+### What did not work
+
+A completeness claim ('every reader', 'nothing else uses this') was stated from
+a search over Python and shell only.
+
+### Root cause
+
+In this repository a command is a markdown prompt. Its behavior lives in prose
+that names paths and flags, so the set of consumers of a file or a CLI includes
+commands, skills and command modules that no import graph or code grep reaches.
+
+### Recommendation / action item
+
+Before stating that every consumer of a path or command behaves some way, search
+markdown under plugins/*/commands, skills and command-modules as well as code.
+tests/unit/test_doc_slash_commands_exist.py now fails when a doc shows a slash
+command that does not exist. Owner: maintainer. Status: done.
 
 ## Archive
 
