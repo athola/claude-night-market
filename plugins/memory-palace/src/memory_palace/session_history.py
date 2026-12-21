@@ -415,8 +415,11 @@ class SessionHistoryManager:
         """
         index = self._load_index()
         results: list[SessionRecord] = []
+        wanted = query.offset + query.limit
 
         for entry in reversed(index["sessions"]):  # most recent first
+            if len(results) >= wanted:
+                break
             # Cheap index-level filters
             if query.topic:
                 topics_text = " ".join(entry.get("topics", [])).lower()
@@ -452,7 +455,7 @@ class SessionHistoryManager:
             results.append(record)
 
         # Apply pagination
-        return results[query.offset : query.offset + query.limit]
+        return results[query.offset : wanted]
 
     def get_recent_sessions(self, count: int = 10) -> list[SessionRecord]:
         """Return the N most recent sessions.

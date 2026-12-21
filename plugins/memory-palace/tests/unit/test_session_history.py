@@ -1128,3 +1128,30 @@ def test_delete_session_keeps_a_row_another_manager_wrote_after_its_load(
 
     index = json.loads(deleter.index_path.read_text(encoding="utf-8"))
     assert [row["session_id"] for row in index["sessions"]] == ["kept"]
+
+
+class TestQueryStopsAtThePage:
+    """query_sessions loads full records only until the page is filled.
+
+    It loaded every matching record and sliced afterwards, so asking for
+    the latest five sessions read the whole history from disk.
+    """
+
+    def test_loads_no_more_records_than_offset_plus_limit(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Twenty stored sessions, a page of three after one: four loads."""
+        mgr = SessionHistoryManager(data_dir=tmp_path)
+        for i in range(20):
+            mgr.record_session(_make_record(f"sess-{i:03d}"))
+        loaded: list[str] = []
+        real = SessionHistoryManager._load_record
+
+        def counting(self: SessionHistoryManager, session_id: str):
+            loaded.append(session_id)
+            return real(self, session_id)
+
+        monkeypatch.setattr(SessionHistoryManager, "_load_record", counting)
+        page = mgr.query_sessions(SessionQuery(offset=1, limit=3))
+        assert [r.session_id for r in page] == ["sess-018", "sess-017", "sess-016"]
+        assert len(loaded) == 4
