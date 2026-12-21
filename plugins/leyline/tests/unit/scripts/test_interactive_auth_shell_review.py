@@ -99,10 +99,22 @@ def test_login_is_offered_max_attempts_times(tmp_path: Path, max_attempts: int) 
     result = _bash(
         "ensure_auth github",
         _env(tmp_path, AUTH_MAX_ATTEMPTS=str(max_attempts)),
-        stdin="3\n" * 5,
+        stdin="9\n" * 5,
     )
     assert result.returncode == 1
     assert result.stderr.count("authentication required (attempt") == max_attempts
+
+
+def test_cancel_ends_the_workflow_without_another_prompt(tmp_path: Path) -> None:
+    """Option 3 says "Workflow cancelled", so the loop must not ask again."""
+    result = _bash(
+        "ensure_auth github",
+        _env(tmp_path, AUTH_MAX_ATTEMPTS="3"),
+        stdin="3\n" * 5,
+    )
+    assert result.returncode == 1
+    assert result.stderr.count("authentication required (attempt") == 1
+    assert "Workflow cancelled." in result.stderr
 
 
 def test_a_typed_token_does_not_outlive_the_prompt(tmp_path: Path) -> None:
