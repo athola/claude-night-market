@@ -296,20 +296,9 @@ demo-refine-code: ## Demo code refinement analysis (LIVE)
 	@echo ""
 	@echo "Use /pensive:refine-code for full analysis."
 
-demo-skill-history: ## Demo skill usage history (LIVE)
+demo-skill-history: ## Demo recent skill executions from the local log store (LIVE)
 	@echo "=== Pensive Skill History Demo (LIVE) ==="
-	@echo ""
-	@echo "Recent skill-related commits:"
-	@git log --oneline --all --grep="pensive" -5 2>/dev/null || echo "  (no pensive commits found)"
-	@echo ""
-	@echo "Skill file modification dates:"
-	@for skill in skills/*/SKILL.md; do \
-		mod=$$(git log -1 --format="%ci" -- "$$skill" 2>/dev/null | cut -d' ' -f1); \
-		name=$$(basename $$(dirname "$$skill")); \
-		echo "  $$name: $$mod"; \
-	done
-	@echo ""
-	@echo "Use /pensive:skill-history for detailed analysis."
+	@python3 -m scripts.skill_history --last 7d --limit 10
 
 demo-skill-review: ## Demo skill execution metrics from the local log store (LIVE)
 	@echo "=== Pensive Skill Review Demo (LIVE) ==="
@@ -352,8 +341,8 @@ test-shell-review: ## Test shell-review command (not applicable: routes to unifi
 test-refine-code: ## Test code refinement (runs refinement tests)
 	$(PYTEST) tests/test_code_refinement.py -v
 
-test-skill-history: ## Test skill history (not applicable: skill-only, no unit tests)
-	@echo "Not applicable: skill-history is a skill-only command with no unit tests"
+test-skill-history: ## Test the skill-history script
+	$(PYTEST) tests/unit/test_skill_history.py -v
 
 test-skill-review: ## Test the skill-review metrics script
 	$(PYTEST) tests/unit/test_skill_review.py -v

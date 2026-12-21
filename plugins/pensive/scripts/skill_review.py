@@ -60,7 +60,7 @@ def default_log_dir() -> Path:
     return Path.home() / ".claude" / "skills" / "logs"
 
 
-def _is_real(entry: object) -> bool:
+def is_real_entry(entry: object) -> bool:
     if not isinstance(entry, dict) or "skill" not in entry or "outcome" not in entry:
         return False
     context = entry.get("context")
@@ -87,7 +87,7 @@ def summarize(log_dir: Path) -> list[dict[str, Any]]:
                 entry = json.loads(line)
             except json.JSONDecodeError:
                 continue
-            if _is_real(entry):
+            if is_real_entry(entry):
                 runs[entry["skill"]].append(entry)
 
     summaries = []
