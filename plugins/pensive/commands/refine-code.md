@@ -150,7 +150,7 @@ TOP 5 QUICK WINS (high impact, small effort):
 Next steps:
   /refine-code --apply                  # Apply interactively
   /refine-code --level 3 --report r.md  # Full deep analysis
-  /cleanup                              # Combined with /unbloat
+  /unbloat                              # Remove the dead code it found
 ```
 
 ## Interactive Apply Mode

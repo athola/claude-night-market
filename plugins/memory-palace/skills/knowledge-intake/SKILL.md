@@ -126,7 +126,7 @@ Use `Agent(scribe:doc-verifier)` to validate:
 
 ```bash
 # Quick validation for knowledge corpus entry
-/slop-scan docs/knowledge-corpus/[entry-name].md
+Skill(scribe:slop-detector) "docs/knowledge-corpus/[entry-name].md"
 # Doc verification is now agent-only:
 Agent(scribe:doc-verifier) "Verify docs/knowledge-corpus/[entry-name].md"
 ```

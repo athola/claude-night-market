@@ -55,7 +55,7 @@ and reference-style links for long URLs.
 ## Quick Start
 
 ```
-/consolidate-docs
+/merge-docs
 ```
 
 Or invoke directly:

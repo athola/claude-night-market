@@ -45,9 +45,9 @@ with open("generated.py", "w") as f:
 
 **Resource monitoring:**
 ```bash
-# Check file sizes
-/conserve:analyze-resources
+# Find oversized files
+/conserve:bloat-scan
 
-# Monitor token usage
-/conserve:token-usage
+# Check context usage
+/conserve:optimize-context
 ```
