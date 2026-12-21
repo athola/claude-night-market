@@ -330,6 +330,8 @@ class TestUsageLoggerIntegration:
         for i in range(10):
             logger.log_usage(UsageEntry(f"cmd{i}", estimated_tokens=10, success=True))
 
-        commands = [json.loads(line)["command"] for line in usage_log.open()]
+        commands = [
+            json.loads(line)["command"] for line in usage_log.read_text().splitlines()
+        ]
         assert commands == [f"cmd{i}" for i in range(10)]
         assert logger.get_usage_summary()["total_requests"] == 10

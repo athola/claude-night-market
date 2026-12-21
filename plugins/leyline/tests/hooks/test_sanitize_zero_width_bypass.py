@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import unicodedata
+from pathlib import Path
 
 import pytest
 from sanitize_external_content import (
@@ -153,6 +154,6 @@ def test_tag_characters_are_stripped_from_large_clean_text() -> None:
 
 def test_this_file_spells_invisible_characters_as_escapes() -> None:
     """A literal bidi control renders one order and reads in another."""
-    source = open(__file__, encoding="utf-8").read()
+    source = Path(__file__).read_text(encoding="utf-8")
 
     assert not [c for c in source if unicodedata.category(c) == "Cf"]

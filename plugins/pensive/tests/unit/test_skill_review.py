@@ -53,7 +53,8 @@ def store(tmp_path: Path) -> Path:
     _log(s, "other:tool", _run(1, ms=None), _run(2, ms=300))
     # Fixture runs that leaked into the live store (Discussion #654).
     _log(s, "demo:steady", *(_run(30 + i, "failure", "test-session") for i in range(9)))
-    (s / "demo" / "steady" / "2026-03-01.jsonl").open("a").write("not json\n[]\n")
+    with (s / "demo" / "steady" / "2026-03-01.jsonl").open("a") as day:
+        day.write("not json\n[]\n")
     return s
 
 

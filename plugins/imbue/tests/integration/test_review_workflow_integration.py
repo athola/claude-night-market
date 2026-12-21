@@ -390,7 +390,8 @@ class TestErrorPropagation:
     """Feature: review-core says what to do when a step fails."""
 
     @pytest.fixture(scope="class")
-    def core(self) -> str:
+    @classmethod
+    def core(cls) -> str:
         return _skill("review-core")[1]
 
     @pytest.mark.bdd

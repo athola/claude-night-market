@@ -1633,7 +1633,10 @@ class TestDelegationUsageLogRotation:
 
         assert errors == []
         assert (tmp_path / "usage.jsonl.1").read_text() == full
-        live = [json.loads(line)["service"] for line in first.usage_log.open()]
+        live = [
+            json.loads(line)["service"]
+            for line in first.usage_log.read_text().splitlines()
+        ]
         assert sorted(live) == ["gemini", "qwen"]
 
     @pytest.mark.unit

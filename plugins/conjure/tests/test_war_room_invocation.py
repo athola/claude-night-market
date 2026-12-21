@@ -73,8 +73,13 @@ class TestExternalInvocation:
             command=["sleep", "200"],
         )
 
-        # Patch timeout to be very short
-        with patch.object(asyncio, "wait_for", side_effect=TimeoutError()):
+        def _time_out(coro, **_kwargs):
+            # Close the awaitable the way a real timeout cancels it; left
+            # open, it is reported as never awaited.
+            coro.close()
+            raise TimeoutError
+
+        with patch.object(asyncio, "wait_for", side_effect=_time_out):
             result = await orchestrator._invoke_external(fake_expert, "test")
 
         assert "[Slow Expert timed out" in result
@@ -519,12 +524,16 @@ class TestHaikuFallback:
 
             return MockProcess()
 
+        # wait_for is left real: the mock answers at once, and a stand-in
+        # that returned the coroutine unawaited made the call fail after
+        # the command was captured, which this test could not see.
         with patch("shutil.which", return_value="/usr/local/bin/claude"):
             with patch("asyncio.create_subprocess_exec", side_effect=mock_subprocess):
-                with patch("asyncio.wait_for", side_effect=lambda coro, **_: coro):
-                    await orchestrator._invoke_haiku_fallback(
-                        fake_expert, "original prompt"
-                    )
+                result = await orchestrator._invoke_haiku_fallback(
+                    fake_expert, "original prompt"
+                )
+
+        assert result is not None and "test response" in result
 
         # The prompt should contain role prefix
         prompt_arg = captured_cmd[-1]

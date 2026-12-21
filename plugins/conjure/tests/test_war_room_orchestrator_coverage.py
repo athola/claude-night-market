@@ -220,6 +220,7 @@ class TestInvokeExternal:
         """Timeout returns timeout message."""
         mock_proc = AsyncMock()
         mock_proc.communicate.side_effect = TimeoutError("timed out")
+        mock_proc.kill = MagicMock()  # Process.kill is synchronous
 
         with patch(
             "asyncio.create_subprocess_exec",
@@ -385,6 +386,7 @@ class TestInvokeHaikuFallback:
         """Timeout returns timeout message with role."""
         mock_proc = AsyncMock()
         mock_proc.communicate.side_effect = TimeoutError()
+        mock_proc.kill = MagicMock()  # Process.kill is synchronous
 
         with patch(
             "scripts.war_room.orchestrator.get_haiku_command",
