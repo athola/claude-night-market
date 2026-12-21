@@ -76,7 +76,7 @@ class TestPhase2SkillPerformanceAnalysis:
             "skill": "test-plugin:my-skill",
             "outcome": "failure",
             "timestamp": "2099-01-01T00:00:00",
-            "metrics": {"stability_gap": 0.5},
+            "continual_metrics": {"stability_gap": 0.5},
         }
         (log_dir / "test.jsonl").write_text(json.dumps(log_entry) + "\n")
 
@@ -131,7 +131,7 @@ class TestPhase2SkillPerformanceAnalysis:
             "skill": "test-plugin:wobbly",
             "outcome": "success",
             "timestamp": "2099-01-01T00:00:00",
-            "metrics": {"stability_gap": 0.6},
+            "continual_metrics": {"stability_gap": 0.6},
         }
         (log_dir / "test.jsonl").write_text(json.dumps(entry) + "\n")
 

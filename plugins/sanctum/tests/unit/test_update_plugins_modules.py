@@ -74,7 +74,7 @@ class TestPerformanceAnalyzer:
             "skill": "test-plugin:unstable-skill",
             "timestamp": timestamp,
             "outcome": "success",
-            "metrics": {"stability_gap": 0.5},
+            "continual_metrics": {"stability_gap": 0.5},
         }
 
         log_file.write_text(json.dumps(log_entry))

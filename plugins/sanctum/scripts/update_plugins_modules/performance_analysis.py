@@ -1,6 +1,6 @@
 """Phase 2: Performance & Improvement Analysis module.
 
-Analyzes skill execution metrics from memory-palace logs to identify:
+Analyzes the skill execution logs abstract's hooks write to identify:
 - Unstable skills (stability_gap > 0.3)
 - Recent failure patterns
 - Low success rates (< 80%)
@@ -28,6 +28,18 @@ def _parse_timestamp(text: str) -> datetime | None:
     except ValueError:
         return None
     return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+
+
+# Session-id prefixes of test and dogfood harnesses, matching abstract's
+# aggregate_skill_logs. Fixture runs once wrote into the live store
+# (Discussion #654), and those entries are still on disk.
+_SYNTHETIC_SESSION_PREFIXES = ("test-", "dogfood-", "fixture-")
+
+
+def _is_synthetic(entry: dict[str, Any]) -> bool:
+    context = entry.get("context")
+    session = context.get("session_id", "") if isinstance(context, dict) else ""
+    return bool(session) and session.startswith(_SYNTHETIC_SESSION_PREFIXES)
 
 
 def _claude_home() -> Path:
@@ -77,7 +89,8 @@ class PerformanceAnalyzer:
         # Aware, because the skill logger writes "+00:00" timestamps and a
         # naive cutoff cannot be compared with them.
         cutoff_date = datetime.now(timezone.utc) - timedelta(days=days)
-        log_files = list(self.log_dir.glob("*.jsonl"))
+        # The logger writes <plugin>/<skill>/<date>.jsonl.
+        log_files = list(self.log_dir.rglob("*.jsonl"))
 
         if not log_files:
             return performance_data
@@ -100,7 +113,7 @@ class PerformanceAnalyzer:
                     entry = json.loads(line)
                     skill = entry.get("skill", "")
 
-                    if not skill.startswith(f"{plugin_name}:"):
+                    if not skill.startswith(f"{plugin_name}:") or _is_synthetic(entry):
                         continue
 
                     # Check timestamp
@@ -113,7 +126,7 @@ class PerformanceAnalyzer:
                         skill_stats[skill] = {
                             "success": 0,
                             "failure": 0,
-                            "stability_gaps": [],
+                            "latest_gap": None,
                         }
 
                     # Track outcomes
@@ -123,12 +136,18 @@ class PerformanceAnalyzer:
                     elif outcome in ["failure", "error"]:
                         skill_stats[skill]["failure"] += 1
 
-                    # Track stability gaps
-                    metrics = entry.get("metrics", {})
+                    # Each entry records the gap as of its own run, so the
+                    # newest one is the current reading. Averaging them kept
+                    # a recovered skill flagged.
+                    metrics = entry.get("continual_metrics")
                     if isinstance(metrics, dict) and "stability_gap" in metrics:
-                        skill_stats[skill]["stability_gaps"].append(
-                            metrics["stability_gap"]
-                        )
+                        when = timestamp or datetime.min.replace(tzinfo=timezone.utc)
+                        latest = skill_stats[skill]["latest_gap"]
+                        if latest is None or when >= latest[0]:
+                            skill_stats[skill]["latest_gap"] = (
+                                when,
+                                metrics["stability_gap"],
+                            )
 
             except (json.JSONDecodeError, OSError, KeyError):
                 continue
@@ -151,11 +170,11 @@ class PerformanceAnalyzer:
             success_rate = stats["success"] / total
 
             # Check unstable skills (stability_gap > 0.3)
-            if stats["stability_gaps"]:
-                avg_gap = sum(stats["stability_gaps"]) / len(stats["stability_gaps"])
-                if avg_gap > self.STABILITY_GAP_THRESHOLD:
+            if stats["latest_gap"] is not None:
+                gap = stats["latest_gap"][1]
+                if gap > self.STABILITY_GAP_THRESHOLD:
                     performance_data["unstable_skills"].append(
-                        {"skill": skill, "stability_gap": round(avg_gap, 2)}
+                        {"skill": skill, "stability_gap": round(gap, 2)}
                     )
 
             # Check low success rate
