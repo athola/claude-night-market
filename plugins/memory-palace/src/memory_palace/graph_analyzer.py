@@ -7,6 +7,8 @@ identification, shortest paths, and link prediction.
 
 from __future__ import annotations
 
+import heapq
+
 import networkx as nx  # type: ignore[import-untyped]  # networkx lacks py.typed marker
 
 from memory_palace.knowledge_graph import KnowledgeGraph
@@ -221,11 +223,28 @@ class PalaceGraphAnalyzer:
         if len(ug.nodes) < min_nodes_for_prediction:
             return []
 
-        non_edges = list(nx.non_edges(ug))
-        if not non_edges:
+        candidates = _two_hop_non_edges(ug)
+        if not candidates:
             return []
 
-        preds = nx.adamic_adar_index(ug, non_edges)
+        preds = nx.adamic_adar_index(ug, candidates)
         scored = [(u, v, s) for u, v, s in preds if s > 0]
-        scored.sort(key=lambda x: x[2], reverse=True)
-        return scored[:top_n]
+        return heapq.nlargest(top_n, scored, key=lambda x: x[2])
+
+
+def _two_hop_non_edges(ug: nx.Graph) -> list[tuple[str, str]]:
+    """Return the unlinked pairs that share a neighbor, each once.
+
+    Only these can score above zero under Adamic-Adar, and they number far
+    fewer than every non-edge, which is quadratic in nodes. A list, because
+    networkx reads a generator once to validate it and then scores nothing.
+    """
+    order = {node: i for i, node in enumerate(ug.nodes)}
+    pairs: set[tuple[str, str]] = set()
+    for hub in ug.nodes:
+        neighbors = sorted((n for n in ug[hub] if n != hub), key=order.__getitem__)
+        for i, u in enumerate(neighbors):
+            for v in neighbors[i + 1 :]:
+                if not ug.has_edge(u, v):
+                    pairs.add((u, v))
+    return sorted(pairs, key=lambda pair: (order[pair[0]], order[pair[1]]))
