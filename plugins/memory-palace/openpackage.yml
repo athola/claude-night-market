@@ -40,7 +40,6 @@ commands:
 - commands/navigate.md
 - commands/palace.md
 - commands/review-room.md
-- commands/skill-logs.md
 agents:
 - agents/palace-architect.md
 - agents/knowledge-navigator.md

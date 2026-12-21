@@ -67,6 +67,5 @@ from the logs. It was run and then removed, and `git show` recovers it.
 
 | Command | Plugin | Description |
 |---------|--------|-------------|
-| `skill-logs` | memory-palace | View raw execution history and failures |
 | `skill-history` | pensive | Recent executions with context |
 | `skills-eval` | abstract | Static skill quality audit |

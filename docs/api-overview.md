@@ -11,7 +11,7 @@ details follow in the next section.
 
 ## API Inventory
 
-The ecosystem includes 136 CLI commands, 202 modular
+The ecosystem includes 135 CLI commands, 202 modular
 skills, 58 specialized agents, and 13 Python packages
 with public APIs. We also maintain 58 executable hooks.
 
@@ -29,7 +29,7 @@ with public APIs. We also maintain 58 executable hooks.
 | hookify | 1.11.0 | 6 | 2 | 0 | No | - |
 | imbue | 1.11.0 | 5 | 16 | 1 | No | - |
 | leyline | 1.11.0 | 3 | 19 | 0 | Yes | - |
-| memory-palace | 1.11.0 | 5 | 10 | 4 | Yes | - |
+| memory-palace | 1.11.0 | 4 | 10 | 4 | Yes | - |
 | minister | 1.11.0 | 3 | 3 | 0 | Yes | - |
 | oracle | 1.11.0 | 1 | 1 | 0 | Yes | - |
 | parseltongue | 1.11.0 | 3 | 4 | 4 | Yes | parseltongue |
@@ -136,8 +136,7 @@ manipulation.
 Knowledge management organization. Commands include
 `garden` (digital garden curation), `palace` (spatial
 palace construction), `navigate` (cross-palace
-lookup), `review-room` (PR-review capture), and
-`skill-logs` (per-skill execution history). Skills
+lookup), and `review-room` (PR-review capture). Skills
 focus on knowledge intake and retrieval.
 
 ### Minister (v1.11.0)

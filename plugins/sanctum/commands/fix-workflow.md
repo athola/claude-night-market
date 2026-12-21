@@ -56,17 +56,19 @@ Identify performance issues in workflow components:
 
 ```bash
 # Get recent skill executions (last 7 days)
-/skill-logs --last 7d --format json > /tmp/recent-skills.json
+/pensive:skill-history --last 7d --format json > recent-skills.json
 
 # Check for failures in workflow components
-/skill-logs --failures-only --last 7d
+/pensive:skill-history --failures-only --last 7d
+
+# Stability per skill
+/pensive:skill-review --recommendations
 ```
 
 **Extract:**
 - Skills that failed during the workflow slice
 - Skills with high stability_gap (> 0.3) indicating instability
 - Common error patterns
-- Performance degradation signals
 
 #### Step 0.2: Query Memory Palace for Lessons
 
@@ -189,7 +191,7 @@ Based on complexity score from Phase 0:
 
 6. **Validate the improvement is substantive:**
    - Use `workflow-improvement-validator-agent` to run targeted tests/validators and re-run a minimal reproduction of the workflow
-   - **Compare metrics** before/after using skill-logs data
+   - **Compare metrics** before/after using `pensive:skill-review` output
 
 ### Phase 2: Outcome Feedback Loop
 
@@ -201,22 +203,26 @@ The outcome is read from the validator's exit codes in step 6, never
 typed in from the run's own impression of itself: `success` when every
 targeted check exited 0, `failed` when the reproduction still fails,
 `partial` otherwise. The run being graded writes the record the next
-run reads, so a self-declared outcome would teach the stability score
-whatever the run believed (arXiv 2607.24300).
+run reads, so a self-declared outcome would teach later runs whatever
+the run believed (arXiv 2607.24300). Write it into the outcome record in
+2.3.
+
+#### 2.2: Open an Evaluation Window for Each Changed Skill
+
+The stability gap is computed from real executions, so no step here
+adjusts it. For each `SKILL.md` this run changed, record the change:
 
 ```bash
-# Store outcome in skill execution history
-/skill-logs add --skill sanctum:fix-workflow \
-  --outcome "<from validator exit codes: success|partial|failed>" \
-  --metrics '{"files_changed": N, "complexity": M, "validation_passed": true}'
+uv run --directory plugins/abstract python scripts/record_skill_improvement.py \
+  "$PWD/plugins/<plugin>/skills/<skill>/SKILL.md" \
+  --summary "<what the change did>"
 ```
 
-#### 2.2: Update Component Stability Scores
-
-For each component modified:
-- **Success**: Decrease stability_gap by 0.1 (improved confidence)
-- **Partial**: No change (neutral outcome)
-- **Failed**: Increase stability_gap by 0.2 (requires attention)
+That bumps the skill's `adaptation` version with its current gap as the
+baseline and marks it `evaluating`. The homeostatic monitor then counts
+the skill's next executions against the baseline and promotes the change
+or sends it to rollback review. Commands, agents and hooks have no
+evaluation window. Their outcome lives in the 2.3 record.
 
 #### 2.3: Feed Forward to Future Runs
 

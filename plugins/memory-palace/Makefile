@@ -5,11 +5,11 @@
 
 .PHONY: check clean create debug-variables delete demo-export demo-garden \
 	demo-import demo-index demo-memory demo-memory-palace-commands demo-navigate demo-palace \
-	demo-list demo-reset demo-review-room demo-search demo-skill-logs demo-status deps disable enable export fix \
+	demo-list demo-reset demo-review-room demo-search demo-status deps disable enable export fix \
 	garden-metrics garden-tend help import install skills install-hooks list manager \
 	mutation-test plugin-check precommit search skills spellcheck status \
 	test test-garden test-memory test-navigate test-palace test-review-room \
-	test-skill-logs demo-keyword-index
+	demo-keyword-index
 
 # Plugin-specific variables (must be before include)
 SRC_DIRS := scripts src
@@ -221,17 +221,6 @@ demo-review-room: ## Demo review-room command
 	@echo ""
 	@echo "Use /review-room for full workflow."
 
-demo-skill-logs: ## Demo skill-logs command
-	@echo "=== skill-logs Demo ==="
-	@echo ""
-	@echo "Command: /skill-logs"
-	@echo "Plugin: memory-palace"
-	@echo ""
-	@echo "This demonstrates skill-logs usage."
-	@echo "Execute manually in Claude Code for full functionality."
-	@echo ""
-	@echo "Use /skill-logs for full workflow."
-
 demo-memory: ## Demo memory command (LIVE)
 	@echo "=== Memory Palace Memory Demo (LIVE) ==="
 	@echo ""
@@ -266,7 +255,7 @@ demo-index: ## Demo capture-index curation: corpus stats + dry-run promotions (L
 	@echo ""
 	@echo "Apply for real with: $(CLI) index promote --apply"
 
-demo-memory-palace-commands: demo-palace demo-garden demo-navigate demo-review-room demo-skill-logs demo-memory demo-index demo-keyword-index ## Run all memory-palace documented command demos
+demo-memory-palace-commands: demo-palace demo-garden demo-navigate demo-review-room demo-memory demo-index demo-keyword-index ## Run all memory-palace documented command demos
 	@echo ""
 	@echo "=== Memory-palace All Commands Demo Complete ==="
 	@echo ""
@@ -290,7 +279,3 @@ test-navigate: ## Test navigate command (runs navigation unit tests)
 test-review-room: ## Test review-room command (runs review-room unit tests)
 	@echo "Running review-room tests..."
 	$(PYTEST) tests/ -v -k "review"
-
-test-skill-logs: ## Test skill-logs command (runs skill logging unit tests)
-	@echo "Running skill-logs tests..."
-	$(PYTEST) tests/ -v -k "skill and log"

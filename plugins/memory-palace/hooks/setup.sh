@@ -173,7 +173,7 @@ $(printf '  - %s\n' "${init_tasks[@]+"${init_tasks[@]}"}")"
       fi
 
       # Skill logs are not rotated here. They are the usage evidence
-      # pensive skill-review, memory-palace skill-logs and sanctum's
+      # pensive skill-review and skill-history and sanctum's
       # performance analysis read, and a 90-day delete destroyed it.
 
       # 2. Rebuild index counts

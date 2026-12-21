@@ -225,8 +225,8 @@ def test_maintenance_keeps_old_skill_logs(tmp_path: Path) -> None:
     When the maintenance trigger fires
     Then the log is still there.
 
-    The 90-day rotation deleted what pensive skill-review, the
-    skill-logs command and sanctum's performance analysis read.
+    The 90-day rotation deleted what pensive skill-review and
+    skill-history and sanctum's performance analysis read.
     """
     logs = tmp_path / ".claude" / "skills" / "logs" / "abstract"
     logs.mkdir(parents=True)

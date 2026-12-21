@@ -346,7 +346,6 @@ A workflow only runs when it is asked for. None starts implicitly.
 | `/shell-review` | pensive | Shell script safety and portability review |
 | `/skill-history` | pensive | View recent skill executions with context |
 | `/skill-library-session` | attune | Build a project skill library as a resumable mission |
-| `/skill-logs` | memory-palace | View skill execution logs |
 | `/skill-review` | pensive | Analyze skill metrics and stability gaps |
 | `/skills-eval` | abstract | Skill quality assessment |
 | `/speckit-analyze` | spec-kit | Check artifact consistency |

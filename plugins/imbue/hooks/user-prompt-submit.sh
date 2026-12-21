@@ -8,7 +8,7 @@ readonly EMPTY_OUTPUT='{"hookSpecificOutput": {"hookEventName": "UserPromptSubmi
 
 # Skip scope-guard for maintenance/admin commands that don't add code
 # These commands manage infrastructure, not features
-readonly MAINTENANCE_PATTERNS='reinstall-all-plugins|update-all-plugins|update-plugins|update-dependencies|update-version|create-tag|commit-msg|fix-workflow|fix-pr|close-issue|update-labels|verify-plugin|validate-plugin|plugin-review|bloat-scan|unbloat|ai-hygiene-audit|stewardship-health|skill-logs|status|list-skills|catchup|git-catchup|record-terminal|record-browser'
+readonly MAINTENANCE_PATTERNS='reinstall-all-plugins|update-all-plugins|update-plugins|update-dependencies|update-version|create-tag|commit-msg|fix-workflow|fix-pr|close-issue|update-labels|verify-plugin|validate-plugin|plugin-review|bloat-scan|unbloat|ai-hygiene-audit|stewardship-health|status|list-skills|catchup|git-catchup|record-terminal|record-browser'
 
 readonly CACHE_TTL="${SCOPE_GUARD_CACHE_TTL:-60}" # seconds
 

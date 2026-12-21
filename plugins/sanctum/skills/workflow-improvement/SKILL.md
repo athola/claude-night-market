@@ -46,7 +46,7 @@ Query the skill execution logs for recent performance issues:
 
 ```bash
 # Recent failures (last 7 days)
-/skill-logs --failures-only --last 7d
+/pensive:skill-history --failures-only --last 7d
 
 # Performance metrics for involved plugins
 pensive:skill-review --plugin sanctum --recommendations

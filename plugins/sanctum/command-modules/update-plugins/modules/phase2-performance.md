@@ -27,7 +27,7 @@ Look for:
 Query skill execution logs for failures:
 
 ```bash
-/skill-logs --plugin <plugin-name> --failures-only --last 7d
+/pensive:skill-history --plugin <plugin-name> --failures-only --last 7d
 ```
 
 Extract:

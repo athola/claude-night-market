@@ -64,4 +64,3 @@ the `--last` window are skipped unread.
 | Command | Plugin | Use when |
 |---------|--------|----------|
 | `skill-review` | pensive | Judging overall health and stability |
-| `skill-logs` | memory-palace | Raw log access, export or cleanup |

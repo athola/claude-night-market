@@ -6,8 +6,7 @@
     "./commands/garden.md",
     "./commands/navigate.md",
     "./commands/palace.md",
-    "./commands/review-room.md",
-    "./commands/skill-logs.md"
+    "./commands/review-room.md"
   ],
   "skills": [
     "./skills/digital-garden-cultivator",
