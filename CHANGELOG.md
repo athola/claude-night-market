@@ -169,6 +169,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Shell review, December 2026.** 17 findings across 41 shell scripts
+  and the workflow run blocks, each fixed with a test that failed first.
+  - Ctrl-C stops `make test` and the run-plugin-tests hook again. The
+    per-plugin timeout added in the performance review had moved each
+    suite out of the terminal's process group. Parallel jobs now end
+    with the runner and remove their work directory, and a suite that
+    times out reports at the limit.
+  - egregore: a session that starts with active work records its pid in
+    `.egregore/pid`. The watchdog treats an interactive
+    `/egregore:summon` as running and recognizes a native-install
+    session, which `ps` names by version.
+  - Setup hooks: conserve creates a missing state directory and drops a
+    dead audit-log rotation that wrote through a fixed name in `/tmp`.
+    memory-palace counts its garden past an unreadable subdirectory.
+  - leyline: choosing "Cancel workflow" stops the auth prompts, and a
+    failed discussions query drops its cached category ids.
+  - phantom keeps a detached container's display up when no task is
+    given. conjure's `status.sh` reports gemini credentials from
+    `GEMINI_API_KEY` and `~/.gemini/oauth_creds.json`.
+  - Release scripts: `clawhub-cron.sh` logs to `.clawhub-sync.log` in
+    the repo by default. `--retry-failed` rotates slugs that
+    fail again. `awesome-submit.sh` reuses a fork kept under its old name
+    and exits non-zero when a target has no usable fork. The capabilities
+    check names the right direction when a kind has no registrations.
+  - CI: the plugin-tests discover job reads its step output through env,
+    and a test keeps computed values out of every run block.
+
 - **Math review, December 2026.** 19 scoring and arithmetic defects,
   each pinned by a `test_math_review_2026_12.py` in the plugin it
   touches.
