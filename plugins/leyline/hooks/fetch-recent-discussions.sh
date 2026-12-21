@@ -415,6 +415,13 @@ def main():
             % (OWNER, REPO, blocks)
         )
         if data is None:
+            # Drop the ids too: a deleted category fails this query every
+            # session until the 7-day cache expires. A transient failure
+            # costs one cold lookup next session.
+            try:
+                os.remove(CATEGORIES_CACHE)
+            except OSError:
+                pass
             emit("")
             return
         repository = data.get("repository") or {}
