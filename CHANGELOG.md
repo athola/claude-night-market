@@ -174,8 +174,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - sanctum: `/update-plugins` Phase 2 globbed the root of the log store
     and read a `metrics` key. The logger writes
     `<plugin>/<skill>/<date>.jsonl` with `continual_metrics`, and every
-    list came back empty. It now reads the real layout, takes the newest
-    gap, and skips test and dogfood sessions.
+    list came back empty. It now reads the real layout, computes the gap
+    from the outcomes, and skips test and dogfood sessions.
   - abstract: `scripts/rebuild_skill_history.py` rebuilds
     `.history.json` from the logs without the fixture runs written
     before Discussion #654. On the recorded store those runs held
