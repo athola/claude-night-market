@@ -7,7 +7,9 @@ replayed in plugin order, so a parallel log reads like a serial one.
 
 from __future__ import annotations
 
+import os
 import shutil
+import signal
 import subprocess
 import time
 from pathlib import Path
@@ -81,3 +83,81 @@ def test_plugin_timeout_stops_a_hung_command(tmp_path: Path) -> None:
     out, elapsed = _run(tmp_path, script, "1")
     assert "rc=124" in out
     assert elapsed < 10
+
+
+def _interrupt(
+    tmp_path: Path, script: str, jobs: str, after: float, *, parent_term: bool = False
+) -> tuple[str, float]:
+    """Run ``script`` as its own process group and Ctrl-C that group.
+
+    A terminal delivers SIGINT to its whole foreground process group, so
+    the script, its subshells and its jobs all receive it, exactly as here.
+    """
+    shutil.copytree(ROOT / "scripts", tmp_path / "scripts")
+    (tmp_path / "tt").mkdir()
+    proc = subprocess.Popen(
+        ["/bin/bash", "-c", script],
+        cwd=tmp_path,
+        env={
+            "PATH": "/usr/bin:/bin",
+            "PLUGIN_JOBS": jobs,
+            "TMPDIR": str(tmp_path / "tt"),
+        },
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        start_new_session=True,
+    )
+    start = time.monotonic()
+    time.sleep(after)
+    if parent_term:
+        os.kill(proc.pid, signal.SIGTERM)
+    else:
+        os.killpg(proc.pid, signal.SIGINT)
+    out, _ = proc.communicate(timeout=60)
+    return out, time.monotonic() - start
+
+
+@pytest.mark.skipif(shutil.which("timeout") is None, reason="needs timeout(1)")
+@pytest.mark.parametrize("call", ["plugin_timeout sleep 8", "(plugin_timeout sleep 8)"])
+def test_ctrl_c_stops_a_command_under_plugin_timeout(tmp_path: Path, call: str) -> None:
+    """timeout(1) moves the command into a process group of its own.
+
+    The terminal's SIGINT then reached only the shell, which saw its
+    child finish normally and went on to the next plugin, so Ctrl-C did
+    nothing to `make test` until the suite ran out.
+    """
+    script = f"""
+    . scripts/logging.sh
+    . scripts/plugin_runner.sh
+    {call}
+    echo continued
+    """
+    out, elapsed = _interrupt(tmp_path, script, "1", 1.0)
+    assert "continued" not in out
+    assert elapsed < 5
+
+
+@pytest.mark.parametrize("parent_term", [False, True], ids=["ctrl-c", "term-to-runner"])
+def test_ctrl_c_stops_parallel_jobs_and_removes_their_work_dir(
+    tmp_path: Path, parent_term: bool
+) -> None:
+    """Background jobs start with SIGINT ignored.
+
+    The parent exited on Ctrl-C while every job ran on, writing results
+    for a run nobody would read, and the job directory stayed in TMPDIR.
+    A TERM sent to the runner alone, as a hook timeout sends it, reaches
+    no job unless the runner passes it on.
+    """
+    script = """
+    . scripts/logging.sh
+    . scripts/plugin_runner.sh
+    PASSED_PLUGINS=(); SKIPPED_PLUGINS=(); FAILED_PLUGINS=()
+    slow() { sleep 3; echo "late-${1}" >>late.log; }
+    run_dirs slow a b
+    """
+    _, elapsed = _interrupt(tmp_path, script, "2", 1.0, parent_term=parent_term)
+    assert elapsed < 3
+    time.sleep(3)
+    assert not (tmp_path / "late.log").exists()
+    assert list((tmp_path / "tt").iterdir()) == []

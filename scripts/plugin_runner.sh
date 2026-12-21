@@ -47,11 +47,50 @@ plugin_timeout() {
       return
       ;;
   esac
-  if command -v timeout >/dev/null 2>&1; then
-    timeout --kill-after=30 "${limit}" "$@"
-  else
+  if ! command -v timeout >/dev/null 2>&1; then
     "$@"
+    return
   fi
+  # timeout(1) puts CMD in a process group of its own so it can kill the
+  # whole tree when the limit passes. That group is not the terminal's
+  # foreground group, so Ctrl-C reached only this shell, which saw CMD
+  # finish and went on. Run it in the background, forward INT and TERM
+  # (timeout relays them to its group), then die of the same signal so
+  # every caller stops too. --foreground would keep Ctrl-C working but
+  # stop timeout killing CMD's children, which is the case it is for.
+  local tpid rc caught="" prev_int prev_term
+  prev_int=$(trap -p INT)
+  prev_term=$(trap -p TERM)
+  timeout --kill-after=30 "${limit}" "$@" &
+  tpid=$!
+  trap 'caught=INT; kill -INT "${tpid}" 2>/dev/null || true' INT
+  trap 'caught=TERM; kill -TERM "${tpid}" 2>/dev/null || true' TERM
+  while :; do
+    rc=0
+    wait "${tpid}" || rc=$?
+    kill -0 "${tpid}" 2>/dev/null || break
+  done
+  eval "${prev_int:-trap - INT}"
+  eval "${prev_term:-trap - TERM}"
+  if [ -n "${caught}" ]; then
+    trap - "${caught}"
+    # $$ names the top-level shell inside a subshell, and BASHPID needs
+    # bash 4. The parent of a child sh is this shell at any depth.
+    kill -s "${caught}" "$(exec sh -c 'echo "${PPID}"')"
+  fi
+  return "${rc}"
+}
+
+# _kill_tree PID: TERM PID and every descendant, children first, so none
+# is reparented out of reach before it is signalled.
+_kill_tree() {
+  local child
+  if command -v pgrep >/dev/null 2>&1; then
+    for child in $(pgrep -P "${1}" 2>/dev/null); do
+      _kill_tree "${child}"
+    done
+  fi
+  kill -TERM "${1}" 2>/dev/null || true
 }
 
 # _save_outcomes FILE_PREFIX P S F: write the entries each outcome array
@@ -96,9 +135,17 @@ run_dirs() {
   local base_p="${#PASSED_PLUGINS[@]}" base_s="${#SKIPPED_PLUGINS[@]}"
   local base_f="${#FAILED_PLUGINS[@]}"
   work=$(mktemp -d)
+  # Background jobs start with SIGINT ignored, so on Ctrl-C they ran on
+  # after this shell exited and left the work directory behind.
+  trap '_stop_jobs INT' INT
+  trap '_stop_jobs TERM' TERM
   for dir in "$@"; do
     count=$((count + 1))
     (
+      # A job's command dies of the terminal's SIGINT, and the runner
+      # would go on to its next step; stop at that step instead.
+      trap 'exit 130' INT
+      trap 'exit 143' TERM
       "${runner}" "${dir}" >"${work}/${count}.log" 2>&1 || true
       _save_outcomes "${work}/${count}" "${base_p}" "${base_s}" "${base_f}"
       if declare -F _cleanup_temp >/dev/null; then
@@ -118,7 +165,22 @@ run_dirs() {
     cat "${work}/${index}.log"
     _load_outcomes "${work}/${index}"
   done
+  trap - INT TERM
   rm -r "${work}"
+}
+
+# _stop_jobs SIGNAL: end run_dirs' jobs and their trees, remove the work
+# directory, then die of SIGNAL. Reads run_dirs' pids and work locals.
+_stop_jobs() {
+  local pid
+  trap '' INT TERM
+  for pid in ${pids[@]+"${pids[@]}"}; do
+    _kill_tree "${pid}"
+  done
+  wait 2>/dev/null || true
+  rm -rf "${work}"
+  trap - INT TERM
+  kill -s "${1}" "$(exec sh -c 'echo "${PPID}"')"
 }
 
 # run_each_plugin RUNNER: run RUNNER on every plugin under plugins/.
