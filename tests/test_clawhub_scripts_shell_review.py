@@ -373,3 +373,27 @@ def test_retrying_failures_reaches_past_the_ones_that_keep_failing(
     progress = json.loads((repo / ".egregore" / "clawhub-progress.json").read_text())
     assert progress["published"] == ["skill-2"]
     assert sorted(progress["failed"]) == ["skill-0", "skill-1"]
+
+
+def test_cron_logs_under_the_repo_by_default(tmp_path: Path) -> None:
+    """The default log sat in /tmp, where another user could create it.
+
+    Every write to it is fatal under set -e, so a file someone else owned
+    stopped each hourly run before the sync started: the attack the lock
+    was moved into the repo to prevent.
+    """
+    repo = _sandbox(tmp_path)
+    (repo / "scripts" / "clawhub-submit.sh").write_text("exit 1\n")
+    shims = _shims(tmp_path, crontab="exit 0")
+    env = {k: v for k, v in os.environ.items() if k != "CLAWHUB_SYNC_LOG"}
+    result = subprocess.run(
+        ["/bin/bash", str(repo / "scripts" / "clawhub-cron.sh")],
+        cwd=repo,
+        env={**env, "PATH": f"{shims}:{env['PATH']}", "HOME": str(tmp_path)},
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert "clawhub-cron run" in (repo / ".clawhub-sync.log").read_text()
