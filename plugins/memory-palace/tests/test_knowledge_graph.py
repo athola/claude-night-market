@@ -375,3 +375,57 @@ def test_search_falls_back_to_like_when_fts_index_is_unusable() -> None:
         rows = graph.search("alpha")
 
     assert [(r["entity_id"], r["rank"]) for r in rows] == [("e1", 0.0)]
+
+
+class TestUpsertSearchRowDeleteIsIndexed:
+    """Each upsert drops the entity's old search row. An equality filter on an
+    FTS5 column reads every row, so intake slowed as the graph grew.
+    """
+
+    @staticmethod
+    def _fts_delete_plans(graph: KnowledgeGraph, entity_id: str) -> list[str]:
+        statements: list[str] = []
+        graph._conn.set_trace_callback(statements.append)
+        try:
+            graph.upsert_entity(entity_id, "concept", "Renamed")
+        finally:
+            graph._conn.set_trace_callback(None)
+        return [
+            row[3]
+            for sql in statements
+            if sql.lstrip().upper().startswith("DELETE FROM ENTITIES_FTS")
+            for row in graph._conn.execute("EXPLAIN QUERY PLAN " + sql)
+        ]
+
+    def test_the_old_row_is_found_through_the_index(self) -> None:
+        """The upsert's delete plans as an FTS index lookup, not a full scan."""
+        graph = KnowledgeGraph(":memory:")
+        graph.upsert_entity("topic:graph-search", "concept", "Graph search")
+        plans = self._fts_delete_plans(graph, "topic:graph-search")
+        assert plans
+        assert not any(p.endswith("INDEX 0:") for p in plans)
+        graph.close()
+
+    def test_an_id_contained_in_another_leaves_the_other_searchable(self) -> None:
+        """A phrase match on a short id spares the longer id that contains it."""
+        graph = KnowledgeGraph(":memory:")
+        graph.upsert_entity("graph", "concept", "Short")
+        graph.upsert_entity("graph-search", "concept", "Long")
+        graph.upsert_entity("graph", "concept", "Shorter")
+        rows = graph._conn.execute(
+            "SELECT entity_id, name FROM entities_fts ORDER BY entity_id"
+        ).fetchall()
+        assert [tuple(r) for r in rows] == [
+            ("graph", "Shorter"),
+            ("graph-search", "Long"),
+        ]
+        graph.close()
+
+    def test_an_id_without_words_still_has_one_row(self) -> None:
+        """An id with no words to match falls back to the exact delete."""
+        graph = KnowledgeGraph(":memory:")
+        graph.upsert_entity("--", "concept", "A")
+        graph.upsert_entity("--", "concept", "B")
+        rows = graph._conn.execute("SELECT name FROM entities_fts").fetchall()
+        assert [r[0] for r in rows] == ["B"]
+        graph.close()

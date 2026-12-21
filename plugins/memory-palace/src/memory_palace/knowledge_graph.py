@@ -128,8 +128,25 @@ CREATE VIRTUAL TABLE IF NOT EXISTS entities_fts USING fts5(
 """
 
 # entities_fts has no key, so INSERT OR REPLACE never replaced a row: each
-# upsert must drop the entity's old row before writing its new one.
-_FTS_DELETE_SQL = "DELETE FROM entities_fts WHERE entity_id = ?;"
+# upsert must drop the entity's old row before writing its new one. An
+# equality filter on an FTS5 column reads every row, so the delete finds the
+# row with a column phrase MATCH, an index lookup, and keeps the equality to
+# drop superset ids ("graph" also matches "graph-search"). An id with no word
+# characters gives an empty phrase and takes the exact scan.
+_FTS_DELETE_SQL = (
+    "DELETE FROM entities_fts WHERE entities_fts MATCH ? AND entity_id = ?;"
+)
+_FTS_DELETE_SCAN_SQL = "DELETE FROM entities_fts WHERE entity_id = ?;"
+
+
+def _delete_fts_row(conn: sqlite3.Connection, entity_id: str) -> None:
+    if any(ch.isalnum() for ch in entity_id):
+        phrase = 'entity_id : "' + entity_id.replace('"', '""') + '"'
+        conn.execute(_FTS_DELETE_SQL, (phrase, entity_id))
+    else:
+        conn.execute(_FTS_DELETE_SCAN_SQL, (entity_id,))
+
+
 _FTS_SYNC_SQL = """
 INSERT INTO entities_fts(entity_id, name, entity_type)
 VALUES (?, ?, ?);
@@ -175,7 +192,7 @@ class KnowledgeGraph(SqliteGraphBase):
             (entity_id, entity_type, name, meta_json, now, now),
         )
         if self._has_fts:
-            self._conn.execute(_FTS_DELETE_SQL, (entity_id,))
+            _delete_fts_row(self._conn, entity_id)
             self._conn.execute(_FTS_SYNC_SQL, (entity_id, name, entity_type))
         self._conn.commit()
 
