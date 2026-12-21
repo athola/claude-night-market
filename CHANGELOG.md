@@ -177,6 +177,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **conjure `delegation_setup.py` runs by path.** The documented
+  `python3 scripts/delegation_setup.py` and the `delegate-setup` make
+  targets failed with `No module named 'scripts'` outside the plugin venv,
+  whose editable install had hidden it. The script now puts the plugin root
+  on `sys.path` before its package imports.
 - **Test review, December 2026.** Every suite now runs with zero
   warnings, and four root tests guard what the review found.
   - conjure's tests overwrote the developer's
