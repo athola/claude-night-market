@@ -71,8 +71,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Performance review, December 2026.** 26 hot spots fixed across
-  hooks, gates and plugin libraries, each pinned by a test. Outputs are
+- **Performance review, December 2026.** 25 hot spots fixed across
+  hooks, gates and plugin libraries, each covered by a test. Outputs are
   unchanged unless a line below says so.
   - Commit and CI gates: bandit scans only staged files. The activation
     router walks BM25 postings. The scaffolding drift and capabilities
