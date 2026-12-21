@@ -131,3 +131,25 @@ class TestCapabilitiesSyncGate:
 
         assert run.returncode != 0
         assert "he.per - in docs but NOT registered" in run.stdout + run.stderr
+
+    def test_documented_agents_with_none_registered_are_reported_as_extra(
+        self, tmp_path: Path
+    ) -> None:
+        """GIVEN reference rows for agents while no plugin.json lists any
+        WHEN the gate runs
+        THEN each agent is named as in docs but not registered
+
+        awk's NR == FNR test treats the first file as the registrations,
+        and an empty registrations file is no first file at all: the
+        documented names were read as registrations and reported as
+        "registered but NOT in docs" with an empty owner.
+        """
+        registered = {k: v for k, v in REGISTERED.items() if k != "agents"}
+        _write_repo(tmp_path, registered, DOCUMENTED)
+
+        run = _gate(tmp_path)
+        output = run.stdout + run.stderr
+
+        assert run.returncode != 0
+        assert "helper - in docs but NOT registered" in output
+        assert "registered but NOT in docs" not in output

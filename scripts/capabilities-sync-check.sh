@@ -88,6 +88,8 @@ documented_names() {
 # compare_kind LABEL REGISTERED_FILE DOCUMENTED_NAMES
 # One awk pass matches names literally in both directions and prints
 # "M<TAB>message" or "E<TAB>message" lines in registration and doc order.
+# The registrations are told apart by FILENAME: NR == FNR misreads an
+# empty registrations file, taking the documented names as registrations.
 compare_kind() {
   local label="${1}" registered="${2}" documented="${3}" tag message
 
@@ -99,7 +101,7 @@ compare_kind() {
     esac
     ERRORS=$((ERRORS + 1))
   done < <(printf '%s\n' "${documented}" | awk -F '\t' -v label="${label}" '
-    NR == FNR { if ($1 != "") { reg[$1] = 1; names[++count] = $1; owner[count] = $2 }; next }
+    FILENAME == ARGV[1] { if ($1 != "") { reg[$1] = 1; names[++count] = $1; owner[count] = $2 }; next }
     $0 != "" { doc[$0] = 1; docs[++docs_count] = $0 }
     END {
       for (i = 1; i <= count; i++)
