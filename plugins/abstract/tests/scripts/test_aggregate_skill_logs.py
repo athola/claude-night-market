@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent / "scripts"))
 from aggregate_skill_logs import (
     AggregationResult,
     SkillLogSummary,
-    _is_synthetic_session,
+    is_synthetic_session,
     aggregate_logs,
     calculate_skill_metrics,
     detect_high_impact_issues,
@@ -1384,40 +1384,40 @@ class TestIsSyntheticSession:
     @pytest.mark.unit
     def test_test_session_prefix_is_synthetic(self) -> None:
         entry = {"context": {"session_id": "test-session"}}
-        assert _is_synthetic_session(entry) is True
+        assert is_synthetic_session(entry) is True
 
     @pytest.mark.unit
     def test_test_dashed_id_is_synthetic(self) -> None:
         entry = {"context": {"session_id": "test-uuid-1234"}}
-        assert _is_synthetic_session(entry) is True
+        assert is_synthetic_session(entry) is True
 
     @pytest.mark.unit
     def test_dogfood_prefix_is_synthetic(self) -> None:
         entry = {"context": {"session_id": "dogfood-2026-04"}}
-        assert _is_synthetic_session(entry) is True
+        assert is_synthetic_session(entry) is True
 
     @pytest.mark.unit
     def test_real_session_is_not_synthetic(self) -> None:
         entry = {"context": {"session_id": "8a4f9c01-7e2b-4d3a-9b1e"}}
-        assert _is_synthetic_session(entry) is False
+        assert is_synthetic_session(entry) is False
 
     @pytest.mark.unit
     def test_missing_context_is_not_synthetic(self) -> None:
         # Real production logs may omit the context block entirely.
         # Filter must err on the side of including unknown entries.
-        assert _is_synthetic_session({}) is False
+        assert is_synthetic_session({}) is False
 
     @pytest.mark.unit
     def test_empty_session_id_is_not_synthetic(self) -> None:
         entry = {"context": {"session_id": ""}}
-        assert _is_synthetic_session(entry) is False
+        assert is_synthetic_session(entry) is False
 
     @pytest.mark.unit
     def test_partial_match_inside_real_id_is_not_synthetic(self) -> None:
         # Substring match would false-positive on real UUIDs that
         # happen to contain "test" anywhere. Anchor at start.
         entry = {"context": {"session_id": "fast-est-uuid"}}
-        assert _is_synthetic_session(entry) is False
+        assert is_synthetic_session(entry) is False
 
 
 class TestLoadLogEntriesFiltersSynthetic:

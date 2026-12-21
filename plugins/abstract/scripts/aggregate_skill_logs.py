@@ -114,7 +114,7 @@ _SYNTHETIC_SESSION_PREFIXES: tuple[str, ...] = (
 )
 
 
-def _is_synthetic_session(entry: dict[str, Any]) -> bool:
+def is_synthetic_session(entry: dict[str, Any]) -> bool:
     """Return True if a log entry is from a synthetic harness.
 
     Filters out test runs and dogfood data so production aggregation
@@ -149,7 +149,7 @@ def _read_log_file(
                         entry_time = entry_time.replace(tzinfo=timezone.utc)
                     if entry_time < cutoff:
                         continue
-                    if not include_synthetic and _is_synthetic_session(entry):
+                    if not include_synthetic and is_synthetic_session(entry):
                         continue
                     entries.append(entry)
                 except (
