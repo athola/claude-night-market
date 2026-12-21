@@ -837,11 +837,10 @@ class GraphStore(SqliteGraphBase):
                     ),
                 )
                 flow_id = cur.lastrowid
-                for qn in flow.get("node_qns", []):
-                    self._conn.execute(
-                        "INSERT INTO flow_members (flow_id, node_qn) VALUES (?, ?)",
-                        (flow_id, qn),
-                    )
+                self._conn.executemany(
+                    "INSERT INTO flow_members (flow_id, node_qn) VALUES (?, ?)",
+                    [(flow_id, qn) for qn in flow.get("node_qns", [])],
+                )
 
     def get_flows_containing(self, qualified_name: str) -> list[dict[str, Any]]:
         """Get flows that contain a given node."""

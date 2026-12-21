@@ -143,12 +143,11 @@ def _build(
                 )
                 print(json.dumps(report, indent=2))
                 sys.exit(2)
-        # blast_radius scores a node by the stored flows that contain it. Tracing
-        # without storing left that term at zero for every node.
         if head and covers_head:
             graph.set_metadata("last_build_commit", head)
+        # blast_radius scores a node by the stored flows that contain it.
+        # trace_flows stores the flows it returns, so they are not stored here.
         flows = trace_flows(graph)
-        graph.store_flows(flows)
         report["flows_stored"] = len(flows)
         print(json.dumps(report, indent=2))
     finally:
