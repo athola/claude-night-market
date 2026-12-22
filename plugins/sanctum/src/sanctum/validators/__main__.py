@@ -1,9 +1,10 @@
 """Validate a plugin's structure: ``python -m sanctum.validators [PLUGIN_DIR]``.
 
-Errors are what breaks loading: unparseable frontmatter, a missing name
-or description, a plugin.json path that points at nothing. They exit 1.
-Warnings are conventions (a missing Usage section, no ``tools`` key) and
-are counted, then listed with ``--warnings``.
+Errors are what breaks loading: a file that is not UTF-8, unparseable
+frontmatter, a missing name or description, a plugin.json path that points
+at nothing. They exit 1. Warnings are conventions (a missing Usage section
+or agent heading, no ``tools`` key) and are counted, then listed with
+``--warnings``.
 """
 
 from __future__ import annotations

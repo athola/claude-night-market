@@ -82,7 +82,8 @@ def summarize(log_dir: Path) -> list[dict[str, Any]]:
     """Return one summary per skill, most executed first."""
     runs: dict[str, list[dict]] = defaultdict(list)
     for log_file in log_dir.rglob("*.jsonl"):
-        for line in log_file.read_text(encoding="utf-8").splitlines():
+        text = log_file.read_text(encoding="utf-8", errors="replace")
+        for line in text.splitlines():
             try:
                 entry = json.loads(line)
             except json.JSONDecodeError:

@@ -863,26 +863,42 @@ class TestRunAutoPromotePipeline:
         # At least one issue should have been promoted
         assert mock_issue.called or mock_discuss.called
 
-    def test_skips_already_promoted_items_in_pipeline(
+    @pytest.mark.parametrize(
+        ("promoted", "dup"), [(True, False), (False, True)], ids=["promoted", "dup"]
+    )
+    def test_an_item_already_filed_is_not_posted_again(
         self,
         promote_module,
-        learnings_file: Path,
-        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        promoted: bool,
+        dup: bool,
     ) -> None:
-        """Given: All items have already been promoted
-        When: run_auto_promote() is called
-        Then: Returns empty list (no duplicates)
+        """Given: An item this store promoted, or one GitHub already has
+        When: _promote_item() is called on it
+        Then: Neither poster runs, so no repeat issue is filed
         """
-        # Pre-populate all items as promoted
-        items = promote_module.parse_improvement_items(SAMPLE_LEARNINGS_MD)
+        issue = MagicMock(return_value="https://github.com/test/issues/2")
+        discuss = MagicMock(return_value="https://github.com/test/discussions/2")
+        monkeypatch.setattr(promote_module, "promote_to_issue", issue)
+        monkeypatch.setattr(promote_module, "post_to_discussion", discuss)
+        monkeypatch.setattr(
+            promote_module, "has_existing_issue", MagicMock(return_value=dup)
+        )
+        item = max(
+            promote_module.parse_improvement_items(SAMPLE_LEARNINGS_MD),
+            key=promote_module.calculate_priority,
+        )
+        key = f"{item['skill']}:{item['type']}"
         record = promote_module.PromotedIssueRecord()
-        for item in items:
-            key = f"{item['skill']}:{item.get('type', 'unknown')}"
+        if promoted:
             record.add(key, "https://example.com/already")
-        record.save(tmp_path / "promoted_issues.json")
 
-        urls = promote_module.run_auto_promote()
-        assert urls == []
+        url = promote_module._promote_item(item, record, "o/r", "o", "r")
+
+        assert url is None
+        issue.assert_not_called()
+        discuss.assert_not_called()
+        assert record.is_promoted(key)
 
     def test_returns_empty_for_empty_learnings(
         self, promote_module, tmp_path: Path

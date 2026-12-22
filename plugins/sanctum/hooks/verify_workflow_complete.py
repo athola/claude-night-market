@@ -21,6 +21,7 @@ from __future__ import annotations
 import json
 import re
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 
 # Run as a script, this file's directory is first on sys.path.
@@ -52,14 +53,22 @@ _TASK_TOOLS = frozenset({"TaskCreate", "TaskUpdate", "TaskList", "TaskGet"})
 _NAMED_TASKS = 3
 
 
-def _read_tail(transcript_path: str) -> str | None:
+def _rows_from_end(transcript_path: str) -> Iterator[dict]:
+    """Yield the transcript tail's rows, last first; nothing if unreadable."""
     try:
         with Path(transcript_path).open("rb") as handle:
             handle.seek(0, 2)
             handle.seek(max(0, handle.tell() - _TAIL_BYTES))
-            return handle.read().decode("utf-8", errors="replace")
+            tail = handle.read().decode("utf-8", errors="replace")
     except (OSError, TypeError, ValueError):
-        return None
+        return
+    for line in reversed(tail.splitlines()):
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue  # the first line of the tail is usually cut
+        if isinstance(row, dict):
+            yield row
 
 
 def _content_items(row: dict) -> list:
@@ -114,18 +123,8 @@ def _untested_edits(transcript_path: str) -> list[str]:
     turn's prompt row with no test seen yields nothing: the test run may
     sit in the part that was cut off.
     """
-    tail = _read_tail(transcript_path)
-    if tail is None:
-        return []
-
     edited: list[str] = []
-    for line in reversed(tail.splitlines()):
-        try:
-            row = json.loads(line)
-        except ValueError:
-            continue  # the first line of the tail is usually cut
-        if not isinstance(row, dict):
-            continue
+    for row in _rows_from_end(transcript_path):
         if _is_prompt(row):
             break
         for tool_use in reversed(_tool_uses(row)):
@@ -141,21 +140,12 @@ def _untested_edits(transcript_path: str) -> list[str]:
 
 def _turn_touched_tasks(transcript_path: str) -> bool:
     """Return True when the last turn called a task tool, or when unknown."""
-    tail = _read_tail(transcript_path)
-    if tail is None:
-        return True
-    for line in reversed(tail.splitlines()):
-        try:
-            row = json.loads(line)
-        except ValueError:
-            continue
-        if not isinstance(row, dict):
-            continue
+    for row in _rows_from_end(transcript_path):
         if _is_prompt(row):
             return False
         if any(use.get("name") in _TASK_TOOLS for use in _tool_uses(row)):
             return True
-    return True  # the turn's start was cut off, so stay quiet
+    return True  # unreadable, or the turn's start was cut off: stay quiet
 
 
 def _open_task_note(session_id: str, transcript_path: str) -> str | None:

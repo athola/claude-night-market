@@ -64,7 +64,7 @@ CAPS_DECREE = re.compile(
 
 _FRONTMATTER = re.compile(r"\A---\n(.*?)\n---\n?", re.S)
 _DESCRIPTION = re.compile(r"^description:\s*(.*?)(?=^[\w-]+:|\Z)", re.S | re.M)
-_FENCE = re.compile(r"^(```|~~~)(\w*)[^\n]*\n(.*?)^\1[ \t]*$", re.S | re.M)
+_FENCE = re.compile(r"^(`{3,}|~{3,})(\w*)[^\n]*\n(.*?)^\1[`~]*[ \t]*$", re.S | re.M)
 _INLINE = re.compile(r"`([^`\n]+)`")
 _PATHLIKE = re.compile(r"/|\.(py|sh|md|json|toml|ya?ml|lock)$")
 _NUMBER = re.compile(r"(?<![\w.])\d[\d,]*(?:\.\d+)?%?(?![\w.])")

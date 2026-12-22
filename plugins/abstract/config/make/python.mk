@@ -106,7 +106,7 @@ benchmark: ## Run pytest-benchmark tests, if the plugin has any
 # CLEAN_EXTRA, which is kept only when a makefile set it: a value from
 # the environment or the command line is dropped for the same reason.
 # The find skips .venv, which only distclean removes.
-CLEAN_PATHS := build dist *.egg-info .pytest_cache .ruff_cache .mypy_cache \
+override CLEAN_PATHS := build dist *.egg-info .pytest_cache .ruff_cache .mypy_cache \
 	.uv-cache htmlcov .coverage coverage.xml
 override CLEAN_EXTRA := $(if $(filter file,$(origin CLEAN_EXTRA)),$(CLEAN_EXTRA))
 

@@ -115,6 +115,21 @@ class TestVerdicts:
         result = audit.audit_skill(_skill(tmp_path, "label", body), tmp_path)
         assert result["pressure"] == []
 
+    @pytest.mark.parametrize("fence", ["````", "~~~~"])
+    def test_a_long_fence_closes_only_at_its_own_length(
+        self, tmp_path: Path, fence: str
+    ) -> None:
+        """GIVEN a block showing a shorter fence THEN only text after it is prose."""
+        inner = fence[:3]
+        body = (
+            f"{fence}markdown\n{inner}bash\nmake x\n{inner}\n"
+            f"YOU MUST appear only in code.\n{fence}\n\n"
+            f"NO EXCEPTIONS here.\n\n{inner}\nend\n{inner}\n"
+        )
+        result = audit.audit_skill(_skill(tmp_path, "nested", body), tmp_path)
+
+        assert [h["pattern"] for h in result["pressure"]] == ["no_exceptions"]
+
     def test_general_practice_with_no_local_facts_means_fold(
         self, tmp_path: Path
     ) -> None:

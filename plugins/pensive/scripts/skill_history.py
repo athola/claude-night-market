@@ -4,11 +4,12 @@ Lists entries from the logs abstract's skill hooks write, newest first,
 skipping test, dogfood and fixture sessions. See skill_review.py for what
 an entry's outcome and duration measure.
 
-Standard library only, Python 3.9.
+Standard library only, Python 3.9. Run it as a module from the plugin root:
 
-Usage: skill_history.py [--plugin NAME] [--skill REF] [--last 1h|24h|7d]
-                        [--failures-only] [--context] [--limit N]
-                        [--format text|json] [--log-dir DIR]
+Usage: python3 -m scripts.skill_history
+           [--plugin NAME] [--skill REF] [--last 1h|24h|7d]
+           [--failures-only] [--context] [--limit N]
+           [--format text|json] [--log-dir DIR]
 """
 
 from __future__ import annotations
@@ -49,7 +50,8 @@ def executions(log_dir: Path, since: datetime | None) -> list[dict[str, Any]]:
         # A day file holds that UTC day's runs, so older days are skipped unread.
         if since is not None and log_file.stem < f"{since:%Y-%m-%d}":
             continue
-        for line in log_file.read_text(encoding="utf-8").splitlines():
+        text = log_file.read_text(encoding="utf-8", errors="replace")
+        for line in text.splitlines():
             try:
                 entry = json.loads(line)
             except json.JSONDecodeError:

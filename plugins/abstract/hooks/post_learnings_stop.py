@@ -5,10 +5,10 @@ Posting is opt-in: it runs only with ABSTRACT_GITHUB_POSTING=1. Unset,
 the hook still runs the insight lenses, files their findings in the
 memory palace and saves the metrics snapshot, but makes no network call.
 
-Decoupled from the UserPromptSubmit aggregation hook to avoid the
-2-second timeout.  Stop hooks run once per session and have a
-separate timeout budget (10 s), which is enough for the 5 sequential
-GraphQL calls that post_learnings requires.
+Decoupled from the UserPromptSubmit aggregation hook, which has its own
+15 s timeout. Stop hooks run at the end of every turn. This one has a
+10 s timeout, which is enough for the 5 sequential GraphQL calls that
+post_learnings requires.
 
 Part of the improvement feedback loop (Issue #69).
 """

@@ -7,9 +7,9 @@ fingerprints whose graduation score clears a tier:
 python3 self_improve.py dream --sessions 10 --min-tier 2
 ```
 
-The score is the friction-detector formula: the sum of weight times
-recency, divided by the number of sessions the fingerprint appeared in.
-Tier 2 starts at 6.0 and tier 3 at 12.0.
+The score is the sum of weight times recency over every occurrence, so a
+fingerprint that recurs across sessions scores higher. Tier 2 starts at
+6.0 and tier 3 at 12.0.
 
 ## Why consolidate at all
 

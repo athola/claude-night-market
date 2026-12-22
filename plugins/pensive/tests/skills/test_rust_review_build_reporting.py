@@ -320,32 +320,3 @@ class TestRustReviewBuildReporting:
         assert "target_specific" in build_analysis
         assert "dependency_optimization" in build_analysis
         assert "recommendations" in build_analysis
-
-    @pytest.mark.bdd
-    @pytest.mark.unit
-    def test_recommends_rust_best_practices(self, mock_skill_context) -> None:
-        """Given Rust analysis, skill recommends best practices."""
-        # Arrange
-        codebase_analysis = {
-            "uses_unsafe": True,
-            "async_code": True,
-            "macro_heavy": True,
-            "dependency_count": 25,
-            "test_coverage": 0.6,
-        }
-
-        # Act
-        recommendations = self.skill.generate_rust_recommendations(codebase_analysis)
-
-        # Assert
-        assert len(recommendations) > 0
-        categories = [rec["category"] for rec in recommendations]
-        assert "unsafe" in categories
-        assert "async" in categories
-        assert "testing" in categories
-        assert "dependencies" in categories
-
-        for rec in recommendations:
-            assert "practice" in rec
-            assert "benefit" in rec
-            assert "implementation" in rec

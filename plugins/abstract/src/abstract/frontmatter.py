@@ -2,7 +2,7 @@
 
 Provide the single source of truth for all frontmatter operations:
 - Parsing: Extract and parse YAML frontmatter from markdown content
-- Validation: Check for required and recommended fields
+- Validation: Check for required fields
 - Access: Provide clean interfaces for frontmatter data
 """
 
@@ -69,9 +69,6 @@ class FrontmatterProcessor:
 
     # Default required fields for skill files
     DEFAULT_REQUIRED_FIELDS = ["name", "description"]
-
-    # Default recommended fields for skill files
-    DEFAULT_RECOMMENDED_FIELDS = ["category", "tags", "dependencies", "tools"]
 
     # Valid hook event types, shared with scripts/hook_validator.py
     VALID_HOOK_EVENTS = tuple(sorted(HOOK_EVENTS))
@@ -294,27 +291,6 @@ class FrontmatterProcessor:
         """
         content = file_path.read_text(encoding="utf-8")
         return FrontmatterProcessor.parse(content, required_fields)
-
-    @staticmethod
-    def check_missing_recommended(
-        frontmatter: dict,
-        recommended_fields: list[str] | None = None,
-    ) -> list[str]:
-        """Check for missing recommended (non-required) fields.
-
-        Args:
-            frontmatter: Parsed frontmatter dictionary.
-            recommended_fields: List of recommended field names.
-                Defaults to DEFAULT_RECOMMENDED_FIELDS if None.
-
-        Returns:
-            List of missing recommended field names.
-
-        """
-        if recommended_fields is None:
-            recommended_fields = FrontmatterProcessor.DEFAULT_RECOMMENDED_FIELDS
-
-        return [f for f in recommended_fields if f not in frontmatter]
 
     @staticmethod
     def validate_210_fields(frontmatter: dict) -> list[str]:

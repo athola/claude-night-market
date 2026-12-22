@@ -86,7 +86,7 @@ class QualityIssue:
 
 
 _SUMMARY_COUNT = re.compile(r"(\d+) (passed|failed|errors?|skipped)\b")
-_SUMMARY_LINE = re.compile(r"\d+ (passed|failed)\b.* in [\d.]+s")
+_SUMMARY_LINE = re.compile(r"\d+ (passed|failed|errors?)\b.* in [\d.]+s")
 _SUMMARY_KEYS = {
     "passed": "passed",
     "failed": "failures",
@@ -633,11 +633,9 @@ class TestQualityChecker:
     ) -> dict[str, Any]:
         """Parse a pytest JSON report file into a summary dict.
 
-        Falls back to synthetic counts when the file is missing or unreadable.
-        The return code is trusted only for the unambiguous cases: 0 means all
-        passed and 1 means real failures. Other codes (interrupted, usage error
-        from a missing plugin, or no tests collected) mean the run could not be
-        measured, not that tests failed, so no synthetic failure is recorded.
+        Falls back to pytest's summary line when the file is missing or
+        unreadable, and only for exit 0 or 1. Without that line, or with any
+        other code, the run could not be measured and is marked inconclusive.
         """
         try:
             with open(report_path) as f:
@@ -653,15 +651,12 @@ class TestQualityChecker:
             counted = _parse_pytest_summary(stdout)
             if counted is not None and fallback_returncode in (0, 1):
                 return counted
-            if fallback_returncode == 0:
-                return {"passed": 1, "failures": 0, "errors": 0, "skipped": 0}
-            if fallback_returncode == 1:
-                return {"passed": 0, "failures": 1, "errors": 0, "skipped": 0}
-            # Exit >= 2 (interrupted 2, internal error 3, usage error 4, or no
-            # tests collected 5) means the run could not be measured. It is not a test failure (failures/errors stay 0, so
-            # the "real failures" predicate is unaffected), but the explicit
-            # inconclusive flag stops a crashed or uncollectable suite from
-            # scoring clean with no warning.
+            # Every test was skipped, pytest never ran, or it exited >= 2
+            # (interrupted 2, internal error 3, usage error 4, or no tests
+            # collected 5). None of these is a test failure (failures/errors
+            # stay 0, so the "real failures" predicate is unaffected), but
+            # the explicit inconclusive flag stops such a suite from scoring
+            # clean with no warning.
             return {
                 "passed": 0,
                 "failures": 0,
@@ -753,8 +748,8 @@ class TestQualityChecker:
         Documents the shared 'the run had real problems' predicate in one
         place: a nonzero pytest exit code alone never qualifies (a coverage
         gate can fail an all-passing run), but recorded failures or errors do.
-        An inconclusive run (pytest exit >= 2) is handled separately via the
-        ``inconclusive`` flag.
+        An inconclusive run (no test result to count) is handled separately
+        via the ``inconclusive`` flag.
         """
         return bool(dynamic["failures"] or dynamic["errors"])
 
@@ -882,7 +877,7 @@ class TestQualityChecker:
             )
         if dynamic.get("inconclusive"):
             recommendations.append(
-                "Test run was inconclusive (pytest exit code >= 2); "
+                "Test run was inconclusive (no test passed or failed); "
                 "investigate the suite before trusting this score",
             )
         elif self._has_real_failures(dynamic):

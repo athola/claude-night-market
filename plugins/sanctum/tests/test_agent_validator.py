@@ -80,3 +80,12 @@ def test_validate_content_sets_agent_name_from_heading() -> None:
 
     assert result.agent_name == "Data Agent"
     assert result.is_valid is True
+
+
+def test_a_missing_heading_is_a_warning() -> None:
+    """The agent still loads, so only the convention is reported."""
+    result = AgentValidator.validate_content("## Capabilities\n\n## Tools\n")
+
+    assert result.is_valid is True
+    assert result.warnings == ["Missing main heading (# Agent Name)"]
+    assert result.agent_name is None

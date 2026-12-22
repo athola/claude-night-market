@@ -23,12 +23,12 @@ from self_improve import (
     aggregate,
     assess_ledger,
     command_head,
+    earlier_sessions,
     fingerprint,
     main,
     mine,
     project_dir_for,
     record_ledger,
-    select_previous,
 )
 
 SESSION = "11111111-2222-3333-4444-555555555555"
@@ -257,6 +257,117 @@ class TestDogfoodGaps:
         assert mine(transcript)["outcomes"]["test_runs"] == 1
 
 
+class TestCommitCount:
+    """Scenario: only a command that made a commit counts as shipped work."""
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "git commit -m y",
+            "git -C /x commit -m y",
+            "git -C '/my dir' commit -m y",
+            "git -c user.name=me -c commit.gpgsign=false commit -m y",
+            "git --no-pager commit -m y",
+            "GIT_EDITOR=true git commit --amend",
+            "cd /r && git add -A && git commit -m y",
+            "git add -A; git -C /x commit -m y",
+            "make lint\ngit commit -m y 2>&1 | tail -3",
+            "if git diff --quiet; then git commit -m y; fi",
+            "git commit -m 'document --abort and --dry-run'",
+            "git merge --abort; git commit -m y",
+            "git merge feature",
+            "git revert abc1234",
+            "git cherry-pick --continue",
+        ],
+    )
+    def test_a_committing_command_counts(self, tmp_path: Path, command: str) -> None:
+        assert self._commits(tmp_path, command) == 1
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "git merge-base master HEAD",
+            "git -C /x merge-base master HEAD",
+            "git merge --abort",
+            "git merge --quit",
+            "git revert --abort",
+            "git log --grep='git commit'",
+            'git log --grep="x; git commit"',
+            "echo git commit",
+            "git log commit",
+            "git commit-tree abc",
+            "git commit --dry-run",
+            "cat <<'EOF'\ngit commit -m y\nEOF",
+        ],
+    )
+    def test_a_command_that_commits_nothing_does_not(
+        self, tmp_path: Path, command: str
+    ) -> None:
+        assert self._commits(tmp_path, command) == 0
+
+    @staticmethod
+    def _commits(tmp_path: Path, command: str) -> int:
+        records = [
+            _assistant_tool("c1", "Bash", {"command": command}),
+            _result("c1", ""),
+        ]
+        return mine(_write(tmp_path / "s.jsonl", records))["outcomes"]["commits"]
+
+
+class TestSignalKinds:
+    """Scenario: each transcript shape raises its own kind, at its own line."""
+
+    REJECTED = {"permissionDecision": {"decision": "reject", "source": "user"}}
+    STOP_HOOK = {
+        "type": "system",
+        "subtype": "stop_hook_summary",
+        "sessionId": SESSION,
+        "hookErrors": ["gate failed"],
+    }
+
+    @pytest.mark.parametrize(
+        ("record", "kind"),
+        [
+            (_prompt("[Request interrupted by user]"), "interrupted"),
+            (
+                _result(
+                    "e1", "partial", extra={"toolUseResult": {"interrupted": True}}
+                ),
+                "interrupted",
+            ),
+            (_result("e1", "No.", is_error=True, extra=REJECTED), "denial"),
+            (
+                _result("e1", "String to replace not found in file.", is_error=True),
+                "edit_miss",
+            ),
+            (_result("e1", "File is locked", is_error=True), "tool_error"),
+            (STOP_HOOK, "stop_hook_error"),
+        ],
+        ids=[
+            "interrupted-turn",
+            "interrupted-tool",
+            "denial",
+            "edit-miss",
+            "tool-error",
+            "stop-hook-error",
+        ],
+    )
+    def test_one_record_raises_one_signal(
+        self, tmp_path: Path, record: dict, kind: str
+    ) -> None:
+        records = [_assistant_tool("e1", "Edit", {"file_path": "/a"}), record]
+        signals = mine(_write(tmp_path / "s.jsonl", records))["signals"]
+
+        assert [(s["kind"], s["evidence"]["line"]) for s in signals] == [(kind, 2)]
+
+    @pytest.mark.parametrize("flag", ["isMeta", "isCompactSummary"])
+    def test_harness_rows_are_not_prompts(self, tmp_path: Path, flag: str) -> None:
+        records = [{**_prompt("injected text"), flag: True}, _prompt("real ask")]
+        digest = mine(_write(tmp_path / "s.jsonl", records))
+
+        assert digest["prompts"] == ["real ask"]
+
+
 class TestCommandHead:
     """Scenario: a failure is filed under the command that set the status."""
 
@@ -298,11 +409,18 @@ class TestFingerprint:
     def test_kind_is_part_of_the_print(self) -> None:
         assert fingerprint("hook_block", "x") != fingerprint("tool_error", "x")
 
+    def test_a_cut_at_a_space_leaves_no_trailing_space(self) -> None:
+        once = fingerprint("tool_error", "x" * 79 + " tail")
+        kind, _, text = once.partition(":")
 
-class TestSelectPrevious:
-    """Scenario: --previous never picks the running session."""
+        assert once == "tool_error:" + "x" * 79
+        assert fingerprint(kind, text) == once
 
-    def test_newest_other_session_wins(self, tmp_path: Path) -> None:
+
+class TestEarlierSessions:
+    """Scenario: the running session is never the one mined."""
+
+    def test_other_sessions_come_newest_first(self, tmp_path: Path) -> None:
         old = tmp_path / "old.jsonl"
         new = tmp_path / "new.jsonl"
         current = tmp_path / "current.jsonl"
@@ -310,13 +428,26 @@ class TestSelectPrevious:
             path.write_text("{}\n")
             os.utime(path, (1000 + i, 1000 + i))
 
-        assert select_previous(tmp_path, exclude="current") == new
+        assert earlier_sessions(tmp_path, exclude="current") == [new, old]
 
-    def test_no_candidate_raises(self, tmp_path: Path) -> None:
+    def test_without_exclude_the_newest_is_taken_as_running(
+        self, tmp_path: Path
+    ) -> None:
+        for i, name in enumerate(("old", "running")):
+            path = tmp_path / f"{name}.jsonl"
+            path.write_text("{}\n")
+            os.utime(path, (1000 + i, 1000 + i))
+
+        assert earlier_sessions(tmp_path) == [tmp_path / "old.jsonl"]
+
+    def test_mine_reports_when_only_the_excluded_session_exists(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
         (tmp_path / "current.jsonl").write_text("{}\n")
+        argv = ["mine", "--project-dir", str(tmp_path), "--exclude-session", "current"]
 
-        with pytest.raises(FileNotFoundError):
-            select_previous(tmp_path, exclude="current")
+        assert main(argv) == 2
+        assert "no earlier transcript" in capsys.readouterr().err
 
     def test_project_dir_matches_the_harness_slug(self, tmp_path: Path) -> None:
         got = project_dir_for(Path("/home/me/my.repo"), home=tmp_path)
@@ -405,6 +536,67 @@ class TestLedger:
         (verdict,) = assess_ledger(ledger, later)
 
         assert verdict["verdict"] == "manual"
+
+    @pytest.mark.parametrize(
+        ("head", "failures"),
+        [
+            ("uv run pytest", 2),
+            ("uv run pytest", 3),
+            # Heads whose print is cut inside or just before " exit <n>".
+            ("make " + "x" * 70, 3),
+            ("make " + "x" * 74, 3),
+            ("make " + "x" * 90, 3),
+        ],
+    )
+    def test_a_failure_that_became_a_retry_loop_recurred(
+        self, tmp_path: Path, head: str, failures: int
+    ) -> None:
+        """Three failures raise only retry_loop, which is the same head worse."""
+        ledger = tmp_path / "ledger.json"
+        target = fingerprint("bash_failure", f"{head} exit 1")
+        record_ledger(
+            ledger,
+            Improvement(target, "c", "fewer failures", "abc"),
+            when="2026-12-10T00:00:00+00:00",
+        )
+        records = []
+        for i in range(failures):
+            records.append(_assistant_tool(f"b{i}", "Bash", {"command": head}))
+            records.append(_result(f"b{i}", "Exit code 1\nboom", is_error=True))
+        worse = mine(_write(tmp_path / "s.jsonl", records))
+
+        (verdict,) = assess_ledger(ledger, [worse, _digest("s2", [], 1)])
+
+        assert verdict["verdict"] == "recurred"
+        assert verdict["recurred_in"] == [SESSION]
+
+    def test_a_retry_loop_on_another_head_is_not_a_recurrence(
+        self, tmp_path: Path
+    ) -> None:
+        ledger = tmp_path / "ledger.json"
+        record_ledger(
+            ledger,
+            Improvement("bash_failure:uv run pytest exit <n>", "c", "p", "r"),
+            when="2026-12-10T00:00:00+00:00",
+        )
+        later = [_digest("s1", ["retry_loop:make test"], 2), _digest("s2", [], 1)]
+
+        assert assess_ledger(ledger, later)[0]["verdict"] == "effective"
+
+    def test_a_hand_typed_fingerprint_is_matched(self, tmp_path: Path) -> None:
+        """`exit 1` names the same friction as the miner's `exit <n>`."""
+        ledger = tmp_path / "ledger.json"
+        record_ledger(
+            ledger,
+            Improvement("bash_failure:uv run pytest exit 1", "c", "p", "r"),
+            when="2026-12-10T00:00:00+00:00",
+        )
+        later = [
+            _digest("s1", ["bash_failure:uv run pytest exit <n>"], 2),
+            _digest("s2", [], 1),
+        ]
+
+        assert assess_ledger(ledger, later)[0]["verdict"] == "recurred"
 
     def test_too_few_later_sessions_is_pending(self, tmp_path: Path) -> None:
         ledger = tmp_path / "ledger.json"

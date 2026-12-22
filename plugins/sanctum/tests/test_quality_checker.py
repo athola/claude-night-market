@@ -523,18 +523,43 @@ def test_parse_report_usage_error_is_not_a_failure(tmp_path):
     assert parsed["errors"] == 0
 
 
-def test_parse_report_real_failure_returncode_records_failure(tmp_path):
-    """A missing report with exit code 1 still records a real failure.
+@pytest.mark.parametrize(
+    ("returncode", "stdout"),
+    [
+        (0, "ss\n2 skipped in 0.01s\n"),
+        (1, "/usr/bin/python3: No module named pytest\n"),
+        (0, ""),
+    ],
+    ids=["all-skipped", "no-pytest", "silent"],
+)
+def test_a_run_without_counts_is_inconclusive(tmp_path, returncode, stdout):
+    """No test passed or failed, so neither is claimed.
 
-    GIVEN no JSON report and a pytest exit code of 1 (tests failed)
-    WHEN the report is parsed with that fallback return code
-    THEN a synthetic failure is recorded
-    AND a clean pass is not assumed
+    GIVEN no JSON report and output with no passed, failed or error count
+    WHEN the report is parsed
+    THEN the run is inconclusive, with no synthetic pass or failure
     """
     qc = _load_script()
     c = qc.TestQualityChecker(tmp_path)
-    parsed = c._parse_test_report(str(tmp_path / "missing.json"), fallback_returncode=1)
-    assert parsed["failures"] == 1
+    parsed = c._parse_test_report(
+        str(tmp_path / "missing.json"), fallback_returncode=returncode, stdout=stdout
+    )
+    assert parsed["inconclusive"] is True
+    assert (parsed["passed"], parsed["failures"], parsed["errors"]) == (0, 0, 0)
+
+
+def test_a_run_of_only_setup_errors_is_an_error(tmp_path):
+    """
+    GIVEN every test errored in a fixture, so pytest exits 1 with no failure
+    WHEN the report is parsed from the summary line
+    THEN the errors are counted and the run is not called inconclusive
+    """
+    qc = _load_script()
+    c = qc.TestQualityChecker(tmp_path)
+    parsed = c._parse_test_report(
+        None, fallback_returncode=1, stdout="ERROR t.py::a\n2 errors in 0.02s\n"
+    )
+    assert parsed == {"passed": 0, "failures": 0, "errors": 2, "skipped": 0}
 
 
 def test_generate_recommendations_covers_branches(tmp_path):
@@ -1014,24 +1039,6 @@ def test_parse_test_report_reads_valid_json(tmp_path):
     result = c._parse_test_report(report_path, fallback_returncode=0)
     assert result["passed"] == 3
     assert result["failures"] == 1
-
-
-def test_parse_test_report_falls_back_on_missing_file(tmp_path):
-    """Returns fallback dict when report file does not exist."""
-    qc = _load_script()
-    c = qc.TestQualityChecker(tmp_path / "t.py")
-    result = c._parse_test_report(tmp_path / "missing.json", fallback_returncode=0)
-    assert result["passed"] == 1
-    assert result["failures"] == 0
-
-
-def test_parse_test_report_falls_back_on_nonzero_rc(tmp_path):
-    """Returns failures=1 when fallback_returncode is non-zero."""
-    qc = _load_script()
-    c = qc.TestQualityChecker(tmp_path / "t.py")
-    result = c._parse_test_report(tmp_path / "missing.json", fallback_returncode=1)
-    assert result["failures"] == 1
-    assert result["passed"] == 0
 
 
 # ---- SAN-010: _run_check_or_validate helper ----

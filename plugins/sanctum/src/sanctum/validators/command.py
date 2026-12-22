@@ -109,7 +109,14 @@ class CommandValidator:
                 command_name=path.stem,
             )
 
-        content = path.read_text()
+        try:
+            content = path.read_text(encoding="utf-8")
+        except UnicodeDecodeError as e:
+            return CommandValidationResult(
+                is_valid=False,
+                errors=[f"Not UTF-8: {e}"],
+                command_name=path.stem,
+            )
         result = CommandValidator.validate_content(content)
 
         if result.command_name is None:

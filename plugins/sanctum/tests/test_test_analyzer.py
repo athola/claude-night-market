@@ -95,16 +95,6 @@ def test_find_test_file_returns_none_for_missing(tmp_path):
     assert analyzer._find_test_file(src, test_files) is None
 
 
-def test_analyze_file_coverage_handles_syntax_error(tmp_path):
-    module = _load_script()
-    bad = tmp_path / "broken.py"
-    bad.write_text("this is not :: valid python @@@@\n")
-    analyzer = module.TestAnalyzer(tmp_path)
-    out = analyzer._analyze_file_coverage(bad, [])
-    # Syntax errors short-circuit to None
-    assert out is None
-
-
 def test_analyze_file_coverage_no_test_file(tmp_path):
     module = _load_script()
     src = tmp_path / "lonely.py"
@@ -511,3 +501,38 @@ def test_analyze_git_changes_lets_a_parsing_bug_propagate(tmp_path, monkeypatch)
     monkeypatch.setattr(module.subprocess, "run", lambda *a, **k: _Result())
     with pytest.raises(AttributeError):
         module.TestAnalyzer(tmp_path).analyze_git_changes()
+
+
+@pytest.mark.parametrize(
+    ("content", "error"),
+    [
+        (b"def broken(:\n", "invalid syntax"),
+        (b"def f():\n    return '\xff'\n", "'utf-8' codec can't decode"),
+    ],
+    ids=["syntax", "encoding"],
+)
+@pytest.mark.parametrize("has_test", [False, True])
+def test_a_source_file_that_does_not_parse_is_still_a_gap(
+    tmp_path, content, error, has_test
+):
+    """
+    GIVEN a source file Python cannot parse, with and without a test file
+    WHEN the codebase is scanned
+    THEN it is a coverage gap whose reason names the error
+    AND it is uncovered only when no test file matches it
+    """
+    module = _load_script()
+    _build_codebase(tmp_path)
+    broken = tmp_path / "src" / "broken.py"
+    broken.write_bytes(content)
+    test_file = tmp_path / "tests" / "test_broken.py"
+    if has_test:
+        test_file.write_text("def test_broken():\n    assert True\n")
+
+    results = module.TestAnalyzer(tmp_path).scan_for_test_gaps()
+
+    (gap,) = [g for g in results["coverage_gaps"] if g["file"] == str(broken)]
+    assert gap["reason"].startswith("source not analyzed: ")
+    assert error in gap["reason"]
+    assert gap["test_file"] == (str(test_file) if has_test else None)
+    assert (broken in results["uncovered_files"]) is not has_test

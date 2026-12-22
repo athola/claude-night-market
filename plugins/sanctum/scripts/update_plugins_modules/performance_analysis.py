@@ -122,11 +122,12 @@ class PerformanceAnalyzer:
 
         for log_file in log_files:
             try:
-                for line in log_file.read_text(encoding="utf-8").strip().split("\n"):
-                    if not line:
-                        continue
-
-                    entry = json.loads(line)
+                text = log_file.read_text(encoding="utf-8", errors="replace")
+                for line in text.split("\n"):
+                    try:
+                        entry = json.loads(line)
+                    except json.JSONDecodeError:
+                        continue  # a half-written line costs only itself
                     skill = entry.get("skill", "")
 
                     if not skill.startswith(f"{plugin_name}:") or _is_synthetic(entry):
@@ -159,7 +160,7 @@ class PerformanceAnalyzer:
                         (entry.get("timestamp", ""), 1 if outcome == "success" else 0)
                     )
 
-            except (json.JSONDecodeError, OSError, KeyError):
+            except OSError:
                 continue
 
         return skill_stats

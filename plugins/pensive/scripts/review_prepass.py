@@ -78,7 +78,7 @@ def _performance(ctx: FileContext) -> dict[str, Any]:
     for path in ctx.files:
         try:
             result = skill.analyze(ctx, path)
-        except OSError as exc:
+        except (OSError, ValueError) as exc:
             files.append({"file": path, "error": str(exc)})
             continue
         files.append(

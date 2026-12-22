@@ -42,6 +42,8 @@ motivated a change cannot vouch for it.
 - `effective` means the signal stopped, and that is not proof the change
   caused it. The task mix shifts between sessions. Treat it as weak
   evidence that accumulates.
+- A `retry_loop` on the same command head counts as a recurrence of its
+  `bash_failure`, because three failures raise only the loop.
 - A fingerprint can recur because the original match was too broad.
   Read the recurrence's evidence line before reverting.
 - The verdict is computed by the miner, so a change to the miner can

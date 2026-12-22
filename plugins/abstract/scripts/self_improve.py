@@ -99,7 +99,17 @@ _RUNNERS = frozenset(
 
 _EXIT_CODE = re.compile(r"^Exit code (\d+)")
 _HOOK_ERROR = re.compile(r"^\w+(?::\w+)? hook error:\s*(.*)", re.IGNORECASE)
-_COMMITTING = re.compile(r"\bgit\s+(?:commit|cherry-pick\s+--continue|merge|revert)\b")
+_QUOTED = re.compile(r"'[^']*'|\"(?:\\.|[^\"\\])*\"", re.DOTALL)
+# git in command position, its global options, then a verb that commits. The
+# last line reads the rest of that one command for a flag that commits nothing.
+_COMMITTING = re.compile(
+    r"""(?:^|[;&|({\n])\s*
+    (?:(?:if|then|else|do|!)\s+)*(?:\w+=\S*\s+)*
+    git\s+(?:-[cC]\s+\S+\s+|--[\w-]+(?:=\S*)?\s+)*
+    (?:commit|cherry-pick\s+--continue|merge|revert)(?![\w-])
+    (?!(?:\\\n|[^;&|\n])*\s--(?:abort|quit|dry-run)\b)""",
+    re.VERBOSE,
+)
 _COMMAND_NAME = re.compile(r"<command-name>\s*([^<]+?)\s*</command-name>")
 _COMMAND_ARGS = re.compile(r"<command-args>(.*?)</command-args>", re.DOTALL)
 _PASSED = re.compile(r"(\d+) passed")
@@ -127,7 +137,35 @@ def fingerprint(kind: str, text: str) -> str:
     norm = re.sub(r"\b0x[0-9a-f]+\b|\b[0-9a-f]{7,40}\b", "<hex>", norm)
     norm = re.sub(r"\d+", "<n>", norm)
     norm = re.sub(r"\s+", " ", norm).strip()
-    return f"{kind}:{norm[:80]}"
+    return f"{kind}:{norm[:80].rstrip()}"
+
+
+def _matchable(printed: str) -> str:
+    """Normalize a print that may have been typed by hand.
+
+    A kind the miner never emits is free text and is returned as it is.
+    """
+    kind, _, text = printed.partition(":")
+    return fingerprint(kind, text) if kind in WEIGHTS else printed
+
+
+def _targets_hit(printed: str) -> set[str]:
+    """Return every print a later signal counts as a recurrence of.
+
+    ``_Miner.finish`` reports a head that failed RETRY_THRESHOLD times as one
+    retry_loop and drops its bash_failure prints, so the loop stands for both.
+    """
+    hit = {_matchable(printed)}
+    kind, _, head = printed.partition(":")
+    if kind == "retry_loop":
+        hit.add(fingerprint("bash_failure", f"{head} exit <n>"))
+    return hit
+
+
+def _made_commit(command: str) -> bool:
+    """Tell whether a shell command that succeeded made a commit."""
+    code = _QUOTED.sub("Q", _HEREDOC_BODY.sub("", command))
+    return bool(_COMMITTING.search(code))
 
 
 def _simple_head(segment: str) -> str:
@@ -183,14 +221,6 @@ def earlier_sessions(project_dir: Path, exclude: str | None = None) -> list[Path
     if exclude is None and candidates:
         exclude = candidates[0].stem
     return [p for p in candidates if p.stem != exclude]
-
-
-def select_previous(project_dir: Path, exclude: str | None = None) -> Path:
-    """Return the newest transcript in project_dir other than ``exclude``."""
-    remaining = earlier_sessions(project_dir, exclude)
-    if not remaining:
-        raise FileNotFoundError(f"no earlier transcript in {project_dir}")
-    return remaining[0]
 
 
 def _text_of(content: Any) -> str:
@@ -299,7 +329,7 @@ class _Miner:
             b for b in blocks if isinstance(b, dict) and b.get("type") == "tool_result"
         ]
         if not results:
-            self._prompt(record, _text_of(content))
+            self._prompt(record, _text_of(content), line)
             return
         decision = record.get("permissionDecision")
         decision = decision if isinstance(decision, dict) else {}
@@ -307,7 +337,7 @@ class _Miner:
         for block in results:
             self._tool_result(block, record, line, decision, tool_use_result)
 
-    def _prompt(self, record: dict, text: str) -> None:
+    def _prompt(self, record: dict, text: str, line: int) -> None:
         text = text.strip()
         if record.get("isMeta") or record.get("isCompactSummary") or not text:
             return
@@ -323,7 +353,7 @@ class _Miner:
         if text.startswith("[Request interrupted by user"):
             self.signals.append(
                 _signal(
-                    "interrupted", "user interrupted the turn", 0, record.get("uuid")
+                    "interrupted", "user interrupted the turn", line, record.get("uuid")
                 )
             )
             return
@@ -401,7 +431,7 @@ class _Miner:
         self.outcomes["test_runs"] += max(len(passed), len(failed))
         self.outcomes["tests_passed"] += sum(int(n) for n in passed)
         self.outcomes["tests_failed"] += sum(int(n) for n in failed)
-        if not is_error and _COMMITTING.search(command) and "--dry-run" not in command:
+        if not is_error and _made_commit(command):
             self.outcomes["commits"] += 1
         code_match = _EXIT_CODE.match(text)
         if not is_error or not code_match:
@@ -640,16 +670,18 @@ def record_ledger(
 def assess_ledger(path: Path, digests: Iterable[dict]) -> list[dict]:
     """Judge each ledger entry against sessions that started after it.
 
-    ``recurred``: the targeted fingerprint appeared again, so the change did
-    not do what it predicted. ``effective``: it stayed absent across
-    ``EFFECTIVE_AFTER`` later sessions. ``pending``: too few later sessions.
-    ``manual``: the fingerprint is of a kind the miner never emits, so its
-    absence proves nothing and a person checks the prediction.
+    ``recurred``: the targeted fingerprint appeared again, or its Bash failure
+    grew into a retry loop, so the change did not do what it predicted.
+    ``effective``: it stayed absent across ``EFFECTIVE_AFTER`` later sessions.
+    ``pending``: too few later sessions. ``manual``: the fingerprint is of a
+    kind the miner never emits, so its absence proves nothing and a person
+    checks the prediction.
     """
     digests = list(digests)
     verdicts = []
     for entry in _load_ledger(path):
         since = _parse_time(entry.get("when"))
+        target = _matchable(entry["fingerprint"])
         later = [
             d
             for d in digests
@@ -658,10 +690,7 @@ def assess_ledger(path: Path, digests: Iterable[dict]) -> list[dict]:
         hits = [
             d.get("session_id")
             for d in later
-            if any(
-                s.get("fingerprint") == entry["fingerprint"]
-                for s in d.get("signals", [])
-            )
+            if any(target in _targets_hit(s["fingerprint"]) for s in d["signals"])
         ]
         if entry["fingerprint"].split(":", 1)[0] not in WEIGHTS:
             verdict = "manual"

@@ -211,20 +211,6 @@ class TestStructureMixin:
                         "Add assertions to verify behavior"
                     )
 
-    def _raised_exceptions(self, source_code: str) -> list[str]:
-        """List exception class names raised in source, in first-seen order."""
-        tree, _ = parse_code(source_code)
-        if tree is None:
-            return []
-        raised: list[str] = []
-        for node in ast.walk(tree):
-            if not isinstance(node, ast.Raise) or node.exc is None:
-                continue
-            target = node.exc.func if isinstance(node.exc, ast.Call) else node.exc
-            if isinstance(target, ast.Name) and target.id not in raised:
-                raised.append(target.id)
-        return raised
-
     def _extract_source_elements(
         self, code: str, _tree: ast.Module | None = None
     ) -> tuple[list[str], list[str]]:

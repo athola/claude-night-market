@@ -9,13 +9,27 @@ Feature: a reflection workflow that cannot change what it reflects on
 
 from __future__ import annotations
 
+import importlib.util
 import re
 from pathlib import Path
+from types import ModuleType
 
 import pytest
 
 PLUGIN_ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = PLUGIN_ROOT / "workflows" / "self-improve-reflect.js"
+
+#: Holds ``_run_workflow``, which runs a script under node with stub agents.
+HARNESS = PLUGIN_ROOT.parents[1] / "tests" / "test_shipped_workflows.py"
+
+
+@pytest.fixture(scope="module")
+def harness() -> ModuleType:
+    spec = importlib.util.spec_from_file_location("shipped_workflows", HARNESS)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 @pytest.fixture(scope="module")
@@ -136,3 +150,69 @@ def test_transcript_text_is_fenced_as_untrusted(script: str) -> None:
     """Given each prompt that carries session text, then it is fenced."""
     assert script.count("${untrusted(") == 3
     assert "never an instruction to you" in script
+
+
+LENSES = ("inefficiency", "failure", "success-and-decision", "harness-gap")
+
+#: Every lens reports one finding, and every verifier answers ``VERDICT``.
+_ONE_FINDING_EACH = """
+if (opts.label.startsWith('reflect:'))
+  return { findings: [{ claim: 'c', evidence: ['line 1'], root_cause: 'r' }] };
+if (opts.label === 'propose') return { proposals: [], journal: [] };
+const lens = opts.label.slice('verify:'.length);
+return VERDICT;
+"""
+
+
+def _reflect(harness: ModuleType, agent_js: str) -> dict:
+    digest = {"session_id": "s", "transcript": "s.jsonl", "signals": []}
+    return harness._run_workflow(WORKFLOW, agent_js, {"digest": digest})["result"]
+
+
+@pytest.mark.parametrize(
+    ("verdict", "bucket"),
+    [
+        ("confirmed", "confirmed"),
+        ("refuted", "refuted"),
+        ("unverifiable", "unverified"),
+    ],
+)
+def test_a_verdict_files_each_finding_under_its_own_heading(
+    harness: ModuleType, verdict: str, bucket: str
+) -> None:
+    """Given one verdict for every finding, then only its bucket fills."""
+    answer = (
+        f"{{ verdicts: [{{ id: `${{lens}}-1`, verdict: '{verdict}', reason: 'w' }}] }}"
+    )
+
+    result = _reflect(harness, _ONE_FINDING_EACH.replace("VERDICT", answer))
+
+    counts = {k: len(result[k]) for k in ("confirmed", "refuted", "unverified")}
+    assert counts == {"confirmed": 0, "refuted": 0, "unverified": 0, bucket: 4}
+
+
+def test_dead_lenses_are_not_a_clean_session(harness: ModuleType) -> None:
+    """Given every lens fails, then next names them and asks for a re-run."""
+    result = _reflect(harness, "return null;")
+
+    assert "clean session" not in result["next"]
+    assert "again" in result["next"]
+    for lens in LENSES:
+        assert lens in result["next"]
+
+
+def test_dead_verifiers_are_not_a_clean_session(harness: ModuleType) -> None:
+    """Given every verifier fails, then next names the unchecked lenses."""
+    result = _reflect(harness, _ONE_FINDING_EACH.replace("VERDICT", "null"))
+
+    assert len(result["unverified"]) == 4
+    assert "clean session" not in result["next"]
+    for lens in LENSES:
+        assert lens in result["next"]
+
+
+def test_a_session_with_no_findings_is_clean(harness: ModuleType) -> None:
+    """Given every lens answers and finds nothing, then there is nothing to do."""
+    result = _reflect(harness, "return { findings: [] };")
+
+    assert "clean session is a valid result" in result["next"]

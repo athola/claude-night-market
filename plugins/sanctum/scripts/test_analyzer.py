@@ -124,22 +124,31 @@ class TestAnalyzer:
         }
         for source_file in source_files:
             gap_info = self._analyze_file_coverage(source_file, test_files)
-            if gap_info is None:
-                continue
             if gap_info["test_file"] is None:
                 results["uncovered_files"].append(source_file)
-            if gap_info["missing_tests"]:
+            if gap_info["missing_tests"] or gap_info["coverage_percentage"] is None:
                 results["coverage_gaps"].append(gap_info)
         return results
 
     def _analyze_file_coverage(
         self, source_file: Path, test_files: list[Path]
-    ) -> dict[str, Any] | None:
-        """Analyze coverage for a specific source file."""
+    ) -> dict[str, Any]:
+        """Analyze coverage for a specific source file.
+
+        ``coverage_percentage`` is None for a source file that cannot be
+        parsed, since its public names are unknown.
+        """
+        test_file = self._find_test_file(source_file, test_files)
         try:
             source_tree = ast.parse(source_file.read_text(encoding="utf-8"))
-        except (OSError, SyntaxError, UnicodeDecodeError):
-            return None
+        except (OSError, SyntaxError, ValueError) as exc:
+            return {
+                "file": str(source_file),
+                "missing_tests": [],
+                "test_file": str(test_file) if test_file else None,
+                "coverage_percentage": None,
+                "reason": f"source not analyzed: {exc}",
+            }
 
         names = [
             node.name
@@ -148,7 +157,6 @@ class TestAnalyzer:
             and not node.name.startswith("_")
         ]
 
-        test_file = self._find_test_file(source_file, test_files)
         if not test_file:
             return {
                 "file": str(source_file),

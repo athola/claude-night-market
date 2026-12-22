@@ -646,6 +646,19 @@ class TestCommittedWorkStillCountsAsBranchSize:
 
         assert changed == 0
 
+    def test_without_a_known_base_only_uncommitted_work_counts(
+        self, tmp_path, monkeypatch
+    ) -> None:
+        """A clone whose trunk has another name is measured against HEAD."""
+        repo = self._repo(tmp_path)
+        subprocess.run(
+            ["git", "branch", "-D", "master"], cwd=repo, capture_output=True, check=True
+        )
+        (repo / "seed.txt").write_text("seed\nmore\n")
+        monkeypatch.chdir(repo)
+
+        assert measure_branch() == (1, False)
+
 
 def test_a_slow_git_cannot_outlast_the_hook_timeout() -> None:
     """Every git call in one measurement shares one budget.

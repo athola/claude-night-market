@@ -221,6 +221,10 @@ for (const result of reviewed) {
 log(`${confirmed.length} confirmed, ${refuted.length} refuted, ${unverified.length} unverified. failed lenses: ${failed.join(', ') || 'none'}`)
 
 if (!confirmed.length) {
+  const gaps = [
+    failed.length ? `lenses that returned nothing: ${failed.join(', ')}` : '',
+    unchecked.length ? `lenses whose findings were not checked: ${unchecked.join(', ')}` : '',
+  ].filter((part) => part)
   return {
     started: true,
     confirmed,
@@ -230,7 +234,9 @@ if (!confirmed.length) {
     unchecked,
     droppedSignals,
     proposals: [],
-    next: 'No finding survived verification, so there is nothing to change. Record that in the ledger only if a prior entry was assessed. Otherwise stop. A clean session is a valid result.',
+    next: gaps.length
+      ? `Run the workflow again. This run is incomplete (${gaps.join('. ')}), so it does not show the session was clean.`
+      : 'No finding survived verification, so there is nothing to change. Record that in the ledger only if a prior entry was assessed. Otherwise stop. A clean session is a valid result.',
   }
 }
 

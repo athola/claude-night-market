@@ -115,20 +115,6 @@ class TestRustReviewPackageStructure:
 
     @pytest.mark.bdd
     @pytest.mark.unit
-    def test_reporting_submodule_exists(self) -> None:
-        """
-        Scenario: reporting submodule is importable
-        Given the package layout
-        When we import pensive.skills.rust_review.reporting
-        Then ReportingMixin should be available
-        """
-        mod = importlib.import_module("pensive.skills.rust_review.reporting")
-        assert hasattr(mod, "ReportingMixin")
-        assert hasattr(mod, "__all__")
-        assert "ReportingMixin" in mod.__all__
-
-    @pytest.mark.bdd
-    @pytest.mark.unit
     def test_structure_submodule_exists(self) -> None:
         """
         Scenario: structure submodule is importable
@@ -185,7 +171,6 @@ class TestRustReviewPackageStructure:
             "analyze_duplicate_validators",
             "analyze_builtin_preference",
             "analyze",
-            "generate_rust_recommendations",
         ]
         missing = [m for m in expected_methods if not hasattr(skill, m)]
         assert not missing, f"Missing methods after refactor: {missing}"
@@ -207,7 +192,6 @@ class TestRustReviewPackageStructure:
             "structure.py",
             "patterns.py",
             "builtins.py",
-            "reporting.py",
         ]
         oversized = {}
         for name in submodules:

@@ -12,7 +12,7 @@ import json
 from pathlib import Path
 
 import pytest
-from scripts.skill_review import main, stability_gap, summarize
+from scripts.skill_review import _band, main, stability_gap, summarize
 
 ABSTRACT_STABILITY = (
     Path(__file__).resolve().parents[3]
@@ -82,11 +82,37 @@ def test_summary_excludes_test_sessions_and_untimed_runs(store: Path) -> None:
         1.0,
         0.0,
     )
+    assert steady["band"] == "healthy"
     flaky = by_skill["demo:flaky"]
     assert flaky["stability_gap"] == 0.6
     assert flaky["recent_failures"] == ["e5", "e3", "e1"]
     tool = by_skill["other:tool"]
     assert (tool["timed_runs"], tool["median_load_ms"]) == (1, 300)
+
+
+@pytest.mark.parametrize(
+    ("gap", "band"),
+    [
+        (0.0, "healthy"),
+        (0.19, "healthy"),
+        (0.2, "monitor"),
+        (0.3, "monitor"),
+        (0.31, "unstable"),
+        (0.5, "unstable"),
+        (0.51, "critical"),
+    ],
+)
+def test_band_thresholds(gap: float, band: str) -> None:
+    assert _band(gap) == band
+
+
+def test_a_line_that_is_not_utf8_costs_only_itself(store: Path) -> None:
+    with (store / "other" / "tool" / "2026-03-01.jsonl").open("ab") as day:
+        day.write(b"\xff\xfe torn\n")
+
+    executions = {s["skill"]: s["executions"] for s in summarize(store)}
+
+    assert executions == {"demo:steady": 6, "demo:flaky": 6, "other:tool": 2}
 
 
 def test_json_unstable_only(store: Path, capsys: pytest.CaptureFixture[str]) -> None:

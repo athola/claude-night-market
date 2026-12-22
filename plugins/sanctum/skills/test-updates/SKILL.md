@@ -111,7 +111,8 @@ and exits 1 on an error.
   test file. Each `data.coverage_gaps` entry has `file`, `test_file`,
   `missing_tests` and `reason`. Its `coverage_percentage` is a name
   match: the share of public names that appear in some test function
-  name. Line coverage comes from `pytest --cov`.
+  name. It is null for a source file that could not be parsed, and
+  `reason` gives the error. Line coverage comes from `pytest --cov`.
 - `test_generator.py`: `data.test_file` is the path written. The
   scaffold compiles and collects, and every body is a `TODO`
   placeholder to replace.

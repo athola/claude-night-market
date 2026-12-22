@@ -12,6 +12,7 @@ import itertools
 import json
 from pathlib import Path
 
+import pytest
 from update_plugins_modules.performance_analysis import (
     PerformanceAnalyzer,
     stability_gap,
@@ -53,6 +54,20 @@ def test_reads_the_nested_layout_the_logger_writes(tmp_path: Path) -> None:
     result = _analyze(tmp_path)
 
     assert result["recent_failures"] == [{"skill": "demo:wobbly", "failures": 5}]
+    assert result["unstable_skills"] == [{"skill": "demo:wobbly", "stability_gap": 1.0}]
+
+
+@pytest.mark.parametrize("torn", [b'{"skill": "demo:wob\n', b"\xff\xfe\n"])
+def test_a_torn_line_costs_only_itself(tmp_path: Path, torn: bytes) -> None:
+    """The runs logged after a half-written line still count."""
+    _write(tmp_path, [_entry(i, "success") for i in range(2)])
+    with (tmp_path / "demo" / "wobbly" / "2099-01-01.jsonl").open("ab") as day:
+        day.write(torn)
+    _write(tmp_path, [_entry(i, "failure") for i in range(2, 8)])
+
+    result = _analyze(tmp_path)
+
+    assert result["recent_failures"] == [{"skill": "demo:wobbly", "failures": 6}]
     assert result["unstable_skills"] == [{"skill": "demo:wobbly", "stability_gap": 1.0}]
 
 

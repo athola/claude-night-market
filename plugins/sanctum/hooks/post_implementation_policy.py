@@ -148,9 +148,10 @@ def measure_branch() -> tuple[int, bool]:
     lowers the stakes.
 
     Reports (0, False) for anything git cannot answer: a directory that
-    is not a repository, a missing binary, a slow filesystem, a clone
-    with no recognizable base branch. Not knowing the size of a change
-    is not evidence that it is large, so the hook then says nothing.
+    is not a repository, a missing binary, a slow filesystem. Not knowing
+    the size of a change is not evidence that it is large, so the hook
+    then says nothing. A clone with no recognizable base branch is
+    measured against HEAD, so only its uncommitted changes count.
     """
     deadline = time.monotonic() + _GIT_BUDGET_SECONDS
     base = _branch_base(deadline)

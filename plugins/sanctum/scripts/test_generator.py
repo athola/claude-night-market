@@ -22,6 +22,7 @@ import sys
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
+from typing import Union
 
 # D-13: pull canonical CLI envelope helpers from leyline.
 # The repo keeps plugins side by side, the install cache nests them by
@@ -75,6 +76,9 @@ class TestFileExistsError(FileExistsError):
 #: Parameters bound by the call itself, never given a placeholder value.
 _BOUND_PARAMS = frozenset({"self", "cls"})
 
+_FUNCTION_NODES = (ast.FunctionDef, ast.AsyncFunctionDef)
+_Function = Union[ast.FunctionDef, ast.AsyncFunctionDef]
+
 #: Directories that end the walk up from a source file to its tests/.
 _PROJECT_MARKERS = ("pyproject.toml", "setup.py", "setup.cfg", ".git")
 
@@ -89,6 +93,18 @@ def _placeholder_lines(params: list[str], value: str) -> list[str]:
     return [
         f"{param} = {value.format(param=param)}  # TODO: real value" for param in params
     ]
+
+
+def _call(name: str, func: _Function, params: list[str]) -> str:
+    """Render a call to *func* as *name*, with keyword-only parameters named."""
+    keyword_only = {a.arg for a in func.args.kwonlyargs}
+    args = [f"{p}={p}" if p in keyword_only else p for p in params]
+    return f"{name}({', '.join(args)})"
+
+
+def _result_of(func: _Function, call: str) -> str:
+    """Render the expression that yields the call's result."""
+    return f"asyncio.run({call})" if isinstance(func, ast.AsyncFunctionDef) else call
 
 
 class TestGenerator:
@@ -109,16 +125,17 @@ class TestGenerator:
         tree = ast.parse(Path(source_path).read_text(encoding="utf-8"))
         module_name = Path(source_path).stem
 
-        test_content = self._generate_test_header(module_name)
-        if self.config.include_fixtures:
-            test_content += self._generate_fixtures()
+        body = self._generate_fixtures() if self.config.include_fixtures else ""
         for func in self._extract_functions(tree):
-            test_content += self._generate_function_test(func)
+            body += self._generate_function_test(func)
         for cls in self._extract_classes(tree):
-            test_content += self._generate_class_test(cls)
-        return test_content
+            body += self._generate_class_test(cls)
+        header = self._generate_test_header(module_name)
+        if "asyncio.run(" in body:
+            header = header.replace('"""\n\n', '"""\n\nimport asyncio\n\n', 1)
+        return header + body
 
-    def _extract_functions(self, tree: ast.AST) -> list[ast.FunctionDef]:
+    def _extract_functions(self, tree: ast.AST) -> list[_Function]:
         """Return the module's public top-level functions.
 
         Only the module body is read: walking the whole tree also returned
@@ -128,7 +145,7 @@ class TestGenerator:
         return [
             node
             for node in body
-            if isinstance(node, ast.FunctionDef) and not node.name.startswith("_")
+            if isinstance(node, _FUNCTION_NODES) and not node.name.startswith("_")
         ]
 
     def _extract_classes(self, tree: ast.AST) -> list[ast.ClassDef]:
@@ -170,13 +187,13 @@ class TestGenerator:
             )
         return ""
 
-    def _generate_function_test(self, func: ast.FunctionDef) -> str:
+    def _generate_function_test(self, func: _Function) -> str:
         """Generate test for a function."""
         params = self._extract_function_params(func)
         if self.config.style == TestStyle.PYTEST_BDD:
-            return self._generate_pytest_bdd_test(func.name, params)
+            return self._generate_pytest_bdd_test(func, params)
         if self.config.style == TestStyle.DOCSTRING_BDD:
-            return self._generate_docstring_test(func.name, params)
+            return self._generate_docstring_test(func, params)
         return self._generate_gherkin_scenario(func.name, params)
 
     def _generate_class_test(self, cls: ast.ClassDef) -> str:
@@ -184,7 +201,7 @@ class TestGenerator:
         methods = [
             node
             for node in cls.body
-            if isinstance(node, ast.FunctionDef) and not node.name.startswith("_")
+            if isinstance(node, _FUNCTION_NODES) and not node.name.startswith("_")
         ]
         if self.config.style == TestStyle.GHERKIN:
             return "".join(self._generate_method_test(m, cls.name) for m in methods)
@@ -198,6 +215,7 @@ class TestGenerator:
             None,
         )
         init_params = self._extract_function_params(init) if init else []
+        construct = _call(cls.name, init, init_params) if init else f"{cls.name}()"
 
         lines = [f"class Test{cls.name}:", f'    """BDD-style tests for {cls.name}."""']
         if self.config.include_fixtures:
@@ -209,7 +227,7 @@ class TestGenerator:
                     f"    {line}"
                     for line in _placeholder_lines(init_params, '"{param}"')
                 ),
-                f"    self.instance = {cls.name}({', '.join(init_params)})"
+                f"    self.instance = {construct}"
                 + ("" if init_params else "  # TODO: constructor arguments"),
             ]
             lines.extend(f"    {line}" if line else "" for line in setup)
@@ -220,11 +238,11 @@ class TestGenerator:
             content += "\n    pass\n"
         return content
 
-    def _generate_method_test(self, method: ast.FunctionDef, class_name: str) -> str:
+    def _generate_method_test(self, method: _Function, class_name: str) -> str:
         """Generate test for class method, indented for a class body."""
         name = method.name
         params = self._extract_function_params(method)
-        call = f"{name}({', '.join(params)})"
+        call = _call(name, method, params)
 
         if self.config.style == TestStyle.GHERKIN:
             return (
@@ -240,7 +258,7 @@ class TestGenerator:
         else:
             body.append(f"instance = {class_name}()  # TODO: constructor arguments")
             target = "instance"
-        body.append(f"result = {target}.{call}")
+        body.append(f"result = {_result_of(method, f'{target}.{call}')}")
         body.append("assert result is not None  # TODO: assert the expected result")
 
         lines = [
@@ -255,7 +273,7 @@ class TestGenerator:
         ]
         return _indent(lines, 4)
 
-    def _extract_function_params(self, func: ast.FunctionDef) -> list[str]:
+    def _extract_function_params(self, func: _Function) -> list[str]:
         """Extract the parameter names a caller has to supply."""
         args = func.args
         names = [a.arg for a in (*args.posonlyargs, *args.args, *args.kwonlyargs)]
@@ -265,13 +283,12 @@ class TestGenerator:
         self,
         case: str,
         func_name: str,
-        params: list[str],
+        call: str,
         given_then: tuple[str, str],
         body: list[str],
     ) -> str:
         """Render test_<func>_with_<case>_input with its GIVEN/WHEN/THEN."""
         given, then = given_then
-        call = f"{func_name}({', '.join(params)})"
         lines = [
             "",
             "",
@@ -286,17 +303,19 @@ class TestGenerator:
         ]
         return _indent(lines, 0)
 
-    def _generate_pytest_bdd_test(self, func_name: str, params: list[str]) -> str:
+    def _generate_pytest_bdd_test(self, func: _Function, params: list[str]) -> str:
         """Generate pytest BDD-style tests: valid, edge, and error cases."""
-        call = f"{func_name}({', '.join(params)})"
+        func_name = func.name
+        call = _call(func_name, func, params)
+        result = _result_of(func, call)
         valid = self._bdd_test(
             "valid",
             func_name,
-            params,
+            call,
             ("valid input parameters", "it should return the expected result"),
             [
                 *_placeholder_lines(params, '"test_{param}"'),
-                f"result = {call}",
+                f"result = {result}",
                 "assert result is not None  # TODO: assert the expected result",
             ],
         )
@@ -305,14 +324,14 @@ class TestGenerator:
             content += self._bdd_test(
                 "empty",
                 func_name,
-                params,
+                call,
                 (
                     "empty input parameters",
                     "it should handle the empty case as documented",
                 ),
                 [
                     *_placeholder_lines(params, '""'),
-                    f"result = {call}",
+                    f"result = {result}",
                     "assert result is not None  # TODO: assert the empty-input result",
                 ],
             )
@@ -320,19 +339,20 @@ class TestGenerator:
             content += self._bdd_test(
                 "invalid",
                 func_name,
-                params,
+                call,
                 ("invalid input parameters", "it should raise a ValueError"),
                 [
                     *_placeholder_lines(params, "None"),
                     "with pytest.raises(ValueError):  # TODO: the error it raises",
-                    f"    {call}",
+                    f"    {result}",
                 ],
             )
         return content
 
-    def _generate_docstring_test(self, func_name: str, params: list[str]) -> str:
+    def _generate_docstring_test(self, func: _Function, params: list[str]) -> str:
         """Generate docstring BDD-style test."""
-        call = f"{func_name}({', '.join(params)})"
+        func_name = func.name
+        call = _call(func_name, func, params)
         lines = [
             "",
             "",
@@ -344,7 +364,7 @@ class TestGenerator:
             "    THEN it should return the expected result",
             '    """',
             *(f"    {line}" for line in _placeholder_lines(params, '"test_{param}"')),
-            f"    result = {call}",
+            f"    result = {_result_of(func, call)}",
             "    assert result is not None  # TODO: assert the expected result",
         ]
         return _indent(lines, 0)

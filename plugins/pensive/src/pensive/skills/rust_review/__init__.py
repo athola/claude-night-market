@@ -31,15 +31,12 @@ from .numeric_cast import NumericCastMixin
 from .ownership import OwnershipMixin
 from .patterns import PatternsMixin
 from .poll_state_machines import PollStateMachinesMixin
-from .reporting import MAX_DEPENDENCIES, MIN_TEST_COVERAGE, ReportingMixin
 from .repr_packed import ReprPackedMixin
 from .safety import SafetyMixin
 from .structure import StructureMixin
 from .transmute_audit import TransmuteAuditMixin
 
 __all__ = [
-    "MAX_DEPENDENCIES",
-    "MIN_TEST_COVERAGE",
     "RUST_AUDIT_REGISTRY",
     "RustAuditSpec",
     "RustReviewSkill",
@@ -121,7 +118,6 @@ class RustReviewSkill(
     ReprPackedMixin,
     PollStateMachinesMixin,
     AbsolutePathsMixin,
-    ReportingMixin,
     BaseReviewSkill,
 ):
     """Skill for reviewing Rust code with safety and security focus."""

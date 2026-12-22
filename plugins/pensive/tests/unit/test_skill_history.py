@@ -69,6 +69,24 @@ def test_filters(store: Path, capsys) -> None:
     )
 
 
+def test_last_cuts_within_one_day(store: Path, capsys) -> None:
+    _log(store, "demo:a", NOW - timedelta(hours=2), "failure", error="earlier today")
+
+    rows = _json(capsys, "--log-dir", str(store), "--last", "1h")
+
+    assert [r["skill"] for r in rows] == ["demo:b", "demo:a"]
+    assert "earlier today" not in {r["error"] for r in rows}
+
+
+def test_a_line_that_is_not_utf8_costs_only_itself(store: Path, capsys) -> None:
+    with (store / "demo" / "b" / f"{NOW:%Y-%m-%d}.jsonl").open("ab") as day:
+        day.write(b"\xff\xfe torn\n")
+
+    rows = _json(capsys, "--log-dir", str(store))
+
+    assert [r["skill"] for r in rows] == ["demo:b", "demo:a", "other:c"]
+
+
 def test_text_marks_outcome_and_untimed(store: Path, capsys) -> None:
     assert main(["--log-dir", str(store), "--context"], now=NOW) == 0
     out = capsys.readouterr().out

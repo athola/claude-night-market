@@ -19,6 +19,8 @@ from pathlib import Path
 
 import pytest
 
+from scripts import review_prepass
+
 _PLUGIN = Path(__file__).resolve().parents[2]
 _SCRIPT = _PLUGIN / "scripts" / "review_prepass.py"
 _HARDEN_CMD = 'PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" python3 -m pensive.harden'
@@ -141,6 +143,38 @@ class TestPerformancePrepass:
         assert high, entry["findings"]
         assert {f["file"] for f in high} == {"pairs.py"}
         assert all(f["line"] in (3, 4) for f in high)
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize("raised", [OSError, ValueError])
+    def test_a_file_that_cannot_be_analyzed_does_not_stop_the_rest(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, raised: type
+    ) -> None:
+        """
+        Scenario: one file the parser refuses, listed before a good one
+        Given ast.parse raises ValueError on a NUL byte, as Python 3.9 does
+        When the pre-pass runs the performance analyzer on both files
+        Then the first entry carries the error and the second its findings
+        """
+        (tmp_path / "bad.py").write_bytes(b"x = 1\0\n")
+        (tmp_path / "pairs.py").write_text(_PY_SRC)
+        performance = review_prepass._skills_module("performance_review")
+        real_parse = performance._python_findings
+
+        def parse(file_path: str, code: str) -> list:
+            if "\0" in code:
+                raise raised("source code string cannot contain null bytes")
+            return real_parse(file_path, code)
+
+        monkeypatch.setattr(performance, "_python_findings", parse)
+        ctx = review_prepass.FileContext(tmp_path, ["bad.py", "pairs.py"])
+
+        bad, good = review_prepass._performance(ctx)["files"]
+
+        assert bad == {
+            "file": "bad.py",
+            "error": "source code string cannot contain null bytes",
+        }
+        assert good["findings"]
 
 
 class TestBuiltinHardenDetector:
