@@ -185,6 +185,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The plugin runner's coverage check no longer reads the clock.** It
+  compared the `.coverage` mtime against a marker made before `make test`,
+  and a wall clock that steps backward (WSL2 resyncs with its host,
+  measured at 2.9 s in 20 s) ordered them either way: it rejected spec-kit
+  data a run had just written, and in a root test accepted data a run never
+  wrote. The runner now deletes `.coverage` before each run and requires it
+  afterward. The runner's coverage tests also passed only under
+  `uv run pytest`, because the fake plugin found `coverage` on a PATH that
+  `uv run` set. They now put the test interpreter's `bin` on PATH
+  themselves.
 - **conjure `delegation_setup.py` runs by path.** The documented
   `python3 scripts/delegation_setup.py` and the `delegate-setup` make
   targets failed with `No module named 'scripts'` outside the plugin venv,

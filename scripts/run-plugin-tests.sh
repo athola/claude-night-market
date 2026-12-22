@@ -57,30 +57,21 @@ usage() {
 
 # Checks the .coverage that `make test` wrote in the plugin directory against
 # the threshold, once for the whole run. An empty threshold means none is set.
-# Only a .coverage newer than the marker, made just before `make test`,
-# counts. A missing or older one means the recipe stopped measuring, and
-# reading data left by an earlier run would pass it anyway. The report runs
-# in the plugin's own environment, which installed coverage through pytest-cov.
-_mtime() {
-  # GNU stat gives nanoseconds, BSD stat whole seconds.
-  stat -c '%y' "${1}" 2>/dev/null || stat -f '%Sm' -t '%Y-%m-%d %H:%M:%S' "${1}" 2>/dev/null
-}
-
+# The caller deletes .coverage before `make test`, so a file present now was
+# written by this run. A missing one means the recipe stopped measuring.
+# Existence, not an mtime comparison against a marker: the wall clock can step
+# backward between two writes (WSL2 resyncs with its host), which judged fresh
+# data stale and stale data fresh. The report runs in the plugin's own
+# environment, which installed coverage through pytest-cov.
 enforce_coverage_threshold() {
-  local plugin_dir="${1}" fail_under="${2}" marker="${3}"
+  local plugin_dir="${1}" fail_under="${2}"
   case "${fail_under}" in
     "") return 0 ;;
   esac
-  case "$(find "${plugin_dir}/.coverage" -prune -newer "${marker}" 2>/dev/null)" in
-    "")
-      # This has failed on suites that had just written coverage, with no
-      # cause found, so the failure carries the two times being compared.
-      log 5 "Coverage check: no ${plugin_dir}/.coverage written by this run"
-      log 5 "  .coverage $(_mtime "${plugin_dir}/.coverage" || echo absent)"
-      log 5 "  marker ${marker} $(_mtime "${marker}")"
-      return 1
-      ;;
-  esac
+  if [ ! -f "${plugin_dir}/.coverage" ]; then
+    log 5 "Coverage check: no ${plugin_dir}/.coverage written by this run"
+    return 1
+  fi
   log "Coverage check: coverage report --fail-under=${fail_under}"
   (cd "${plugin_dir}" && "${WITHOUT_GIT_ENV}" uv run coverage report --fail-under="${fail_under}")
 }
@@ -146,13 +137,11 @@ run_plugin_tests() {
       # Run using Makefile - capture output, show on failure.
       # Redirect stdout first, then point stderr at it: `2>&1 > file`
       # reads left to right and would leave stderr on the terminal.
-      local coverage_marker
-      coverage_marker=$(mktemp "/tmp/coverage_marker_${plugin_name}_XXXXXX")
-      _TEMP_FILES+=("${coverage_marker}")
+      rm -f "${plugin_dir}/.coverage"
       local rc=0
       (cd "${plugin_dir}" && plugin_timeout "${WITHOUT_GIT_ENV}" make test --quiet >"${temp_output}" 2>&1) || rc=$?
       if [ "${rc}" -eq 0 ] &&
-        enforce_coverage_threshold "${plugin_dir}" "${fail_under}" "${coverage_marker}" >>"${temp_output}" 2>&1; then
+        enforce_coverage_threshold "${plugin_dir}" "${fail_under}" >>"${temp_output}" 2>&1; then
         log "  ✓ Tests passed"
         PASSED_PLUGINS+=("${plugin_name}")
         rm -f "${temp_output}"
@@ -170,9 +159,9 @@ run_plugin_tests() {
           log "  Suite timed out after ${PLUGIN_TIMEOUT_S:-1800}s; not re-running"
         else
           log "Re-running with verbose output:"
-          touch "${coverage_marker}"
+          rm -f "${plugin_dir}/.coverage"
           (cd "${plugin_dir}" && plugin_timeout "${WITHOUT_GIT_ENV}" make test 2>&1) &&
-            enforce_coverage_threshold "${plugin_dir}" "${fail_under}" "${coverage_marker}" 2>&1
+            enforce_coverage_threshold "${plugin_dir}" "${fail_under}" 2>&1
         fi
         FAILED_PLUGINS+=("${plugin_name}")
         rm -f "${temp_output}"
