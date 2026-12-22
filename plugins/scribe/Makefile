@@ -2,7 +2,7 @@
 # Documentation quality tools: slop detection, style learning, doc generation
 
 .PHONY: help validate test test-coverage lint format clean demo count-slop status \
-	demo-cli-plugins demo-scribe-commands \
+	demo-cli-plugins demo-scribe-commands demo-doc-polish \
 	test-doc-generate test-doc-polish test-session-replay test-session-to-post \
 	test-style-learn test-voice-extract test-voice-generate test-voice-learn \
 	test-voice-review plugin-check debug-variables typecheck type-check
@@ -102,7 +102,9 @@ count-slop: ## Count slop words in FILE
 # ---------- Demo/Dogfood Targets ----------
 # One demo per commands/*.md, so the list cannot drift from what ships.
 SCRIBE_COMMANDS := $(sort $(basename $(notdir $(wildcard commands/*.md))))
-SCRIBE_DEMOS := $(addprefix demo-,$(SCRIBE_COMMANDS))
+# doc-polish has a live recipe below, so the echo rule leaves it out.
+SCRIBE_LIVE_DEMOS := demo-doc-polish
+SCRIBE_DEMOS := $(filter-out $(SCRIBE_LIVE_DEMOS),$(addprefix demo-,$(SCRIBE_COMMANDS)))
 .PHONY: $(SCRIBE_DEMOS)
 
 $(SCRIBE_DEMOS): demo-%:
@@ -114,6 +116,15 @@ $(SCRIBE_DEMOS): demo-%:
 	@echo "This demonstrates $* usage."
 	@echo "Execute manually in Claude Code for full functionality."
 
+demo-doc-polish: ## Run the slop audit /doc-polish starts from, on this README (LIVE)
+	@echo "=== doc-polish Demo (LIVE) ==="
+	@echo "Command: /doc-polish"
+	@echo "Auditing plugins/scribe/README.md with the repo slop scorer..."
+	@echo ""
+	@cd ../.. && $(UV_RUN) --with pyyaml python scripts/slop_score.py --audit plugins/scribe/README.md
+	@echo ""
+	@echo "Use /scribe:doc-polish to rewrite what the audit found."
+
 demo-cli-plugins: ## Demo CLI invocation: plugins install scribe
 	@echo "=== cli-plugins Demo (informational) ==="
 	@echo ""
@@ -123,7 +134,7 @@ demo-cli-plugins: ## Demo CLI invocation: plugins install scribe
 	@echo "This demonstrates cli-plugins usage."
 	@echo "Execute manually in Claude Code for full functionality."
 
-demo-scribe-commands: $(SCRIBE_DEMOS) ## Run all scribe documented command demos
+demo-scribe-commands: $(SCRIBE_DEMOS) $(SCRIBE_LIVE_DEMOS) ## Run all scribe documented command demos
 	@echo ""
 	@echo "=== Scribe All Commands Demo Complete ==="
 

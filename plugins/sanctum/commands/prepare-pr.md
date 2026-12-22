@@ -391,6 +391,6 @@ Solution: Check file permissions, provide alternative path
 
 ## See Also
 
-- `/slop-scan` - Direct AI slop detection (scribe plugin)
+- `Skill(scribe:slop-detector)` - Direct AI slop detection (scribe plugin)
 - `/doc-polish` - Interactive documentation cleanup (scribe plugin)
 - `/pr-review` - Review existing PRs with documentation quality checks

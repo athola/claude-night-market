@@ -31,11 +31,16 @@ class DocumentationCommandExtractor:
     """Extract documented commands from READMEs and documentation."""
 
     # Pattern for slash commands in documentation
+    # A command may carry its plugin's namespace (`/plugin:cmd`). The
+    # namespace is captured on its own so the command name is the part
+    # after the colon, and the caller can tell one plugin's command from
+    # another's.
+    _SLASH = r"/(?:(?P<ns>[\w-]+):)?(?P<cmd>[\w-]+)"
     COMMAND_PATTERNS = [
-        r"`/([\w-]+)(?:\s+([^\n`]+))?`",  # `/-command args`
-        r"```bash\s*/([\w-]+)([^\n]*)",  # Code blocks with /-commands
-        r"^\s*/([\w-]+)",  # Lines starting with /-command
-        r"\[\\\?`/([\w-]+)",  # Escaped commands
+        rf"`{_SLASH}(?:\s+(?P<args>[^\n`]+))?`",  # `/-command args`
+        rf"```bash\s*{_SLASH}(?P<args>[^\n]*)",  # Code blocks with /-commands
+        rf"^\s*{_SLASH}",  # Lines starting with /-command
+        rf"\[\\\?`{_SLASH}",  # Escaped commands
     ]
 
     # Pattern for CLI tool invocations
@@ -56,8 +61,8 @@ class DocumentationCommandExtractor:
         # Extract slash commands
         for pattern in self.COMMAND_PATTERNS:
             for match in re.finditer(pattern, content, re.MULTILINE):
-                cmd = match.group(1)
-                args = match.group(2) if len(match.groups()) > 1 else ""
+                cmd = match.group("cmd")
+                args = match.groupdict().get("args") or ""
                 line_num = content[: match.start()].count("\n") + 1
                 cmd_key = (cmd, line_num, "slash-command")
 
@@ -67,6 +72,7 @@ class DocumentationCommandExtractor:
                         {
                             "type": "slash-command",
                             "command": cmd,
+                            "namespace": match.group("ns"),
                             "args": args.strip() if args else "",
                             "source": str(filepath.relative_to(self.root_dir)),
                             "line": line_num,

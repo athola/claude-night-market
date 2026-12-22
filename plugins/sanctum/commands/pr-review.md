@@ -474,7 +474,7 @@ Code quality findings are classified as:
 - `/fix-pr` - Address PR review feedback (also supports `--stack`)
 - `/prepare-pr` - Create pull request
 - `/update-tests` - Update test suite
-- `/slop-scan` - Direct AI slop detection (scribe plugin)
+- `Skill(scribe:slop-detector)` - Direct AI slop detection (scribe plugin)
 - `/doc-polish` - Interactive documentation cleanup (scribe plugin)
 - `Skill(sanctum:stack-mode)` - Shared multi-PR stack iteration contract
 - `Skill(sanctum:stack-create)` / `stack-push` / `stack-rebase` - Stack lifecycle primitives

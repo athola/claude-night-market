@@ -115,5 +115,5 @@ Code logic remains untouched.
 
 ## See Also
 
-- `/slop-scan` - Detect issues first
+- `Skill(scribe:slop-detector)` - Detect issues first
 - `Skill(scribe:doc-generator)` - Full generation skill

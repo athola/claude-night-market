@@ -6,7 +6,7 @@
 .PHONY: help dev-setup clean status debug-variables \
 	test test-integration test-verbose \
 	demo-init demo-brainstorm demo-skills demo-attune demo-attune-commands \
-	test-attune plugin-check
+	test-attune plugin-check demo-validate test-validate
 
 # Plugin-specific variables (must be before include)
 SRC_DIRS := scripts tests
@@ -52,6 +52,20 @@ status: ## Show project overview
 	@echo "Tests:    $$(find tests/ -name 'test_*.py' 2>/dev/null | wc -l)"
 
 # ---------- Demo/Dogfood Targets ----------
+demo-validate: ## Run /attune:validate's checker on this repository (LIVE)
+	@echo "=== Attune Validate Demo (LIVE) ==="
+	@echo "Validating the repository root this plugin ships in..."
+	@rc=0; $(UV_RUN) python scripts/validate_project.py --path ../.. || rc=$$?; \
+	case $$rc in \
+	  0) echo "Verdict: every check passed";; \
+	  1) echo "Verdict: warnings only (see recommendations above)";; \
+	  2) echo "Verdict: a critical check failed"; exit 2;; \
+	  *) echo "Validator failed with exit $$rc"; exit $$rc;; \
+	esac
+
+test-validate: ## Test /attune:validate (runs the project validator tests)
+	$(PYTEST) tests/test_validate_project.py -v
+
 demo-init: ## Demo project initialization workflow
 	@echo "=== Attune Project Init Demo ==="
 	@echo "Demonstrating project-init skill workflow..."

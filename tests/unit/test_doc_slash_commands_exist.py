@@ -6,7 +6,12 @@ implemented, and sanctum's /fix-workflow told the model to run
 /performance-report and /conserve:token-usage, none of which exist. A
 model handed one improvises its output. This reads every line that opens
 with a slash inside a fenced block of a command, skill or command-module
-file.
+file, and of each plugin README.
+
+A README also indexes its commands in a table, and two of those tables
+kept advertising /fpf-review and /slop-scan after both commands were
+removed. So a table row whose first cell is a backticked slash command is
+read too.
 """
 
 from __future__ import annotations
@@ -18,6 +23,7 @@ import pytest
 
 PLUGINS = Path(__file__).resolve().parents[2] / "plugins"
 _INVOCATION = re.compile(r"^\s*/([a-z][a-z0-9-]*)(?::([a-z][a-z0-9-]*))?(?=\s|$)")
+_TABLE_ROW = re.compile(r"^\|\s*`/([a-z][a-z0-9-]*)(?::([a-z][a-z0-9-]*))?[`\s]")
 
 # Claude Code's own commands, which no plugin defines.
 _BUILTIN = frozenset(
@@ -53,11 +59,19 @@ def _targets() -> tuple[set[str], set[str]]:
     for skill in PLUGINS.glob("*/skills/*/SKILL.md"):
         bare.add(skill.parent.name)
         named.add(f"{skill.parts[-4]}:{skill.parent.name}")
+    for workflow in PLUGINS.glob("*/workflows/*.js"):
+        bare.add(workflow.stem)
+        named.add(f"{workflow.parts[-3]}:{workflow.stem}")
     return bare, named
 
 
 def _docs() -> list[Path]:
-    patterns = ("*/commands/**/*.md", "*/skills/**/*.md", "*/command-modules/**/*.md")
+    patterns = (
+        "*/commands/**/*.md",
+        "*/skills/**/*.md",
+        "*/command-modules/**/*.md",
+        "*/README.md",
+    )
     return sorted({doc for pattern in patterns for doc in PLUGINS.glob(pattern)})
 
 
@@ -68,6 +82,8 @@ def _invocations(doc: Path) -> list[tuple[int, str, str | None]]:
         if line.lstrip().startswith("```"):
             fenced = not fenced
         elif fenced and (match := _INVOCATION.match(line)):
+            found.append((number, match.group(1), match.group(2)))
+        elif not fenced and (match := _TABLE_ROW.match(line)):
             found.append((number, match.group(1), match.group(2)))
     return found
 

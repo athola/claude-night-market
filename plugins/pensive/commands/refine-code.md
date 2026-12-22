@@ -181,7 +181,6 @@ When `--apply` is used:
 | `/bloat-scan` and `/unbloat` | Dead/unused code | Remove what's unnecessary |
 | `/ai-hygiene-audit` | AI-specific symptoms | Detect AI slop patterns |
 | `/full-review` | Bug/security/API review | Find defects |
-| `/cleanup` | All of the above | Unified orchestration |
 
 ## See Also
 

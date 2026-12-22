@@ -185,6 +185,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`/abstract:make-dogfood` asks for targets only for commands a plugin
+  ships.** It read every `/word` in a README as a command, so Claude Code
+  builtins, other plugins' commands and `/tmp` paths each produced a
+  `demo-` and `test-` target request, and `/oracle:setup` was parsed as a
+  command named `oracle`. A command now counts when `commands/<name>.md`
+  exists and any namespace on it is the plugin's own. The 37 false
+  requests are gone, and the namespaced commands they hid now show.
+  imbue gains live `demo-justify` and `test-justify`, attune gains
+  `demo-validate` and `test-validate`, and scribe's `demo-doc-polish` runs
+  the slop audit instead of echoing.
+- **Dead slash commands removed from READMEs.** pensive listed
+  `/fpf-review` and `/cleanup`, and scribe and three sanctum commands
+  pointed at `/slop-scan`, all removed by the consolidation in 3938e309d
+  and 81c31ad80. `test_doc_slash_commands_exist.py` now reads plugin
+  READMEs and command-table rows, which is how they went unnoticed, and
+  counts shipped workflows as commands.
 - **The plugin runner's coverage check no longer reads the clock.** It
   compared the `.coverage` mtime against a marker made before `make test`,
   and a wall clock that steps backward (WSL2 resyncs with its host,

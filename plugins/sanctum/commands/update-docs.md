@@ -123,7 +123,8 @@ Warnings are non-blocking. The user decides whether to fix.
 /update-docs --book-style
 
 # Full cleanup with slop remediation
-/update-docs && /slop-scan docs/ --fix
+/update-docs
+Agent(scribe:doc-editor) --target docs/
 
 # Skip capabilities sync (faster for non-plugin repos)
 /update-docs --skip-capabilities
@@ -325,6 +326,6 @@ If a skill cannot be loaded:
 
 - `/merge-docs` - Full consolidation workflow for complex multi-file merges
 - `/git-catchup` - Understand recent git changes
-- `/slop-scan` - Direct AI slop detection (scribe plugin)
+- `Skill(scribe:slop-detector)` - Direct AI slop detection (scribe plugin)
 - `/doc-polish` - Interactive documentation cleanup (scribe plugin)
 - `Agent(scribe:doc-verifier)` - QA validation with proof-of-work (scribe plugin, agent-only)

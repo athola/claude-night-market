@@ -26,12 +26,11 @@ Or reference from the marketplace:
 |-------|-------------|
 | **unified-review-playbook** | Orchestrates reviews and selects appropriate domain-specific skills. |
 | **api-review-playbook** | Evaluates public API surfaces and consistency. |
-| **architecture-review-playbook** | Assesses architectural design and ADR compliance. |
+| **architecture-review-playbook** | Assesses architectural design and ADR compliance, including the FPF (Functional/Practical/Foundation) methodology module. |
 | **bug-review-playbook** | Identifies logic errors and security vulnerabilities. |
 | **rust-review-playbook** | Audits Rust code for ownership, safety, concurrency, and idiomatic type use (conversion, coercion, elision). |
 | **test-review-playbook** | Evaluates test suite coverage and quality. |
 | **math-review-playbook** | Reviews mathematical algorithms and numerical stability. |
-| **fpf-review** | Functional/Practical/Foundation architecture review. |
 | **code-refinement** | Analyzes living code for duplication, algorithmic inefficiency, clean code violations, and architectural misfit. |
 | **blast-radius** | Analyzes code change blast radius with risk scoring, affected nodes, and untested functions. |
 | **red-team-review-playbook** | Red-teams one change for surface area, security, bugs, and blast radius, with evidence-backed findings. |
@@ -52,7 +51,6 @@ Or reference from the marketplace:
 | `/makefile-review` | Audits Makefiles against best practices. |
 | `/red-team-review` | Red-teams a merge request, pull request, commit, or working tree before merge. |
 | `/shell-review` | Checks shell script safety and portability. |
-| `/fpf-review` | Executes an FPF architecture review. |
 | `/refine-code` | Analyzes and improves living code quality across 6 dimensions. |
 | `/skill-review` | Analyzes skill performance and stability. |
 | `/skill-history` | Displays recent skill execution data with context. |
@@ -79,7 +77,8 @@ Use `/full-review all` to execute all applicable domain reviews.
 ### Domain-Specific Reviews
 
 Trigger specialized reviews directly for focused audits: `/rust-review`,
-`/api-review`, `/test-review`, or `/fpf-review` for architectural analysis.
+`/api-review`, `/test-review`, or `/architecture-review` for architectural
+analysis, which carries the FPF methodology.
 
 ### Skill Performance Review
 

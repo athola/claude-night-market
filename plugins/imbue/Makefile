@@ -6,7 +6,8 @@
 .PHONY: help install install-dev test test-integration test-performance test-all \
         test-slow test-parallel format-check clean docs check-all ci \
         dev-setup dev-test dev-check validate-plugin deps deps-report status profile-tests mutation-test \
-        demo-catchup demo-feature-review demo-skills plugin-check debug-variables test-feature-review demo-validator demo-citation-verifier
+        demo-catchup demo-feature-review demo-skills plugin-check debug-variables test-feature-review demo-validator demo-citation-verifier \
+        demo-justify test-justify
 
 # Override source directories for this plugin
 SRC_DIRS := scripts
@@ -180,7 +181,24 @@ demo-feature-review: ## Demo feature review with RICE scoring (LIVE)
 test-feature-review: ## Test feature review (runs feature review unit tests)
 	$(PYTEST) tests/unit/skills/test_feature_review.py -v
 
-plugin-check: demo-catchup demo-validator demo-citation-verifier demo-skills demo-feature-review ## Run all live demos
+demo-justify: ## Demo /justify's Iron Law audit on this branch (LIVE)
+	@echo "=== Imbue Justify Demo (LIVE) ==="
+	@echo "Auditing this branch against its merge-base for code without tests..."
+	@echo ""
+	@rc=0; bash scripts/iron_law_audit.sh || rc=$$?; \
+	echo ""; \
+	case $$rc in \
+	  0) echo "Verdict: pass (every code change has a test change)";; \
+	  1) echo "Verdict: violation (code changed without a test)";; \
+	  2) echo "Verdict: inconclusive (no base to compare against)";; \
+	  *) echo "Audit script failed with exit $$rc"; exit $$rc;; \
+	esac
+	@echo "Use /imbue:justify for the full additive-bias review."
+
+test-justify: ## Test /justify (runs the Iron Law audit tests)
+	$(PYTEST) tests/unit/validators/test_iron_law_audit.py tests/unit/validators/test_iron_law.py -v
+
+plugin-check: demo-catchup demo-validator demo-citation-verifier demo-skills demo-feature-review demo-justify ## Run all live demos
 	@echo ""
 	@echo "=== Imbue Plugin Check Complete ==="
 
