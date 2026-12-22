@@ -59,8 +59,8 @@ from the arm's pin is excluded and rerun.
    lower bound of the two-sided 90% interval for the paired mean
    difference (A minus B) is above minus the margin. The interval is the
    repository-clustered paired bootstrap from
-   `benchmarks/superpowers_replication/analyze.py`, 10,000 resamples,
-   seed 147.
+   `benchmarks/superpowers_replication/analyze.py` with `level=0.90`,
+   10,000 resamples, seed 147.
 2. **Secondary, A against C.** Two-sided 95% interval with the same
    bootstrap.
 3. Holm correction across hypotheses 1 and 2.
@@ -82,8 +82,8 @@ cannot. The pilot decides which, by this rule and no other:
 - From the pilot, measure the discordance rate d between A and B on the
   per-task majority vote.
 - The required count is n = (1.645 + 0.842)^2 * d / margin^2, rounded up.
-- At d = 0.20 that is 1,374 tasks for 3 points and 495 for 5. At d = 0.10
-  it is 687 and 247.
+- At d = 0.20 that is 1,375 tasks for 3 points and 495 for 5. At d = 0.10
+  it is 688 and 248.
 - If the 3-point count fits the budget below, the margin is 3. Otherwise
   it is 5, and that choice is committed to `DEVIATIONS.md` before any
   main-run task starts.

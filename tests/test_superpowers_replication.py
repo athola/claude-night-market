@@ -53,10 +53,37 @@ def test_reproduces_the_published_solve_rates(analyze, results):
 
 def test_only_sols_drop_excludes_zero(results):
     """The 95% interval excludes zero for Sol and for no other model."""
-    sol = results["gpt-6.2-sol"]
-    assert (round(sol.ci_low, 3), round(sol.ci_high, 3)) == (-0.190, -0.034)
-    assert results["gpt-6.1-terra"].ci_low < 0 < results["gpt-6.1-terra"].ci_high
-    assert results["gpt-6-luna"].ci_low < 0 < results["gpt-6-luna"].ci_high
+    intervals = {
+        m: (round(r.ci_low, 3), round(r.ci_high, 3)) for m, r in results.items()
+    }
+    assert intervals == {
+        "gpt-6.2-sol": (-0.190, -0.034),
+        "gpt-6.1-terra": (-0.116, 0.069),
+        "gpt-6-luna": (-0.056, 0.194),
+    }
+
+
+def test_issue_counts_and_p_values_match_the_readme(analyze, results):
+    """The README's better/worse/tied, sign test and Holm columns."""
+    counts = {m: (r.better, r.worse, r.tied) for m, r in results.items()}
+    assert counts == {
+        "gpt-6.2-sol": (1, 8, 33),
+        "gpt-6.1-terra": (3, 4, 35),
+        "gpt-6-luna": (8, 5, 29),
+    }
+    signs = {m: round(r.sign_p, 3) for m, r in results.items()}
+    assert signs == {"gpt-6.2-sol": 0.039, "gpt-6.1-terra": 1.0, "gpt-6-luna": 0.581}
+    adjusted = analyze.holm({m: r.sign_p for m, r in results.items()})
+    assert adjusted["gpt-6.1-terra"] == adjusted["gpt-6-luna"] == 1.0
+
+
+def test_a_lower_level_gives_a_narrower_interval(analyze):
+    """PREREG.md's primary test reads a 90% interval from this function."""
+    diffs = [float(i % 5 - 2) for i in range(40)]
+    clusters = [f"repo{i // 2}" for i in range(40)]
+    low95, high95 = analyze.clustered_bootstrap(diffs, clusters)
+    low90, high90 = analyze.clustered_bootstrap(diffs, clusters, level=0.90)
+    assert low95 < low90 < high90 < high95
 
 
 def test_sols_drop_does_not_survive_holm(analyze, results):
@@ -76,10 +103,16 @@ def test_forty_two_issues_cannot_resolve_a_five_point_effect(analyze, results):
 
 
 def test_cost_medians_rest_on_partial_records(analyze):
-    """Most runs in some arms carry no cost estimate."""
+    """Only Luna with skills has a cost for a minority of its 72 runs."""
     missing = analyze.missing_cost(analyze.load())
-    assert missing[("gpt-6-luna", "settled")] == 56
-    assert min(missing.values()) == 30
+    assert missing == {
+        ("gpt-6-luna", "plain"): 32,
+        ("gpt-6-luna", "settled"): 56,
+        ("gpt-6.1-terra", "plain"): 32,
+        ("gpt-6.1-terra", "settled"): 30,
+        ("gpt-6.2-sol", "plain"): 32,
+        ("gpt-6.2-sol", "settled"): 30,
+    }
 
 
 def test_draws_of_one_arm_disagree_often(analyze):

@@ -9,6 +9,9 @@ nothing wrote it.
 
 from __future__ import annotations
 
+import json
+import subprocess
+import sys
 from pathlib import Path
 
 import yaml
@@ -31,6 +34,21 @@ def test_a_high_severity_bandit_finding_fails_the_job() -> None:
     assert "-lll" in gate["run"]
     assert "|| true" not in gate["run"]
     assert not gate.get("continue-on-error")
+
+
+def test_findings_in_tests_reach_the_report_the_later_steps_read(
+    tmp_path: Path,
+) -> None:
+    """The tests profile wrote a second report that no step opened."""
+    script = _step("Run Bandit security linter")["run"]
+    merge = script.split("<<'PY'\n", 1)[1].split("\nPY", 1)[0]
+    (tmp_path / "bandit-report.json").write_text('{"results": [{"test_id": "B1"}]}')
+    (tmp_path / "bandit-tests-report.json").write_text(
+        '{"results": [{"test_id": "B506"}]}'
+    )
+    subprocess.run([sys.executable, "-c", merge], cwd=tmp_path, check=True)
+    report = json.loads((tmp_path / "bandit-report.json").read_text())
+    assert [r["test_id"] for r in report["results"]] == ["B1", "B506"]
 
 
 def test_the_pr_comment_has_permission_to_post() -> None:

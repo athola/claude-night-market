@@ -138,6 +138,38 @@ def test_ctrl_c_stops_a_command_under_plugin_timeout(tmp_path: Path, call: str) 
     assert elapsed < 5
 
 
+def test_ctrl_c_stops_a_timeout_that_ignores_sigint(tmp_path: Path) -> None:
+    """A background job starts with SIGINT ignored, and timeout may keep it so.
+
+    GNU timeout 9.4 installs its own INT handler and relays the signal. The
+    one on the ubuntu-26.04 runner let the command run its full 8 seconds.
+    This stand-in honors TERM alone, so the case runs on any machine.
+    """
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    fake = fake_bin / "timeout"
+    fake.write_text(
+        "#!/bin/bash\n"
+        "trap '' INT\n"
+        "shift 2\n"
+        '"$@" &\n'
+        "child=$!\n"
+        "trap 'kill -TERM \"$child\"; exit 143' TERM\n"
+        'wait "$child"\n'
+    )
+    fake.chmod(0o755)
+    script = f"""
+    PATH={fake_bin}:$PATH
+    . scripts/logging.sh
+    . scripts/plugin_runner.sh
+    plugin_timeout sleep 8
+    echo continued
+    """
+    out, elapsed = _interrupt(tmp_path, script, "1", 1.0)
+    assert "continued" not in out
+    assert elapsed < 5
+
+
 @pytest.mark.parametrize("parent_term", [False, True], ids=["ctrl-c", "term-to-runner"])
 def test_ctrl_c_stops_parallel_jobs_and_removes_their_work_dir(
     tmp_path: Path, parent_term: bool

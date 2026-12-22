@@ -18,13 +18,21 @@ import ast
 import os
 from pathlib import Path
 
+import pytest
+
 REPO = Path(__file__).resolve().parents[2]
 
 #: Trees that are not this repository's shipped code.
 _SKIP = {".venv", ".uv-cache", "__pycache__", "tests", "node_modules", ".git"}
 
-#: Calls that resolve the home directory.
-_HOME_READS = ("Path.home()", 'expanduser("~', "expanduser('~", 'environ["HOME"]')
+#: Calls that resolve the home directory, as ``ast.unparse`` prints them.
+_HOME_READS = (
+    "Path.home()",
+    "expanduser(",
+    "environ['HOME']",
+    "environ.get('HOME'",
+    "getenv('HOME'",
+)
 
 
 def _shipped_sources() -> list[Path]:
@@ -37,20 +45,47 @@ def _shipped_sources() -> list[Path]:
 
 
 def _import_time_home_reads(source: str) -> list[int]:
-    """Line numbers of module-level assignments that read the home directory."""
+    """Line numbers of import-time expressions that read the home directory.
+
+    Module and class assignments run at import, and so do the default
+    arguments of a function. A function body does not.
+    """
     lines = []
-    for node in ast.parse(source).body:
+    pending: list[ast.AST] = list(ast.parse(source).body)
+    while pending:
+        node = pending.pop()
+        if isinstance(node, ast.ClassDef):
+            pending.extend(node.body)
+            continue
+        parts: list[ast.AST] = []
         if isinstance(node, (ast.Assign, ast.AnnAssign)):
-            text = ast.unparse(node)
-            if any(read in text for read in _HOME_READS):
-                lines.append(node.lineno)
-    return lines
+            parts = [node]
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            parts = [d for d in (*node.args.defaults, *node.args.kw_defaults) if d]
+        if any(read in ast.unparse(part) for part in parts for read in _HOME_READS):
+            lines.append(node.lineno)
+    return sorted(lines)
 
 
 def test_the_detector_flags_a_frozen_home() -> None:
     """A detector that never fires would pass this file vacuously."""
     sample = 'from pathlib import Path\nSTATE = Path.home() / ".claude"\n'
     assert _import_time_home_reads(sample) == [2]
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        'X = os.environ["HOME"]\n',
+        'X = os.environ.get("HOME")\n',
+        'X = Path("~/.claude").expanduser()\n',
+        "class C:\n    P = Path.home()\n",
+        "def f(p=Path.home()):\n    return p\n",
+        "class C:\n    def f(self, *, p=Path.home()):\n        return p\n",
+    ],
+)
+def test_the_detector_flags_each_import_time_form(source: str) -> None:
+    assert _import_time_home_reads(source)
 
 
 def test_the_detector_allows_a_home_read_inside_a_function() -> None:

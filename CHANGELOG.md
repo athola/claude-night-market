@@ -11,9 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Process scaffolding that a frontier model does not need is cut or made
 opt-in, and code that nothing ran is given an entry point or deleted.
-Every hook that blocks still decides as it did in 1.10.6, which
-`tests/test_hook_decisions_unchanged.py` checks against a recorded
-baseline. Since 1.10.6: 59,127 lines removed, 46,027 added.
+No blocking hook was removed. The guard decisions that changed on
+purpose are listed under Changed and Fixed, and
+`tests/test_hook_decisions_unchanged.py` replays the rest against a
+recorded baseline. Since 1.10.6: 59,127 lines removed, 46,027 added.
 
 ### Added
 
@@ -110,6 +111,13 @@ baseline. Since 1.10.6: 59,127 lines removed, 46,027 added.
 
 ### Changed
 
+- **Exit codes (breaking for scripts that read them).** phantom exits 1
+  for every stop reason except `completed`, so a run that is stuck, over
+  budget or out of iterations no longer reads as a success. attune's
+  `validate_project.py` exits 3 for warnings and 2 for a critical failure,
+  with or without `--strict`, so 1 always means it crashed. egregore's
+  `conventions.py` exits 2 when it is given no files, and its JSON has
+  `files_checked`.
 - **Dependency refresh, December 2026.** All 21 `uv.lock` files moved to
   the newest releases their declared ranges allow. No range changed.
   ruff 0.17.8 lints and formats the tree as before. The `mypy<2` and
@@ -243,7 +251,7 @@ baseline. Since 1.10.6: 59,127 lines removed, 46,027 added.
 - **Generic skills hold only repo facts.** For example
   `leyline:progressive-loading` went from 17,388 words to 730 and
   `leyline:evaluation-framework` from 10,800 to 5,378. The always-on
-  skill listing is 7,661 words, down from 7,699.
+  skill listing is 7,588 words, down from 7,699.
 - **MiniMax default model.** conjure's MiniMax delegation now defaults to
   MiniMax-M4, matching the expert and large-context models. M3.1-Flash
   stays the fast-response model. A default delegation costs more per
@@ -327,6 +335,36 @@ baseline. Since 1.10.6: 59,127 lines removed, 46,027 added.
 
 ### Fixed
 
+- **Pull request review, December 2026.** 81 findings. Each behavior fix
+  landed behind a test that failed first.
+  - Ctrl-C stops a plugin suite when `timeout` does not relay SIGINT, as
+    on the ubuntu-26.04 runner. `plugin_timeout` passes it on as TERM.
+  - imbue's attribution vow checks the text a command would post. Reads,
+    and the command that removes a footer, pass. `gh -R`, `gh pr new`,
+    GraphQL mutations and GitLab posts are checked.
+  - leyline's `noqa_guard` refuses a suppression moved onto a new line
+    beside its old one, and nested `watch` no longer outlasts the commit
+    hooks' timeout.
+  - conserve denies seven more ways to delete the whole home directory,
+    `~/**` and `~/proj/../..` among them.
+  - `/self-improve` grades a change `recurred` when its Bash failure grew
+    into a retry loop, counts only commands that commit, and says so when
+    its review agents returned nothing.
+  - egregore replaces a recorded pid that another program now holds,
+    refuses `bash -eo pipefail -c` and `git switch --discard-changes` in
+    a night run, reports an implementer that never ran as BLOCKED, and
+    keeps every change from parallel `manifest.py` calls.
+  - sanctum's test tools list a source file that does not parse, generate
+    calls that run for keyword-only and async functions, and no longer
+    invent a pass or a failure. One torn log line costs only itself.
+  - memory-palace scores each note by the words it matches, so an
+    unrelated note cannot remove a hit, and reindexes a note marked
+    reviewed in place.
+  - attune's version fetcher and imbue's package guard use the configured
+    HTTPS proxy.
+  - The CI report includes bandit findings in test code.
+  - The decision replay covers `slop_scan_before_post.py`, and every
+    recorded hook must block on some payload or be named with a reason.
 - **`/abstract:make-dogfood` asks for targets only for commands a plugin
   ships.** It read every `/word` in a README as a command, so Claude Code
   builtins, other plugins' commands and `/tmp` paths each produced a
@@ -552,7 +590,8 @@ baseline. Since 1.10.6: 59,127 lines removed, 46,027 added.
   normalizes package names per PEP 503, and the root `conftest.py`
   matches ignored directories by path part.
 - **gauntlet blast radius** scored its flow factor as 0 every time,
-  because `trace_flows` returned flows without storing them.
+  because nothing stored the traced flows. `graph_build.py` stores them,
+  and a flows query leaves them alone.
 - **Durations measured on the wall clock** in abstract, conjure and
   sanctum use `time.perf_counter()`. A clock step during a run had
   produced negative execution times.

@@ -54,16 +54,18 @@ plugin_timeout() {
   # timeout(1) puts CMD in a process group of its own so it can kill the
   # whole tree when the limit passes. That group is not the terminal's
   # foreground group, so Ctrl-C reached only this shell, which saw CMD
-  # finish and went on. Run it in the background, forward INT and TERM
-  # (timeout relays them to its group), then die of the same signal so
-  # every caller stops too. --foreground would keep Ctrl-C working but
+  # finish and went on. Run it in the background, pass either signal on
+  # as TERM (timeout relays it to its group), then die of the signal that
+  # arrived so every caller stops too. INT is not passed on as INT,
+  # because bash starts a background job with SIGINT ignored and not
+  # every timeout resets that. --foreground would keep Ctrl-C working but
   # stop timeout killing CMD's children, which is the case it is for.
   local tpid rc caught="" prev_int prev_term
   prev_int=$(trap -p INT)
   prev_term=$(trap -p TERM)
   timeout --kill-after=30 "${limit}" "$@" &
   tpid=$!
-  trap 'caught=INT; kill -INT "${tpid}" 2>/dev/null || true' INT
+  trap 'caught=INT; kill -TERM "${tpid}" 2>/dev/null || true' INT
   trap 'caught=TERM; kill -TERM "${tpid}" 2>/dev/null || true' TERM
   while :; do
     rc=0

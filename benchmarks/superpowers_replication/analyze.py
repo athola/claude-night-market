@@ -96,9 +96,12 @@ def exact_sign_test(better: int, worse: int) -> float:
 
 
 def clustered_bootstrap(
-    diffs: list[float], clusters: list[str], seed: int = BOOTSTRAP_SEED
+    diffs: list[float],
+    clusters: list[str],
+    seed: int = BOOTSTRAP_SEED,
+    level: float = 0.95,
 ) -> tuple[float, float]:
-    """95% interval for the mean difference, resampling whole repositories."""
+    """Two-sided interval for the mean difference, resampling whole repositories."""
     groups: dict[str, list[float]] = defaultdict(list)
     for diff, cluster in zip(diffs, clusters):
         groups[cluster].append(diff)
@@ -109,8 +112,9 @@ def clustered_bootstrap(
         sample = [d for _ in names for d in groups[rng.choice(names)]]
         means.append(statistics.mean(sample))
     means.sort()
-    low = means[int(0.025 * BOOTSTRAP_RESAMPLES) - 1]
-    high = means[int(0.975 * BOOTSTRAP_RESAMPLES) - 1]
+    tail = (1 - level) / 2
+    low = means[round(tail * BOOTSTRAP_RESAMPLES) - 1]
+    high = means[round((1 - tail) * BOOTSTRAP_RESAMPLES) - 1]
     return low, high
 
 

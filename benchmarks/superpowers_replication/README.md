@@ -23,8 +23,8 @@ measures nothing about Claude Code directly.
 
 Three properties of the data bound how far it can be read:
 
-- Of 72 runs per model and workflow, 30 to 56 carry no cost record, so the
-  cost medians rest on a minority of runs.
+- Of 72 runs per model and workflow, 30 to 56 carry no cost record. The
+  cost medians rest on 40 to 42 runs per arm, but 16 for Luna with skills.
 - Two draws of the same issue and workflow disagree on 12% to 18% of issues,
   so one draw per issue is noisy.
 - At the observed spread, detecting a 5-point paired difference at 80% power
