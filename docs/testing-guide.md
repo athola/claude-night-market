@@ -167,11 +167,18 @@ and coverage options. Use `conftest.py` for shared fixtures.
 coverage_threshold = 90
 ```
 
-`scripts/run-plugin-tests.sh` reads this value and passes
-`--cov-fail-under` only for full-suite runs. Running a subset of tests
-(e.g. content-assertion tests that don't import Python source) shows
-coverage but does not fail the run. Use `scripts/fix_coverage_threshold.py`
-to migrate a plugin that still uses the old location.
+`scripts/run-plugin-tests.sh` reads this value and enforces it on
+full-suite runs. Every plugin runs through its own `make test`, so the
+runner leaves that recipe's pytest flags alone. It deletes `.coverage`
+before the run, then checks the data the run wrote with
+`coverage report --fail-under`. A recipe that writes no `.coverage`
+fails the gate. A plugin without a `test:` target falls back to the
+runner's own pytest call with `--cov-fail-under`.
+
+Running a subset of tests (e.g. content-assertion tests that don't
+import Python source) shows coverage but does not fail the run. Use
+`scripts/fix_coverage_threshold.py` to migrate a plugin that still uses
+the old location.
 
 ## Running Tests
 

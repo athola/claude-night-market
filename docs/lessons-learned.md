@@ -32,6 +32,7 @@ so the team replicates what worked and avoids what did not.
 | LL-017 | open | Review suggestions on stacked MRs went out unverified or stale | 2026-12-11 |
 | LL-018 | open | A posted review finding and a mutation check both trusted a stale read | 2026-12-13 |
 | LL-019 | open | A claim that every log reader filtered test runs came from a search that cannot see prose commands | 2026-12-21 |
+| LL-020 | open | A coverage gate ordered two files by mtime on a clock that steps | 2026-12-21 |
 
 ## Lessons
 
@@ -986,6 +987,50 @@ Before stating that every consumer of a path or command behaves some way, search
 markdown under plugins/*/commands, skills and command-modules as well as code.
 tests/unit/test_doc_slash_commands_exist.py now fails when a doc shows a slash
 command that does not exist. Owner: maintainer. Status: done.
+
+## LL-020: A coverage gate ordered two files by mtime on a clock that steps
+
+- Status: open
+- Date: 2026-12-21
+- Phase: review
+- Category: tooling
+- Owner: maintainer
+- Links: f34f33353, 587a0eecb, tests/unit/test_run_plugin_tests.py
+<!-- key: 60bb1e4a5e7b -->
+
+### What happened
+
+scripts/run-plugin-tests.sh accepted a plugin's coverage only when .coverage was
+newer than a marker made before make test. Twice in session 9c69433b, and on
+2026-12-20 for spec-kit, it rejected data a passing run had just written:
+.coverage was stamped 1.4 s before the marker. On 2026-12-21 a root test saw the
+reverse and the gate accepted data the run never wrote. 587a0eecb made the
+failure print both mtimes because no cause fit both cases.
+
+### What went well / where we got lucky
+
+The mtimes the earlier fix printed made the 1.4 s gap visible, and the opposite
+failure a day later ruled out a same-tick or overlapping-run cause. Sampling
+time.time() against time.monotonic() for 20 s then showed a 2.9 s move, which
+explains both directions.
+
+### What did not work
+
+Treating each failure as a flake and re-running. The re-run passed every time,
+so each failure left a red gate and no cause.
+
+### Root cause
+
+File mtimes come from the wall clock. WSL2 resyncs that clock with the Windows
+host, so it can step backward between two writes, and any check that orders
+files by mtime can then give either answer.
+
+### Recommendation / action item
+
+Decide freshness by something the clock cannot reorder. The runner now deletes
+.coverage before each make test and requires it to exist afterward. Two tests
+stamp the file an hour ahead and an hour behind, so both directions fail without
+the fix on every run. Owner: maintainer. Status: done.
 
 ## Archive
 
