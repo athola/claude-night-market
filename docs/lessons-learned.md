@@ -33,6 +33,7 @@ so the team replicates what worked and avoids what did not.
 | LL-018 | open | A posted review finding and a mutation check both trusted a stale read | 2026-12-13 |
 | LL-019 | open | A claim that every log reader filtered test runs came from a search that cannot see prose commands | 2026-12-21 |
 | LL-020 | open | A coverage gate ordered two files by mtime on a clock that steps | 2026-12-21 |
+| LL-021 | open | A green local gate stood in for a red CI run on three pushes | 2026-12-22 |
 
 ## Lessons
 
@@ -1031,6 +1032,59 @@ Decide freshness by something the clock cannot reorder. The runner now deletes
 .coverage before each make test and requires it to exist afterward. Two tests
 stamp the file an hour ahead and an hour behind, so both directions fail without
 the fix on every run. Owner: maintainer. Status: done.
+
+## LL-021: A green local gate stood in for a red CI run on three pushes
+
+- Status: open
+- Date: 2026-12-22
+- Phase: review
+- Category: process
+- Owner: maintainer
+- Links: PR 1370, 7d0441366, 0dca64e89, tests/test_plugin_runner_parallel.py
+<!-- key: 9358bd38f8bd -->
+
+### What happened
+
+The root suite failed in CI on b1ba726a3, 6ce081875 and 15a81f85f, each time on
+the two cases of test_ctrl_c_stops_a_command_under_plugin_timeout. Each push was
+reported as done on the strength of local runs, where that test passes. The
+failure was read for the first time on 2026-12-22, when a review of the pull
+request listed its checks.
+
+During the fixes that followed, make test, make lint and the root suite passed
+locally, and the first commit was then refused by the pre-commit type check for
+a no-any-return in imbue's package guard.
+
+### What went well / where we got lucky
+
+The CI log named the test and the elapsed time, 8.0 s for a sleep of 8, which
+pointed at a signal that never arrived. A stand-in timeout that ignores SIGINT
+gave the same number on the development machine, so the fix could be tested
+before it was pushed. The pre-commit hook stopped the type error before it left
+the machine. The next push failed CI on a new ps_probe test, was read at once,
+and turned out to be a real defect: ps cuts args at 80 columns there.
+
+### What did not work
+
+Treating a local pass as the result. The local machine has GNU timeout 9.4 and
+the runner is ubuntu-26.04, so no number of local runs could have shown the
+failure. make lint was also taken for the whole static gate. It runs ruff,
+bandit and shellcheck, and make typecheck is a separate target.
+
+### Root cause
+
+Nothing between git push and the report reads the checks on the pushed commit.
+/sanctum:acp ends at the push and reports the hash, and the session took that as
+the end of the work. The local gate was assembled from memory, so it left out a
+check that the commit hook runs.
+
+### Recommendation / action item
+
+After a push to a branch with an open pull request, read the check runs for that
+commit before reporting it done, and say so when they are still running. Before
+committing, run make typecheck beside make lint and make test. Adding both to
+/sanctum:acp would make them part of the command. Owner: maintainer. Status:
+open. The Ctrl-C and ps cases now have tests that fail on any machine.
 
 ## Archive
 
