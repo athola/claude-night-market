@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from io import StringIO
 
 import pytest
@@ -198,7 +199,9 @@ def test_a_live_recorded_session_is_not_overwritten(tmp_path, monkeypatch):
     pidfile = _active_project(tmp_path, monkeypatch)
     pidfile.write_text("1111\n")
     monkeypatch.setattr(session_identity, "find_claude_ancestor", lambda _pid: 4242)
-    monkeypatch.setattr(session_identity, "pid_alive", lambda _pid: True)
+    monkeypatch.setattr(
+        session_identity, "ps_probe", lambda _pid: (1, "claude", "claude -p")
+    )
     with pytest.raises(SystemExit):
         main()
     assert pidfile.read_text() == "1111\n"
@@ -209,10 +212,33 @@ def test_a_dead_recorded_session_is_replaced(tmp_path, monkeypatch):
     pidfile = _active_project(tmp_path, monkeypatch)
     pidfile.write_text("1111\n")
     monkeypatch.setattr(session_identity, "find_claude_ancestor", lambda _pid: 4242)
-    monkeypatch.setattr(session_identity, "pid_alive", lambda _pid: False)
+    monkeypatch.setattr(session_identity, "ps_probe", lambda _pid: None)
     with pytest.raises(SystemExit):
         main()
     assert pidfile.read_text() == "4242\n"
+
+
+def test_a_recorded_pid_reused_by_another_program_is_replaced(tmp_path, monkeypatch):
+    """A live pid that is not claude is one the watchdog would discard.
+
+    This test process is alive and is not claude, as after a reboot.
+    """
+    pidfile = _active_project(tmp_path, monkeypatch)
+    pidfile.write_text(f"{os.getpid()}\n")
+    monkeypatch.setattr(session_identity, "find_claude_ancestor", lambda _pid: 4242)
+    with pytest.raises(SystemExit):
+        main()
+    assert pidfile.read_text() == "4242\n"
+
+
+def test_ps_probe_reads_a_real_process():
+    """Every other test injects the probe; this one runs ps."""
+    info = session_identity.ps_probe(os.getpid())
+    assert info is not None
+    ppid, comm, args = info
+    assert ppid == os.getppid()
+    assert comm
+    assert "python" in args or "pytest" in args
 
 
 def test_no_active_work_records_no_pid(tmp_path, monkeypatch):

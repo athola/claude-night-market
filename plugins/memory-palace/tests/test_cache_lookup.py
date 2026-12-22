@@ -424,6 +424,29 @@ class TestKeywordScoringReachesTheMatchThresholds:
         assert results, "one unseen word dropped every match"
         assert 0.4 <= results[0]["match_score"] < 0.8
 
+    def test_an_unrelated_note_does_not_remove_a_hit(self, tmp_path) -> None:
+        """Each entry is scored by the query words it holds, not by all known."""
+        corpus = tmp_path / "staging"
+        corpus.mkdir()
+        (corpus / "sqlite.md").write_text(
+            "---\ntitle: SQLite vacuum\ntags: [sqlite]\n---\n\nbody\n"
+        )
+        lookup = CacheLookup(str(corpus), str(tmp_path / "indexes"))
+        query = "sqlite vacuum latest rust"
+        lookup.keyword_indexer.build_index()
+        before = lookup.search(query, mode="keywords")
+        assert [(r["entry_id"], r["match_score"]) for r in before] == [("sqlite", 0.5)]
+
+        (corpus / "rust.md").write_text(
+            "---\ntitle: Borrow checker\ntags: [rust]\n---\n\nbody\n"
+        )
+        lookup.keyword_indexer.build_index()
+        after = lookup.search(query, mode="keywords")
+        assert [(r["entry_id"], r["match_score"]) for r in after] == [
+            ("sqlite", 0.5),
+            ("rust", 0.25),
+        ]
+
     def test_a_query_the_corpus_does_not_know_finds_nothing(self, tmp_path) -> None:
         """No known word means no match, not a weak one."""
         assert self._lookup(tmp_path).search("kubernetes helm", mode="keywords") == []

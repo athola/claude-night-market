@@ -49,14 +49,27 @@ class KnowledgeStore:
                 )
                 raw = []
             if not isinstance(raw, list):
+                print(
+                    f"gauntlet: {self._knowledge_path}: expected a list, "
+                    f"found {type(raw).__name__}",
+                    file=sys.stderr,
+                )
                 raw = []
+            errors: list[str] = []
             for item in raw:
                 if not isinstance(item, dict):
+                    errors.append(f"expected an object, found {type(item).__name__}")
                     continue
                 try:
                     entries.append(KnowledgeEntry.from_dict(item))
-                except (KeyError, TypeError, ValueError):
-                    continue
+                except (KeyError, TypeError, ValueError) as exc:
+                    errors.append(repr(exc))
+            if errors:
+                print(
+                    f"gauntlet: {self._knowledge_path}: skipped {len(errors)} "
+                    f"invalid entries; the first: {errors[0]}",
+                    file=sys.stderr,
+                )
 
         if include_annotations:
             entries.extend(self._load_annotations())

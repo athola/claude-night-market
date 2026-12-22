@@ -191,26 +191,16 @@ def _generate_name(nodes: list[GraphNode]) -> str:
     return common_stem
 
 
-def calculate_cohesion(
-    community_qns: set[str],
-    all_edges: Iterable[GraphEdge],
-    ignore_qns: set[str] | frozenset[str] = frozenset(),
-) -> float:
-    """Calculate cohesion: internal / (internal + external) edges.
-
-    Edges touching ``ignore_qns`` are left out. File nodes go there: no
-    community holds one, so a file's CONTAINS edge would otherwise count
-    as external coupling for every class it defines.
-    """
-    return cohesion_by_community([community_qns], all_edges, ignore_qns)[0]
-
-
 def cohesion_by_community(
     communities: Sequence[set[str]],
     all_edges: Iterable[GraphEdge],
     ignore_qns: set[str] | frozenset[str] = frozenset(),
 ) -> list[float]:
-    """Return ``calculate_cohesion`` for each community from one edge walk.
+    """Return internal / (internal + external) edges for each community.
+
+    Edges touching ``ignore_qns`` are left out. File nodes go there: no
+    community holds one, so a file's CONTAINS edge would otherwise count
+    as external coupling for every class it defines.
 
     Each edge is credited to the communities holding its endpoints: internal
     to those holding both, external to those holding one. A walk per

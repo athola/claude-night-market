@@ -104,6 +104,18 @@ def test_staging_twice_keeps_both_batches(cli) -> None:
     assert not cli.had_error
 
 
+def test_staging_onto_a_bare_list_keeps_its_units(cli) -> None:
+    """The Stop hook accepts a bare list, so stage adds to one too."""
+    path = cli.handoff_staging_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps([UNIT]), encoding="utf-8")
+
+    cli.handoff_stage(json.dumps({"units": [dict(UNIT, thread="second")]}))
+
+    staged = json.loads(path.read_text(encoding="utf-8"))
+    assert [u["thread"] for u in staged["units"]] == ["bandit profiles", "second"]
+
+
 def test_a_staged_unit_comes_back_from_recall(cli, tmp_path, monkeypatch) -> None:
     """Stage, let the Stop hook drain it, then ask for it with +recall."""
     cli.handoff_stage(json.dumps({"units": [UNIT]}))

@@ -185,6 +185,38 @@ def test_advance_or_fail_on_an_item_that_is_not_active_is_refused(
     assert json.loads(path.read_text()).get("history", []) == []
 
 
+def test_parallel_commands_keep_every_change(tmp_path: Path) -> None:
+    """Each command rewrites the whole file, so an unlocked one drops others."""
+    path = _write(
+        tmp_path / "manifest.json",
+        {
+            "project_dir": "/p",
+            "work_items": [{"id": "wrk_001", "source": "prompt", "source_ref": "x"}],
+        },
+    )
+    count = 12
+    running = [
+        subprocess.Popen(
+            [sys.executable, str(SCRIPT), "--manifest", str(path)]
+            + ["decide", "wrk_001", "--step", f"s{n}", "--chose", "a", "--why", "b"],
+            stdout=subprocess.DEVNULL,
+        )
+        for n in range(count)
+    ]
+    assert [proc.wait(timeout=60) for proc in running] == [0] * count
+    decisions = json.loads(path.read_text())["work_items"][0]["decisions"]
+    assert {d["step"] for d in decisions} == {f"s{n}" for n in range(count)}
+
+
+def test_a_missing_manifest_leaves_no_directory_behind(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = tmp_path / ".egregore" / "manifest.json"
+    assert main(["--manifest", str(path), "next"]) == 2
+    assert "manifest.json" in capsys.readouterr().err
+    assert not path.parent.exists()
+
+
 def test_the_script_runs_end_to_end(tmp_path: Path) -> None:
     def run(*argv: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(

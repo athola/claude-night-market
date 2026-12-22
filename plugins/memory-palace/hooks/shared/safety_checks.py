@@ -206,7 +206,7 @@ def check_prompt_injection(content: str) -> SafetyCheckResult | None:
 
     Every pattern is applied: returning after the first match left the
     other kinds of injection in content marked as sanitized. The scan
-    covers the whole content: check_data_bombs runs first and bounds its
+    covers the whole content: quick_size_check runs first and bounds its
     size, and a fixed cap below that bound let a trailing injection
     through unsanitized.
     """

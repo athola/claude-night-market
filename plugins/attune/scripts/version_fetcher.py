@@ -6,9 +6,9 @@ from __future__ import annotations
 import http.client
 import json
 import sys
+import urllib.request
 from functools import lru_cache
 from typing import Any
-from urllib.parse import urlsplit
 
 # Failures that mean "could not get a version": offline, timeout, TLS or
 # protocol error, a non-2xx status, or a body missing the expected field.
@@ -20,16 +20,18 @@ _FETCH_ERRORS = (
     KeyError,
 )
 
-# The User-Agent urllib.request sends. GitHub's API rejects a request
-# that carries none, and http.client adds none by default.
+# The User-Agent urllib.request sends by default. GitHub's API rejects a
+# request that carries none, and setting addheaders replaces the default.
 _USER_AGENT = f"Python-urllib/{sys.version_info.major}.{sys.version_info.minor}"
 
 
 def _get_json(url: str, headers: dict[str, str] | None = None) -> Any:
     """GET an https URL and decode its JSON body.
 
-    The connection is always TLS, whatever the URL says. Redirects are not
-    followed: a 3xx, like a 4xx or 5xx, raises ``http.client.HTTPException``.
+    The opener has an https handler and no other scheme's, so a URL cannot
+    become a file read. ``ProxyHandler`` reads ``HTTPS_PROXY`` and
+    ``NO_PROXY``. Redirects are not followed: a 3xx, like a 4xx or 5xx,
+    raises ``http.client.HTTPException``.
 
     Raises:
         OSError: connection failure or timeout
@@ -37,22 +39,17 @@ def _get_json(url: str, headers: dict[str, str] | None = None) -> Any:
         ValueError: body is not UTF-8 JSON
 
     """
-    parts = urlsplit(url)
-    path = parts.path + (f"?{parts.query}" if parts.query else "")
-    conn = http.client.HTTPSConnection(parts.netloc, timeout=5)
-    try:
-        conn.request(
-            "GET", path, headers={"User-Agent": _USER_AGENT, **(headers or {})}
-        )
-        response = conn.getresponse()
+    opener = urllib.request.OpenerDirector()
+    opener.add_handler(urllib.request.ProxyHandler())
+    opener.add_handler(urllib.request.HTTPSHandler())
+    opener.addheaders = [("User-Agent", _USER_AGENT), *(headers or {}).items()]
+    with opener.open(url, timeout=5) as response:
         body = response.read()
         if not 200 <= response.status < 300:
             raise http.client.HTTPException(
                 f"HTTP Error {response.status}: {response.reason}"
             )
         return json.loads(body.decode())
-    finally:
-        conn.close()
 
 
 @lru_cache(maxsize=128)

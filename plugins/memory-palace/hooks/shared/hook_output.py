@@ -52,7 +52,9 @@ def build_hook_output(
         output["permissionDecision"] = permission
     if permission == "deny":
         output["permissionDecisionReason"] = (
-            "cache_only mode: local knowledge available"
+            "cache_only mode: web blocked, matching local knowledge attached"
+            if decision.cached_entries
+            else "cache_only mode: web blocked, no matching local knowledge"
         )
     if decision.intake_payload:
         output["intakeFlagPayload"] = decision.intake_payload.to_dict()

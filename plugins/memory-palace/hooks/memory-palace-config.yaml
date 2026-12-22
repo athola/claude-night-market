@@ -4,7 +4,8 @@
 enabled: true
 
 # Research interception mode
-#   cache_only  - never hit web, rely on corpus
+#   cache_only  - never hit web: every search or fetch is blocked, and
+#                 any corpus match is shown in its place
 #   cache_first - prefer corpus, verify via web (default)
 #   augment     - always mix corpus context into web responses
 #   web_only    - bypass cache entirely

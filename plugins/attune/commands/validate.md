@@ -120,8 +120,10 @@ Recommendations:
 ## Exit Codes
 
 - `0` - All checks passed
-- `1` - Minor issues (warnings only)
-- `2` - Major issues (missing required files)
+- `1` - No verdict (the validator crashed, or could not detect the language)
+- `2` - Major issues (missing required files), or any failed check with
+  `--strict`
+- `3` - Minor issues (warnings only)
 
 ## Examples
 

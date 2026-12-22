@@ -127,7 +127,25 @@ class TestMain:
         Path("ok.py").write_text("import os\n")
         monkeypatch.setattr(sys, "stdin", io.StringIO("ok.py\n\n"))
         assert main(["--step", "code-review", "-"]) == 0
-        assert json.loads(capsys.readouterr().out)["verdict"] == "pass"
+        report = json.loads(capsys.readouterr().out)
+        assert report["verdict"] == "pass"
+        assert report["files_checked"] == 1
+
+    @pytest.mark.parametrize("argv", [[], ["-"]])
+    def test_no_files_is_an_error_not_a_pass(
+        self,
+        argv: list[str],
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """A failed ``git diff`` pipes nothing, which must not read as clean."""
+        monkeypatch.setattr(sys, "stdin", io.StringIO(""))
+        assert main(["--step", "code-review", *argv]) == 2
+        captured = capsys.readouterr()
+        assert captured.out == ""
+        assert "no files" in captured.err
+        assert "git diff failed" in captured.err
+        assert "only deletes files" in captured.err
 
     def test_a_missing_codex_is_an_error_not_a_pass(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str]

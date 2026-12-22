@@ -95,7 +95,7 @@ def run_task(args: argparse.Namespace) -> None:
         print()
         print("Response:")
         print(result.final_text)
-    if result.stopped_reason in ("api_error", "max_tokens", "refusal"):
+    if result.stopped_reason != "completed":
         sys.exit(1)
 
 

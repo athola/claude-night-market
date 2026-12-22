@@ -7,7 +7,7 @@
 # Usage: watchdog.sh [-h] [-x|-t]
 set -euo pipefail
 
-REQUIRED_DEPENDENCIES="jq"
+REQUIRED_DEPENDENCIES="jq claude"
 readonly REQUIRED_DEPENDENCIES
 
 XTRACE=0
@@ -59,12 +59,15 @@ resolve_paths() {
 # Reports to the watchdog log, not stderr: nobody reads a timer's
 # stderr, and the log is where every other refusal is recorded.
 depcheck() {
+  _dc_missing=""
   for _dc_util in ${REQUIRED_DEPENDENCIES}; do
-    command -v "${_dc_util}" >/dev/null 2>&1 || {
-      wlog "ERROR: ${_dc_util} not installed, cannot parse manifest"
-      return 1
-    }
+    command -v "${_dc_util}" >/dev/null 2>&1 || _dc_missing="${_dc_missing} ${_dc_util}"
   done
+  case "${_dc_missing}" in
+    "") return 0 ;;
+  esac
+  wlog "ERROR: not on PATH, not relaunching:${_dc_missing}"
+  return 1
 }
 
 # Exits 0 when the cooldown in budget.json has not yet passed.

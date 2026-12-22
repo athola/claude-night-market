@@ -300,6 +300,39 @@ class TestTally:
         assert cli.main(["tally", "--ballots", str(ballots), "COA_A"]) == 2
 
 
+class TestUnreadableInput:
+    """Exit 1 means a seat did not answer, so bad input must not exit 1."""
+
+    @pytest.mark.parametrize("content", [None, b"\xff\xfe\x00bad"])
+    def test_an_unreadable_prompt_file_is_a_usage_error(
+        self,
+        tmp_path: Path,
+        capsys: pytest.CaptureFixture[str],
+        content: bytes | None,
+    ) -> None:
+        """GIVEN a prompt file that is missing or not text THEN exit 2 names it."""
+        prompt = tmp_path / "prompt.txt"
+        if content is not None:
+            prompt.write_bytes(content)
+        argv = ["consult", "--seat", "intelligence_officer"]
+        assert cli.main([*argv, "--prompt-file", str(prompt)]) == 2
+        assert str(prompt) in capsys.readouterr().err
+
+    @pytest.mark.parametrize("content", [None, b"\xff\xfe\x00bad", b"not json"])
+    def test_unreadable_ballots_are_a_usage_error(
+        self,
+        tmp_path: Path,
+        capsys: pytest.CaptureFixture[str],
+        content: bytes | None,
+    ) -> None:
+        """GIVEN ballots that are missing, not text or not JSON THEN exit 2."""
+        ballots = tmp_path / "ballots.json"
+        if content is not None:
+            ballots.write_bytes(content)
+        assert cli.main(["tally", "--ballots", str(ballots), "COA_A"]) == 2
+        assert str(ballots) in capsys.readouterr().err
+
+
 class TestSuggest:
     """Feature: the keyword check is callable from a shell."""
 

@@ -69,7 +69,13 @@ def _run_watchdog(tmp_path: Path, cooldown_until: str, tz: str) -> str:
         (egregore_dir / "pid").write_text(str(pid))
         subprocess.run(
             ["bash", str(WATCHDOG)],
-            env={**os.environ, "EGREGORE_DIR": str(egregore_dir), "TZ": tz},
+            env={
+                **os.environ,
+                "EGREGORE_DIR": str(egregore_dir),
+                "TZ": tz,
+                # live_session's copy of sleep stands in for the CLI.
+                "PATH": f"{tmp_path / 'session-bin'}{os.pathsep}{os.environ['PATH']}",
+            },
             check=True,
             cwd=tmp_path,
         )

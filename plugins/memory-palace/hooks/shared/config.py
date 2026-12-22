@@ -26,7 +26,7 @@ _config_mtime: float = 0
 CONFIG_DEFAULTS: dict[str, Any] = {
     "enabled": True,
     # Research interception mode
-    # - cache_only: Never hit web, use local knowledge
+    # - cache_only: Never hit web; block the call and show any local match
     # - cache_first: Check cache, fall back to web (default)
     # - augment: Always combine cache and web
     # - web_only: Skip cache, use web (current behavior)

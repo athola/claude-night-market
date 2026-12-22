@@ -106,7 +106,7 @@ The research interceptor supports four modes:
 
 | Mode | Behavior | Use Case |
 |------|----------|----------|
-| `cache_only` | Deny web when no cache match | Offline work, audits |
+| `cache_only` | Deny every web call, and show any cached match | Offline work, audits |
 | `cache_first` | Check cache, fall back to web | Default research |
 | `augment` | Blend cache with live results | When freshness matters |
 | `web_only` | Bypass Memory Palace | Incident response |

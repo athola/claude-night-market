@@ -247,7 +247,23 @@ def make_decision(request: DecisionRequest, deps: DecisionDeps) -> Any:
     decision.match_score = match_score
     decision.match_strength = best_match.get("match_strength", "weak")
 
-    if match_score > 0.8:
+    if request.mode == "cache_only":
+        decision.action = "block"
+        if match_score >= 0.4:
+            # The entries travel with the denial: they are all the session
+            # gets, since the web call does not run.
+            strength = "strong" if match_score > 0.8 else "partial"
+            decision.context.append(
+                f"Memory Palace (cache_only): Found {strength} match"
+                f" ({match_score:.0%}). Web search blocked.",
+            )
+            decision.cached_entries = request.results[:3]
+        else:
+            decision.context.append(
+                "Memory Palace (cache_only): Only weak matches found."
+                " Web search blocked.",
+            )
+    elif match_score > 0.8:
         _handle_strong_match(
             decision,
             best_match,
@@ -257,11 +273,6 @@ def make_decision(request: DecisionRequest, deps: DecisionDeps) -> Any:
         )
     elif match_score >= 0.4:
         _handle_partial_match(decision, best_match, request.mode, request.results)
-    elif request.mode == "cache_only":
-        decision.action = "block"
-        decision.context.append(
-            "Memory Palace (cache_only): Only weak matches found. Web search blocked.",
-        )
     else:
         # A weak match is a miss as far as the session is concerned.
         decision.should_flag_for_intake = True
@@ -277,7 +288,7 @@ def _handle_strong_match(
     evergreen_topic: bool,
     freshness_required: bool,
 ) -> None:
-    """Apply decision logic for strong cache matches (>0.8)."""
+    """Apply decision logic for strong matches (>0.8) when web calls may run."""
     mode = request.mode
     results = request.results
     match_score = best_match.get("match_score", 0.0)
@@ -285,9 +296,10 @@ def _handle_strong_match(
     # The title is external text, so it appears only inside the wrapped
     # entry that format_cached_entry_context builds, never in this line.
     if evergreen_topic or not freshness_required:
-        # A hit never blocks or replaces the web call, in any mode: the
-        # cached entry began as a web page, and serving it in place of a
-        # fresh fetch would let stored text stand in for the source.
+        # A hit never replaces the web call here (cache_only has already
+        # blocked it): the cached entry began as a web page, and serving
+        # it in place of a fresh fetch would let stored text stand in for
+        # the source.
         if mode == "augment":
             decision.action = "augment"
             decision.context.append(
@@ -318,10 +330,10 @@ def _handle_partial_match(
     mode: str,
     results: list[dict[str, Any]],
 ) -> None:
-    """Apply decision logic for partial cache matches (0.4-0.8)."""
+    """Apply decision logic for partial matches (0.4-0.8) when web calls may run."""
     match_score = best_match.get("match_score", 0.0)
 
-    # A hit never blocks the web call; see _handle_strong_match.
+    # A hit never replaces the web call; see _handle_strong_match.
     if mode == "augment":
         decision.action = "augment"
         decision.context.append(

@@ -78,11 +78,18 @@ starts with `y` or `Y`. Any other reply, or a closed stdin, rejects it.
 estimated API cost passes that many dollars. `--no-bash` and
 `--no-editor` withhold the shell and file editor tools, which are on by
 default.
-A failed API call stops the run with `api_error`, prints the cause, and
-exits 1. In Python the cause is on `LoopResult.error`.
-A reply cut off at the output limit stops with `max_tokens`, and a
-refused one with `refusal`. Both exit 1, because the task did not
-finish.
+
+The run exits 0 only when it stops with `completed`. Every other stop
+reason exits 1, because the task did not finish:
+
+| Stop reason | Cause |
+|-------------|-------|
+| `api_error` | An API call failed. The cause is printed, and is on `LoopResult.error` in Python |
+| `max_tokens` | A reply was cut off at the output limit |
+| `refusal` | The model refused |
+| `stuck` | Consecutive screenshots stayed identical |
+| `budget_exceeded` | The estimated cost passed `--budget-usd` |
+| `max_iterations` | The iteration cap was reached |
 
 ### Use in Python
 

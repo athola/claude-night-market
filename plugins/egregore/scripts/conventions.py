@@ -466,6 +466,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 2
 
     files = _read_file_args(args.files)
+    if not files:
+        print(
+            "conventions: no files to check: either git diff failed, or the "
+            "branch only deletes files",
+            file=sys.stderr,
+        )
+        return 2
     findings = check_conventions(files, conventions)
     verdict = calculate_verdict(findings)
     print(
@@ -474,6 +481,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "step": args.step,
                 "verdict": verdict.status,
                 "summary": verdict.summary,
+                "files_checked": len(files),
                 "decision": verdict.to_decision(args.step),
                 "findings": [f.to_dict() for f in findings],
             },

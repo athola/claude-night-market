@@ -45,9 +45,11 @@ _CODE_OPTIONS = {
 _CODE_SUBCOMMANDS = {"deno": "eval"}
 
 #: Options that take the next word as their value, per interpreter. The
-#: value is skipped, not read as the program: ``bash -o pipefail -c``.
+#: value is skipped, not read as the program. A shell's ``-o`` and ``-O``
+#: also bundle (``bash -eo pipefail -c``), so ``_interpreter_options``
+#: counts them instead.
 _VALUE_OPTIONS = {
-    "shell": frozenset({"-o", "+o", "-O", "+O", "--rcfile", "--init-file"}),
+    "shell": frozenset({"--rcfile", "--init-file"}),
     "python": frozenset({"-W", "-X", "--check-hash-based-pycs"}),
     "node": frozenset({"-r", "--require", "--import", "--loader"}),
     "perl": frozenset({"-I", "-M", "-m"}),
@@ -99,18 +101,24 @@ def inline_code(argv: Sequence[str]) -> str | None:
 def _interpreter_options(words: Sequence[str], family: str) -> list[str]:
     """Return the option words that belong to the interpreter itself."""
     takes_value = _VALUE_OPTIONS.get(family, frozenset())
+    markers = ("-", "+") if family == "shell" else ("-",)
     options: list[str] = []
-    skip_value = False
+    values = 0
     for word in words:
-        if skip_value:
-            skip_value = False
+        # No value here starts with a marker, so a shell option that turns
+        # out to carry its value attached (``zsh -opipefail``) skips nothing.
+        if values and not (family == "shell" and word.startswith(markers)):
+            values -= 1
             continue
-        if word == "--" or not (word.startswith("-") or word in ("+o", "+O")):
+        if word == "--" or not word.startswith(markers):
             break
         options.append(word)
         if family == "python" and word == "-m":
             break
-        skip_value = word in takes_value
+        values = int(word in takes_value)
+        if family == "shell" and not word.startswith("--"):
+            # A shell takes one name per o or O, wherever it is bundled.
+            values = word.count("o") + word.count("O")
     return options
 
 
@@ -269,6 +277,30 @@ def _restore_bypasses(args: Sequence[str]) -> list[str]:
     return ["restore " + " ".join(args)]
 
 
+def _switch_bypasses(args: Sequence[str]) -> list[str]:
+    """Force discards local changes; ``-C`` resets an existing branch."""
+    return [
+        word
+        for word in args
+        if set(_short_letters(word, "cC")) & {"f", "C"}
+        or any(
+            _long_option(word, option)
+            for option in ("--force", "--discard-changes", "--force-create")
+        )
+    ]
+
+
+def _worktree_bypasses(args: Sequence[str]) -> list[str]:
+    """Refuse a forced ``remove``: the worktree may hold uncommitted work."""
+    if args[:1] != ["remove"]:
+        return []
+    return [
+        f"worktree remove {word}"
+        for word in args[1:]
+        if "f" in _short_letters(word) or _long_option(word, "--force")
+    ]
+
+
 def _stash_bypasses(args: Sequence[str]) -> list[str]:
     """``drop`` and ``clear`` delete stashed work."""
     if args and args[0] in {"drop", "clear"}:
@@ -293,7 +325,8 @@ def _branch_bypasses(args: Sequence[str]) -> list[str]:
     return []
 
 
-#: The judge for each git subcommand that can bypass a gate or lose work.
+#: The git subcommands whose arguments are judged. Any other, such as
+#: ``git update-ref`` or ``git reflog``, passes unread.
 _GIT_SUBCOMMAND_BYPASSES: dict[str, Callable[[Sequence[str]], list[str]]] = {
     "push": _push_bypasses,
     "commit": _commit_bypasses,
@@ -301,6 +334,8 @@ _GIT_SUBCOMMAND_BYPASSES: dict[str, Callable[[Sequence[str]], list[str]]] = {
     "clean": _clean_bypasses,
     "checkout": _checkout_bypasses,
     "restore": _restore_bypasses,
+    "switch": _switch_bypasses,
+    "worktree": _worktree_bypasses,
     "stash": _stash_bypasses,
     "branch": _branch_bypasses,
 }

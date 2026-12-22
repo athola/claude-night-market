@@ -138,7 +138,11 @@ def trace_flows(
     graph: GraphStore,
     max_depth: int = 15,
 ) -> list[dict]:
-    """Trace execution flows from entry points via BFS on CALLS edges."""
+    """Trace execution flows from entry points via BFS on CALLS edges.
+
+    Nothing is stored. ``blast_radius`` scores from the flows the graph
+    build stored at full depth, so a shallow query must not replace them.
+    """
     entry_points = detect_entry_points(graph)
     flows: list[dict] = []
     reads = CachedGraphReads(graph)
@@ -176,7 +180,7 @@ def trace_flows(
                     flow_files.add(target_node.file_path)
                     queue.append((target, depth + 1))
 
-        # Only store non-trivial flows
+        # Only return non-trivial flows
         if len(flow_nodes) >= _MIN_NONTRIVIAL_FLOW_NODES:
             criticality = compute_criticality(flow_nodes, reads, actual_max_depth)
             flows.append(
@@ -192,7 +196,6 @@ def trace_flows(
 
     # Sort by criticality descending
     flows.sort(key=lambda f: f["criticality"], reverse=True)
-    graph.store_flows(flows)
     return flows
 
 

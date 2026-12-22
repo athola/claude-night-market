@@ -11,7 +11,6 @@ import gauntlet.communities as comms
 from gauntlet.communities import (
     _leiden_communities,
     _subdivide_community,
-    calculate_cohesion,
     cohesion_by_community,
     detect_communities,
     get_architecture_overview,
@@ -157,7 +156,7 @@ class TestCalculateCohesion:
             GraphEdge(kind=EdgeKind.CALLS, source_qn="b", target_qn="c"),
             GraphEdge(kind=EdgeKind.CALLS, source_qn="a", target_qn="c"),
         ]
-        cohesion = calculate_cohesion(community_qns, edges)
+        cohesion = cohesion_by_community([community_qns], edges)[0]
         assert cohesion == 1.0
 
     @pytest.mark.unit
@@ -174,13 +173,13 @@ class TestCalculateCohesion:
             GraphEdge(kind=EdgeKind.CALLS, source_qn="b", target_qn="a"),
             GraphEdge(kind=EdgeKind.CALLS, source_qn="a", target_qn="external"),
         ]
-        cohesion = calculate_cohesion(community_qns, edges)
+        cohesion = cohesion_by_community([community_qns], edges)[0]
         assert 0.6 <= cohesion <= 0.7
 
     @pytest.mark.unit
     def test_no_edges_zero_cohesion(self) -> None:
         """Empty edge list gives 0.0 cohesion."""
-        cohesion = calculate_cohesion({"a"}, [])
+        cohesion = cohesion_by_community([{"a"}], [])[0]
         assert cohesion == 0.0
 
 
@@ -603,7 +602,7 @@ class TestCohesionIsOnePass:
         communities, edges = self._graph()
         ignore = {"file.py"}
         expected = [
-            calculate_cohesion(c, edges, ignore_qns=ignore) for c in communities
+            cohesion_by_community([c], edges, ignore_qns=ignore)[0] for c in communities
         ]
         assert cohesion_by_community(communities, edges, ignore_qns=ignore) == expected
 
@@ -621,5 +620,5 @@ class TestCohesionIsOnePass:
             GraphEdge(kind=EdgeKind.CALLS, source_qn="a", target_qn="b"),
             GraphEdge(kind=EdgeKind.CALLS, source_qn="b", target_qn="c"),
         ]
-        expected = [calculate_cohesion(c, edges) for c in communities]
+        expected = [cohesion_by_community([c], edges)[0] for c in communities]
         assert cohesion_by_community(communities, edges) == expected

@@ -119,6 +119,43 @@ class TestGroundTruthIsCapturedByTheDriver:
         assert result.verdict == "FAIL"
 
 
+class TestAnImplementerThatNeverRan:
+    """A failed dispatch that changed nothing leaves nothing to judge."""
+
+    @pytest.mark.parametrize("evidence", [(0, "1 passed"), (1, "1 failed")])
+    def test_it_is_blocked_with_the_reason_it_printed(
+        self, tmp_path: Path, evidence: tuple[int, str]
+    ) -> None:
+        runner = FakeRunner(
+            {
+                "delegation_executor": (2, "python3: can't open file: No such file"),
+                "pytest -q": evidence,
+            }
+        )
+        result = night_run.run_task(
+            task(), HANDOFF, tmp_path, runner, babysitter=lambda **_: ("PASS", "", "")
+        )
+        assert result.verdict == "BLOCKED"
+        assert result.attempts == 1
+        assert "exited 2" in result.reason
+        assert "No such file" in result.reason
+
+    def test_a_failed_implementer_that_wrote_files_is_still_judged(
+        self, tmp_path: Path
+    ) -> None:
+        runner = FakeRunner(
+            {
+                "delegation_executor": (124, "timed out"),
+                "diff HEAD --name-only": (0, "a/b.py\n"),
+                "pytest -q": (0, "1 passed"),
+            }
+        )
+        result = night_run.run_task(
+            task(), HANDOFF, tmp_path, runner, babysitter=lambda **_: ("PASS", "", "")
+        )
+        assert result.verdict == "PASS"
+
+
 class TestScopeEnforcement:
     """Out-of-scope edits are reverted before judging."""
 

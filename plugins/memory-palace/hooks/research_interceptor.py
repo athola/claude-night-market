@@ -123,13 +123,17 @@ _BUILD_SCRIPT = PLUGIN_ROOT / "scripts" / "build_indexes.py"
 
 
 def _index_is_stale(corpus_dir: Path, index_file: Path) -> bool:
-    """Say whether the keyword index misses captures written since it was built.
+    """Say whether the keyword index misses a change made since it was built.
 
-    A new capture is a new file, which moves the directory's mtime.
+    A new or deleted capture moves the directory's mtime. Editing one, as
+    marking it reviewed does, moves only its own.
     """
     if not index_file.exists():
         return True
-    return corpus_dir.stat().st_mtime > index_file.stat().st_mtime
+    built = index_file.stat().st_mtime
+    return any(
+        path.stat().st_mtime > built for path in (corpus_dir, *corpus_dir.rglob("*.md"))
+    )
 
 
 def refresh_index_in_background(corpus_dir: Path, index_dir: Path) -> bool:

@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import http.client
 import json
+import socket
+import threading
 from dataclasses import dataclass, field
 from unittest.mock import patch
 
@@ -32,9 +34,16 @@ class _Reply:
     status: int = 200
     reason: str = "OK"
     body: bytes = b"{}"
+    closed: int = 0
 
     def read(self) -> bytes:
         return self.body
+
+    def __enter__(self) -> _Reply:
+        return self
+
+    def __exit__(self, *_exc: object) -> None:
+        self.closed += 1
 
 
 @dataclass
@@ -42,14 +51,20 @@ class FakeHTTPS:
     """Stand-in for ``http.client.HTTPSConnection`` that records traffic.
 
     ``connect`` takes the place of the class. Each request is recorded as
-    a dict with host, timeout, method, path and headers.
+    a dict with host, tunnel, timeout, method, path and headers. ``host`` is
+    what the connection dials and ``tunnel`` what a proxy is asked for.
     """
 
     reply: _Reply = field(default_factory=_Reply)
     error: BaseException | None = None
     requests: list[dict] = field(default_factory=list)
     opened: int = 0
-    closed: int = 0
+    connections_closed: int = 0
+
+    @property
+    def closed(self) -> int:
+        """Count what was closed: the reply once read, or a failed connection."""
+        return self.connections_closed + self.reply.closed
 
     def respond(self, payload: object, status: int = 200, reason: str = "OK"):
         """Answer every later request with ``payload`` as JSON."""
@@ -62,15 +77,26 @@ class FakeHTTPS:
 
 
 class _FakeConn:
+    sock = None
+    tunnel: str | None = None
+
     def __init__(self, fake: FakeHTTPS, host: str, timeout: float | None):
         self._fake = fake
         self._host = host
         self._timeout = timeout
 
-    def request(self, method, path, body=None, headers=None):
+    def set_debuglevel(self, level):
+        del level
+
+    def set_tunnel(self, host, port=None, headers=None):
+        del port, headers
+        self.tunnel = host
+
+    def request(self, method, path, body=None, headers=None, **_kwargs):
         self._fake.requests.append(
             {
                 "host": self._host,
+                "tunnel": self.tunnel,
                 "timeout": self._timeout,
                 "method": method,
                 "path": path,
@@ -84,15 +110,28 @@ class _FakeConn:
         return self._fake.reply
 
     def close(self) -> None:
-        self._fake.closed += 1
+        self._fake.connections_closed += 1
 
 
 @pytest.fixture
 def https(monkeypatch) -> FakeHTTPS:
     """Replace the TLS connection class with a recording fake."""
     fake = FakeHTTPS()
-    monkeypatch.setattr(version_fetcher.http.client, "HTTPSConnection", fake.connect)
+
+    # A subclass, because urllib's HTTPSHandler reads defaults off the class.
+    class Connection(http.client.HTTPSConnection):
+        def __new__(cls, host, timeout=None, **_tls):
+            return fake.connect(host, timeout)
+
+    monkeypatch.setattr(version_fetcher.http.client, "HTTPSConnection", Connection)
     return fake
+
+
+@pytest.fixture(autouse=True)
+def _no_ambient_proxy(monkeypatch):
+    """Drop the machine's own proxy settings, which would change the host dialed."""
+    for name in ("https_proxy", "HTTPS_PROXY", "no_proxy", "NO_PROXY", "all_proxy"):
+        monkeypatch.delenv(name, raising=False)
 
 
 @pytest.fixture(autouse=True)
@@ -265,6 +304,56 @@ class TestFetchGitHubActionVersion:
         headers = https.requests[0]["headers"]
         assert headers["Accept"] == "application/vnd.github.v3+json"
         assert headers["User-Agent"].startswith("Python-urllib/")
+
+
+@pytest.mark.unit
+class TestProxy:
+    """The environment's proxy settings apply, as they do for pip and curl."""
+
+    def test_https_proxy_is_asked_for_a_tunnel(self, monkeypatch):
+        """Given HTTPS_PROXY, when fetching, then the proxy gets a CONNECT."""
+        # Given a proxy that records one request and refuses it
+        received: list[bytes] = []
+        listener = socket.create_server(("127.0.0.1", 0))
+        listener.settimeout(10)
+
+        def serve_once() -> None:
+            conn, _ = listener.accept()
+            with conn:
+                received.append(conn.recv(4096))
+                conn.sendall(b"HTTP/1.1 502 Bad Gateway\r\n\r\n")
+
+        proxy = threading.Thread(target=serve_once, daemon=True)
+        proxy.start()
+        port = listener.getsockname()[1]
+        monkeypatch.setenv("HTTPS_PROXY", f"http://127.0.0.1:{port}")
+
+        # When
+        version = fetch_pypi_latest_version("ruff")
+        proxy.join(timeout=2)
+        listener.close()
+
+        # Then
+        assert version is None
+        assert received
+        assert received[0].startswith(b"CONNECT pypi.org:443 ")
+
+    def test_a_host_in_no_proxy_is_dialed_directly(self, https, monkeypatch):
+        """Given NO_PROXY names the host, when fetching, then no tunnel is used."""
+        # Given
+        https.respond({"info": {"version": "1.0"}, "version": "2.0"})
+        monkeypatch.setenv("HTTPS_PROXY", "http://proxy.example:3128")
+        monkeypatch.setenv("NO_PROXY", "pypi.org")
+
+        # When
+        fetch_pypi_latest_version("ruff")
+        fetch_npm_latest_version("vite")
+
+        # Then
+        assert [(r["host"], r["tunnel"]) for r in https.requests] == [
+            ("pypi.org", None),
+            ("proxy.example:3128", "registry.npmjs.org"),
+        ]
 
 
 @pytest.mark.unit

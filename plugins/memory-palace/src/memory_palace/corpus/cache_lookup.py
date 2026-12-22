@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import logging
 import os
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -146,10 +147,6 @@ class CacheLookup:
             List of matching entries with keyword_score
 
         """
-        # A query word the index has never seen cannot match any entry, and
-        # the keyword search ANDs its terms, so one unseen word ("how",
-        # "the") emptied every natural-language query. Search on the words
-        # the corpus knows, and score by how much of the query they cover.
         if isinstance(query, str):
             query_words = [w for w in query.lower().split() if len(w) >= MATCH_LEN_MIN]
         else:
@@ -158,22 +155,25 @@ class CacheLookup:
         if not query_words:
             return []
 
+        # Each entry is scored on its own by the share of query words it
+        # holds. Requiring every word would let one the entry lacks ("how",
+        # or a tag on an unrelated note) hide it. Jaccard against the entry
+        # would keep every match weak: an entry carries dozens of keywords.
         vocabulary = self.keyword_indexer.vocabulary()
-        known = [w for w in query_words if w in vocabulary]
-        if not known:
-            return []
-
-        keyword_results = self.keyword_indexer.search(known)
-
-        # Coverage of the query, not Jaccard against the entry: an entry
-        # carries dozens of keywords, so Jaccard held every match under the
-        # partial threshold and the corpus could never answer a query.
-        coverage = len(known) / len(query_words)
-        for result in keyword_results:
-            result["keyword_score"] = coverage
-            result["source"] = "keywords"
-
-        return keyword_results
+        matched = Counter(
+            entry_id for word in query_words for entry_id in vocabulary.get(word, [])
+        )
+        entries = self.keyword_indexer.index.get("entries", {})
+        return [
+            {
+                **entries[entry_id],
+                "entry_id": entry_id,
+                "keyword_score": count / len(query_words),
+                "source": "keywords",
+            }
+            for entry_id, count in matched.items()
+            if entry_id in entries
+        ]
 
     def _search_queries(self, query: str | list[str]) -> list[dict[str, Any]]:
         """Search using query templates.
@@ -267,8 +267,8 @@ class CacheLookup:
 
             # Calculate unified match score
             # Query matches are weighted higher (70%) than keyword matches (30%)
-            # because they indicate semantic relevance. The blend is a floor
-            # under the keyword score, never a replacement: a weak query hit
+            # because they indicate semantic relevance. The keyword score is
+            # the floor and the blend can only raise it: a weak query hit
             # beside a full keyword match must not demote it.
             blended = (0.7 * query_score) + (0.3 * keyword_score)
             match_score = max(keyword_score, blended)

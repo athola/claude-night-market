@@ -156,7 +156,11 @@ def _cmd_consult(args: argparse.Namespace) -> int:
             return _EXIT_USAGE
     # A repeated seat would be asked once and then counted as missing.
     seats = list(dict.fromkeys(args.seat))
-    prompt = _read_text(args.prompt_file)
+    try:
+        prompt = _read_text(args.prompt_file)
+    except (OSError, UnicodeDecodeError) as exc:
+        print(f"cannot read prompt {args.prompt_file}: {exc}", file=sys.stderr)
+        return _EXIT_USAGE
     if not prompt.strip():
         print("prompt is empty", file=sys.stderr)
         return _EXIT_USAGE
@@ -166,7 +170,11 @@ def _cmd_consult(args: argparse.Namespace) -> int:
 
 
 def _cmd_tally(args: argparse.Namespace) -> int:
-    ballots = json.loads(_read_text(args.ballots))
+    try:
+        ballots = json.loads(_read_text(args.ballots))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        print(f"cannot read ballots {args.ballots}: {exc}", file=sys.stderr)
+        return _EXIT_USAGE
     if not isinstance(ballots, dict) or not all(
         isinstance(v, str) for v in ballots.values()
     ):

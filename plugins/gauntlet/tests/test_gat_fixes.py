@@ -12,7 +12,7 @@ from gauntlet.challenges import (
     get_variation_provider,
     set_variation_provider,
 )
-from gauntlet.graph import GraphStore, _sanitize_fts_query
+from gauntlet.graph import GraphStore
 from gauntlet.models import BankProblem, Difficulty, GraphNode, NodeKind
 
 # ---------------------------------------------------------------------------
@@ -169,56 +169,3 @@ class TestGAT005BLE001Annotation:
         set_variation_provider(key_err_provider)
         result = _generate_problem_variation(_make_problem())
         assert result.id == "gat-test-001"
-
-
-# ---------------------------------------------------------------------------
-# GAT-006: _sanitize_fts_query output must be identical after refactor
-# ---------------------------------------------------------------------------
-
-
-class TestGAT006SanitizeFTS:
-    """
-    _sanitize_fts_query must remove all six FTS5 special characters (+, -, *,
-    (, ), ") by replacing them with spaces and normalising whitespace.
-    The refactor (loop -> re.sub) must produce byte-identical output.
-    """
-
-    @pytest.mark.unit
-    @pytest.mark.parametrize(
-        ("raw", "expected"),
-        [
-            ("a+b", "a b"),
-            ("a-b", "a b"),
-            ("a*b", "a b"),
-            ("a(b", "a b"),
-            ("a)b", "a b"),
-            ('a"b', "a b"),
-            ("hello+world-(foo*bar)", "hello world foo bar"),
-            (
-                'complex "query" (with+special*chars)-here',
-                "complex query with special chars here",
-            ),
-            ("no_special_chars", "no_special_chars"),
-            ("  extra   spaces  ", "extra spaces"),
-            ("", ""),
-            ("+++", ""),
-            ("a  +  b", "a b"),
-        ],
-    )
-    def test_special_chars_replaced(self, raw: str, expected: str) -> None:
-        """Each FTS5 special char is replaced with space; whitespace normalised."""
-        assert _sanitize_fts_query(raw) == expected
-
-    @pytest.mark.unit
-    def test_all_six_special_chars_handled(self) -> None:
-        """All six FTS5 operators are stripped from a query with all of them."""
-        all_specials = 'a+b-c*d(e)f"g'
-        result = _sanitize_fts_query(all_specials)
-        for ch in '+-*()"':
-            assert ch not in result, f"Special char {ch!r} not removed from {result!r}"
-
-    @pytest.mark.unit
-    def test_word_tokens_preserved(self) -> None:
-        """Non-special text tokens must survive sanitization unchanged."""
-        result = _sanitize_fts_query("graph search algorithm")
-        assert result == "graph search algorithm"

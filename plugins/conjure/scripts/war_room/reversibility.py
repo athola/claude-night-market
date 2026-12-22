@@ -40,42 +40,22 @@ _ROUTES = (
 _ABOVE_ALL = ("full_council_delphi", "Type 1A+")
 
 
-def _checked(scores: Mapping[str, object]) -> dict[str, int]:
-    unknown = sorted(set(scores) - set(DIMENSIONS))
-    missing = [name for name in DIMENSIONS if name not in scores]
-    if unknown or missing:
-        raise ValueError(
-            f"expected the five dimensions {', '.join(DIMENSIONS)}; "
-            f"missing {missing or 'none'}, unknown {unknown or 'none'}"
-        )
-    checked: dict[str, int] = {}
-    for name in DIMENSIONS:
-        value = scores[name]
-        # bool is an int subclass, and True is not a score.
-        if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= 5:
-            raise ValueError(f"{name} must be an integer from 1 to 5, got {value!r}")
-        checked[name] = value
-    return checked
-
-
-def assess(scores: Mapping[str, object], profile: str = "default") -> dict[str, Any]:
+def assess(scores: Mapping[str, int], profile: str = "default") -> dict[str, Any]:
     """Score a decision and route it to a deliberation mode.
 
-    Raises ``ValueError`` for an unknown profile, a missing or unknown
-    dimension, or a score that is not an integer from 1 to 5.
+    ``scores`` holds one 1-5 integer per name in ``DIMENSIONS``, and
+    ``profile`` is a key of ``PROFILES``. The ``assess`` subcommand's
+    argparse choices are where both are checked.
     """
-    if profile not in PROFILES:
-        raise ValueError(f"unknown profile {profile!r}; choose from {sorted(PROFILES)}")
-    checked = _checked(scores)
     thresholds = PROFILES[profile]
-    rs = round(sum(checked.values()) / 25, 2)
+    rs = round(sum(scores.values()) / 25, 2)
     mode, decision_type = _ABOVE_ALL
     for candidate, candidate_type in _ROUTES:
         if rs <= thresholds[candidate]:
             mode, decision_type = candidate, candidate_type
             break
     return {
-        "scores": checked,
+        "scores": dict(scores),
         "rs": rs,
         "type": decision_type,
         "mode": mode,

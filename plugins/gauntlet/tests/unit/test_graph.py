@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 import gauntlet.graph as graph_mod
-from gauntlet.graph import GraphStore, _sanitize_fts_query, bare_name
+from gauntlet.graph import GraphStore, bare_name
 from gauntlet.models import EdgeKind, GraphEdge, GraphNode, NodeKind
 
 
@@ -512,25 +512,6 @@ class TestGraphStoreMetadata:
         store.set_metadata("version", "1")
         store.set_metadata("version", "2")
         assert store.get_metadata("version") == "2"
-
-
-class TestSanitizeFtsQuery:
-    """Unit tests for FTS5 query sanitization."""
-
-    @pytest.mark.unit
-    def test_strips_operators(self) -> None:
-        assert (
-            _sanitize_fts_query('hello+world-foo*bar("baz")')
-            == "hello world foo bar baz"
-        )
-
-    @pytest.mark.unit
-    def test_collapses_whitespace(self) -> None:
-        assert _sanitize_fts_query("  hello   world  ") == "hello world"
-
-    @pytest.mark.unit
-    def test_empty_query(self) -> None:
-        assert _sanitize_fts_query("") == ""
 
 
 class TestGraphStoreContextManager:

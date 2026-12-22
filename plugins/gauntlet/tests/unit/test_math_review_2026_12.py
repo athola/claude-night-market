@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from gauntlet.blast_radius import compute_risk_score
-from gauntlet.communities import calculate_cohesion
+from gauntlet.communities import cohesion_by_community
 from gauntlet.flows import CachedGraphReads, compute_criticality, is_tested
 from gauntlet.graph import GraphStore
 from gauntlet.incremental import full_build
@@ -89,8 +89,8 @@ def test_gt_m3_file_containment_is_not_external_coupling() -> None:
         GraphEdge(kind=EdgeKind.CALLS, source_qn="app.py::A", target_qn="app.py::b"),
     ]
     community = {"app.py::A", "app.py::b"}
-    assert calculate_cohesion(community, edges, ignore_qns={"app.py"}) == 1.0
-    assert calculate_cohesion(community, edges) == 0.5
+    assert cohesion_by_community([community], edges, ignore_qns={"app.py"})[0] == 1.0
+    assert cohesion_by_community([community], edges)[0] == 0.5
 
 
 @pytest.mark.unit

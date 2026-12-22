@@ -124,9 +124,8 @@ class WarRoomOrchestrator:
         needs, so a caller that only consults experts leaves no trace.
 
         ``native_responder`` answers the native seats (Supreme Commander,
-        Chief Strategist). Without one those seats go unanswered and are
-        recorded in ``expert_failures``, so ``convene()`` then produces no
-        synthesis decision.
+        Chief Strategist). Without one ``convene()`` raises ``ValueError``
+        before it contacts any seat.
         """
         self.strategeion = strategeion_path or (
             Path.home() / ".claude" / "memory-palace" / "strategeion"

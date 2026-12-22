@@ -1062,7 +1062,8 @@ class _HandoffMixin(_CLIBase):
             except json.JSONDecodeError as e:
                 self.print_error(f"Refusing to overwrite unparsable {path}: {e}")
                 return
-            staged = list(existing.get("units") or [])
+            prior = existing if isinstance(existing, list) else existing.get("units")
+            staged = list(prior or [])
         staged.extend(units)
         # Replaced whole, never rewritten in place: the Stop hook claims the
         # file by renaming it, and a rename only ever sees a complete file.

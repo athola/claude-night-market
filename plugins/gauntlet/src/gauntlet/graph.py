@@ -920,7 +920,6 @@ class GraphStore(SqliteGraphBase):
         )
 
 
-_FTS_SPECIAL_RE = re.compile(r'[+\-*()"]+')
 _FTS_TOKEN_RE = re.compile(r"\w+")
 
 
@@ -948,11 +947,6 @@ def identifier_tokens(qualified_name: str, file_path: str) -> str:
         if len(parts) > 1:
             words.extend(part.lower() for part in parts)
     return " ".join(words)
-
-
-def _sanitize_fts_query(query: str) -> str:
-    """Replace FTS5 operator characters with spaces and normalise whitespace."""
-    return " ".join(_FTS_SPECIAL_RE.sub(" ", query).split())
 
 
 def _fts_match_expression(query: str) -> str:

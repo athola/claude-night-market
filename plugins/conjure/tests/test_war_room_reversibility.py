@@ -62,29 +62,6 @@ class TestAssess:
         for name, t in PROFILES.items():
             assert t["express"] < t["lightweight"] < t["full_council"], name
 
-    @pytest.mark.parametrize("bad", [0, 6, 2.5, True, "3"])
-    def test_a_score_outside_one_to_five_is_refused(self, bad: object) -> None:
-        """GIVEN a dimension scored outside 1-5 THEN ValueError names it."""
-        scores = _scores(1, 1, 1, 1, 1)
-        scores["blast_radius"] = bad
-        with pytest.raises(ValueError, match="blast_radius"):
-            assess(scores)
-
-    def test_a_missing_or_unknown_dimension_is_refused(self) -> None:
-        """GIVEN four dimensions, or a fifth with a wrong name THEN refused."""
-        scores = _scores(1, 1, 1, 1, 1)
-        del scores["reputation_impact"]
-        with pytest.raises(ValueError, match="reputation_impact"):
-            assess(scores)
-        scores["reputation"] = 1
-        with pytest.raises(ValueError, match="reputation"):
-            assess(scores)
-
-    def test_an_unknown_profile_is_refused(self) -> None:
-        """GIVEN a profile name the command does not offer THEN refused."""
-        with pytest.raises(ValueError, match="yolo"):
-            assess(_scores(1, 1, 1, 1, 1), profile="yolo")
-
 
 class TestAssessCommand:
     """Feature: ``python -m scripts.war_room assess`` prints the routing."""

@@ -397,3 +397,37 @@ def test_a_string_related_files_does_not_match_a_substring(tmp_path: Path) -> No
 def test_a_non_list_related_files_is_rejected(value: object) -> None:
     with pytest.raises(TypeError):
         _make_entry(related_files=value)
+
+
+@pytest.mark.unit
+def test_dropped_entries_are_counted_on_stderr(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A schema mismatch must not read as an empty knowledge base."""
+    path = tmp_path / "knowledge.json"
+    path.write_text(json.dumps([{"id": "a"}, "not an entry"]))
+    assert KnowledgeStore(tmp_path).load() == []
+    err = capsys.readouterr().err
+    assert err.count("\n") == 1
+    assert "skipped 2 invalid entries" in err
+    assert str(path) in err
+    assert "KeyError('category')" in err
+
+
+@pytest.mark.unit
+def test_a_knowledge_file_that_is_not_a_list_is_reported(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / "knowledge.json").write_text('{"entries": []}')
+    assert KnowledgeStore(tmp_path).load() == []
+    assert "expected a list, found dict" in capsys.readouterr().err
+
+
+@pytest.mark.unit
+def test_valid_entries_load_silently(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    store = KnowledgeStore(tmp_path)
+    store.save([_make_entry()])
+    assert len(store.load()) == 1
+    assert capsys.readouterr().err == ""

@@ -64,9 +64,24 @@ When mode is "self-review":
 
    It loads `conventions/codex.yml`, keeps the conventions
    mapped to the step, and prints the findings and verdict as
-   JSON. Exit 0 is pass or pass-with-warnings, 1 is
-   fix-required, 2 is a codex or input error (a missing
-   PyYAML included), which is never a pass.
+   JSON, with `files_checked` as the count it was given. Exit 0
+   is pass or pass-with-warnings, 1 is fix-required, 2 is a
+   codex or input error (a missing PyYAML included), which is
+   never a pass.
+
+   Exit 2 with "no files to check" has two causes. Run this to
+   tell them apart:
+
+   ```bash
+   git diff --name-only --diff-filter=D <base>...HEAD
+   ```
+
+   If it exits 0 and lists files, the branch only deletes
+   files. No convention reads a deleted file, so record "pass"
+   with `why` set to "deletions only, 0 files checked" and
+   continue. If it exits nonzero, `<base>` is wrong: correct it
+   and rerun step 1. If it exits 0 and lists nothing, the
+   branch has no changes, which is not a pass.
 2. Invoke mapped skills on the changed files
 3. Collect all findings
 4. Calculate verdict
@@ -201,7 +216,8 @@ accordingly before running checks.
 ## Exit Criteria
 
 - [ ] `conventions.py --step <step>` ran and its exit code and
-      JSON verdict are recorded
+      JSON verdict are recorded, with `files_checked` above 0, or
+      the deletion list that explains "no files to check"
 - [ ] All mapped skills invoked
 - [ ] Verdict calculated and recorded in manifest
 - [ ] For PR-review: GitHub review posted

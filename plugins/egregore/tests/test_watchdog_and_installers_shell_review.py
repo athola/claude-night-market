@@ -23,7 +23,13 @@ SCRIPTS = Path(__file__).resolve().parent.parent / "scripts"
 needs_jq = pytest.mark.skipif(shutil.which("jq") is None, reason="needs jq")
 
 
-def _tick(tmp_path: Path, manifest: str, budget: str | None = None):
+def _tick(
+    tmp_path: Path, manifest: str, budget: str | None = None, path: str | None = None
+):
+    """Run one tick. A ``claude`` shim stands in for the CLI unless ``path`` is set."""
+    if path is None:
+        shim_dir, _ = _shims(tmp_path, "claude")
+        path = f"{shim_dir}:{os.environ['PATH']}"
     egregore_dir = tmp_path / ".egregore"
     egregore_dir.mkdir()
     (egregore_dir / "manifest.json").write_text(manifest)
@@ -32,7 +38,7 @@ def _tick(tmp_path: Path, manifest: str, budget: str | None = None):
     (egregore_dir / "pid").write_text(str(os.getpid()))
     result = subprocess.run(
         ["/bin/bash", str(SCRIPTS / "watchdog.sh")],
-        env={**os.environ, "EGREGORE_DIR": str(egregore_dir)},
+        env={**os.environ, "EGREGORE_DIR": str(egregore_dir), "PATH": path},
         cwd=tmp_path,
         capture_output=True,
         text=True,
@@ -56,6 +62,30 @@ def test_a_corrupt_budget_is_logged(tmp_path: Path) -> None:
     result, log = _tick(tmp_path, active, budget='{"cooldown_until": ')
     assert result.returncode != 0
     assert "budget.json" in log
+
+
+@needs_jq
+@pytest.mark.parametrize(
+    ("present", "missing"),
+    [(["jq"], "claude"), (["claude"], "jq"), ([], "jq claude")],
+)
+def test_a_missing_tool_is_named_and_nothing_launches(
+    tmp_path: Path, present: list[str], missing: str
+) -> None:
+    """Without claude each tick logged a launch that never ran."""
+    bin_dir = tmp_path / "only"
+    bin_dir.mkdir()
+    tools = ["date", "cat", "ps", "rm", "cksum", "sed", "uname", "nohup"]
+    for tool in [*tools, *(t for t in present if t != "claude")]:
+        (bin_dir / tool).symlink_to(shutil.which(tool))
+    if "claude" in present:
+        (bin_dir / "claude").write_text("#!/bin/sh\n")
+        (bin_dir / "claude").chmod(0o755)
+    active = json.dumps({"work_items": [{"status": "active"}]})
+    result, log = _tick(tmp_path, active, path=str(bin_dir))
+    assert result.returncode == 1
+    assert log.rstrip().endswith(f"not on PATH, not relaunching: {missing}")
+    assert "Launched" not in log
 
 
 def _shims(tmp_path: Path, *names: str) -> tuple[Path, Path]:

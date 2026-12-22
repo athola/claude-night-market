@@ -58,7 +58,7 @@ demo-validate: ## Run /attune:validate's checker on this repository (LIVE)
 	@rc=0; $(UV_RUN) python scripts/validate_project.py --path ../.. || rc=$$?; \
 	case $$rc in \
 	  0) echo "Verdict: every check passed";; \
-	  1) echo "Verdict: warnings only (see recommendations above)";; \
+	  3) echo "Verdict: warnings only (see recommendations above)";; \
 	  2) echo "Verdict: a critical check failed"; exit 2;; \
 	  *) echo "Validator failed with exit $$rc"; exit $$rc;; \
 	esac

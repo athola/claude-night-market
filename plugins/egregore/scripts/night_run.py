@@ -17,7 +17,8 @@ A plain process, in contrast, is something a watchdog can restart.
 The order of operations is the contract:
 
 1. Dispatch the implementer off-plan, through conjure's delegation
-   executor. Its output goes to a log and is read by nothing.
+   executor. What it says is no evidence of success. It is quoted only
+   when the dispatch failed and changed no file, which is BLOCKED.
 2. Read every path the implementer wrote, and revert anything out of
    scope **before** any judge is invoked. A judge that never sees the
    violation cannot be argued into permitting it. "Every path" is
@@ -71,6 +72,9 @@ from worktree_git import Completed, GitFailed, Runner
 
 #: Marker the delegation executor emits when no provider answered.
 PROVIDERS_EXHAUSTED = "providers_exhausted"
+
+#: Characters of a failed implementer's output kept in the reason.
+IMPLEMENTER_TAIL_CHARS = 500
 
 #: Repository-relative path to conjure's delegation entry point.
 CONJURE_EXECUTOR = "plugins/conjure/scripts/delegation_executor.py"
@@ -379,7 +383,16 @@ def run_task(
             )
             return result
 
-        scope_result = scope.check(allow_paths, wt.touched_files(runner, workdir))
+        touched = wt.touched_files(runner, workdir)
+        if dispatched.returncode != 0 and not touched:
+            result.verdict = "BLOCKED"
+            result.reason = (
+                f"the implementer exited {dispatched.returncode} and changed no "
+                f"file: {dispatched.output.strip()[-IMPLEMENTER_TAIL_CHARS:]}"
+            )
+            return result
+
+        scope_result = scope.check(allow_paths, touched)
         if not scope_result.ok:
             steer, blocked = _revert_out_of_scope(runner, workdir, scope_result, result)
             if blocked:

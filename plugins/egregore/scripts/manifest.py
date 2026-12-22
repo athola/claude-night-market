@@ -27,7 +27,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from _vendored_leyline_atomic_file import write_atomic
+from _vendored_leyline_atomic_file import file_lock, write_atomic
 
 #: Entries kept in the history log. The manifest is rewritten on every save
 #: and an indefinite run appends forever, so the oldest entries are dropped.
@@ -345,7 +345,8 @@ def load_manifest(path: Path) -> Manifest:
 
 DEFAULT_MANIFEST = Path(".egregore") / "manifest.json"
 
-#: Statuses that still hold work. Matches ``ACTIVE_STATUSES`` in
+#: Statuses ``next`` moves back to active. With active, which ``next``
+#: looks for first, these are the ``ACTIVE_STATUSES`` of
 #: ``hooks/_manifest_utils.py`` and the watchdog's jq filter, so ``next``
 #: never reports "done" while the Stop hook still sees work.
 RESUMABLE_STATUSES = ("pending", "paused")
@@ -459,12 +460,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Run one manifest command and print its result as JSON."""
     args = _parser().parse_args(argv)
     try:
-        if args.command == "init":
-            result: Any = _cmd_init(args)
-        elif args.command == "next":
-            result = _cmd_next(args)
-        else:
-            result = _mutate(args)
+        if args.command != "init":
+            # The lock creates its directory, so a missing manifest is
+            # reported before one is taken.
+            args.manifest.stat()
+        with file_lock(args.manifest):
+            if args.command == "init":
+                result: Any = _cmd_init(args)
+            elif args.command == "next":
+                result = _cmd_next(args)
+            else:
+                result = _mutate(args)
     except (FileNotFoundError, FileExistsError, KeyError, ValueError) as exc:
         print(f"manifest: {exc}", file=sys.stderr)
         return 2

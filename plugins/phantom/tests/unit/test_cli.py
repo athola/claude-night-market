@@ -284,9 +284,19 @@ class TestSafetyControlsReachTheCli:
         assert "Stop reason: api_error" in out
         assert "Error: RateLimitError: slow down" in out
 
-    @pytest.mark.parametrize("stop", ["max_tokens", "refusal"])
-    def test_a_truncated_or_refused_run_exits_nonzero(self, monkeypatch, stop):
-        """A scripted caller must not read a cut-off turn as success."""
+    @pytest.mark.parametrize(
+        "stop",
+        [
+            "api_error",
+            "max_tokens",
+            "refusal",
+            "stuck",
+            "budget_exceeded",
+            "max_iterations",
+        ],
+    )
+    def test_a_run_that_did_not_complete_exits_nonzero(self, monkeypatch, stop):
+        """A scripted caller must not read an unfinished task as success."""
         with pytest.raises(SystemExit) as exc:
             self._run_with_loop(
                 monkeypatch, ["go"], LoopResult(iterations=1, stopped_reason=stop)

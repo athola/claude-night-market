@@ -204,11 +204,7 @@ class TestMakeDecision:
         assert len(decision.cached_entries) > 0
 
     def test_cache_only_partial_match(self) -> None:
-        """cache_only with partial match injects it and never blocks.
-
-        A cached entry began as a web page, so it may add context but may
-        not stand in for the web call.
-        """
+        """cache_only with partial match should block."""
         results = [
             {
                 "match_score": 0.50,
@@ -218,8 +214,17 @@ class TestMakeDecision:
             },
         ]
         decision = make_decision("python patterns", results, "cache_only")
-        assert decision.action == "augment"
-        assert decision.cached_entries
+        assert decision.action == "block"
+        assert decision.cached_entries == results
+
+    def test_cache_only_blocks_a_strong_match_that_needs_fresh_data(self) -> None:
+        """A freshness word in the query does not open the web in cache_only."""
+        results = [{"match_score": 0.95, "match_strength": "strong", "title": "T"}]
+        decision = make_decision("latest python release", results, "cache_only")
+        assert decision.freshness_required
+        assert decision.action == "block"
+        assert decision.cached_entries == results
+        assert "web search" not in " ".join(decision.context)
 
     def test_domain_alignment_surface(self) -> None:
         """Domains of interest should surface in the intake payload."""
@@ -394,7 +399,8 @@ class TestEndToEnd:
         ]
 
         decision = make_decision("test query", results, "cache_only")
-        assert decision.action == "augment"
+        assert decision.action == "block"
+        assert "cache_only" in decision.context[0]
         assert decision.cached_entries == results
 
     def test_complete_workflow_augment(self) -> None:
@@ -467,9 +473,9 @@ class TestEndToEnd:
         assert "hookSpecificOutput" in response
         hook_output = response["hookSpecificOutput"]
 
-        # A hit adds context and leaves the web call to proceed.
         assert hook_output["hookEventName"] == "PreToolUse"
-        assert "permissionDecision" not in hook_output
+        assert hook_output["permissionDecision"] == "deny"
+        assert "permissionDecisionReason" in hook_output
         assert "additionalContext" in hook_output
         assert "intakeFlagPayload" in hook_output
         assert "intakeDecisionRationale" in hook_output
@@ -878,8 +884,8 @@ class TestMcpWebTools:
         assert query == ""
 
     @staticmethod
-    def _run_cache_only(tool_name: str) -> str:
-        """Run main() in cache_only mode with a strong local match."""
+    def _run_cache_only(tool_name: str, *, matched: bool = True) -> str:
+        """Run main() in cache_only mode, with a strong local match or none."""
         payload = {"tool_name": tool_name, "tool_input": {"query": "test query"}}
         config = {
             "enabled": True,
@@ -898,20 +904,35 @@ class TestMcpWebTools:
             patch("sys.stdin", StringIO(json.dumps(payload))),
             patch("sys.stdout", stdout),
             patch("shared.config.get_config", return_value=config),
-            patch("research_interceptor.search_local_knowledge", return_value=[match]),
+            patch(
+                "research_interceptor.search_local_knowledge",
+                return_value=[match] if matched else [],
+            ),
             pytest.raises(SystemExit),
         ):
             research_interceptor.main()
         return stdout.getvalue()
 
-    def test_cache_only_mode_never_blocks_an_mcp_search_on_a_hit(self) -> None:
+    @pytest.mark.parametrize(
+        ("matched", "reason"),
+        [(True, "matching local knowledge attached"), (False, "no matching local")],
+    )
+    def test_the_denial_reason_says_whether_anything_matched(
+        self, matched: bool, reason: str
+    ) -> None:
+        """The reason claimed local knowledge even when the lookup found none."""
+        output = json.loads(self._run_cache_only("WebSearch", matched=matched))
+        denial = output["hookSpecificOutput"]["permissionDecisionReason"]
+        assert reason in denial
+
+    def test_cache_only_mode_blocks_an_mcp_search_on_a_hit(self) -> None:
         """GIVEN cache_only mode and a strong local match
         WHEN Brave's MCP search is called
-        THEN the match is injected and the call is not denied
+        THEN the call is denied and the match is injected
         """
         output = self._run_cache_only("mcp__brave-search__brave_web_search")
         hook_output = json.loads(output)["hookSpecificOutput"]
-        assert "permissionDecision" not in hook_output
+        assert hook_output["permissionDecision"] == "deny"
         assert "EXTERNAL CONTENT" in hook_output["additionalContext"]
 
     def test_cache_only_mode_leaves_a_mail_search_alone(self) -> None:
@@ -1021,6 +1042,33 @@ class TestTheCorpusIsWhereCapturesAre:
         assert started is False
         popen.assert_not_called()
 
+    def test_a_note_marked_reviewed_in_place_starts_a_rebuild(
+        self, tmp_path: Path
+    ) -> None:
+        """An edit moves the note's mtime and leaves the directory's alone."""
+        staging = self._capture(tmp_path)
+        index_dir = tmp_path / "indexes"
+        index_dir.mkdir()
+        index_file = index_dir / "keyword-index.yaml"
+        index_file.write_text("entries: {}\n")
+        built = staging.stat().st_mtime + 10
+        os.utime(index_file, (built, built))
+        note = staging / "asyncio-task-groups.md"
+        note.write_text(note.read_text().replace("title:", "status: evergreen\ntitle:"))
+        os.utime(note, (built + 10, built + 10))
+
+        with (
+            patch.object(research_interceptor, "DATA_ROOT", tmp_path),
+            patch.object(research_interceptor.subprocess, "Popen") as popen,
+        ):
+            started = research_interceptor.refresh_index_in_background(
+                staging, index_dir
+            )
+
+        assert staging.stat().st_mtime < built
+        assert started is True
+        popen.assert_called_once()
+
     def test_a_miss_prints_nothing_and_still_queues(self, tmp_path: Path) -> None:
         """Given no match, stdout is empty and the query is still queued for intake."""
         stdin = StringIO(
@@ -1058,7 +1106,7 @@ class TestOnlyReviewedCapturesAreServed:
     Serving them as cached knowledge would put that text in the model's
     context, an indirect prompt-injection path. Only reviewed entries are
     indexed for the interceptor, the lookup checks again on disk, and a
-    hit is wrapped as external content and never blocks the web call.
+    hit is wrapped as external content.
     """
 
     BODY = "# Asyncio task groups\n\nStructured concurrency with asyncio.\n"
@@ -1108,10 +1156,13 @@ class TestOnlyReviewedCapturesAreServed:
 
         assert self._run_main(tmp_path, "cache_first") == ""
 
+    @pytest.mark.parametrize(
+        ("mode", "permission"), [("cache_first", None), ("cache_only", "deny")]
+    )
     def test_a_reviewed_capture_is_injected_as_external_content(
-        self, tmp_path: Path
+        self, tmp_path: Path, mode: str, permission: str | None
     ) -> None:
-        """A hit is wrapped and the web call is not denied, even in cache_only."""
+        """A hit is wrapped, and only cache_only denies the web call."""
         from memory_palace.corpus.keyword_index import KeywordIndexer
 
         staging = self._corpus(
@@ -1121,12 +1172,10 @@ class TestOnlyReviewedCapturesAreServed:
             reviewed_only=True
         )
 
-        hook_output = json.loads(self._run_main(tmp_path, "cache_only"))[
-            "hookSpecificOutput"
-        ]
+        hook_output = json.loads(self._run_main(tmp_path, mode))["hookSpecificOutput"]
 
         context = hook_output["additionalContext"]
-        assert "permissionDecision" not in hook_output
+        assert hook_output.get("permissionDecision") == permission
         start = context.index("--- EXTERNAL CONTENT [source: memory-palace cache] ---")
         end = context.index("--- END EXTERNAL CONTENT ---")
         assert start < context.index("Asyncio") < end

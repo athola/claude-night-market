@@ -88,24 +88,18 @@ def find_claude_ancestor(
     return None
 
 
-def pid_alive(pid: int) -> bool:
-    """Report whether a pid names a running process."""
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return False
-    except PermissionError:
-        return True
-    return True
-
-
 def record_session_pid(pidfile: Path) -> None:
-    """Write this session's claude pid unless a live session owns the file."""
+    """Write this session's claude pid unless a live session owns the file.
+
+    A recorded pid counts only while it names a claude process. After a
+    reboot it can name anything, and the watchdog discards it by that rule.
+    """
     try:
         recorded = int(pidfile.read_text().strip())
     except (OSError, ValueError):
         recorded = 0
-    if recorded > 0 and pid_alive(recorded):
+    owner = ps_probe(recorded) if recorded > 0 else None
+    if owner is not None and is_claude(*owner[1:]):
         return
     session = find_claude_ancestor(os.getppid())
     if session is None:

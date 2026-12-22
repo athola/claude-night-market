@@ -193,16 +193,19 @@ class TestTraceFlows:
         assert flows[0]["file_count"] >= 3
 
     @pytest.mark.unit
-    def test_persists_flows_for_blast_radius(self, store: GraphStore) -> None:
+    def test_a_shallow_trace_leaves_stored_flows_unchanged(
+        self, store: GraphStore
+    ) -> None:
         """
-        Scenario: Traced flows are stored in the graph
-        Given a call chain
-        When I trace flows
-        Then each member node reports the flow it belongs to
+        Scenario: Tracing reads the graph and writes nothing
+        Given flows stored at full depth
+        When I trace again at a shallow depth
+        Then the deepest node still reports the flow it belongs to
         """
-        _add_chain(store, ["a.py::start", "b.py::middle", "c.py::end"])
-        trace_flows(store, max_depth=15)
-        stored = store.get_flows_containing("b.py::middle")
+        _add_chain(store, ["a.py::start", "b.py::middle", "c.py::next", "d.py::end"])
+        store.store_flows(trace_flows(store, max_depth=15))
+        trace_flows(store, max_depth=1)
+        stored = store.get_flows_containing("d.py::end")
         assert [f["entry_point"] for f in stored] == ["a.py::start"]
 
 
