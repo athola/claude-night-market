@@ -305,7 +305,7 @@ class TestGroupByChannel:
 
     @pytest.mark.unit
     def test_group_by_theme_is_gone(self) -> None:
-        """The alias was promised gone in 1.11.0, and 1.11.0 shipped it."""
+        """The alias was promised gone in 1.11.0, and that bump first left it in."""
         assert not hasattr(ranker, "group_by_theme")
 
     @pytest.mark.unit

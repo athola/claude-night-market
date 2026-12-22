@@ -167,7 +167,7 @@ class TestSafeJsonLoad:
 
 
 # ---------------------------------------------------------------------------
-# Removed in the release after 1.11.0, as their warnings announced
+# Removed in 1.11.0, as their warnings announced
 # ---------------------------------------------------------------------------
 
 

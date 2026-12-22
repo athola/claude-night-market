@@ -1,7 +1,7 @@
 """A deprecation that names its removal release must be gone by that release.
 
 tome ``group_by_theme`` and four phantom names warned "will be removed in
-1.11.0", and 1.11.0 shipped with all of them still present. Their tests
+1.11.0", and the bump to 1.11.0 left all of them in place. Their tests
 pinned the wording of the warning, so they stayed green: a test that
 checks the promise is stated cannot see the promise come due.
 
