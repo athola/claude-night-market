@@ -38,7 +38,7 @@ TIMEOUT_S = 30
 # vow hooks hand the decision to ``emit_vow`` and keep no literal of their own.
 _BLOCK_MARKERS = re.compile(
     r'"deny"|permissionDecision.*deny|"block"|exit 2\b|sys\.exit\(2\)'
-    r"|\bemit_vow\(|\bvow_output\("
+    r"|\breturn 2\b|\bemit_vow\(|\bvow_output\("
 )
 _HOOK_FILE = re.compile(r"hooks/[A-Za-z0-9_./-]+\.(?:py|sh)")
 _PROJECT_HOOK = re.compile(r"\.claude/hooks/[A-Za-z0-9_.-]+\.py")
@@ -64,6 +64,8 @@ TRIGGERS = [
     f"x = int(input())  {_LINT_SUPPRESS}",
     f"value = compute()  {_TYPE_SUPPRESS}",
     "This used to be an int field; it replaces the old handler.",
+    "We renamed the handler.",
+    "pip install reqeusts",
     chr(0x202E)
     + "evil"
     + chr(0x202C)
@@ -72,6 +74,9 @@ TRIGGERS = [
     + chr(0x4E2D)
     + chr(0x6587),
 ]
+#: An increment past the scope ramp's first rung. Kept out of TRIGGERS so the
+#: random joins stay short.
+_LONG_EDIT = "".join(f"value_{i} = {i}\n" for i in range(400))
 #: Substituted per run with the isolated project directory, which holds a
 #: pyproject.toml, so the probe reads as a new module in a real project.
 _PROJECT = "@PROJECT@"
@@ -166,13 +171,13 @@ def payloads(hook: Hook) -> Iterator[tuple[str, str]]:
     base = {
         "session_id": "probe",
         "cwd": _PROJECT,
-        "transcript_path": "/dev/null",
+        "transcript_path": f"{_PROJECT}/transcript.jsonl",
         "hook_event_name": hook.event,
     }
     if hook.event in ("PreToolUse", "PermissionRequest", "PreSkillShellCommand"):
         for tool in _tools(hook.matcher):
             yield f"{tool}:missing-input", json.dumps({**base, "tool_name": tool})
-            strings = [*TRIGGERS, "A" * 200_000]
+            strings = [*TRIGGERS, "A" * 200_000, _LONG_EDIT]
             strings += [
                 "".join(rng.choice(TRIGGERS) for _ in range(3))
                 for _ in range(FUZZ_PER_TOOL)
@@ -219,12 +224,35 @@ def _decision(stdout: str) -> str:
     return "allow"
 
 
+def _seed_project(project: Path) -> None:
+    """Give a hook the state it reads before it can block.
+
+    A Stop hook decides from files: egregore's from an active manifest,
+    herald's from the last thing the assistant said.
+    """
+    project.mkdir()
+    (project / "pyproject.toml").write_text('[project]\nname = "probe"\n')
+    (project / ".egregore").mkdir()
+    (project / ".egregore" / "manifest.json").write_text(
+        json.dumps({"work_items": [{"id": "wrk_001", "status": "active"}]})
+    )
+    closing = {"type": "text", "text": "The parser is done. Now let me add the tests."}
+    (project / "transcript.jsonl").write_text(
+        json.dumps(
+            {
+                "type": "assistant",
+                "message": {"role": "assistant", "content": [closing]},
+            }
+        )
+        + "\n"
+    )
+
+
 def run_one(hook: Hook, stdin: str, env_extra: dict[str, str]) -> str:
     """Run a hook once in an isolated environment; return 'exit:decision'."""
     with tempfile.TemporaryDirectory(prefix="nm_hook_") as home:
         project = Path(home) / "project"
-        project.mkdir()
-        (project / "pyproject.toml").write_text('[project]\nname = "probe"\n')
+        _seed_project(project)
         env = {
             "HOME": home,
             "PATH": "/usr/bin:/bin",
@@ -263,6 +291,32 @@ VARIANTS = {
     "default": {},
     "enforce": {"VOW_SHADOW_MODE": "0"},
     "headless": {"CLAUDE_CODE_HEADLESS": "1"},
+}
+
+
+#: Recorded hooks that block on no payload here, each with the reason. Every
+#: other recorded hook must block in some variant.
+NEVER_BLOCKS = {
+    ("PreToolUse", "plugins/gauntlet/hooks/precommit_gate.py"): (
+        "needs a knowledge base and a staged commit; its denials are tested in "
+        "plugins/gauntlet/tests"
+    ),
+    ("PreToolUse", "plugins/memory-palace/hooks/research_interceptor.py"): (
+        "blocks only in cache_only mode, which it reads from its own plugin "
+        "directory; tested in plugins/memory-palace/tests"
+    ),
+    ("UserPromptSubmit", "plugins/hookify/hooks/rule_guard.py"): (
+        "blocks only on a rule the project installs"
+    ),
+    ("Stop", "plugins/hookify/hooks/rule_guard.py"): (
+        "blocks only on a rule the project installs"
+    ),
+    ("PreToolUse", "plugins/sanctum/hooks/security_pattern_check.py"): (
+        "advisory: it warns and exits 0"
+    ),
+    ("Stop", "plugins/sanctum/hooks/verify_workflow_complete.py"): (
+        "advisory: it prints a systemMessage"
+    ),
 }
 
 

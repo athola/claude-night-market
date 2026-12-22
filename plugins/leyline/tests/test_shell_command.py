@@ -366,3 +366,16 @@ def test_more_process_wrappers_are_seen_through(command: str) -> None:
 )
 def test_wrapper_scripts_that_do_not_commit_stay_false(command: str) -> None:
     assert not is_git_commit(command)
+
+
+@pytest.mark.parametrize("repeats", [50, 200, 5000])
+def test_nested_watch_is_read_in_linear_time(repeats: int) -> None:
+    """`watch`'s script and its arguments are the same words, read once."""
+    began = time.perf_counter()
+    assert not is_git_commit("watch " * repeats)
+    assert time.perf_counter() - began < 0.5
+
+
+def test_watch_under_other_wrappers_still_reaches_the_commit() -> None:
+    assert is_git_commit("sudo watch -n 5 nice git commit -m x")
+    assert is_git_commit("watch watch watch watch watch git commit -m x")

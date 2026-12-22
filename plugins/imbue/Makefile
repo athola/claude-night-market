@@ -188,9 +188,9 @@ demo-justify: ## Demo /justify's Iron Law audit on this branch (LIVE)
 	@rc=0; bash scripts/iron_law_audit.sh || rc=$$?; \
 	echo ""; \
 	case $$rc in \
-	  0) echo "Verdict: pass (every code change has a test change)";; \
-	  1) echo "Verdict: violation (code changed without a test)";; \
-	  2) echo "Verdict: inconclusive (no base to compare against)";; \
+	  0) echo "Verdict: pass (each test was committed first or with its code)";; \
+	  1) echo "Verdict: violation (an implementation was committed before its test)";; \
+	  2) echo "Verdict: inconclusive (an implementation has no test in range, or the base did not resolve)";; \
 	  *) echo "Audit script failed with exit $$rc"; exit $$rc;; \
 	esac
 	@echo "Use /imbue:justify for the full additive-bias review."

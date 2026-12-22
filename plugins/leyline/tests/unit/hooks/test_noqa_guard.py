@@ -28,6 +28,9 @@ _mod = importlib.util.module_from_spec(_spec)
 sys.modules["noqa_guard"] = _mod
 _spec.loader.exec_module(_mod)
 
+# Built by concatenation, so this file adds no suppression of its own.
+_NOQA = "#" + " noqa: S101"
+
 
 def _hits(text: str) -> list[str]:
     """Every suppression in *text*, since an empty old text excuses none."""
@@ -398,6 +401,61 @@ class TestEditOnAlreadySuppressedLine:
         old = "x = 1\na = f()  # noqa: E501"
         new = "x = 1\na = f()\nb = g()  # noqa: E501"
         assert len(_mod.added_suppressions(new, old)) == 1
+
+    def test_second_copy_with_the_same_line_below_is_refused(self) -> None:
+        """The copy has a neighbor to anchor on, so only the cap refuses it."""
+        old = f"a = f()  {_NOQA}\nb = 2"
+        new = f"a = f()  {_NOQA}\ny = g()  {_NOQA}\nb = 2"
+        assert len(_mod.added_suppressions(new, old)) == 1
+
+    @pytest.mark.parametrize(
+        ("old", "new"),
+        [
+            (
+                f"a = 1\nx = 1  {_NOQA}\nb = 2",
+                f"a = 1\nevil()  {_NOQA}\nx = 1\nb = 2",
+            ),
+            (
+                f"a = 1\nx = 1  {_NOQA}\nb = 2",
+                f"a = 1\nx = 1\nevil()  {_NOQA}\nb = 2",
+            ),
+            (
+                f"x = 1  {_NOQA}\nb = 2",
+                f"evil()  {_NOQA}\nx = 1",
+            ),
+        ],
+        ids=["new-line-above", "new-line-below", "same-position-in-the-change"],
+    )
+    def test_moving_a_directive_onto_a_new_adjacent_line_is_refused(
+        self, old: str, new: str
+    ) -> None:
+        """The suppressed code is still there, bare, so this is a move."""
+        hits = _mod.added_suppressions(new, old)
+        assert len(hits) == 1
+        assert "evil()" in hits[0]
+
+    @pytest.mark.parametrize(
+        ("old", "new"),
+        [
+            (
+                f"a = 1\nx = 1  {_NOQA}\nb = 2",
+                f"a = 1\nx = call(1)  {_NOQA}\ny = 0\nb = 2",
+            ),
+            (
+                f"x = 1\na = 1\nx = 1  {_NOQA}\nb = 2",
+                f"x = 1\na = 1\nx = 2  {_NOQA}\nc = 3\nb = 2",
+            ),
+            (
+                f"a = 1\nx = 1  {_NOQA}\nb = 2",
+                f"b = 2\na = 1\nx = 1  {_NOQA}",
+            ),
+        ],
+        ids=["edited-with-a-line-added", "same-code-bare-elsewhere", "reordered"],
+    )
+    def test_editing_or_reordering_a_suppressed_line_is_allowed(
+        self, old: str, new: str
+    ) -> None:
+        assert _mod.added_suppressions(new, old) == []
 
     def test_many_suppressed_lines_stay_linear(self) -> None:
         """Neighbor lookup must not rescan the text for every suppressed line."""

@@ -51,7 +51,7 @@ import argparse
 import json
 import os
 import sys
-from typing import Any
+from typing import Any, NoReturn
 
 _TEST_DIR_NAMES = {"tests", "test"}
 
@@ -232,13 +232,24 @@ def parse_git_log(text: str) -> list[dict[str, Any]]:
     return commits
 
 
-def _finish(result: dict[str, Any]) -> None:
+def _finish(result: dict[str, Any]) -> NoReturn:
     print(json.dumps(result))
     if result["verdict"] == "pass":
         sys.exit(0)
     if result["verdict"] == "violation":
         sys.exit(1)
     sys.exit(2)
+
+
+def _inconclusive(error: str, recommendation: str) -> NoReturn:
+    """Report input the audit cannot judge, and exit 2."""
+    _finish(
+        {
+            "verdict": "inconclusive",
+            "evidence": [{"error": error}],
+            "recommendation": recommendation,
+        }
+    )
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -258,28 +269,18 @@ def main(argv: list[str] | None = None) -> None:
         try:
             commits = parse_git_log(sys.stdin.read())
         except (ValueError, IndexError) as exc:
-            _finish(
-                {
-                    "verdict": "inconclusive",
-                    "evidence": [{"error": f"unreadable git log output: {exc}"}],
-                    "recommendation": (
-                        "Pipe git log --reverse --no-renames "
-                        "--format='%x1e%H %ct' --name-only <range>."
-                    ),
-                }
+            _inconclusive(
+                f"unreadable git log output: {exc}",
+                "Pipe git log --reverse --no-renames "
+                "--format='%x1e%H %ct' --name-only <range>.",
             )
         if not commits:
             # git writes a bad range to stderr and nothing to stdout, so
             # empty input is a failed log, not a clean branch.
-            _finish(
-                {
-                    "verdict": "inconclusive",
-                    "evidence": [{"error": "no commits on stdin"}],
-                    "recommendation": (
-                        "Check the range: the base branch may not exist, or "
-                        "the branch has no commits of its own."
-                    ),
-                }
+            _inconclusive(
+                "no commits on stdin",
+                "Check the range: the base branch may not exist, or "
+                "the branch has no commits of its own.",
             )
         _finish(analyze_commit_order(commits))
 
@@ -287,31 +288,16 @@ def main(argv: list[str] | None = None) -> None:
         raw = sys.stdin.read()
         payload = json.loads(raw) if raw.strip() else {}
     except json.JSONDecodeError as exc:
-        print(
-            json.dumps(
-                {
-                    "verdict": "inconclusive",
-                    "evidence": [{"error": f"invalid JSON on stdin: {exc}"}],
-                    "recommendation": "Send a JSON object with 'commits'.",
-                }
-            )
+        _inconclusive(
+            f"invalid JSON on stdin: {exc}", "Send a JSON object with 'commits'."
         )
-        sys.exit(2)
 
     listed = payload.get("commits")
     if listed is None:
-        print(
-            json.dumps(
-                {
-                    "verdict": "inconclusive",
-                    "evidence": [{"error": "missing 'commits' key"}],
-                    "recommendation": (
-                        "Send a JSON object with 'commits': [{sha, ts, files}, ...]."
-                    ),
-                }
-            )
+        _inconclusive(
+            "missing 'commits' key",
+            "Send a JSON object with 'commits': [{sha, ts, files}, ...].",
         )
-        sys.exit(2)
 
     _finish(analyze_commit_order(list(listed)))
 

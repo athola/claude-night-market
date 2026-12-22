@@ -192,14 +192,17 @@ def _segment_commits(segment: str, depth: int = 0) -> bool:
         wrapper = word.rsplit("/", 1)[-1]  # /usr/bin/env is env
         if wrapper not in _WRAPPERS:
             break
-        script = _wrapper_script(wrapper, words, index)
-        # A misread script must not hide the argv, so check both ways.
-        if (
-            script is not None
-            and depth < _MAX_SCRIPT_DEPTH
-            and _commits_anywhere(script, depth + 1)
-        ):
-            return True
+        script = (
+            _wrapper_script(wrapper, words, index)
+            if depth < _MAX_SCRIPT_DEPTH
+            else None
+        )
+        # A misread script must not hide the argv, so check both ways. For
+        # watch the argv is the script's own words, already read.
+        if script is not None:
+            commits = _commits_anywhere(script, depth + 1)
+            if commits or wrapper == "watch":
+                return commits
         value_options, operands = _WRAPPERS[wrapper]
         index += 1
         while index < len(words) and words[index].startswith("-"):

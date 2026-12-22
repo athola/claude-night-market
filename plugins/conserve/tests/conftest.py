@@ -463,8 +463,12 @@ def create_mock_context_analysis(
 # =============================================================================
 
 
-def _load_context_warning_module():
-    """Load the context_warning module from hooks directory."""
+def _load_context_warning_module(monkeypatch):
+    """Load the context_warning module from hooks directory.
+
+    The registration in ``sys.modules`` ends with the test, so a test file
+    that imported ``context_warning`` keeps patching its own copy.
+    """
     hooks_path = Path(__file__).resolve().parent.parent / "hooks"
     module_path = hooks_path / "context_warning.py"
 
@@ -472,20 +476,20 @@ def _load_context_warning_module():
     if spec is None or spec.loader is None:
         raise RuntimeError("Failed to load context_warning module spec")
     context_warning = importlib.util.module_from_spec(spec)
-    sys.modules["context_warning"] = context_warning
+    monkeypatch.setitem(sys.modules, "context_warning", context_warning)
     spec.loader.exec_module(context_warning)
     return context_warning
 
 
 @pytest.fixture
-def context_warning_module():
+def context_warning_module(monkeypatch):
     """Import the context_warning module and return a dict of key components.
 
     Returns:
         Dictionary containing threshold constants, classes, and functions.
 
     """
-    context_warning = _load_context_warning_module()
+    context_warning = _load_context_warning_module(monkeypatch)
     return {
         "WARNING_THRESHOLD": context_warning.WARNING_THRESHOLD,
         "CRITICAL_THRESHOLD": context_warning.CRITICAL_THRESHOLD,
@@ -497,14 +501,14 @@ def context_warning_module():
 
 
 @pytest.fixture
-def context_warning_full_module():
+def context_warning_full_module(monkeypatch):
     """Import the full context_warning module.
 
     Returns:
         The complete module object for tests that need direct access.
 
     """
-    return _load_context_warning_module()
+    return _load_context_warning_module(monkeypatch)
 
 
 @pytest.fixture

@@ -125,7 +125,7 @@ DANGEROUS_PATTERNS: list[tuple[str, str]] = [
     # that climbs to it or above. A real subpath such as ~/proj/build is
     # left to the dialog.
     (
-        r"rm\s+-rf\s+(?:[^\s;&|]+\s+)*(?:~|\$\{?HOME\}?)/?(?:\.?\*|\.\.?)?/?(?=[\s;&|)]|$)",
+        r"rm\s+-rf\s+(?:[^\s;&|]+\s+)*(?:~|\$\{?HOME\}?)(?:/?(?:[.*?{},]+|\.\[!\.\]\*)?/?|/(?:[^\s;&|)<>]*/)?\.\.(?:/[^\s;&|)<>]*)?)(?=[\s;&|)<>]|$)",
         "Blocked: recursive delete on home",
     ),
     # Privilege escalation

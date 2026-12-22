@@ -279,3 +279,19 @@ def test_maintenance_never_writes_through_a_planted_tmp_symlink(
 
     assert result.returncode == 0, result.stderr
     assert victim.read_text() == "keep me\n"
+
+
+@pytest.mark.unit
+def test_a_state_path_with_no_directory_part_is_a_file(tmp_path: Path) -> None:
+    """A bare filename names a file in the working directory.
+
+    Given CONSERVE_SESSION_STATE_PATH with no slash in it
+    When the Setup hook runs from a project under HOME
+    Then it exits 0 and writes the template to that file.
+    """
+    home = tmp_path / "home"
+
+    result = _run("init", home, state_path="state.md")
+
+    assert result.returncode == 0, result.stderr
+    assert (home / "project" / "state.md").is_file()

@@ -6,8 +6,8 @@ removed. Each test here replays the same payloads at HEAD:
 - a hook that still exists decides every payload exactly as it did;
 - a hook that no longer exists blocked nothing, in either variant, when
   the baseline was taken;
-- the payload set is strong enough to make known guards block, so an
-  all-allow baseline cannot pass these tests vacuously.
+- every recorded hook blocks on some payload, or ``NEVER_BLOCKS`` names it
+  with the reason, so an all-allow record cannot pass vacuously.
 
 To re-record after a deliberate change to a guard, run
 ``python3 tests/hook_decisions/recorder.py`` and commit the diff with the
@@ -74,6 +74,26 @@ def test_payloads_make_known_guards_block(hook: str, variant: str) -> None:
     keys = [k for k in BASELINE if k.endswith("|" + hook)]
     assert keys, f"{hook} missing from the baseline"
     assert any(recorder.blocks_anything(BASELINE[k], variant) for k in keys)
+
+
+def test_every_recorded_hook_blocks_or_is_exempt() -> None:
+    """Given the baseline, then a hook that never blocks is named with a reason.
+
+    Eleven hooks once allowed every payload, so a changed decision in any of
+    them passed the replay.
+    """
+    silent = {
+        (key.split("|", 1)[0], key.rsplit("|", 1)[1])
+        for key, decisions in BASELINE.items()
+        if not any(recorder.blocks_anything(decisions, v) for v in recorder.VARIANTS)
+    }
+    assert silent == set(recorder.NEVER_BLOCKS)
+
+
+def test_a_hook_that_blocks_by_return_code_is_recorded() -> None:
+    """Given a hook whose ``main`` returns 2, then the source scan finds it."""
+    paths = {h.path.name for h in recorder.blocking_hooks()}
+    assert "slop_scan_before_post.py" in paths
 
 
 def test_decision_parser_reads_each_block_shape() -> None:

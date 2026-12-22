@@ -36,6 +36,8 @@ _LEADING_CD = re.compile(r"^\s*cd\s+(?P<path>/[^\s;&|]+)\s*(?:&&|;)")
 _SKILL_PATH = re.compile(
     r"(?P<prefix>/[^\s'\"]*?/)?(?P<tree>plugins/[\w.-]+/skills)/(?P<name>[\w.-]+)"
 )
+_NOT_A_PATH = ("*", "?", "[", "{", "$", ":")
+_SEPARATOR = re.compile(r"[;&|\n]")
 
 
 def git_root(path: Path) -> Path | None:
@@ -62,12 +64,27 @@ def _target(tool_name: str, tool_input: dict[str, Any]) -> Path | None:
 
 
 def missing_skill_note(command: str, run_dir: Path, session_id: str) -> str | None:
-    """Name the real skill directories when ``command`` reads a missing one."""
+    """Name the real skill directories when ``command`` reads a missing one.
+
+    A match beside a glob character, an expansion or a ``:`` (the path of
+    a git object) does not name a directory, and one ``mkdir`` is given
+    is about to exist.
+    """
+    created: set[Path] = set()
     for match in _SKILL_PATH.finditer(command):
+        before = command[: match.start()]
+        if before.endswith(":") or command[match.end() :].startswith(_NOT_A_PATH):
+            continue
         base = Path(match.group("prefix")) if match.group("prefix") else run_dir
         skills = base / match.group("tree")
-        wanted = match.group("name")
-        if not skills.is_dir() or (skills / wanted).exists():
+        wanted = match.group("name").rstrip(".")
+        if "mkdir" in _SEPARATOR.split(before)[-1].split():
+            created.add(skills / wanted)
+        if (
+            not skills.is_dir()
+            or (skills / wanted).exists()
+            or skills / wanted in created
+        ):
             continue
         present = sorted(p.name for p in skills.iterdir() if p.is_dir())
         close = [n for n in present if n.startswith(wanted) or wanted.startswith(n)]

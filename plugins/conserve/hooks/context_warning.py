@@ -12,6 +12,10 @@ rises into a higher band than it last announced for the session, so the
 same alert is not repeated on every tool call. At EMERGENCY level, it
 recommends invoking the clear-context skill for automatic continuation.
 
+A transcript estimate is capped at WARNING, because the estimate
+over-counts. CRITICAL and EMERGENCY need a measured value: the
+CLAUDE_CONTEXT_USAGE override or a usage figure in the hook input.
+
 Environment variables:
 - CLAUDE_CONTEXT_USAGE: Optional override, context usage as float 0-1.
   Claude Code does not set it (https://code.claude.com/docs/en/env-vars),

@@ -167,13 +167,15 @@ def test_a_read_of_a_missing_skill_directory_names_the_real_one(
 
 @pytest.mark.unit
 def test_an_absolute_missing_skill_path_is_checked_where_it_points(
-    renamed_skill: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    trees: tuple[Path, Path], renamed_skill: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """An absolute path is resolved as written, whatever the cwd."""
+    other_tree, _ = trees
     command = f"ls {renamed_skill}/plugins/abstract/skills/plugin-review/modules"
 
-    printed = _run(monkeypatch, _bash(renamed_skill, command))
+    printed = _run(monkeypatch, _bash(other_tree, command))
 
+    assert len(printed) == 1
     assert "plugin-review-playbook" in printed[0]
 
 
@@ -191,3 +193,34 @@ def test_existing_or_unknown_skill_trees_stay_quiet(
 ) -> None:
     """A path that exists, or a plugin with no skills/ to compare, says nothing."""
     assert _run(monkeypatch, _bash(renamed_skill, command)) == []
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "command",
+    [
+        "cat plugins/abstract/skills/plugin-*/SKILL.md",
+        "cat plugins/abstract/skills/plugin-{a,b}/SKILL.md",
+        "git show origin/master:plugins/abstract/skills/plugin-review/SKILL.md",
+        "mkdir -p plugins/abstract/skills/new-one/modules",
+        "mkdir plugins/abstract/skills/new-one && ls plugins/abstract/skills/new-one",
+        "echo 'see plugins/abstract/skills/plugin-review-playbook.'",
+    ],
+    ids=["glob", "brace", "git-object", "mkdir", "read-after-mkdir", "period"],
+)
+def test_text_that_is_not_a_missing_path_stays_quiet(
+    renamed_skill: Path, monkeypatch: pytest.MonkeyPatch, command: str
+) -> None:
+    """A glob, a git object, a directory being made, and a sentence end."""
+    assert _run(monkeypatch, _bash(renamed_skill, command)) == []
+
+
+@pytest.mark.unit
+def test_a_missing_path_after_a_glob_is_still_named(
+    renamed_skill: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Skipping one match does not stop the scan."""
+    command = (
+        "ls plugins/abstract/skills/plugin-*/ plugins/abstract/skills/plugin-review/"
+    )
+    assert len(_run(monkeypatch, _bash(renamed_skill, command))) == 1

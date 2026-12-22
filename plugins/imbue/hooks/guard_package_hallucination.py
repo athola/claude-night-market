@@ -28,6 +28,7 @@ import json
 import os
 import sys
 import urllib.parse
+import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -76,16 +77,17 @@ def _registry_url(name: str, ecosystem: str) -> str | None:
 def _https_status(url: str) -> int:
     """Send one GET over TLS and return the status, following no redirect.
 
-    ``HTTPSConnection`` speaks https and nothing else, so no scheme in
+    The opener has an https handler and no other scheme's, so no scheme in
     ``url`` can turn this into a file read or a plain-text request.
+    ``ProxyHandler`` reads ``HTTPS_PROXY`` and ``NO_PROXY``.
     """
-    parts = urllib.parse.urlsplit(url)
-    connection = http.client.HTTPSConnection(parts.netloc, timeout=_REGISTRY_TIMEOUT)
-    try:
-        connection.request("GET", parts.path, headers={"User-Agent": "imbue-pkg-guard"})
-        return connection.getresponse().status
-    finally:
-        connection.close()
+    opener = urllib.request.OpenerDirector()
+    opener.add_handler(urllib.request.ProxyHandler())
+    opener.add_handler(urllib.request.HTTPSHandler())
+    opener.addheaders = [("User-Agent", "imbue-pkg-guard")]
+    with opener.open(url, timeout=_REGISTRY_TIMEOUT) as response:
+        status: int = response.status
+        return status
 
 
 def _registry_exists(name: str, ecosystem: str) -> bool | None:

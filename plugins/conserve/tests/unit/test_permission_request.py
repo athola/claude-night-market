@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import sys
+import time
 from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
@@ -1535,6 +1536,8 @@ class TestDangerousPatternsStayNarrow:
         [
             "rm -rf ~/proj/build",
             "rm -rf $HOME/.cache/pip",
+            "rm -rf $HOME/Documents",
+            "rm -rf ~/*.log",
             "curl -s https://example.com 2>/dev/null",
             "curl -s https://example.com > /dev/null",
             "rm -rf build && cd ~",
@@ -1566,8 +1569,22 @@ class TestDangerousPatternsStayNarrow:
             "rm -rf ~/.",
             "rm -rf $HOME/../",
             "rm -rf build ~",
+            "rm -rf ~/**",
+            "rm -rf ~/{*,.*}",
+            "rm -rf ~/.[!.]*",
+            "rm -rf ~/?*",
+            "rm -rf ~>/dev/null",
+            "rm -rf $HOME/../*",
+            "rm -rf ~/proj/../..",
         ],
     )
     def test_dangerous_forms_are_still_denied(self, command: str) -> None:
         """Narrowing must keep the home directory and system paths refused."""
         assert check_dangerous(command) is not None
+
+    def test_the_home_rule_scans_a_long_command_quickly(self) -> None:
+        """The hook has a timeout, and a hook that outlasts it denies nothing."""
+        started = time.perf_counter()
+        for body in ("~/" + "../a" * 5000, "~/" + "a/" * 5000, "~ " * 5000 + "x"):
+            check_dangerous("rm -rf " + body + "!;")
+        assert time.perf_counter() - started < 1.0

@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import http.client
 import importlib.util
+import socket
+import threading
 from pathlib import Path
 
 import pytest
@@ -34,8 +36,17 @@ def _module():
 class _Response:
     """An HTTP response carrying one status code."""
 
-    def __init__(self, status: int) -> None:
+    reason = ""
+
+    def __init__(self, status: int, opened: list[str]) -> None:
         self.status = status
+        self._opened = opened
+
+    def __enter__(self) -> _Response:
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self._opened.append("closed")
 
 
 def _connection(status: int | None = None, error: Exception | None = None):
@@ -46,19 +57,22 @@ def _connection(status: int | None = None, error: Exception | None = None):
     """
     opened: list[str] = []
 
-    class _Connection:
-        def __init__(self, host: str, timeout: float) -> None:
+    class _Connection(http.client.HTTPConnection):
+        def __init__(self, host: str, timeout: float, **_tls: object) -> None:
+            super().__init__(host, timeout=timeout)
             opened.append(host)
-            self.timeout = timeout
 
-        def request(self, method: str, path: str, headers: dict) -> None:
+        def set_tunnel(self, host: str, headers: dict) -> None:
+            opened.append(f"tunnel {host}")
+
+        def request(self, method: str, path: str, *_rest: object, **_kw: object):
             opened.append(f"{method} {path}")
             if error is not None:
                 raise error
 
         def getresponse(self) -> _Response:
             assert status is not None
-            return _Response(status)
+            return _Response(status, opened)
 
         def close(self) -> None:
             opened.append("closed")
@@ -69,8 +83,10 @@ def _connection(status: int | None = None, error: Exception | None = None):
 
 @pytest.fixture
 def guard(monkeypatch: pytest.MonkeyPatch):
-    """Load the guard with registry checks enabled."""
+    """Load the guard with registry checks enabled and no proxy set."""
     monkeypatch.setenv("IMBUE_PKG_REGISTRY_CHECK", "1")
+    for name in ("https_proxy", "HTTPS_PROXY", "no_proxy", "NO_PROXY"):
+        monkeypatch.delenv(name, raising=False)
     return _module()
 
 
@@ -247,6 +263,76 @@ class TestRegistryAnswerIsClassified:
 
         assert guard._registry_exists("requests", "pypi") is None
         assert connection.opened == []
+
+
+class TestRegistryLookupHonorsTheProxyEnvironment:
+    """Feature: the guard still works where only a proxy reaches the net."""
+
+    @pytest.mark.unit
+    def test_https_proxy_gets_a_connect_for_the_registry(
+        self, guard, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """
+        GIVEN HTTPS_PROXY naming a listener on this machine
+        WHEN a package is probed
+        THEN the listener is asked to CONNECT to the registry
+        """
+        with socket.create_server(("127.0.0.1", 0)) as listener:
+            listener.settimeout(5)
+            port = listener.getsockname()[1]
+            monkeypatch.setenv("HTTPS_PROXY", f"http://127.0.0.1:{port}")
+            asked: list[bytes] = []
+
+            def answer() -> None:
+                try:
+                    client, _ = listener.accept()
+                except OSError:  # no connection arrived in time
+                    return
+                with client:
+                    asked.append(client.recv(4096))
+                    client.sendall(b"HTTP/1.1 502 Bad Gateway\r\n\r\n")
+
+            proxy = threading.Thread(target=answer)
+            proxy.start()
+            result = guard._registry_exists("requests", "pypi")
+            proxy.join()
+
+        assert asked
+        assert asked[0].startswith(b"CONNECT pypi.org:443 ")
+        assert result is None
+
+    @pytest.mark.unit
+    def test_the_answer_behind_the_proxy_is_classified(
+        self, guard, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """
+        GIVEN a proxy that tunnels to a registry answering 404
+        WHEN a package is probed
+        THEN it is reported as absent
+        """
+        monkeypatch.setenv("HTTPS_PROXY", "http://proxy.test:3128")
+        connection = _connection(status=404)
+        monkeypatch.setattr(guard.http.client, "HTTPSConnection", connection)
+
+        assert guard._registry_exists("reqeusts", "pypi") is False
+        assert connection.opened[:2] == ["proxy.test:3128", "tunnel pypi.org"]
+
+    @pytest.mark.unit
+    def test_no_proxy_connects_directly(
+        self, guard, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """
+        GIVEN HTTPS_PROXY set and the registry host listed in NO_PROXY
+        WHEN a package is probed
+        THEN the connection goes to the registry
+        """
+        monkeypatch.setenv("HTTPS_PROXY", "http://proxy.test:3128")
+        monkeypatch.setenv("NO_PROXY", "pypi.org")
+        connection = _connection(status=200)
+        monkeypatch.setattr(guard.http.client, "HTTPSConnection", connection)
+
+        assert guard._registry_exists("requests", "pypi") is True
+        assert connection.opened[0] == "pypi.org"
 
 
 class TestReasonTextTellsTheOperatorWhatToDo:

@@ -114,6 +114,38 @@ def _positional_pairs(old_lines: list[str], new_lines: list[str]) -> dict[int, i
     return {prefix + k: prefix + k for k in range(new_mid)}
 
 
+def _bare_lines(lines: list[str], hits: list[tuple[str, str] | None]) -> Counter[str]:
+    """Count the non-blank lines that carry no directive."""
+    return Counter(
+        line.strip() for line, hit in zip(lines, hits) if hit is None and line.strip()
+    )
+
+
+def _moved_from(
+    old_lines: list[str],
+    old_hits: list[tuple[str, str] | None],
+    new_lines: list[str],
+    new_hits: list[tuple[str, str] | None],
+) -> set[int]:
+    """Return the old suppressed lines whose code is now there without it.
+
+    The new text has that code bare more often than the old one did, so
+    the directive left it: a move. After an edit of the suppressed line
+    the old code is gone.
+    """
+    was_bare = _bare_lines(old_lines, old_hits)
+    now_bare = _bare_lines(new_lines, new_hits)
+    moved: set[int] = set()
+    for index, hit in enumerate(old_hits):
+        if hit is None:
+            continue
+        line = old_lines[index].strip()
+        code = line[: len(line) - len(hit[0])].rstrip()  # hit[0] ends the line
+        if now_bare[code] > was_bare[code]:
+            moved.add(index)
+    return moved
+
+
 def added_suppressions(new_text: str, old_text: str) -> list[str]:
     """Return the suppressions in *new_text* that *old_text* did not have.
 
@@ -123,15 +155,15 @@ def added_suppressions(new_text: str, old_text: str) -> list[str]:
     line carrying the same directive at the same position in the changed
     region (a code change on a suppressed line), or when an old line
     with the same directive had the same non-blank neighbor above or
-    below. Moving a directive onto other code meets none of these. Every
+    below. The last two do not count for an old line whose code is still
+    there without the directive, which was moved onto other code. Every
     step is linear, since the hook has a 3 s budget and a Write can
     replace a whole file.
     """
     new_lines = new_text.splitlines()
+    new_hits = [_directive(line) for line in new_lines]
     found: list[tuple[int, tuple[str, str]]] = [
-        (j, hit)
-        for j, hit in ((j, _directive(line)) for j, line in enumerate(new_lines))
-        if hit is not None
+        (j, hit) for j, hit in enumerate(new_hits) if hit is not None
     ]
     if not found:
         return []
@@ -140,6 +172,7 @@ def added_suppressions(new_text: str, old_text: str) -> list[str]:
     old_hits = [_directive(line) for line in old_lines]
     old_table = _neighbor_table(old_lines)
     new_table = _neighbor_table(new_lines)
+    moved = _moved_from(old_lines, old_hits, new_lines, new_hits)
     allowance: Counter[str] = Counter(hit[0] for hit in old_hits if hit is not None)
     unchanged: Counter[str] = Counter()
     anchors: Counter[tuple[str, str]] = Counter()
@@ -147,7 +180,7 @@ def added_suppressions(new_text: str, old_text: str) -> list[str]:
         if old_hit is None:
             continue
         unchanged[old_lines[i].strip()] += 1
-        before, after = old_table[i]
+        before, after = ("", "") if i in moved else old_table[i]
         # An empty neighbor is the edge of the text, not a line to anchor on.
         if before:
             anchors[(old_hit[0], "^" + before)] += 1
@@ -171,7 +204,7 @@ def added_suppressions(new_text: str, old_text: str) -> list[str]:
         if allowance[key] > 0:
             old_index = paired.get(j)
             old_hit = old_hits[old_index] if old_index is not None else None
-            if old_hit is not None and old_hit[0] == key:
+            if old_hit is not None and old_hit[0] == key and old_index not in moved:
                 allowance[key] -= 1
                 continue
             before, after = new_table[j]

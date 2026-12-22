@@ -110,7 +110,7 @@ main() {
         esac
       fi
       if [ ! -f "${SESSION_STATE_FILE}" ]; then
-        mkdir -p "${SESSION_STATE_FILE%/*}"
+        mkdir -p "$(dirname -- "${SESSION_STATE_FILE}")"
         cat >"${SESSION_STATE_FILE}" <<'TEMPLATE'
 # Session State
 
