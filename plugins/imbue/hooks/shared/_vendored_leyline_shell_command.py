@@ -128,6 +128,11 @@ def _takes_value(word: str, value_options: frozenset[str]) -> bool:
     return False
 
 
+# ``-x`` anywhere in a bundle before ``-n``, which takes the rest as its value,
+# or any prefix getopt accepts for ``--exec``.
+_WATCH_EXEC_RE = re.compile(r"-[^-nx]*x|--exe?c?$")
+
+
 def _wrapper_script(wrapper: str, words: list[str], index: int) -> str | None:
     """Return the shell script a wrapper runs from a string, or None.
 
@@ -167,7 +172,7 @@ def _wrapper_script(wrapper: str, words: list[str], index: int) -> str | None:
         value_options = _WRAPPERS["watch"][0]
         position = 0
         while position < len(rest) and rest[position].startswith("-"):
-            if rest[position] in ("-x", "--exec"):
+            if _WATCH_EXEC_RE.match(rest[position]):
                 return None  # runs argv directly, no shell
             position += 2 if _takes_value(rest[position], value_options) else 1
         return " ".join(_unquote(word) for word in rest[position:]) or None

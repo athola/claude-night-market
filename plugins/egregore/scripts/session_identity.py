@@ -27,7 +27,11 @@ ProcessInfo = tuple[int, str, str]
 
 
 def ps_probe(pid: int) -> ProcessInfo | None:
-    """Return (ppid, comm, args) for a pid, or None when ps cannot."""
+    """Return (ppid, comm, args) for a pid, or None when ps cannot.
+
+    ``-ww`` stops ps cutting args at the terminal width, which would hide a
+    program behind a long install path.
+    """
     ps = shutil.which("ps")
     if ps is None:
         return None
@@ -35,7 +39,7 @@ def ps_probe(pid: int) -> ProcessInfo | None:
     for column in ("ppid=", "comm=", "args="):
         try:
             completed = subprocess.run(
-                [ps, "-o", column, "-p", str(pid)],
+                [ps, "-ww", "-o", column, "-p", str(pid)],
                 capture_output=True,
                 text=True,
                 timeout=1,

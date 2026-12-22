@@ -878,6 +878,8 @@ class TestForgePostAttribution:
             "rg -r '" + CREDIT + "' x b.md",
             "grep -v x <<< '" + CREDIT + "'",
             "printf '" + CREDIT + "' | sed '/x/d'",
+            "gh api repos/o/r/pulls/5/comments -iq '\"" + CREDIT + "\"'",
+            "gh api repos/o/r/pulls/5/comments -iq'\"" + CREDIT + "\"'",
         ],
         ids=[
             "sed-substitute-in",
@@ -887,6 +889,8 @@ class TestForgePostAttribution:
             "rg-replace",
             "grep-here-string",
             "printf-into-sed",
+            "bundled-jq-flag",
+            "bundled-jq-flag-attached",
         ],
     )
     def test_a_filter_that_adds_the_footer_is_denied(
@@ -942,6 +946,7 @@ class TestForgePostAttribution:
             "grep '" + "a" * 50000 + "'",
             "sed '" + "/a/d;" * 10000 + "x'",
             "sed '" + "/a" * 25000 + "'",
+            "sed '/a/" + " " * 50000 + "x'",
             "jq 'contains(" * 4000 + "'",
             "<<EOF " * 8000 + "\n",
             "\\" * 50001,
@@ -954,6 +959,7 @@ class TestForgePostAttribution:
             "long-pattern",
             "sed-steps",
             "sed-slashes",
+            "sed-spaces",
             "jq-calls",
             "heredocs",
             "backslashes",

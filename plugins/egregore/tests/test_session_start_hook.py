@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from io import StringIO
 
 import pytest
@@ -231,14 +232,20 @@ def test_a_recorded_pid_reused_by_another_program_is_replaced(tmp_path, monkeypa
     assert pidfile.read_text() == "4242\n"
 
 
-def test_ps_probe_reads_a_real_process():
-    """Every other test injects the probe; this one runs ps."""
+@pytest.mark.parametrize("columns", ["20", "80"])
+def test_ps_probe_reads_a_real_process(monkeypatch, columns):
+    """Every other test injects the probe; this one runs ps.
+
+    ps cuts args at COLUMNS, or at 80 on a CI runner, which hid the program
+    name behind a long install path.
+    """
+    monkeypatch.setenv("COLUMNS", columns)
     info = session_identity.ps_probe(os.getpid())
     assert info is not None
     ppid, comm, args = info
     assert ppid == os.getppid()
     assert comm
-    assert "python" in args or "pytest" in args
+    assert sys.argv[-1] in args
 
 
 def test_no_active_work_records_no_pid(tmp_path, monkeypatch):

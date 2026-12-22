@@ -132,7 +132,7 @@ check_running() {
     # The pid can exit between kill -0 and ps; under set -e a failed ps
     # would abort the tick with no log line.
     comm="$(ps -p "${pid}" -o comm= 2>/dev/null)" || comm=""
-    args="$(ps -p "${pid}" -o args= 2>/dev/null)" || args=""
+    args="$(ps -ww -p "${pid}" -o args= 2>/dev/null)" || args=""
     read -r argv0 argv1 _ <<ARGS || true
 ${args}
 ARGS

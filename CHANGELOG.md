@@ -350,7 +350,8 @@ recorded baseline. Since 1.10.6: 59,127 lines removed, 46,027 added.
   - `/self-improve` grades a change `recurred` when its Bash failure grew
     into a retry loop, counts only commands that commit, and says so when
     its review agents returned nothing.
-  - egregore replaces a recorded pid that another program now holds,
+  - egregore replaces a recorded pid that another program now holds, reads
+    a process's full command line where `ps` cut it at the terminal width,
     refuses `bash -eo pipefail -c` and `git switch --discard-changes` in
     a night run, reports an implementer that never ran as BLOCKED, and
     keeps every change from parallel `manifest.py` calls.

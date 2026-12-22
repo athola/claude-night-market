@@ -60,7 +60,7 @@ _RG_REPLACE_RE = re.compile(r"-[A-Za-z]*r|--replace\b")
 # match with nothing.
 _SED_ADDRESS = r"(?:\d+|\$|/(?:\\.|[^/\\])*/I?|\\([^\w\s])(?:(?!\{0}).)*\{0}I?)"
 _SED_DROP_RE = re.compile(
-    rf"\s*(?:{_SED_ADDRESS.format(1)}(?:,\s*{_SED_ADDRESS.format(2)})?\s*!?\s*[dpq]"
+    rf"\s*(?:{_SED_ADDRESS.format(1)}(?:,\s*{_SED_ADDRESS.format(2)})?\s*(?:!\s*)?[dpq]"
     r"|s([^\w\s\\])(?:\\.|(?!\3)[^\\])*\3\3[gIip\d]*)\s*",
     re.DOTALL,
 )
@@ -68,7 +68,7 @@ _JQ_MATCH_RE = re.compile(
     r"(?:\b(?:contains|inside|test|match|startswith|endswith|ltrimstr|rtrimstr"
     r"|index|rindex|indices|split|sub|gsub)\(|[!=]=)\s*\\?\"([^\"]*)\""
 )
-_OUTPUT_FLAG_RE = re.compile(r"-[qt]|--(?:jq|template)\b")
+_OUTPUT_FLAG_RE = re.compile(r"-[A-Za-z]*[qt]|--(?:jq|template)\b")
 
 
 class _Word(NamedTuple):

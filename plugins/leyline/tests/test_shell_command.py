@@ -376,6 +376,17 @@ def test_nested_watch_is_read_in_linear_time(repeats: int) -> None:
     assert time.perf_counter() - began < 0.5
 
 
+@pytest.mark.parametrize("flag", ["-x", "-tx", "-xn1", "-n1 -x", "--exec", "--exe"])
+def test_watch_in_exec_mode_reads_its_arguments_as_words(flag: str) -> None:
+    """Exec mode runs argv with no shell, so a quoted word stays one word."""
+    assert is_git_commit(f"watch {flag} env A='a b' git commit -m x")
+
+
+def test_a_value_that_holds_an_x_is_not_exec_mode() -> None:
+    """In ``-nx`` the x is the interval's value, so the rest is a script."""
+    assert is_git_commit("watch -nx 'cd repo; git commit -m x'")
+
+
 def test_watch_under_other_wrappers_still_reaches_the_commit() -> None:
     assert is_git_commit("sudo watch -n 5 nice git commit -m x")
     assert is_git_commit("watch watch watch watch watch git commit -m x")
