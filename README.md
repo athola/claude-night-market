@@ -8,9 +8,13 @@
 
 **Captured workflows for AI coding agents.** Night Market Flow
 packages how you plan, build, review, and ship software as skills,
-hooks, and agents you install one plugin at a time. It runs as a
-Claude Code plugin marketplace, and the same skills export to
-OpenClaw and ClawHub.
+hooks, and agents you install one plugin at a time. The skills are
+plain `SKILL.md` files that any agent can read. Claude Code gets the
+fullest install, as a plugin marketplace with hooks and slash
+commands, and the same skills export to OpenClaw and ClawHub.
+
+The book is online at
+[athola.github.io/night-market-flow](https://athola.github.io/night-market-flow).
 
 *Written for a practitioner: someone who already uses an AI coding
 agent and wants to know what these plugins do and whether to install
@@ -41,7 +45,9 @@ hooks, which is what macOS ships.
 /plugin install spec-kit@claude-night-market   # Spec-driven dev
 ```
 
-Run `claude --init-only` once after installing. It runs the plugins'
+The marketplace keeps its original name, `claude-night-market`, so
+install ids and each plugin's data directory are the same as before
+the rename. Run `claude --init-only` once after installing. It runs the plugins'
 Setup hooks, then exits. Updates are not automatic for third-party
 marketplaces. The [Installation Guide][install] shows how to enable
 auto-update, and covers the one-command, `opkg`, and skill-files-only
@@ -52,20 +58,46 @@ install paths.
 
 ### Other Agents
 
-The skills are plain `SKILL.md` files, so any agent that reads them
-can use them: point it at `plugins/{plugin}/skills/`, install with
-`opkg`, or use the OpenClaw and ClawHub packages in
-[`bridge/openclaw`](bridge/openclaw/README.md). Hooks, the context and
-loop bands, and slash commands are Claude Code extras. Some plugins
-also run on their own: `hookify` rules through
-`plugins/hookify/scripts/hookify_check.py`, `phantom` against any
-OpenAI-compatible model with `--provider`, and `egregore` with any
-agent CLI named in `.egregore/config.json`.
+Any agent that reads `SKILL.md` files can use the skills. Pick the
+route that fits your tool:
+
+```bash
+# Codex, Cursor, Gemini CLI and others: point the agent at the skills
+git clone https://github.com/athola/night-market-flow
+#   then have it read plugins/<plugin>/skills/<skill>/SKILL.md
+
+# OpenPackage
+opkg i gh@athola/night-market-flow --plugins sanctum,pensive
+
+# OpenClaw and NemoClaw, from ClawHub
+openclaw skills install night-market
+```
+
+Hooks, slash commands, and the context and loop bands are Claude
+Code extras, so the TDD gates and safety guards below do not run
+elsewhere. A few plugins have their own entry points that work with
+any agent or model:
+
+- **hookify:** `plugins/hookify/scripts/hookify_check.py` checks a
+  command, file edit or prompt against your rules and exits 2 on a
+  block, so it fits any agent's pre-run hook or CI.
+- **phantom:** `--provider openai-compatible --base-url ...` drives
+  computer use with any vision model behind an OpenAI-style API,
+  local servers included.
+- **conjure:** any agent can host the War Room, and
+  `WAR_ROOM_FALLBACK_CMD` names the CLI for its fallback seat.
+- **egregore:** `agent.relaunch_command` and `agent.judge_command` in
+  `.egregore/config.json` name the agent the watchdog restarts and the
+  model that judges each task.
+- **herald:** `DOUBLE_SHOT_LATTE_JUDGE_CMD` picks the CLI for the
+  Stop-hook second opinion.
 
 ## Everyday Use
 
 Night Market Flow is built around the loop you already work in.
-A typical feature runs end to end on a handful of commands:
+A typical feature runs end to end on a handful of commands. In
+Claude Code they are slash commands; in another agent, ask it to
+follow the skill of the same name.
 
 1. **Start a feature.** `/attune:mission` routes you through
    brainstorm, specify, plan, and execute phases.
@@ -111,10 +143,11 @@ dependencies pull their shared runtime automatically.
 (TDD enforcement, proof-of-work, scope guarding).
 
 **Utility** handles cross-cutting concerns: `conserve` (context
-and token optimization), `conjure` (delegation to seven external
-model CLIs plus a local runner), `hookify` (a behavioral rules
-engine with a security catalog), `egregore` (autonomous agent
-orchestration), `herald` (notifications), and `oracle` (local ML
+and token optimization), `conjure` (hands work from any host agent
+to seven external model CLIs plus a local runner), `hookify` (a
+behavioral rules engine with a security catalog, usable outside
+Claude Code), `egregore` (autonomous orchestration that can restart
+any agent CLI), `herald` (notifications), and `oracle` (local ML
 inference).
 
 **Domain** is where the day-to-day work happens: `pensive` (code
@@ -122,7 +155,8 @@ and architecture review), `attune` (project lifecycle), `spec-kit`
 (spec-driven development), `parseltongue` (Python), `minister`
 (GitHub issues and DORA metrics), `memory-palace` (knowledge
 organization), `archetypes` (architecture paradigms), `gauntlet`
-(codebase learning), `phantom` (computer use), `scribe`
+(codebase learning), `phantom` (computer use with any vision
+model), `scribe`
 (documentation and slop detection), `scry` (recordings), `tome`
 (research), and `cartograph` (codebase visualization).
 
@@ -144,7 +178,8 @@ The full skill, command, and agent inventory is in the
 > **Review any plugin before installing it.**
 
 Five guards reduce the blast radius, but none replace your own
-review:
+review. They run as Claude Code hooks; in another agent, wire
+`hookify_check.py` into its pre-run hook to get the rule checks.
 
 - **TDD gates** (`imbue`) block implementation writes that lack a
   failing test.
@@ -166,7 +201,7 @@ conflicting skill or hook, each paired with what checks it.
 
 ## Network and data
 
-Five parts of the marketplace reach off your machine. The two leyline
+Five parts of the project reach off your machine. The two leyline
 hooks are off until you turn them on in leyline's plugin options, which
 Claude Code shows when you enable the plugin and lists in `/config`
 (`claude plugin configure leyline` from a shell). Both use your existing
@@ -218,6 +253,8 @@ make lint && make test   # checks only; rewrites nothing
 make fix                 # ruff format + ruff check --fix
 ```
 
+Skills use the open `SKILL.md` format so they work beyond Claude
+Code; keep tool names in a skill as examples, not the only way.
 A plugin directory holds `.claude-plugin/plugin.json` (metadata)
 plus any of `commands/`, `skills/`, `hooks/`, `agents/`,
 `workflows/`, and `tests/`, with a `Makefile` and
@@ -231,6 +268,7 @@ Xcode's make 3.81 reports a green build it did not run.
 
 ## Documentation
 
+- [The book online](https://athola.github.io/night-market-flow)
 - [Installation Guide](book/src/getting-started/installation.md)
 - [Quick Start](book/src/getting-started/quick-start.md)
 - [Common Workflows][workflows]
@@ -255,7 +293,8 @@ health. Contribution guidelines are in the
 
 Night Market Flow started as a plugin marketplace for
 [Anthropic Claude Code][claude-code], which remains its most complete
-install path. It integrates with [github/spec-kit][spec-kit-upstream]
+install path. Its skills also ship to [OpenClaw][openclaw] through
+ClawHub. It integrates with [github/spec-kit][spec-kit-upstream]
 (v1.4.0) and [obra/superpowers][superpowers-upstream] (v7.0.2, see
 the [integration guide][superpowers-doc]). Its AI involvement is declared
 under the [Quillx][quillx] disclosure standard as 3/5 (Adapted):
@@ -273,3 +312,4 @@ human-directed, AI-generated, and meaningfully edited.
 [superpowers-doc]: book/src/reference/superpowers-integration.md
 [quillx]: https://github.com/QAInsights/Quillx
 [install]: book/src/getting-started/installation.md
+[openclaw]: bridge/openclaw/README.md
