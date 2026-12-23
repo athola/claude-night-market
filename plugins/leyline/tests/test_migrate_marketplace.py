@@ -495,6 +495,14 @@ class TestSessionStart:
             assert time.monotonic() < deadline, (install.state / "log.txt").read_text()
             time.sleep(0.05)
 
+    def _wait_for_failures(self, install: Install, count: int) -> None:
+        """Wait until the background run that a session started has ended."""
+        log = install.state / "log.txt"
+        deadline = time.monotonic() + 30
+        while log.read_text().count("No longer in the marketplace") < count:
+            assert time.monotonic() < deadline, log.read_text()
+            time.sleep(0.05)
+
     def test_it_announces_then_moves_then_reports(self, install: Install) -> None:
         """GIVEN an install under the old name
         WHEN sessions start today, tomorrow, and after the move
@@ -561,13 +569,27 @@ class TestSessionStart:
         source = json.loads(install.known.read_text())[NEW]["source"]
         assert source == {"repo": f"athola/{NEW}"}
 
+    @pytest.mark.parametrize("name", ["known", "outcome"])
+    def test_a_half_written_record_is_left_for_the_next_session(
+        self, install: Install, name: str
+    ) -> None:
+        """A session can open while a move is writing these files."""
+        install.state.mkdir(parents=True)
+        path = {"known": install.known, "outcome": install.state / "outcome.json"}[name]
+        whole = path.read_text() if path.exists() else '{"plugins": 3, "notes": []}'
+        path.write_text(whole[: len(whole) // 2])
+        assert install.hook() == ""
+        path.write_text(whole)
+        assert install.hook() != ""
+
     def test_it_gives_up_after_three_tries(self, install: Install) -> None:
         install.plugins({"retired": True})
         install.hook()
         said = []
-        for _ in range(5):
+        for attempt in range(1, 6):
             install.tomorrow()
             said.append(install.hook())
+            self._wait_for_failures(install, min(attempt, 3))
         assert ["background" in s for s in said] == [True] * 3 + [False] * 2
         assert "still work" in said[3]
         assert said[4] == ""

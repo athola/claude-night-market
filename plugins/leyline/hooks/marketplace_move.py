@@ -14,6 +14,7 @@ nothing left to do. ADR-0034 says when to delete it.
 
 from __future__ import annotations
 
+import contextlib
 import importlib
 import json
 import os
@@ -117,4 +118,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    # A session can open while Claude Code or a running move is writing one of
+    # these files. The next session reads it whole.
+    with contextlib.suppress(json.JSONDecodeError):
+        main()
