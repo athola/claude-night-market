@@ -45,6 +45,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Prompt hooks no longer time out while a session starts.** hookify,
+  egregore, memory-palace and sanctum get 15 s on UserPromptSubmit instead
+  of 5 s, because a hook that normally takes 0.8 s was killed at 5.4 s on a
+  session's first prompt. imbue's scope guard keeps its 30 s and launches
+  at most 12 programs to measure a branch instead of 33, and 2 to reuse
+  its cache.
 - **`/leyline:reinstall-all-plugins` keeps saved data.** It ran a plain
   `claude plugin uninstall`, which deletes the plugin's data directory. It
   now passes `--keep-data`.
