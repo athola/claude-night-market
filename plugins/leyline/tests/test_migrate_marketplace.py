@@ -9,12 +9,14 @@ enabled one needs cannot be disabled.
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import subprocess
 import sys
 import time
 from pathlib import Path
+from types import ModuleType
 
 import pytest
 
@@ -198,7 +200,8 @@ class Install:
         """Make the hook's wait be over."""
         progress = self.state / "progress.json"
         seen = json.loads(progress.read_text())
-        progress.write_text(json.dumps({**seen, "next": time.time() - 1}))
+        # Well past, because WSL sets the clock back by a second or two.
+        progress.write_text(json.dumps({**seen, "next": time.time() - 3600}))
 
     def enabled(self) -> dict[str, bool]:
         ids = json.loads(self.installed_file.read_text())["plugins"]
@@ -416,6 +419,21 @@ class TestScript:
         (install.state / "lock").write_text(str(dead.pid))
         assert install.run("--apply").returncode == 0
 
+    def test_an_old_lock_is_taken_over_whoever_has_its_pid(
+        self, install: Install
+    ) -> None:
+        """A pid is reused after a restart."""
+        install.state.mkdir(parents=True)
+        lock = install.state / "lock"
+        lock.write_text(str(os.getpid()))
+        os.utime(lock, (1, 1))
+        assert install.run("--apply").returncode == 0
+
+    def test_a_missing_claude_is_named(self, install: Install) -> None:
+        result = install.run("--apply", PATH="/nonexistent")
+        assert result.returncode == 1
+        assert "not on PATH" in result.stderr
+
     def test_auto_update_is_reported(self, install: Install) -> None:
         install.source({"source": "github", "repo": f"athola/{OLD}"}, autoUpdate=True)
         assert "Auto-update" in install.run("--apply").stdout
@@ -484,6 +502,65 @@ class TestScript:
         before = install.settings.read_text()
         install.run("--apply")
         assert (install.state / "backup" / "settings.json").read_text() == before
+
+
+class TestDataWithoutLinks:
+    """Some Windows setups refuse links, so the data is copied instead."""
+
+    @pytest.fixture
+    def move(self, install: Install, monkeypatch: pytest.MonkeyPatch) -> ModuleType:
+        spec = importlib.util.spec_from_file_location("migrate_without_links", SCRIPT)
+        assert spec is not None and spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(install.home))
+
+        def refuse(*args: object, **kwargs: object) -> None:
+            raise OSError("A required privilege is not held by the client")
+
+        monkeypatch.setattr(module.Path, "symlink_to", refuse)
+        return module
+
+    def test_the_data_is_copied_and_the_user_is_told(
+        self, install: Install, move: ModuleType
+    ) -> None:
+        old = install.store("oracle", "capture")
+        venv = install.data / f"oracle-{OLD}" / "venv"
+        venv.mkdir()
+        (venv / "pyvenv.cfg").write_text("home = /usr/bin")
+        assert "copied" in move.share_data("oracle")
+        assert old.read_text() == "capture"
+        new = install.data / f"oracle-{NEW}"
+        assert (new / "data" / "note.md").read_text() == "capture"
+        assert not (new / "venv").exists(), "a virtual environment cannot be moved"
+
+    def test_a_plugin_with_no_data_needs_no_note(
+        self, install: Install, move: ModuleType
+    ) -> None:
+        assert move.share_data("herald") is None
+
+    def test_a_copy_that_was_cut_short_is_made_again(
+        self, install: Install, move: ModuleType, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """GIVEN a copy that stopped partway
+        WHEN the move runs again
+        THEN the new name gets all of the data, not the part that was copied
+        """
+        install.store("herald", "capture")
+
+        def stop(source: Path, target: Path, **kwargs: object) -> None:
+            Path(target).mkdir()
+            (Path(target) / "part").write_text("")
+            raise KeyboardInterrupt
+
+        with monkeypatch.context() as cut_short:
+            cut_short.setattr(move.shutil, "copytree", stop)
+            with pytest.raises(KeyboardInterrupt):
+                move.share_data("herald")
+        move.share_data("herald")
+        new = install.data / f"herald-{NEW}"
+        assert (new / "data" / "note.md").read_text() == "capture"
+        assert not (new / "part").exists()
 
 
 class TestSessionStart:

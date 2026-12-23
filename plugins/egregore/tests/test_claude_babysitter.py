@@ -301,3 +301,19 @@ class TestAnotherJudge:
             task={"id": "T1"}, diff="d"
         )
         assert verdict == "BLOCKED"
+
+    @pytest.mark.parametrize("answer", ["{not json}", "Verdict: {PASS}"])
+    def test_braces_that_are_not_an_object_still_block(self, answer: str) -> None:
+        cli = FakeCli(0, answer)
+        verdict, _, _ = ClaudeBabysitter(runner=cli, judge_cmd=["x"])(
+            task={"id": "T1"}, diff="d"
+        )
+        assert verdict == "BLOCKED"
+
+    def test_a_command_that_cannot_be_split_keeps_the_claude_cli(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv("EGREGORE_JUDGE_CMD", 'llm "unclosed')
+        cli = FakeCli(0, envelope("PASS"))
+        ClaudeBabysitter(runner=cli)(task={"id": "T1"}, diff="d")
+        assert cli.argv[0][0] == "claude"

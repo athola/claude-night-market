@@ -15,7 +15,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from _git_repo import commit_lines, forked_repo, git_env
+from _git_repo import commit_lines, forked_repo, git, git_env
 
 HOOK = Path(__file__).resolve().parents[3] / "hooks" / "user-prompt-submit.sh"
 PROMPT = '{"prompt": "add a feature"}\n'
@@ -92,3 +92,26 @@ def test_a_new_commit_is_measured(repo: Path) -> None:
     moved, calls = _run(repo)
     assert _numstat_runs(calls) == 1
     assert "RED" in moved
+
+
+@pytest.mark.parametrize("runs", [1, 2], ids=["measured", "reused"])
+def test_only_added_files_count_as_new(repo: Path, runs: int) -> None:
+    """GIVEN a branch that adds 16 files, one binary, and edits one
+    WHEN the hook measures it, or reuses the measurement
+    THEN 16 are new, and the binary file adds no lines
+    """
+    commit_lines(repo, "kept.txt", 3)
+    git(repo, "branch", "-f", "main")
+    (repo / "blob.bin").write_bytes(bytes(range(256)) * 20)
+    for n in range(15):
+        (repo / f"new{n}.txt").write_text("a\nb\n")
+    (repo / "kept.txt").write_text("edited\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "work")
+    for _ in range(runs):
+        context, calls = _run(repo)
+    assert _numstat_runs(calls) == (runs == 1)
+    assert "New files: 16 (RED" in context
+    cached = next((repo.parent / "cache" / "imbue").glob("scope-guard-diff-*.txt"))
+    # 15 files of 2 lines, then 3 lines replaced by 1.
+    assert cached.read_text().splitlines()[1] == "34 16"

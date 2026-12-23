@@ -1245,3 +1245,7 @@ class TestCustomJudgeCommand:
     @pytest.mark.unit
     def test_a_claude_result_wrapper_that_is_not_json_falls_back(self):
         assert dsl._parse_verdict('{"result": "not json"}') is None
+
+    @pytest.mark.unit
+    def test_braces_in_prose_that_are_not_json_fall_back(self):
+        assert dsl._parse_verdict("I would say {continue}.") is None

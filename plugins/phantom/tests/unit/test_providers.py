@@ -193,6 +193,25 @@ class TestMessageTranslation:
         url = image_message["content"][1]["image_url"]["url"]
         assert url == "data:image/png;base64,AAA"
 
+    def test_an_image_with_no_data_adds_no_image_message(self):
+        chat = oc.to_chat_messages(
+            [
+                {
+                    "role": "user",
+                    "content": [
+                        {
+                            "type": "tool_result",
+                            "tool_use_id": "c1",
+                            "content": [{"type": "image", "source": {}}],
+                        }
+                    ],
+                }
+            ]
+        )
+        assert chat == [
+            {"role": "tool", "tool_call_id": "c1", "content": "(no output)"}
+        ]
+
     def test_an_empty_error_result_still_says_error(self):
         text, images = oc._tool_result_parts(
             {"type": "tool_result", "tool_use_id": "c", "content": [], "is_error": True}

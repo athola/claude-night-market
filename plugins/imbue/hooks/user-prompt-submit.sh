@@ -224,7 +224,9 @@ main() {
     case "${measured_at}" in
       "" | *[!0-9]*) measured_at=0 ;;
     esac
-    if [ "$((now - measured_at))" -lt "${CACHE_TTL}" ]; then
+    # A negative age means the clock was set back, which WSL does often.
+    cache_age=$((now - measured_at))
+    if [ "${cache_age}" -ge 0 ] && [ "${cache_age}" -lt "${CACHE_TTL}" ]; then
       case "${levels}" in
         lines=*zone=[012])
           if _should_announce "${announce_key}" "${levels}"; then

@@ -195,7 +195,12 @@ def share_data(plugin: str) -> str | None:
         if _is_empty(new):
             return None
         new.rename(old)
-        shutil.copytree(old, new, symlinks=True, ignore=_is_venv)
+        # Under another name until it is whole: a run that finds data under
+        # both names leaves both as they are.
+        part = data / f"{new.name}.part"
+        shutil.rmtree(part, ignore_errors=True)
+        shutil.copytree(old, part, symlinks=True, ignore=_is_venv)
+        part.rename(new)
         return f"{plugin}: data copied, because links are not allowed here"
     return None
 
