@@ -99,7 +99,7 @@ elif args[0] == "install":
     pairs = [args[n + 1].split("=", 1) for n, a in enumerate(args) if a == "--config"]
     if pairs:
         configs = state["settings"].setdefault("pluginConfigs", {})
-        configs[args[-1]] = {"options": {k: json.loads(v) for k, v in pairs}}
+        configs[args[-1]] = {"options": {k: v if v[:1].isalpha() and v not in ("true", "false") else json.loads(v) for k, v in pairs}}
 elif args[0] == "disable":
     name, market = args[-1].split("@")
     for other in installed:
@@ -419,6 +419,66 @@ class TestScript:
     def test_auto_update_is_reported(self, install: Install) -> None:
         install.source({"source": "github", "repo": f"athola/{OLD}"}, autoUpdate=True)
         assert "Auto-update" in install.run("--apply").stdout
+
+    def test_a_failed_install_leaves_no_disabled_plugin_on(
+        self, install: Install
+    ) -> None:
+        """The run stops there, and may not be repeated for a long time."""
+        result = install.run("--apply", FAIL_ON=f"install herald@{NEW}")
+        assert result.returncode == 1
+        assert "boom" in result.stderr
+        assert install.enabled()[f"scry@{NEW}"] is False
+
+    @pytest.mark.parametrize(
+        "other",
+        [
+            {"source": "github", "repo": f"someone-else/{NEW}"},
+            {"source": "github", "repo": f"athola/{NEW}", "ref": "v2"},
+        ],
+        ids=["another-repository", "another-ref"],
+    )
+    def test_the_new_name_must_come_from_the_same_source(
+        self, install: Install, other: dict
+    ) -> None:
+        """GIVEN a marketplace already added under the new name
+        WHEN it is not the renamed source
+        THEN nothing is installed from it
+        """
+        known = json.loads(install.known.read_text())
+        known[NEW] = {"source": other, "installLocation": "/elsewhere"}
+        install.known.write_text(json.dumps(known))
+        result = install.run("--apply")
+        assert result.returncode == 1
+        assert "different source" in result.stderr
+        assert install.changes() == []
+
+    def test_the_same_source_under_the_new_name_is_used(self, install: Install) -> None:
+        known = json.loads(install.known.read_text())
+        known[NEW] = {"source": {"source": "github", "repo": f"athola/{NEW}"}}
+        install.known.write_text(json.dumps(known))
+        result = install.run("--apply")
+        assert result.returncode == 0, result.stderr
+        assert install.enabled() == MOVED
+
+    def test_credentials_are_not_printed(self, install: Install) -> None:
+        """The hook keeps this output in a log file."""
+        url = f"https://me:s3cret@h.test/a/{OLD}.git"
+        install.source({"source": "git", "url": url})
+        settings = json.loads(install.settings.read_text())
+        settings["pluginConfigs"] = {f"leyline@{OLD}": {"options": {"key": "t0ken"}}}
+        install.settings.write_text(json.dumps(settings))
+        for step in ("install --config", "marketplace add https"):
+            result = install.run("--apply", FAIL_ON=step)
+            assert result.returncode == 1
+            assert "boom" in result.stderr
+            assert "s3cret" not in result.stdout + result.stderr
+            assert "t0ken" not in result.stdout + result.stderr
+
+    def test_only_the_user_can_read_its_files(self, install: Install) -> None:
+        """They hold the marketplace URL and a copy of the user's settings."""
+        install.state.mkdir(parents=True, mode=0o755)
+        install.run("--apply")
+        assert install.state.stat().st_mode & 0o077 == 0
 
     def test_claude_codes_records_are_backed_up(self, install: Install) -> None:
         before = install.settings.read_text()

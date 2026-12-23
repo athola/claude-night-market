@@ -69,8 +69,9 @@ print mode and SDK sessions. `NIGHT_MARKET_FLOW_NO_MIGRATE=1` turns it
 off.
 
 **The script stops before the first change when it cannot finish:**
-a pin from before the rename, a source setting it does not know, a plugin
-installed for one project, or a plugin the marketplace no longer has.
+a pin from before the rename, a source setting it does not know, a new
+name that was already added from a different source, a plugin installed
+for one project, or a plugin the marketplace no longer has.
 
 ## Alternatives rejected
 

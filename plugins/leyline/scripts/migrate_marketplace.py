@@ -31,6 +31,7 @@ import argparse
 import contextlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -63,6 +64,17 @@ def state_dir() -> Path:
     return Path(base) / NEW
 
 
+def make_state_dir() -> Path:
+    """Create the state directory, readable by the user alone, and return it.
+
+    It holds a copy of the user's settings and the marketplace URL.
+    """
+    path = state_dir()
+    path.mkdir(parents=True, exist_ok=True)
+    path.chmod(0o700)
+    return path
+
+
 def read_json(path: Path) -> Json:
     """Return a JSON object from *path*, or an empty one when it is absent."""
     if not path.exists():
@@ -77,6 +89,15 @@ def _plugins_file(name: str) -> Json:
 
 def _name(plugin_id: str) -> str:
     return plugin_id.partition("@")[0]
+
+
+def _redact(text: str, args: tuple[str, ...] = ()) -> str:
+    """Hide URL credentials, and the option values in *args*, from *text*."""
+    for flag, pair in zip(args, args[1:]):
+        key, _, value = pair.partition("=")
+        if flag == "--config" and value:
+            text = text.replace(pair, f"{key}=***").replace(value, "***")
+    return re.sub(r"://[^/\s@]+@", "://***@", text)
 
 
 def _claude(*args: str, cwd: Path | None = None) -> str:
@@ -96,9 +117,10 @@ def _claude(*args: str, cwd: Path | None = None) -> str:
             check=False,
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
-        raise MigrationError(f"{shown}: {exc}") from exc
+        raise MigrationError(_redact(f"{shown}: {exc}", args)) from exc
     if done.returncode != 0:
-        raise MigrationError(f"{shown}: {(done.stderr or done.stdout).strip()}")
+        said = (done.stderr or done.stdout).strip()
+        raise MigrationError(_redact(f"{shown}: {said}", args))
     return done.stdout
 
 
@@ -190,6 +212,7 @@ class Plan:
         self.registered = OLD in known
         self.staged = self._is_stage(known.get(NEW, {}))
         self.has_new = NEW in known
+        self.new_source = known.get(NEW, {}).get("source", {})
         # Removing the old marketplace removes its entry. The source is kept
         # beside the staged copy until the last step needs it.
         self.entry = known.get(OLD) or read_json(state_dir() / "source.json")
@@ -223,9 +246,18 @@ class Plan:
 
     def check(self) -> None:
         """Raise when the move cannot be completed, before anything changes."""
-        add_arguments(self.entry["source"])
+        expected = add_arguments(self.entry["source"])
         if not self.registered:
             return
+        if (
+            self.has_new
+            and not self.staged
+            and add_arguments(self.new_source) != expected
+        ):
+            raise MigrationError(
+                f"{NEW} is already added from a different source than {OLD}. "
+                "Nothing was moved."
+            )
         manifest = read_json(self.catalog / ".claude-plugin" / "marketplace.json")
         if manifest.get("name") != NEW:
             ref = self.entry["source"].get("ref")
@@ -261,7 +293,7 @@ class Plan:
     def describe(self) -> None:
         """Print what a run would do."""
         source = " ".join(add_arguments(self.entry["source"]))
-        print(f"{OLD} -> {NEW}, from {source}")
+        print(_redact(f"{OLD} -> {NEW}, from {source}"))
         print(f"Plugins to move ({len(self.plugins)}): {', '.join(self.plugins)}")
         print("Saved data, options and the enabled state move with them.")
         if self.entry.get("autoUpdate"):
@@ -393,9 +425,13 @@ def apply(plan: Plan) -> list[str]:
         _add_local_copy(plan)
         notes = [note for plugin in plan.plugins if (note := share_data(plugin))]
         failures = _install(plan)
+        # Before stopping for a failure, so that no disabled plugin is left on.
+        try:
+            _match_enabled_state(plan)
+        except MigrationError as exc:
+            failures.append(str(exc))
         if failures:
             raise MigrationError("\n".join(failures))
-        _match_enabled_state(plan)
         _retire(plan)
     _use_real_source(plan)
     if plan.entry.get("autoUpdate"):
@@ -424,8 +460,7 @@ def _is_abandoned(lock: Path) -> bool:
 @contextlib.contextmanager
 def _only_run() -> Iterator[None]:
     """Hold a lock that keeps two sessions from moving one install at once."""
-    lock = state_dir() / "lock"
-    lock.parent.mkdir(parents=True, exist_ok=True)
+    lock = make_state_dir() / "lock"
     with contextlib.suppress(FileNotFoundError):
         if _is_abandoned(lock):
             lock.unlink()

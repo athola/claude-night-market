@@ -112,7 +112,7 @@ def main() -> None:
         _say(f"moving your plugins to {move.NEW} in the background.")
         _start()
     seen["next"] = now + DAY_S
-    home.mkdir(parents=True, exist_ok=True)
+    move.make_state_dir()
     progress.write_text(json.dumps(seen), encoding="utf-8")
 
 
