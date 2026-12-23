@@ -343,12 +343,32 @@ def from_chat_response(payload: dict[str, Any]) -> _Response:
     )
 
 
+def _opener() -> urllib.request.OpenerDirector:
+    """Return an opener for http and https alone.
+
+    The URL comes from ``--base-url``. ``urlopen`` would also read a
+    ``file:`` one, and would follow a redirect with the API key attached.
+    Plain http stays, because local model servers use it.
+    """
+    opener = urllib.request.OpenerDirector()
+    for handler in (
+        urllib.request.ProxyHandler(),
+        urllib.request.HTTPHandler(),
+        urllib.request.HTTPSHandler(),
+        urllib.request.HTTPErrorProcessor(),
+        urllib.request.HTTPDefaultErrorHandler(),
+        urllib.request.UnknownHandler(),
+    ):
+        opener.add_handler(handler)
+    return opener
+
+
 def _urllib_transport(
     url: str, headers: dict[str, str], body: bytes, timeout: float
 ) -> dict[str, Any]:
     request = urllib.request.Request(url, data=body, headers=headers, method="POST")
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310
+        with _opener().open(request, timeout=timeout) as response:
             data: dict[str, Any] = json.loads(response.read().decode("utf-8"))
             return data
     except urllib.error.HTTPError as e:

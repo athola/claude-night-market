@@ -11,7 +11,9 @@ from __future__ import annotations
 import email.message
 import io
 import json
+import threading
 import urllib.error
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from unittest.mock import MagicMock
 
 import pytest
@@ -310,7 +312,9 @@ class TestUrllibTransport:
                 return False
 
         monkeypatch.setattr(
-            oc.urllib.request, "urlopen", lambda req, timeout: _Resp(b'{"ok": 1}')
+            oc.urllib.request.OpenerDirector,
+            "open",
+            lambda self, req, timeout: _Resp(b'{"ok": 1}'),
         )
         assert oc._urllib_transport("http://x", {}, b"{}", 1.0) == {"ok": 1}
 
@@ -325,10 +329,10 @@ class TestUrllibTransport:
         ],
     )
     def test_failures_raise_provider_error(self, monkeypatch, error):
-        def fail(req, timeout):
+        def fail(self, req, timeout):
             raise error
 
-        monkeypatch.setattr(oc.urllib.request, "urlopen", fail)
+        monkeypatch.setattr(oc.urllib.request.OpenerDirector, "open", fail)
         with pytest.raises(ProviderError):
             oc._urllib_transport("http://x", {}, b"{}", 1.0)
 
@@ -341,7 +345,9 @@ class TestUrllibTransport:
                 return False
 
         monkeypatch.setattr(
-            oc.urllib.request, "urlopen", lambda req, timeout: _Resp(b"<html>")
+            oc.urllib.request.OpenerDirector,
+            "open",
+            lambda self, req, timeout: _Resp(b"<html>"),
         )
         with pytest.raises(ProviderError):
             oc._urllib_transport("http://x", {}, b"{}", 1.0)
@@ -438,3 +444,31 @@ def test_loop_config_defaults_stay_on_anthropic():
     config = LoopConfig()
     assert config.provider == "anthropic"
     assert config.base_url is None
+
+
+class TestTransportSchemes:
+    """The base URL comes from a flag, so it must not reach a local file."""
+
+    def test_a_file_url_is_refused(self, tmp_path):
+        secret = tmp_path / "secret.json"
+        secret.write_text('{"token": "x"}')
+        with pytest.raises(ProviderError, match="Could not reach"):
+            oc._urllib_transport(secret.as_uri(), {}, b"{}", 5)
+
+    def test_a_local_http_server_is_reached(self):
+        """Ollama and other local servers speak plain http."""
+
+        class Echo(BaseHTTPRequestHandler):
+            def do_POST(self):
+                body = self.rfile.read(int(self.headers["Content-Length"]))
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *args):
+                pass
+
+        with HTTPServer(("127.0.0.1", 0), Echo) as server:
+            threading.Thread(target=server.handle_request, daemon=True).start()
+            url = f"http://127.0.0.1:{server.server_port}/chat/completions"
+            assert oc._urllib_transport(url, {}, b'{"ok": 1}', 5) == {"ok": 1}
