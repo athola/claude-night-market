@@ -41,20 +41,15 @@ FONT_CANDIDATES=(
 readonly FONT_CANDIDATES
 
 # Subtitle plan: start_sec | end_sec | text
-# Aligned to skills-showcase.tape (~130s total: typing at 100ms/char
-# plus the script's Sleep directives).
+# Aligned to skills-showcase.tape (about 63 s: typing at 60 ms a character
+# plus the tape's Sleep directives).
 SUBS=(
-  "0.0:5.0:Open the night-market repo in a terminal"
-  "5.0:10.0:Set the stage — Claude CLI demonstration"
-  "10.0:15.0:Announce: starting an interactive Claude session"
-  "15.0:19.0:Launch claude with --dangerously-skip-permissions"
-  "19.0:28.0:Claude boots — 23 plugins, 188 skills auto-loaded"
-  "28.0:38.0:Ask: what skills does parseltongue offer?"
-  "38.0:73.0:Claude auto-discovers and summarizes parseltongue skills"
-  "73.0:84.0:Ask: how do I weave these into my workflow?"
-  "84.0:119.0:Claude shows real-world skill composition in action"
-  "119.0:125.0:Exit the interactive session"
-  "125.0:131.0:Powered by Night Market Flow — no manual /skill needed"
+  "0.0:4.5:Night Market Flow, in a real Claude Code session"
+  "4.5:11.0:Start Claude Code with a plugin installed"
+  "11.0:17.5:Ask what the parseltongue plugin offers"
+  "17.5:33.5:Claude already knows its skills and agents"
+  "33.5:43.0:Describe a problem instead"
+  "43.0:70.0:It picks the skills and the order to run them in"
 )
 readonly SUBS
 
