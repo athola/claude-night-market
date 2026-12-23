@@ -121,9 +121,11 @@ the description is too generic.
 
 ### Check across model sizes
 
-Activation behaves differently on Haiku vs Sonnet vs Opus.
-Test the skill on the model your users actually run. A skill
-that activates reliably on Opus may misfire on Haiku because
+Activation behaves differently on small, mid and large models
+(with Claude models: Haiku, Sonnet, Opus; with OpenAI: a mini
+model, a standard model, a frontier model). Test the skill on
+the model your users actually run. A skill that activates
+reliably on a frontier model may misfire on a small one because
 the smaller model is more keyword-dependent.
 
 ## Behavioral validation

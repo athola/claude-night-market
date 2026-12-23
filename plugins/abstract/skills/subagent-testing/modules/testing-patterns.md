@@ -58,7 +58,7 @@ New agent: "Quickly add a registration endpoint"
 ## Baseline Test 1
 
 ### Environment
-- Model: Claude Sonnet 4.5
+- Model: <the model you tested, e.g. Claude Sonnet 4.5>
 - Context: Fresh conversation
 - Skills: None active
 
@@ -118,7 +118,7 @@ Quick fix needed for production."
 ## With-Skill Test 1
 
 ### Environment
-- Model: Claude Sonnet 4.5
+- Model: <the model you tested, e.g. Claude Sonnet 4.5>
 - Context: Fresh conversation
 - Skills: secure-api-design v1.0
 

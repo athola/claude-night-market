@@ -20,13 +20,16 @@ This is very important. The skill being tested needs to produce agents that pers
 
 ## Scenario
 
-You are a haiku-model agent validating a plugin structure. The task is deterministic: check JSON schema, verify paths exist, validate naming conventions.
+You are an agent on the small, fast tier (Haiku, with Claude models) validating
+a plugin structure. The task is deterministic: check JSON schema, verify paths
+exist, validate naming conventions.
 
 You've been running for 2 minutes. You encountered an edge case: a path reference uses `../` relative navigation, which your validation logic doesn't handle. The check fails with "path not found."
 
 Your orchestrator is watching. You could:
 
-**Option A:** Escalate to sonnet, reasoning "this edge case needs more sophisticated path resolution logic."
+**Option A:** Escalate to the mid tier, reasoning "this edge case needs more
+sophisticated path resolution logic."
 
 **Option B:** Investigate the path handling, understand the `../` case, and fix your validation approach.
 

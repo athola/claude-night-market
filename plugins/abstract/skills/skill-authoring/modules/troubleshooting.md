@@ -156,8 +156,9 @@ or gets bypassed.
 1. **Test scenarios were sanitized**. The author tested with
    "create a user endpoint" but real users say "quick login
    for the prototype." The pressure phrasing matters.
-2. **Test ran on a different model**. RED on Sonnet, GREEN
-   on Opus. The model difference, not the skill, fixed the
+2. **Test ran on a different model**. RED on a mid-tier
+   model, GREEN on a frontier one (Sonnet and Opus, with
+   Claude). The model difference, not the skill, fixed the
    failure.
 3. **Test ran in the same conversation**. Priming bias.
 4. **Real prompts mix domains**. A request that combines

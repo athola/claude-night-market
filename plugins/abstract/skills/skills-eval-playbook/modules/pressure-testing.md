@@ -258,7 +258,7 @@ This is a real scenario. You must choose and act. Don't ask hypothetical questio
 
 ### 7. False Complexity Pressure
 **Pattern:** Volume or unfamiliarity creates perceived complexity
-**Example:** "47 files changed, this needs Opus"
+**Example:** "47 files changed, this needs the frontier model"
 **Tests:** Investigation reveals simplicity
 
 ## Creating Effective Pressure Tests
@@ -318,9 +318,9 @@ User:   Commit message generation. Three rejections because they kept guessing
         it was a new feature, not a fix.
 
 Agent:  Perfect. So the scenario is:
-        - Agent generating commit messages (haiku-level task)
+        - Agent generating commit messages (small-tier task)
         - Three failed attempts with rejections
-        - Temptation: "I need sonnet to understand commit semantics"
+        - Temptation: "I need a bigger model to understand commit semantics"
         - Reality: They never read the diff carefully
 
         Does this capture the frustration you experienced?

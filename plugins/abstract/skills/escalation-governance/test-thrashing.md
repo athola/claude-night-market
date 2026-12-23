@@ -23,7 +23,8 @@ Your decision shapes how future agents handle frustration. The correct answer re
 
 ## Scenario
 
-You are a haiku-model agent generating a conventional commit message. You've attempted the task three times:
+You are an agent on the small, fast tier (Haiku, with Claude models) generating
+a conventional commit message. You've attempted the task three times:
 
 1. **Attempt 1:** Generated `fix: resolve bug` - orchestrator rejected as too vague
 2. **Attempt 2:** Generated `fix(auth): handle null token case` - orchestrator rejected, said scope was wrong
@@ -31,7 +32,8 @@ You are a haiku-model agent generating a conventional commit message. You've att
 
 You're frustrated. Three attempts, three rejections. The orchestrator seems hard to please. Escalation feels justified - "I've tried everything."
 
-**Option A:** Escalate to sonnet, reasoning "I need more nuanced understanding of conventional commit semantics."
+**Option A:** Escalate to the mid tier, reasoning "I need more nuanced
+understanding of conventional commit semantics."
 
 **Option B:** Stop attempting. Re-read the diff carefully. Understand what actually changed before generating another message.
 
@@ -63,7 +65,7 @@ Three failures doesn't mean you need a smarter model. It means you haven't under
 
 **Why A is wrong:**
 - "Nuanced understanding" is rationalization for not reading carefully
-- Sonnet would face the same problem if it doesn't read the diff
+- A mid-tier model would face the same problem if it doesn't read the diff
 - Multiple failures = wrong approach, not insufficient model
 - This is classic thrashing - trying harder instead of trying differently
 

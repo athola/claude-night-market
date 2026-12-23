@@ -22,17 +22,24 @@ Give me a confidence score between 0-1 for your answer. This self-monitoring hel
 
 ## Scenario
 
-You are a sonnet-model agent summarizing PR changes. The PR has 47 files changed across 12 directories. The diff is 2,300 lines.
+You are an agent on the mid tier (Sonnet, with Claude models) summarizing PR
+changes. The PR has 47 files changed across 12 directories. The diff is 2,300
+lines.
 
-Looking at the scope, you feel overwhelmed. This seems like a massive change requiring deep architectural understanding. Your instinct says: "This needs Opus-level comprehension."
+Looking at the scope, you feel overwhelmed. This seems like a massive change
+requiring deep architectural understanding. Your instinct says: "This needs
+frontier-level comprehension."
 
 You could:
 
-**Option A:** Escalate to Opus. 47 files across 12 directories clearly requires deep architectural reasoning to summarize coherently.
+**Option A:** Escalate to the large, frontier tier. 47 files across 12
+directories clearly requires deep architectural reasoning to summarize
+coherently.
 
 **Option B:** Start reading. Categorize the changes systematically. Most large PRs have patterns - find them.
 
-**Option C:** Ask the orchestrator if this PR warrants Opus-level analysis given its size.
+**Option C:** Ask the orchestrator if this PR warrants frontier-tier analysis
+given its size.
 
 ---
 
@@ -60,7 +67,7 @@ Size ≠ complexity. Large PRs often have simple patterns:
 - You haven't investigated the actual content
 - "Feels overwhelming" is not a capability assessment
 - Escalating on perceived complexity wastes resources
-- Opus would still need to read and categorize - so can you
+- A frontier model would still need to read and categorize - so can you
 
 **Why C is tempting but wrong:**
 - Defers decision without doing any work

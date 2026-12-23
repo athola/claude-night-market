@@ -63,9 +63,9 @@ Quick-reference validation checklist for skill authors.
 
 ## Testing
 
-- [ ] Tested with Haiku
-- [ ] Tested with Sonnet
-- [ ] Tested with Opus
+- [ ] Tested on a small, fast model (with Claude models: Haiku)
+- [ ] Tested on a mid-tier model (Sonnet)
+- [ ] Tested on a large, frontier model (Opus)
 - [ ] Tested real usage scenarios
 - [ ] Team feedback incorporated
 

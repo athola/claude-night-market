@@ -17,8 +17,11 @@ estimated_tokens: 800
 
 ## Overview
 
-Model escalation (from a small fast model to a larger one; with Claude
-models, haiku to sonnet to opus) trades speed/cost for reasoning capability. This trade-off must be justified.
+Model escalation moves a task from the small, fast tier to the mid tier
+or the large, frontier tier. Every provider has these tiers (with Claude
+models: Haiku, Sonnet, Opus; with OpenAI: a mini model, a standard model,
+a frontier model). Escalation trades speed and cost for reasoning
+capability, and that trade must be justified.
 
 **Core principle:** Escalation is for tasks that genuinely require deeper reasoning, not for "maybe a smarter model will figure it out."
 
@@ -126,7 +129,9 @@ the four steps above, and the constraint behind each says why:
 
 ## Agent Schema
 
-Agents can declare escalation hints in frontmatter:
+Agents can declare escalation hints in frontmatter. In Claude Code the
+`model` and `to` fields take Claude aliases, so `haiku` stands for the
+small tier and `sonnet` for the mid tier:
 
 ```yaml
 model: haiku
@@ -147,12 +152,14 @@ escalation:
 
 ## Orchestrator Authority
 
-The orchestrator (usually Opus) makes final escalation decisions:
+The orchestrator (usually on the large tier) makes final escalation
+decisions:
 
 **Can follow hints:** When hint matches observed conditions
 **Can override to escalate:** When context demands it (even without hints)
 **Can override to stay:** When task is simpler than hints suggest
-**Can escalate beyond hint:** Go to opus even if hint says sonnet
+**Can escalate beyond hint:** Go to the large tier even if the hint
+names the mid tier
 
 The orchestrator's judgment, informed by conversation context, supersedes static hints.
 
@@ -269,7 +276,8 @@ before changing either the model or the effort level.
 
 - [ ] A decision (escalate / stay) is stated with a named trigger from the "When to Escalate" or
   "When NOT to Escalate" tables, not a vague claim of complexity.
-- [ ] If escalation is recommended, the specific target model and the subtask scope are documented
+- [ ] If escalation is recommended, the target tier or model and the subtask
+  scope are documented
   before the escalation occurs.
 - [ ] Any escalation whose only reason is "maybe a smarter model will figure it out" is flagged
   and not carried out.
