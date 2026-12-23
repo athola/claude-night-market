@@ -1,4 +1,4 @@
-# Feature Review Configuration for Claude Night Market
+# Feature Review Configuration for Night Market Flow
 # Plugin marketplace for Claude Code - optimized for LLM tooling development
 #
 # This configuration reflects the unique needs of an LLM plugin ecosystem:
@@ -97,7 +97,7 @@ research:
 
 # ─────────────────────────────────────────────────────────────────
 # GITHUB INTEGRATION
-# Configured for claude-night-market repository
+# Configured for night-market-flow repository
 # ─────────────────────────────────────────────────────────────────
 
 github:
@@ -273,7 +273,7 @@ backlog:
 
 # ─────────────────────────────────────────────────────────────────
 # PLUGIN-SPECIFIC SETTINGS
-# Custom settings for claude-night-market
+# Custom settings for night-market-flow
 # ─────────────────────────────────────────────────────────────────
 
 plugins:

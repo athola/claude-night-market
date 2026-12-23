@@ -252,7 +252,7 @@ the forbidden calls and the refuse-with-`next` convention are in
   `version`, `description`, `owner`, and a `plugins` array of
   `{name, source: "./plugins/<dir>", description, version, keywords}`.
 - Install: `/plugin marketplace add athola/night-market-flow`
-  (README quick start), then `/plugin install <name>@claude-night-market`.
+  (README quick start), then `/plugin install <name>@night-market-flow`.
   The install form is documented in the book's getting-started pages.
   Re-verify there if it fails.
 - Version lockstep: one ecosystem version fans out from marketplace.json
@@ -391,6 +391,6 @@ rg -n 'create-plugin' Makefile docs/plugin-development-guide.md
 ```
 
 Unverified/candidate items are labeled inline: the
-`/plugin install <name>@claude-night-market` form (book-documented, not
+`/plugin install <name>@night-market-flow` form (book-documented, not
 exercised here) and the explanation that metadata.json dependency ranges
 form a separate semver namespace (observed, not specified anywhere).

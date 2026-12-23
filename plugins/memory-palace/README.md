@@ -28,7 +28,7 @@ The three layers work together.
 ## Installation
 
 ```bash
-claude plugins add memory-palace@claude-night-market
+claude plugins add memory-palace@night-market-flow
 ```
 
 ## Quick Start

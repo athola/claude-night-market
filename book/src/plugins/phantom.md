@@ -36,7 +36,7 @@ keyboard, and screen reading. Follow these precautions:
 ## Installation
 
 ```bash
-/plugin install phantom@claude-night-market
+/plugin install phantom@night-market-flow
 ```
 
 ## Skills

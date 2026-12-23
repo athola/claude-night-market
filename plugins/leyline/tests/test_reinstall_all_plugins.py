@@ -193,11 +193,11 @@ class TestCategorizePlugins:
         When categorize_plugins is called
         Then the marketplace should be extracted correctly.
         """
-        plugins = {"test@claude-night-market": [{"version": "1.0.0"}]}
+        plugins = {"test@night-market-flow": [{"version": "1.0.0"}]}
 
         reinstallable, _ = reinstall_all_plugins.categorize_plugins(plugins)
 
-        assert reinstallable[0]["marketplace"] == "claude-night-market"
+        assert reinstallable[0]["marketplace"] == "night-market-flow"
 
     @pytest.mark.bdd
     def test_categorize_handles_no_marketplace(self) -> None:
@@ -340,7 +340,7 @@ class TestGenerateScript:
         script_content = mock_write.call_args[0][0]
         assert "#!/bin/bash" in script_content
         assert "test@market" in script_content
-        assert "claude plugin uninstall" in script_content
+        assert "claude plugin uninstall --keep-data" in script_content
         assert "claude plugin install" in script_content
 
     @patch("pathlib.Path.write_text")
@@ -386,6 +386,8 @@ class TestExecuteReinstall:
 
         # Should have called uninstall and install for each plugin
         assert mock_run.call_count == EXPECTED_SUBPROCESS_CALLS
+        # A plain uninstall deletes the plugin's saved data.
+        assert mock_run.call_args_list[0].args[0][2:4] == ["uninstall", "--keep-data"]
 
         captured = capsys.readouterr()
         assert "[OK]" in captured.out

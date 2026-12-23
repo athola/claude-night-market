@@ -50,16 +50,16 @@ Install plugins based on your needs:
 
 ```bash
 # Git and workspace operations
-/plugin install sanctum@claude-night-market
+/plugin install sanctum@night-market-flow
 
 # Specification-driven development
-/plugin install spec-kit@claude-night-market
+/plugin install spec-kit@night-market-flow
 
 # Code review toolkit
-/plugin install pensive@claude-night-market
+/plugin install pensive@night-market-flow
 
 # Python development
-/plugin install parseltongue@claude-night-market
+/plugin install parseltongue@night-market-flow
 ```
 
 ## Step 4: Verify Installation
@@ -114,37 +114,67 @@ installed. Without hooks, the TDD gates and safety guards do not run.
 ## Updates
 
 Auto-update is off for third-party marketplaces until you turn it on.
-Open `/plugin`, go to **Marketplaces**, select `claude-night-market`,
+Open `/plugin`, go to **Marketplaces**, select `night-market-flow`,
 and choose **Enable auto-update**. Without it, run
-`claude plugin update <plugin>@claude-night-market` to pick up a
+`claude plugin update <plugin>@night-market-flow` to pick up a
 release.
+
+## Moving from claude-night-market
+
+The marketplace was called `claude-night-market` before December 2026.
+An install under that name keeps working and keeps getting updates, so
+moving is optional. Claude Code cannot rename a marketplace, and adding
+the repository again keeps the old name.
+
+Do not uninstall the plugins to move them. An uninstall deletes the
+plugin's saved data, such as memory-palace captures. The migration
+script copies the data first, then moves each plugin:
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/athola/night-market-flow/master/plugins/leyline/scripts/migrate_marketplace.py
+python3 migrate_marketplace.py          # Show the plan
+python3 migrate_marketplace.py --apply  # Move the plugins
+```
+
+Restart Claude Code afterward. Then check three things:
+
+- **Options** do not move. The script names each plugin to configure
+  again.
+- **oracle** needs `/oracle:setup` again if you had set it up.
+- **Project files** that name `<plugin>@claude-night-market`, such as
+  `enabledPlugins` in a repository's `.claude/settings.json`, need the
+  new name. A plugin installed for one project has to be moved from that
+  project, and the script stops when it finds one.
+
+The old data directories stay in `~/.claude/plugins/data/`. Delete them
+when you have checked the new ones.
 
 ## Recommended Plugin Sets
 
 ### Minimal Setup
 For basic git workflows:
 ```bash
-/plugin install sanctum@claude-night-market
+/plugin install sanctum@night-market-flow
 ```
 
 ### Development Setup
 For active feature development:
 ```bash
-/plugin install sanctum@claude-night-market
-/plugin install imbue@claude-night-market
-/plugin install spec-kit@claude-night-market
+/plugin install sanctum@night-market-flow
+/plugin install imbue@night-market-flow
+/plugin install spec-kit@night-market-flow
 ```
 
 ### Full Setup
 For detailed workflow coverage:
 ```bash
-/plugin install abstract@claude-night-market
-/plugin install imbue@claude-night-market
-/plugin install sanctum@claude-night-market
-/plugin install leyline@claude-night-market
-/plugin install conserve@claude-night-market
-/plugin install pensive@claude-night-market
-/plugin install spec-kit@claude-night-market
+/plugin install abstract@night-market-flow
+/plugin install imbue@night-market-flow
+/plugin install sanctum@night-market-flow
+/plugin install leyline@night-market-flow
+/plugin install conserve@night-market-flow
+/plugin install pensive@night-market-flow
+/plugin install spec-kit@night-market-flow
 ```
 
 ## Post-Installation Setup

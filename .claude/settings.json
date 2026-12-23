@@ -1,5 +1,5 @@
 {
-  "description": "claude-night-market project settings",
+  "description": "night-market-flow project settings",
   "workflowSizeGuideline": "medium",
   "worktree": {
     "baseRef": "head"

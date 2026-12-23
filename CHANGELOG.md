@@ -9,19 +9,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Repository renamed to `athola/night-market-flow`.** The name now
-  says what the project holds: captured workflows for AI coding agents.
-  Links, `openpackage.yml` sources, the ClawHub and A2A export
-  metadata, the book title, the README tagline and the root package
-  name follow the new name. GitHub redirects the old URL, so existing
-  clones and `/plugin marketplace add athola/claude-night-market` keep
-  working. The README, book, docs and plugin prose now call the project
-  Night Market Flow, and the README has an install section for agents
-  other than Claude Code.
-- **Kept on purpose:** the marketplace name `claude-night-market`, so
-  `plugin@claude-night-market` install ids and each plugin's data
-  directory stay where they are; leyline's star marker directory and
-  `CLAUDE_NIGHT_MARKET_NO_STAR_PROMPT`; the ClawHub package names.
+- **Renamed to Night Market Flow (breaking for install ids).** The
+  repository is `athola/night-market-flow` and the marketplace is
+  `night-market-flow`, so an install id is now
+  `<plugin>@night-market-flow`. The name says what the project holds:
+  captured workflows for AI coding agents. Links, `openpackage.yml`
+  sources, the ClawHub and A2A metadata, the book and the README follow.
+  - An install under `claude-night-market` keeps working and keeps
+    updating, and GitHub redirects the old repository address.
+  - `plugins/leyline/scripts/migrate_marketplace.py` moves an install and
+    keeps each plugin's saved data, which an uninstall deletes. The
+    installation guide has the steps.
+  - The book is at `athola.github.io/night-market-flow`. The old address
+    does not redirect.
+  - Kept under the old name: leyline's star marker directory,
+    `CLAUDE_NIGHT_MARKET_NO_STAR_PROMPT`, and a reader's saved
+    achievements in the book. The ClawHub package names did not change.
 - **Skills and tools work with other agents and models.** Claude Code
   stays the default install path, and Claude Code-only hooks are
   labelled as extras. phantom takes `--provider openai-compatible`;
@@ -31,6 +34,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `agent.relaunch_command` or `EGREGORE_AGENT_CMD`; conjure's war room
   fallback takes `WAR_ROOM_FALLBACK_CMD`; abstract, leyline and
   egregore name model tiers rather than Claude models.
+
+### Fixed
+
+- **`/leyline:reinstall-all-plugins` keeps saved data.** It ran a plain
+  `claude plugin uninstall`, which deletes the plugin's data directory. It
+  now passes `--keep-data`.
+- **Install commands that failed.** The release notes, the OpenClaw bridge
+  README and `framework_detect.py` said `claude plugin install
+  athola/...`, and conjure's README installed `athola`. Each now adds the
+  marketplace and names a plugin.
+- **phantom's `--base-url` accepts http and https alone.** A `file:` URL
+  was read as a reply, and a redirect was followed with the API key.
+- **abstract resolves a configured `target_repo` through GitHub** before it
+  searches for an existing Discussion. A search under a renamed
+  repository's old name finds nothing, so the learning was posted again.
 
 ## [1.11.0] - 2026-12-21
 

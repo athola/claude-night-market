@@ -22,7 +22,7 @@ Discussions.
 In Claude Code:
 
 ```bash
-/plugin install abstract@claude-night-market
+/plugin install abstract@night-market-flow
 ```
 
 ## Skills

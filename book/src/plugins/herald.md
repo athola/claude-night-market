@@ -16,7 +16,7 @@ API directly (guarded with try/except per ADR-0001).
 ## Installation
 
 ```bash
-/plugin install herald@claude-night-market
+/plugin install herald@night-market-flow
 ```
 
 ## Features

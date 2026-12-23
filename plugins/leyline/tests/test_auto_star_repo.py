@@ -170,7 +170,7 @@ class TestTargetRepo:
     """Verify the script targets the correct repository."""
 
     @pytest.mark.unit
-    def test_targets_athola_claude_night_market(self, hook_source: str) -> None:
+    def test_targets_athola_night_market_flow(self, hook_source: str) -> None:
         """
         GIVEN the hook script
         WHEN checking the target repo

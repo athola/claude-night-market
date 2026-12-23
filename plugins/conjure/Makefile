@@ -223,13 +223,13 @@ Makefile.local:;
 demo-plugin: ## Print how to install the plugin (informational, runs nothing)
 	@echo "=== plugin (informational) ==="
 	@echo ""
-	@echo "Command: /plugin install athola@claude-night-market"
+	@echo "Command: /plugin install conjure@night-market-flow"
 	@echo "Plugin: conjure"
 	@echo ""
 	@echo "This demonstrates plugin usage."
 	@echo "Execute manually in Claude Code for full functionality."
 	@echo ""
-	@echo "Use /plugin install athola@claude-night-market for full workflow."
+	@echo "Use /plugin install conjure@night-market-flow for full workflow."
 
 demo-status: ## Print how to reach /status (informational, runs nothing)
 	@echo "=== status (informational) ==="

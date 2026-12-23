@@ -237,7 +237,7 @@ does not exist:
 
 ```bash
 gh api graphql -f query='query {
-  repository(owner: "athola", name: "claude-night-market") {
+  repository(owner: "athola", name: "night-market-flow") {
     discussion(number: 449) { title body }
   }
 }'

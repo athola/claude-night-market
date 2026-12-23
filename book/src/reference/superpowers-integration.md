@@ -202,9 +202,9 @@ For the full Night Market experience:
 /plugin marketplace add athola/night-market-flow
 
 # 3. Install Night Market plugins
-/plugin install sanctum@claude-night-market
-/plugin install spec-kit@claude-night-market
-/plugin install pensive@claude-night-market
+/plugin install sanctum@night-market-flow
+/plugin install spec-kit@night-market-flow
+/plugin install pensive@night-market-flow
 ```
 
 ## Checking Integration

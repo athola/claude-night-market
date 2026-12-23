@@ -12,7 +12,7 @@ selecting the right skills for each codebase.
 ## Installation
 
 ```bash
-/plugin install pensive@claude-night-market
+/plugin install pensive@night-market-flow
 ```
 
 ## Skills

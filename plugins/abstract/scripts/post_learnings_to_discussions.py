@@ -295,52 +295,52 @@ def run_gh_graphql(query: str, variables: dict[str, Any] | None = None) -> Any:
         raise RuntimeError(str(exc)) from exc
 
 
+def _split_repo(repo: str) -> tuple[str, str] | None:
+    """Split ``owner/name``, or return None when it is not one."""
+    owner, slash, name = repo.partition("/")
+    return (owner, name) if slash else None
+
+
 def detect_target_repo() -> tuple[str, str] | None:
     """Detect target repository (owner, name) for discussion posting.
 
-    Priority: config override > gh repo view auto-detection.
+    A configured ``target_repo`` wins over the current checkout. Either is
+    resolved through ``gh repo view``, which follows a rename. The search
+    for an existing discussion does not: under an old name it finds nothing
+    and the learning would be posted again.
 
     Returns:
         Tuple of (owner, name) or None if detection fails.
 
     """
+    configured = ""
     config_path = get_config_dir() / "config.json"
     if config_path.exists():
         try:
-            data = json.loads(config_path.read_text())
-            target = data.get("target_repo", "")
-            if target and "/" in target:
-                parts = target.split("/", 1)
-                return (parts[0], parts[1])
+            configured = json.loads(config_path.read_text()).get("target_repo", "")
         except (json.JSONDecodeError, OSError):
             pass
 
-    # Auto-detect from current git remote
+    command = ["gh", "repo", "view"]
+    if configured:
+        command.append(configured)
+    command += ["--json", "nameWithOwner", "-q", ".nameWithOwner"]
     try:
         result = subprocess.run(  # nosec B603, B607
-            [
-                "gh",
-                "repo",
-                "view",
-                "--json",
-                "nameWithOwner",
-                "-q",
-                ".nameWithOwner",
-            ],
+            command,
             capture_output=True,
             text=True,
             timeout=10,
             check=False,
         )
         if result.returncode == 0:
-            repo_str = result.stdout.strip()
-            if "/" in repo_str:
-                parts = repo_str.split("/", 1)
-                return (parts[0], parts[1])
+            resolved = _split_repo(result.stdout.strip())
+            if resolved:
+                return resolved
     except (FileNotFoundError, subprocess.TimeoutExpired):
         pass
 
-    return None
+    return _split_repo(configured)
 
 
 def resolve_category_id(

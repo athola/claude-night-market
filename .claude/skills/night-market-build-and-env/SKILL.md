@@ -5,7 +5,7 @@ description: "Rebuild the dev environment: uv, Python tiers, pins, traps. Use wh
 
 # night-market-build-and-env
 
-Recreate a working claude-night-market development environment from a
+Recreate a working night-market-flow development environment from a
 bare machine, verify it in under an hour, and avoid the traps that have
 broken it before. Everything below was verified against the repo on
 2026-07-02 (v1.9.15).
@@ -67,7 +67,7 @@ Step 1: clone and check uv.
 
 ```bash
 git clone git@github.com:athola/night-market-flow.git
-cd claude-night-market
+cd night-market-flow
 uv --version
 ```
 

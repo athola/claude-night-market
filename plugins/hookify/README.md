@@ -76,7 +76,7 @@ done
 ## Installation
 
 ```bash
-claude install hookify@claude-night-market
+claude install hookify@night-market-flow
 ```
 
 Or from source:

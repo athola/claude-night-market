@@ -51,7 +51,7 @@ These plugins integrate with the [superpowers](https://github.com/obra/superpowe
 /plugin marketplace add athola/night-market-flow
 
 # 2. Install a plugin
-/plugin install sanctum@claude-night-market
+/plugin install sanctum@night-market-flow
 
 # 3. Use a command
 /prepare-pr

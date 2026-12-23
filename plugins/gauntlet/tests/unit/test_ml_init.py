@@ -157,15 +157,15 @@ class TestGetOraclePortFile:
     ):
         """
         Scenario: Claude Code names data dirs <plugin>-<marketplace>
-        Given CLAUDE_PLUGIN_DATA is plugins/data/gauntlet-claude-night-market
-        And oracle wrote plugins/data/oracle-claude-night-market/daemon.port
+        Given CLAUDE_PLUGIN_DATA is plugins/data/gauntlet-night-market-flow
+        And oracle wrote plugins/data/oracle-night-market-flow/daemon.port
         When _get_oracle_port_file() is called
         Then it returns oracle's port file
         """
         data_root = tmp_path / ".claude" / "plugins" / "data"
-        gauntlet_data = data_root / "gauntlet-claude-night-market"
+        gauntlet_data = data_root / "gauntlet-night-market-flow"
         gauntlet_data.mkdir(parents=True)
-        oracle_dir = data_root / "oracle-claude-night-market"
+        oracle_dir = data_root / "oracle-night-market-flow"
         oracle_dir.mkdir()
         port_file = oracle_dir / "daemon.port"
         port_file.write_text("9001")
@@ -180,13 +180,13 @@ class TestGetOraclePortFile:
     def test_ignores_oracle_dir_from_another_marketplace(self, tmp_path: Path):
         """
         Scenario: an oracle installed from a different marketplace
-        Given gauntlet's data dir is gauntlet-claude-night-market
+        Given gauntlet's data dir is gauntlet-night-market-flow
         And only oracle-other-market/daemon.port exists
         When _get_oracle_port_file() is called
         Then it returns None rather than another install's daemon
         """
         data_root = tmp_path / "data"
-        gauntlet_data = data_root / "gauntlet-claude-night-market"
+        gauntlet_data = data_root / "gauntlet-night-market-flow"
         gauntlet_data.mkdir(parents=True)
         other = data_root / "oracle-other-market"
         other.mkdir()

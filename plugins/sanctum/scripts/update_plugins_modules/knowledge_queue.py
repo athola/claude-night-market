@@ -42,14 +42,16 @@ def _palace_staging_dir() -> Path:
     data directory Claude Code provisions. Captures stopped going to
     ``~/.claude/memory-palace/queue`` when memory-palace moved its data
     root (#661), which left this check reading a directory nothing wrote.
-    With several marketplace installs, the first in sorted order is read.
+    The current marketplace name is read first, because a migrated install
+    keeps its old directory. Otherwise it is the first in sorted order.
     """
     relocated = os.environ.get("MEMORY_PALACE_DATA_DIR")
     if relocated:
         return Path(relocated) / "data" / "staging"
     data = Path.home() / ".claude" / "plugins" / "data"
-    roots = sorted(data.glob("memory-palace-*"))
-    root = roots[0] if roots else data / "memory-palace-claude-night-market"
+    current = data / "memory-palace-night-market-flow"
+    others = sorted(data.glob("memory-palace-*"))
+    root = current if current.is_dir() or not others else others[0]
     return root / "data" / "staging"
 
 

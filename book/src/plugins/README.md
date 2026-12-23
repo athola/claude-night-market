@@ -70,32 +70,32 @@ graph TB
 
 ### Minimal (Git Workflows)
 ```bash
-/plugin install sanctum@claude-night-market
+/plugin install sanctum@night-market-flow
 ```
 
 ### Standard (Development)
 ```bash
-/plugin install sanctum@claude-night-market
-/plugin install imbue@claude-night-market
-/plugin install spec-kit@claude-night-market
+/plugin install sanctum@night-market-flow
+/plugin install imbue@night-market-flow
+/plugin install spec-kit@night-market-flow
 ```
 
 ### Full (All Capabilities)
 ```bash
-/plugin install abstract@claude-night-market
-/plugin install imbue@claude-night-market
-/plugin install sanctum@claude-night-market
-/plugin install leyline@claude-night-market
-/plugin install conserve@claude-night-market
-/plugin install conjure@claude-night-market
-/plugin install archetypes@claude-night-market
-/plugin install pensive@claude-night-market
-/plugin install parseltongue@claude-night-market
-/plugin install memory-palace@claude-night-market
-/plugin install spec-kit@claude-night-market
-/plugin install minister@claude-night-market
-/plugin install attune@claude-night-market
-/plugin install scribe@claude-night-market
+/plugin install abstract@night-market-flow
+/plugin install imbue@night-market-flow
+/plugin install sanctum@night-market-flow
+/plugin install leyline@night-market-flow
+/plugin install conserve@night-market-flow
+/plugin install conjure@night-market-flow
+/plugin install archetypes@night-market-flow
+/plugin install pensive@night-market-flow
+/plugin install parseltongue@night-market-flow
+/plugin install memory-palace@night-market-flow
+/plugin install spec-kit@night-market-flow
+/plugin install minister@night-market-flow
+/plugin install attune@night-market-flow
+/plugin install scribe@night-market-flow
 ```
 
 ## Browse by Layer

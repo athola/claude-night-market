@@ -18,7 +18,7 @@ hooks that keep a session looping are Claude Code extras.
 ## Installation
 
 ```bash
-/plugin install egregore@claude-night-market
+/plugin install egregore@night-market-flow
 ```
 
 ## Skills

@@ -11,7 +11,7 @@ claude plugins install scribe
 Or reference from the marketplace:
 ```json
 {
-  "plugins": ["scribe@claude-night-market"]
+  "plugins": ["scribe@night-market-flow"]
 }
 ```
 

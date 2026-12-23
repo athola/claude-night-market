@@ -13,7 +13,7 @@ Track quotas, log usage, and suggest delegation for large tasks.
 ### As a Claude Code plugin
 
 ```bash
-/plugin install athola@claude-night-market
+/plugin install conjure@night-market-flow
 /status
 ```
 

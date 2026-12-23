@@ -66,7 +66,7 @@ and supports consistent progress tracking.
 
 Optional enhancements:
 - Install spec-kit for spec-driven artifacts:
-  `/plugin install spec-kit@claude-night-market`
+  `/plugin install spec-kit@night-market-flow`
 - Install superpowers for rigorous methodology loops:
 
 ```bash

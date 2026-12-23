@@ -304,6 +304,39 @@ class TestPostedRecord:
         assert loaded.repo_node_id == "R_abc123"
 
 
+class TestConfiguredTargetRepo:
+    """A configured ``target_repo`` may name a repository since renamed."""
+
+    @staticmethod
+    def _configure(tmp_path: Path) -> None:
+        (tmp_path / "config.json").write_text(json.dumps({"target_repo": "o/old"}))
+
+    @pytest.mark.unit
+    def test_a_renamed_repository_resolves_to_its_current_name(
+        self, tmp_path: Path
+    ) -> None:
+        """Search does not follow a rename, so the old name finds no duplicate."""
+        self._configure(tmp_path)
+        reply = MagicMock(returncode=0, stdout="o/new\n")
+        with (
+            patch.object(mod, "get_config_dir", return_value=tmp_path),
+            patch.object(mod.subprocess, "run", return_value=reply) as run,
+        ):
+            assert mod.detect_target_repo() == ("o", "new")
+        assert run.call_args.args[0][:4] == ["gh", "repo", "view", "o/old"]
+
+    @pytest.mark.unit
+    def test_the_configured_name_is_used_when_gh_cannot_answer(
+        self, tmp_path: Path
+    ) -> None:
+        self._configure(tmp_path)
+        with (
+            patch.object(mod, "get_config_dir", return_value=tmp_path),
+            patch.object(mod.subprocess, "run", side_effect=FileNotFoundError),
+        ):
+            assert mod.detect_target_repo() == ("o", "old")
+
+
 class TestRunGhGraphql:
     """Feature: Execute GraphQL queries via gh CLI
 
@@ -320,7 +353,7 @@ class TestRunGhGraphql:
         Then the cache is used without calling gh
         """
         record = PostedRecord(repo_node_id="R_cached123")
-        result = get_repo_node_id(record, "athola", "claude-night-market")
+        result = get_repo_node_id(record, "athola", "night-market-flow")
         assert result == "R_cached123"
 
     @pytest.mark.unit
@@ -335,7 +368,7 @@ class TestRunGhGraphql:
         record = PostedRecord()
         record.save = MagicMock()  # Don't write to disk
 
-        result = get_repo_node_id(record, "athola", "claude-night-market")
+        result = get_repo_node_id(record, "athola", "night-market-flow")
 
         assert result == "R_new456"
         assert record.repo_node_id == "R_new456"
@@ -364,7 +397,7 @@ class TestRunGhGraphql:
         url = check_existing_discussion(
             "[Learning] 2026-02-21",
             "athola",
-            "claude-night-market",
+            "night-market-flow",
         )
         assert url == "https://github.com/athola/night-market-flow/discussions/42"
 
@@ -380,7 +413,7 @@ class TestRunGhGraphql:
         url = check_existing_discussion(
             "[Learning] 2026-02-21",
             "athola",
-            "claude-night-market",
+            "night-market-flow",
         )
         assert url is None
 
@@ -988,10 +1021,13 @@ class TestBoundaryErrorPaths:
             patch(
                 "post_learnings_to_discussions.get_config_dir", return_value=tmp_path
             ),
-            patch("post_learnings_to_discussions.subprocess.run") as run,
+            patch(
+                "post_learnings_to_discussions.subprocess.run",
+                return_value=MagicMock(returncode=1, stdout=""),
+            ) as run,
         ):
             assert mod.detect_target_repo() == ("o", "r")
-        run.assert_not_called()
+        assert "o/r" in run.call_args.args[0]
 
     @pytest.mark.unit
     def test_corrupt_config_falls_through_to_gh_detection(self, tmp_path: Path) -> None:

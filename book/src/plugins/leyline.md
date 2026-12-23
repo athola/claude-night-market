@@ -21,7 +21,7 @@ content, and the two commands drive Claude Code's plugin manager.
 In Claude Code:
 
 ```bash
-/plugin install leyline@claude-night-market
+/plugin install leyline@night-market-flow
 ```
 
 ## Skills

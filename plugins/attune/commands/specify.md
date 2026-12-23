@@ -409,5 +409,5 @@ Check if spec-kit is available:
 
 Install spec-kit:
 ```bash
-/plugin install spec-kit@claude-night-market
+/plugin install spec-kit@night-market-flow
 ```

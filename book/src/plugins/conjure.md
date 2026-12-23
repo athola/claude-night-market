@@ -13,7 +13,7 @@ Cursor; it keeps the reasoning and delegate models do the bulk work.
 ## Installation
 
 ```bash
-/plugin install conjure@claude-night-market
+/plugin install conjure@night-market-flow
 ```
 
 ## Skills

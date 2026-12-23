@@ -24,7 +24,7 @@ class PhaseSpec:
 
     title: str
     action_label: str
-    command: str
+    command: tuple[str, ...]
     timeout: int
     failure_label: str
     show_error: bool
@@ -70,7 +70,7 @@ def _execute_phase(
         print(f"  {spec.action_label} {plugin['name']}...", end=" ", flush=True)
         try:
             result = _run_plugin_command(
-                ["claude", "plugin", spec.command, plugin["full_name"]],
+                ["claude", "plugin", *spec.command, plugin["full_name"]],
                 timeout=spec.timeout,
             )
         except subprocess.TimeoutExpired:
@@ -203,7 +203,7 @@ echo ""
 echo "Phase 1: Uninstalling plugins..."
 for plugin in "${{PLUGINS[@]}}"; do
   echo "  Uninstalling $plugin..."
-  claude plugin uninstall "$plugin" 2>/dev/null || \\
+  claude plugin uninstall --keep-data "$plugin" 2>/dev/null || \\
     echo "    Warning: uninstall may have failed"
 done
 
@@ -240,7 +240,8 @@ def execute_reinstall(
         PhaseSpec(
             title="Phase 1: Uninstalling plugins",
             action_label="Uninstalling",
-            command="uninstall",
+            # Without the flag, uninstall deletes the plugin's saved data.
+            command=("uninstall", "--keep-data"),
             timeout=UNINSTALL_TIMEOUT,
             failure_label="WARN",
             show_error=False,
@@ -251,7 +252,7 @@ def execute_reinstall(
         PhaseSpec(
             title="\nPhase 2: Installing plugins",
             action_label="Installing",
-            command="install",
+            command=("install",),
             timeout=INSTALL_TIMEOUT,
             failure_label="FAILED",
             show_error=True,

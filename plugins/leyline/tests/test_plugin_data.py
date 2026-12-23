@@ -39,7 +39,7 @@ def _install(
     root: Path, plugin: str = "memory-palace", version: str = "1.9.18"
 ) -> Path:
     """Build the directory shape a real plugin install has."""
-    plugin_root = root / "plugins" / "cache" / "claude-night-market" / plugin / version
+    plugin_root = root / "plugins" / "cache" / "night-market-flow" / plugin / version
     plugin_root.mkdir(parents=True)
     return plugin_root
 
@@ -118,7 +118,7 @@ class TestDerivationForOlderHosts:
         resolved = plugin_data_dir(_install(tmp_path))
 
         assert resolved == (
-            tmp_path / "plugins" / "data" / "memory-palace-claude-night-market"
+            tmp_path / "plugins" / "data" / "memory-palace-night-market-flow"
         )
 
     def test_two_versions_resolve_to_one_root(

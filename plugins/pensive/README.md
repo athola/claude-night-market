@@ -14,7 +14,7 @@ claude plugins install pensive
 Or reference from the marketplace:
 ```json
 {
-  "plugins": ["pensive@claude-night-market"]
+  "plugins": ["pensive@night-market-flow"]
 }
 ```
 

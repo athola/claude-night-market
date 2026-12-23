@@ -51,7 +51,7 @@ see
 ## Installation
 
 ```bash
-/plugin install tome@claude-night-market
+/plugin install tome@night-market-flow
 ```
 
 ## Commands

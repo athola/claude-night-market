@@ -11,7 +11,7 @@ It bridges the gap between development work and project management.
 ## Installation
 
 ```bash
-/plugin install minister@claude-night-market
+/plugin install minister@night-market-flow
 ```
 
 ## Skills

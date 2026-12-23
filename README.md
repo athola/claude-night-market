@@ -40,14 +40,17 @@ hooks, which is what macOS ships.
 ```bash
 # Add the marketplace, then install the plugins you want
 /plugin marketplace add athola/night-market-flow
-/plugin install sanctum@claude-night-market    # Git workflows
-/plugin install pensive@claude-night-market    # Code review
-/plugin install spec-kit@claude-night-market   # Spec-driven dev
+/plugin install sanctum@night-market-flow      # Git workflows
+/plugin install pensive@night-market-flow      # Code review
+/plugin install spec-kit@night-market-flow     # Spec-driven dev
 ```
 
-The marketplace keeps its original name, `claude-night-market`, so
-install ids and each plugin's data directory are the same as before
-the rename. Run `claude --init-only` once after installing. It runs the plugins'
+Installed before the rename, with ids that end in
+`@claude-night-market`? Those keep working and updating.
+[Moving from claude-night-market][move] switches them to the new name
+and keeps each plugin's saved data.
+
+Run `claude --init-only` once after installing. It runs the plugins'
 Setup hooks, then exits. Updates are not automatic for third-party
 marketplaces. The [Installation Guide][install] shows how to enable
 auto-update, and covers the one-command, `opkg`, and skill-files-only
@@ -312,4 +315,5 @@ human-directed, AI-generated, and meaningfully edited.
 [superpowers-doc]: book/src/reference/superpowers-integration.md
 [quillx]: https://github.com/QAInsights/Quillx
 [install]: book/src/getting-started/installation.md
+[move]: book/src/getting-started/installation.md#moving-from-claude-night-market
 [openclaw]: bridge/openclaw/README.md

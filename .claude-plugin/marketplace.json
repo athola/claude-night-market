@@ -1,6 +1,6 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
-  "name": "claude-night-market",
+  "name": "night-market-flow",
   "version": "1.11.0",
   "description": "Captured workflows for AI coding agents: 23 plugins for git workflows, code review, spec-driven development, architecture patterns, codebase visualization, resource optimization, memory systems, multi-LLM delegation, ML inference, knowledge challenges, and multi-source research",
   "owner": {

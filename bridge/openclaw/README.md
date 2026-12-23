@@ -46,7 +46,8 @@ For the complete experience with agents, hooks, commands,
 and skill orchestration, install the Claude Code plugins:
 
 ```bash
-claude plugin install athola/night-market-flow
+claude plugin marketplace add athola/night-market-flow
+claude plugin install sanctum@night-market-flow
 ```
 
 ## License

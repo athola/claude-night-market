@@ -1,6 +1,6 @@
 ---
 name: control-desktop
-description: Run a computer use task on the desktop with any vision model
+description: Run a computer use task on the desktop via a vision and action API
 args: task description
 ---
 

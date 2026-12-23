@@ -12,7 +12,7 @@ This reduces wasted effort and validates features match requirements.
 ## Installation
 
 ```bash
-/plugin install spec-kit@claude-night-market
+/plugin install spec-kit@night-market-flow
 ```
 
 ## Skills

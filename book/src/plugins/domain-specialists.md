@@ -192,34 +192,34 @@ Install based on your needs:
 
 ```bash
 # Architecture work
-/plugin install archetypes@claude-night-market
+/plugin install archetypes@night-market-flow
 
 # Code review
-/plugin install pensive@claude-night-market
+/plugin install pensive@night-market-flow
 
 # Python development
-/plugin install parseltongue@claude-night-market
+/plugin install parseltongue@night-market-flow
 
 # Desktop automation
-/plugin install phantom@claude-night-market
+/plugin install phantom@night-market-flow
 
 # Knowledge management
-/plugin install memory-palace@claude-night-market
+/plugin install memory-palace@night-market-flow
 
 # Specification-driven development
-/plugin install spec-kit@claude-night-market
+/plugin install spec-kit@night-market-flow
 
 # Release management
-/plugin install minister@claude-night-market
+/plugin install minister@night-market-flow
 
 # Full-cycle project development
-/plugin install attune@claude-night-market
+/plugin install attune@night-market-flow
 
 # Media recording
-/plugin install scry@claude-night-market
+/plugin install scry@night-market-flow
 
 # Documentation review
-/plugin install scribe@claude-night-market
+/plugin install scribe@night-market-flow
 ```
 
 <div class="achievement-hint" data-achievement="domain-master">

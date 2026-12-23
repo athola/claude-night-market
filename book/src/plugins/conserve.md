@@ -15,7 +15,7 @@ context band for monitoring and reducing context usage.
 In Claude Code:
 
 ```bash
-/plugin install conserve@claude-night-market
+/plugin install conserve@night-market-flow
 ```
 
 ## Skills

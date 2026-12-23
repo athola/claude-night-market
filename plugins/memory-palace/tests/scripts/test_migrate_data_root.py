@@ -32,7 +32,7 @@ def _install(root: Path, version: str, files: dict[str, str]) -> Path:
         root
         / "plugins"
         / "cache"
-        / "claude-night-market"
+        / "night-market-flow"
         / "memory-palace"
         / version
         / "data"
@@ -50,7 +50,7 @@ def _dest(root: Path) -> Path:
     Relative paths under it keep their ``data/`` prefix, which is the shape
     ``stored_at`` already records.
     """
-    return root / "plugins" / "data" / "memory-palace-claude-night-market"
+    return root / "plugins" / "data" / "memory-palace-night-market-flow"
 
 
 class TestDiscovery:
@@ -233,7 +233,7 @@ class TestCaptureIndexTravels:
             root
             / "plugins"
             / "cache"
-            / "claude-night-market"
+            / "night-market-flow"
             / "memory-palace"
             / version
             / "hooks"
@@ -378,7 +378,7 @@ class TestPlanIsInspectable:
         report = plan_migration(tmp_path / "plugins", "memory-palace").render()
 
         assert "2" in report
-        assert "memory-palace-claude-night-market" in report
+        assert "memory-palace-night-market-flow" in report
 
 
 class TestPlanType:

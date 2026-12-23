@@ -493,7 +493,7 @@ class TestKnowledgeQueueReadsMemoryPalaceStaging:
             / ".claude"
             / "plugins"
             / "data"
-            / "memory-palace-claude-night-market"
+            / "memory-palace-night-market-flow"
             / "data"
             / "staging"
         )
@@ -511,6 +511,17 @@ class TestKnowledgeQueueReadsMemoryPalaceStaging:
         assert KnowledgeQueueChecker().queue_dir == expected
 
     @pytest.mark.unit
+    def test_a_migrated_palace_wins_over_the_copy_it_left(self, tmp_path, monkeypatch):
+        """The old directory is kept, and it sorts first."""
+        monkeypatch.delenv("MEMORY_PALACE_DATA_DIR", raising=False)
+        monkeypatch.setenv("HOME", str(tmp_path))
+        data = tmp_path / ".claude" / "plugins" / "data"
+        for market in ("claude-night-market", "night-market-flow"):
+            (data / f"memory-palace-{market}").mkdir(parents=True)
+        expected = data / "memory-palace-night-market-flow" / "data" / "staging"
+        assert KnowledgeQueueChecker().queue_dir == expected
+
+    @pytest.mark.unit
     def test_no_palace_install_falls_back_to_the_default_name(
         self, tmp_path, monkeypatch
     ):
@@ -521,7 +532,7 @@ class TestKnowledgeQueueReadsMemoryPalaceStaging:
             / ".claude"
             / "plugins"
             / "data"
-            / "memory-palace-claude-night-market"
+            / "memory-palace-night-market-flow"
             / "data"
             / "staging"
         )

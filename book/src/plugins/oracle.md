@@ -13,7 +13,7 @@ touch the system Python environment.
 ## Installation
 
 ```bash
-/plugin install oracle@claude-night-market
+/plugin install oracle@night-market-flow
 ```
 
 ## Skills

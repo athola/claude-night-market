@@ -113,7 +113,7 @@ query($owner: String!, $name: String!) {
       nodes { number title category { name } createdAt url }
     }
   }
-}' -f owner=athola -f name=claude-night-market
+}' -f owner=athola -f name=night-market-flow
 ```
 
 Fetch one discussion by number. The number is a GraphQL `Int`, so
@@ -129,7 +129,7 @@ query($owner: String!, $name: String!, $number: Int!) {
       comments(first: 10) { nodes { body } }
     }
   }
-}' -f owner=athola -f name=claude-night-market -F number=222
+}' -f owner=athola -f name=night-market-flow -F number=222
 ```
 
 ## Writing Discussions (mutations: shapes verified, NOT executed)
@@ -150,7 +150,7 @@ query($owner: String!, $repo: String!) {
     hasDiscussionsEnabled
     discussionCategories(first: 25) { nodes { id name slug } }
   }
-}' -f owner=athola -f repo=claude-night-market
+}' -f owner=athola -f repo=night-market-flow
 ```
 
 Create a comment (mutation shape from the canonical leyline
@@ -256,14 +256,14 @@ hook triage.
 
 Compiled 2026-07-02 against repo v1.9.15, branch
 discussions-fix-1.9.14. Read queries in this file were executed live
-against athola/claude-night-market on 2026-07-02. Mutation snippets
+against athola/night-market-flow on 2026-07-02. Mutation snippets
 were checked against the leyline templates but not executed.
 
 Re-verification one-liners for facts that may drift:
 
 ```bash
 # Taxonomy and digest freshness (also the starvation check)
-gh api graphql -f query='query($o:String!,$n:String!){repository(owner:$o,name:$n){discussions(first:5,orderBy:{field:CREATED_AT,direction:DESC}){nodes{number title createdAt}}}}' -f o=athola -f n=claude-night-market
+gh api graphql -f query='query($o:String!,$n:String!){repository(owner:$o,name:$n){discussions(first:5,orderBy:{field:CREATED_AT,direction:DESC}){nodes{number title createdAt}}}}' -f o=athola -f n=night-market-flow
 
 # Decision journal files exist yet?
 ls docs/tradeoffs.md docs/lessons-learned.md

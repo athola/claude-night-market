@@ -11,7 +11,7 @@ It's the plugin you'll use most during active coding.
 ## Installation
 
 ```bash
-/plugin install sanctum@claude-night-market
+/plugin install sanctum@night-market-flow
 ```
 
 ## Skills
