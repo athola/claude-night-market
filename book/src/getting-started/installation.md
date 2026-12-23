@@ -136,8 +136,10 @@ python3 migrate_marketplace.py          # Show the plan
 python3 migrate_marketplace.py --apply  # Move the plugins
 ```
 
-Restart Claude Code afterward. Then check three things:
+A version pin carries over. Restart Claude Code afterward. Then check
+four things:
 
+- **Auto-update** is off again for the new marketplace.
 - **Options** do not move. The script names each plugin to configure
   again.
 - **oracle** needs `/oracle:setup` again if you had set it up.

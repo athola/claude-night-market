@@ -181,6 +181,26 @@ def test_a_virtual_environment_is_left_behind(install: Install) -> None:
             },
             f"https://github.com/athola/{NEW}.git",
         ),
+        (
+            {"source": "github", "repo": "athola/claude-night-market", "ref": "v2"},
+            f"athola/{NEW}@v2",
+        ),
+        (
+            {
+                "source": "git",
+                "url": "https://github.com/athola/claude-night-market.git",
+                "ref": "v2",
+            },
+            f"https://github.com/athola/{NEW}.git#v2",
+        ),
+        (
+            {
+                "source": "github",
+                "repo": "athola/claude-night-market",
+                "sparsePaths": [".claude-plugin", "plugins"],
+            },
+            f"athola/{NEW} --sparse .claude-plugin plugins",
+        ),
     ],
 )
 def test_the_new_marketplace_uses_the_same_kind_of_source(
@@ -189,6 +209,34 @@ def test_the_new_marketplace_uses_the_same_kind_of_source(
     install.source(source)
     assert install.run("--apply").returncode == 0
     assert f"plugin marketplace add {added}" in install.calls()
+
+
+def test_a_source_setting_it_cannot_carry_over_stops_the_run(install: Install) -> None:
+    """Dropping a pin would move the user to code they did not choose."""
+    install.source(
+        {"source": "github", "repo": "athola/claude-night-market", "sha": "abc"}
+    )
+    result = install.run("--apply")
+    assert result.returncode == 1
+    assert "sha" in result.stderr
+    assert not any("uninstall" in c or "remove" in c for c in install.calls())
+
+
+def test_a_pin_to_an_old_version_is_named(install: Install) -> None:
+    install.name_repo(OLD)
+    install.source(
+        {"source": "github", "repo": "athola/claude-night-market", "ref": "v1.11.0"}
+    )
+    result = install.run("--apply")
+    assert result.returncode == 1
+    assert "pinned to v1.11.0" in result.stderr
+
+
+def test_auto_update_is_reported(install: Install) -> None:
+    known = json.loads(install.known.read_text())
+    known[OLD]["autoUpdate"] = True
+    install.known.write_text(json.dumps(known))
+    assert "auto-update" in install.run().stdout
 
 
 def test_nothing_changes_until_the_source_has_the_new_name(install: Install) -> None:

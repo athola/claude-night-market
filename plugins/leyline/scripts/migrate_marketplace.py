@@ -63,12 +63,33 @@ def _claude(*args: str) -> str:
     return done.stdout
 
 
-def _new_source(source: dict[str, Any]) -> str:
-    """Return the argument that adds this source again under the new name."""
-    if source.get("source") == "directory":
-        return str(source["path"])
-    location = str(source.get("repo") or source.get("url"))
-    return location.replace(f"/{OLD}", f"/{NEW}")
+def _new_source(source: dict[str, Any]) -> list[str]:
+    """Return the arguments that add this source again under the new name.
+
+    A pinned ref and a sparse checkout carry over. Any other setting stops
+    the migration, because losing a pin would move the user to code they
+    did not choose.
+    """
+    kind = source.get("source")
+    where, pin = {
+        "directory": ("path", ""),
+        "github": ("repo", "@"),
+        "git": ("url", "#"),
+    }.get(str(kind), ("", ""))
+    carried = {"source", where, *(("ref", "sparsePaths") if pin else ())}
+    unknown = sorted(set(source) - carried)
+    if not where or unknown:
+        raise MigrationError(
+            f"Cannot carry over this marketplace source: {kind} {unknown}. "
+            "Nothing was changed."
+        )
+    location = str(source[where])
+    if pin:
+        location = location.replace(f"/{OLD}", f"/{NEW}")
+    if source.get("ref"):
+        location += f"{pin}{source['ref']}"
+    sparse = source.get("sparsePaths")
+    return [location, "--sparse", *sparse] if sparse else [location]
 
 
 def _is_venv(directory: str, names: list[str]) -> list[str]:
@@ -95,11 +116,15 @@ def _copy_data(plugin: str) -> str:
     return f"{plugin}: data copied to {new}{note}"
 
 
-def _print_plan(plugins: list[dict[str, Any]], source: str) -> None:
+def _print_plan(
+    plugins: list[dict[str, Any]], source: list[str], auto_update: bool
+) -> None:
     names = ", ".join(p["id"].split("@")[0] for p in plugins) or "none"
-    print(f"Marketplace {OLD} -> {NEW}, added from {source}")
+    print(f"Marketplace {OLD} -> {NEW}, added from {' '.join(source)}")
     print(f"Plugins to move ({len(plugins)}): {names}")
     print("Saved data is copied first, and the old directories are kept.")
+    if auto_update:
+        print("Turn auto-update on again afterward: /plugin, Marketplaces")
     configs = _read_json(_config_dir() / "settings.json").get("pluginConfigs", {})
     for plugin_id in configs:
         if plugin_id.endswith(f"@{OLD}"):
@@ -107,7 +132,7 @@ def _print_plan(plugins: list[dict[str, Any]], source: str) -> None:
             print(f"Options do not move: /plugin configure {name}@{NEW} afterward")
 
 
-def _apply(plugins: list[dict[str, Any]], source: str) -> None:
+def _apply(plugins: list[dict[str, Any]], source: list[str]) -> None:
     names = [p["id"].split("@")[0] for p in plugins]
     for name in names:
         print(_copy_data(name))
@@ -116,8 +141,8 @@ def _apply(plugins: list[dict[str, Any]], source: str) -> None:
 
     # From here the old install is gone, so a failure has to say what is left.
     left: list[str] = []
-    steps = [("plugin", "marketplace", "remove", OLD)]
-    steps.append(("plugin", "marketplace", "add", source))
+    steps: list[tuple[str, ...]] = [("plugin", "marketplace", "remove", OLD)]
+    steps.append(("plugin", "marketplace", "add", *source))
     for plugin, name in zip(plugins, names):
         steps.append(("plugin", "install", f"{name}@{NEW}"))
         if not plugin.get("enabled", True):
@@ -142,7 +167,7 @@ def migrate(apply: bool) -> None:
     listed = json.loads(_claude("plugin", "list", "--json"))
     plugins = [p for p in listed if p["id"].endswith(f"@{OLD}")]
     source = _new_source(known[OLD]["source"])
-    _print_plan(plugins, source)
+    _print_plan(plugins, source, bool(known[OLD].get("autoUpdate")))
     scoped = [p["id"] for p in plugins if p.get("scope") != "user"]
     if scoped:
         raise MigrationError(
@@ -157,9 +182,14 @@ def migrate(apply: bool) -> None:
     manifest = Path(known[OLD]["installLocation"]) / ".claude-plugin/marketplace.json"
     name = _read_json(manifest).get("name")
     if name != NEW:
+        ref = known[OLD]["source"].get("ref")
         raise MigrationError(
             f"{manifest} is still named {name}. Nothing was changed. "
-            "Update that copy of the repository first."
+            + (
+                f"It is pinned to {ref}, from before the rename."
+                if ref
+                else "Update that copy of the repository first."
+            )
         )
     _apply(plugins, source)
 
