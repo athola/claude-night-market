@@ -198,7 +198,7 @@ EOF
 ```bash
 # Step 1: Get repository owner and name
 gh repo view --json nameWithOwner -q .nameWithOwner
-# Returns: owner/repo (e.g., "athola/claude-night-market")
+# Returns: owner/repo (e.g., "athola/night-market-flow")
 
 # Step 2: Get PR number
 gh pr view --json number -q .number

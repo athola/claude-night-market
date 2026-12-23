@@ -128,5 +128,5 @@ unified view glob both directories and decode the envelope.
 ## Source
 
 - PR #417 review comment NB6:
-  <https://github.com/athola/claude-night-market/pull/417#issuecomment-4308484498>
+  <https://github.com/athola/night-market-flow/pull/417#issuecomment-4308484498>
 - Issue #422

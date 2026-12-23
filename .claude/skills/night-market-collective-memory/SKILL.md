@@ -50,7 +50,7 @@ query($q: String!) {
   search(query: $q, type: DISCUSSION, first: 10) {
     nodes { ... on Discussion { number title url category { name } } }
   }
-}' -f q='repo:athola/claude-night-market YOUR SEARCH TERMS'
+}' -f q='repo:athola/night-market-flow YOUR SEARCH TERMS'
 
 # 2. Search local docs of record. Note: docs/research/ is gitignored
 #    and machine-local, so it is empty on fresh clones and this

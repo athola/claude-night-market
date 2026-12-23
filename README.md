@@ -1,4 +1,4 @@
-# Claude Night Market
+# Night Market Flow
 
 [![Version](https://img.shields.io/badge/version-1.11.0-blue)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -6,10 +6,11 @@
 [![Skills](https://img.shields.io/badge/skills-202-teal)](book/src/reference/capabilities-reference.md)
 [![Claude Code](https://img.shields.io/badge/Claude_Code-2.1.16%2B-purple)](https://code.claude.com/docs/en/overview)
 
-**A plugin marketplace for Claude Code.** Install only the
-plugins you need to run git workflows, code review,
-spec-driven development, and autonomous agents from inside
-your Claude Code session.
+**Captured workflows for AI coding agents.** Night Market Flow
+packages how you plan, build, review, and ship software as skills,
+hooks, and agents you install one plugin at a time. It runs as a
+Claude Code plugin marketplace, and the same skills export to
+OpenClaw and ClawHub.
 
 *Written for a practitioner: someone who already uses Claude Code and
 wants to know what these plugins do and whether to install them. If you
@@ -31,7 +32,7 @@ hooks, which is what macOS ships.
 
 ```bash
 # Add the marketplace, then install the plugins you want
-/plugin marketplace add athola/claude-night-market
+/plugin marketplace add athola/night-market-flow
 /plugin install sanctum@claude-night-market    # Git workflows
 /plugin install pensive@claude-night-market    # Code review
 /plugin install spec-kit@claude-night-market   # Spec-driven dev

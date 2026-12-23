@@ -3,7 +3,7 @@
 142 curated skills from the [Claude Night Market][nm] ecosystem,
 packaged for OpenClaw and NemoClaw users.
 
-[nm]: https://github.com/athola/claude-night-market
+[nm]: https://github.com/athola/night-market-flow
 
 ## Install
 
@@ -12,7 +12,7 @@ packaged for OpenClaw and NemoClaw users.
 openclaw skills install night-market
 
 # Or clone and add as a local plugin
-git clone https://github.com/athola/claude-night-market
+git clone https://github.com/athola/night-market-flow
 cd claude-night-market/bridge/openclaw
 openclaw plugin add .
 ```
@@ -46,7 +46,7 @@ For the complete experience with agents, hooks, commands,
 and skill orchestration, install the Claude Code plugins:
 
 ```bash
-claude plugin install athola/claude-night-market
+claude plugin install athola/night-market-flow
 ```
 
 ## License

@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Repository renamed to `athola/night-market-flow`.** The name now
+  says what the project holds: captured workflows for AI coding agents.
+  Links, `openpackage.yml` sources, the ClawHub and A2A export
+  metadata, the book title, the README tagline and the root package
+  name follow the new name. GitHub redirects the old URL, so existing
+  clones and `/plugin marketplace add athola/claude-night-market` keep
+  working.
+- **Kept on purpose:** the marketplace name `claude-night-market`, so
+  `plugin@claude-night-market` install ids and each plugin's data
+  directory stay where they are; leyline's star marker directory and
+  `CLAUDE_NIGHT_MARKET_NO_STAR_PROMPT`; the ClawHub package names.
+
 ## [1.11.0] - 2026-12-21
 
 Process scaffolding that a frontier model does not need is cut or made

@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "claude-night-market"
+name = "night-market-flow"
 version = "1.11.0"
 description = "Root workspace config for tests and linting"
 requires-python = ">=3.12"

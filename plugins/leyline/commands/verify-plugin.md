@@ -97,7 +97,7 @@ python3 plugins/leyline/scripts/verify_plugin.py sanctum --json
 
 - The `gh` CLI must be installed and authenticated
 - Use `--repo owner/repo` to specify a different repository
-  (default: athola/claude-night-market)
+  (default: athola/night-market-flow)
 
 ## Notes
 

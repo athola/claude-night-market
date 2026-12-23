@@ -109,7 +109,7 @@ _CAPABILITIES = {
 
 _INSTALL_HINTS = {
     "claude-code": (
-        "Install the full plugin: claude plugin install athola/claude-night-market"
+        "Install the full plugin: claude plugin install athola/night-market-flow"
     ),
     "openclaw": (
         "Install from ClawHub: openclaw skills install night-market\n"

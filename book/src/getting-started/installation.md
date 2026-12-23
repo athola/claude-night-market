@@ -16,7 +16,7 @@ setup.
 Open Claude Code and run:
 
 ```bash
-/plugin marketplace add athola/claude-night-market
+/plugin marketplace add athola/night-market-flow
 ```
 
 This registers the marketplace, making all plugins available for installation.
@@ -86,8 +86,8 @@ and review patterns that enhance Night Market plugins.
 Each plugin ships an `openpackage.yml` manifest for installation via opkg:
 
 ```bash
-opkg i gh@athola/claude-night-market --plugins sanctum
-opkg i gh@athola/claude-night-market --plugins pensive,spec-kit
+opkg i gh@athola/night-market-flow --plugins sanctum
+opkg i gh@athola/night-market-flow --plugins pensive,spec-kit
 ```
 
 Plugins that depend on shared runtime skills (attune, conjure, imbue,
@@ -100,7 +100,7 @@ On Claude Code 2.1.275 or later, one command adds the marketplace and
 installs a plugin:
 
 ```bash
-claude plugin install sanctum --marketplace athola/claude-night-market
+claude plugin install sanctum --marketplace athola/night-market-flow
 ```
 
 ## Alternative: Skill Files Only

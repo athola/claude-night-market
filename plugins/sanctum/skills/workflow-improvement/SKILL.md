@@ -214,14 +214,14 @@ own hook rejects.
 
 Observations about night-market tooling (skill behavior, agent
 coordination, hook timing, command UX) belong in
-https://github.com/athola/claude-night-market/discussions,
+https://github.com/athola/night-market-flow/discussions,
 not local memory. Always target the night-market repo
 regardless of which repo you are currently working in.
 
 Use the GraphQL pattern in
 `plugins/sanctum/command-modules/fix-pr-modules/steps/6-complete.md`
 Sub-Step 6.7. It resolves the night-market repository and the
-Learnings category by ID and hardcodes `athola/claude-night-market`
+Learnings category by ID and hardcodes `athola/night-market-flow`
 as the target, so it works from any repo.
 
 Do not reach for
@@ -232,7 +232,7 @@ captured mid-workflow.
 
 > Repo-specific learnings stay in the current repo. Tooling
 > learnings always go to
-> https://github.com/athola/claude-night-market/discussions
+> https://github.com/athola/night-market-flow/discussions
 > so the framework can improve.
 
 ### 7.3: Capture Lesson in Memory Palace (Optional, Local Only)

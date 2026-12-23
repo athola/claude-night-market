@@ -7,7 +7,7 @@ plugin trust. Zero cost - uses GitHub's built-in infrastructure.
 Usage:
     python verify_plugin.py <plugin-name> [--level L1|L2|L3] [--min-score 0.8]
     python verify_plugin.py sanctum --json
-    python verify_plugin.py sanctum --repo athola/claude-night-market
+    python verify_plugin.py sanctum --repo athola/night-market-flow
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ from leyline.git_platform import (  # noqa: E402 - import after sys.path setup
 
 VALID_LEVELS = ("L1", "L2", "L3")
 
-DEFAULT_REPO = "athola/claude-night-market"
+DEFAULT_REPO = "athola/night-market-flow"
 
 
 @dataclass

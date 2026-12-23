@@ -66,7 +66,7 @@ output shape that means success.
 Step 1: clone and check uv.
 
 ```bash
-git clone git@github.com:athola/claude-night-market.git
+git clone git@github.com:athola/night-market-flow.git
 cd claude-night-market
 uv --version
 ```

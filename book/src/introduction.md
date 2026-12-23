@@ -45,7 +45,7 @@ These plugins integrate with the [superpowers](https://github.com/obra/superpowe
 
 ```bash
 # 1. Add the marketplace
-/plugin marketplace add athola/claude-night-market
+/plugin marketplace add athola/night-market-flow
 
 # 2. Install a plugin
 /plugin install sanctum@claude-night-market

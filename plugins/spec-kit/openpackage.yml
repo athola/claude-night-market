@@ -17,7 +17,7 @@ author:
 license: MIT
 dependencies:
   abstract:
-    source: gh@athola/claude-night-market
+    source: gh@athola/night-market-flow
     path: plugins/abstract
 skills:
 - skills/speckit-orchestrator

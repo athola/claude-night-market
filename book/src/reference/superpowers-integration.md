@@ -199,7 +199,7 @@ For the full Night Market experience:
 /plugin install superpowers@claude-plugins-official
 
 # 2. Add the Night Market marketplace
-/plugin marketplace add athola/claude-night-market
+/plugin marketplace add athola/night-market-flow
 
 # 3. Install Night Market plugins
 /plugin install sanctum@claude-night-market

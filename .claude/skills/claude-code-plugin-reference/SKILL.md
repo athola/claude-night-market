@@ -91,7 +91,7 @@ marketplace version, so do not "fix" it to 1.9.15 during a bump. The
 Cross-framework manifest consumed by the export pipeline
 (`make cross-framework`, `scripts/clawhub_export.py`). Lists the skills
 exported outside Claude Code and dependency sources in
-`gh@athola/claude-night-market` form. Its `version` is also lockstep.
+`gh@athola/night-market-flow` form. Its `version` is also lockstep.
 
 ## SKILL.md contract
 
@@ -251,7 +251,7 @@ the forbidden calls and the refuse-with-`next` convention are in
 - Registry: root `.claude-plugin/marketplace.json`. Top-level `name`,
   `version`, `description`, `owner`, and a `plugins` array of
   `{name, source: "./plugins/<dir>", description, version, keywords}`.
-- Install: `/plugin marketplace add athola/claude-night-market`
+- Install: `/plugin marketplace add athola/night-market-flow`
   (README quick start), then `/plugin install <name>@claude-night-market`.
   The install form is documented in the book's getting-started pages.
   Re-verify there if it fails.

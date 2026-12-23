@@ -1,16 +1,16 @@
 [book]
-title = "Claude Night Market"
+title = "Night Market Flow"
 authors = ["Alex Thola"]
 language = "en"
 src = "src"
-description = "A collection of Claude Code plugins for software engineering workflows"
+description = "Captured software engineering workflows for AI coding agents"
 
 [build]
 build-dir = "build"
 create-missing = false
 
 [output.html]
-git-repository-url = "https://github.com/athola/claude-night-market"
+git-repository-url = "https://github.com/athola/night-market-flow"
 additional-css = ["theme/css/gamification.css"]
 additional-js = ["theme/js/achievements.js", "theme/js/mermaid-init.js"]
 default-theme = "navy"

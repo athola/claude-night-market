@@ -312,7 +312,7 @@ def test_submit_publishes_each_plugin_as_its_own_bundle_package(
             and f"--name night-market-{plugin} " in f"{c} "
             and "--family bundle-plugin" in c
             and "--version 1.10.0" in c
-            and "athola/claude-night-market@v1.10.0" in c
+            and "athola/night-market-flow@v1.10.0" in c
             for c in calls
         ), calls
 

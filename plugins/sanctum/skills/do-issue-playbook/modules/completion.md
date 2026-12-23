@@ -94,7 +94,7 @@ After completing the workflow, reflect on the *tooling itself*
   manual intervention?
 - Did a hook fire incorrectly or miss a case?
 
-**If yes**, post to https://github.com/athola/claude-night-market/discussions
+**If yes**, post to https://github.com/athola/night-market-flow/discussions
 (Learnings category) using the pattern from `fix-pr`
 Step 6.7. Always target the night-market repo, not the
 current working repo.
@@ -103,7 +103,7 @@ current working repo.
 
 > Repo-specific learnings stay in the current repo. Tooling
 > learnings always go to
-> https://github.com/athola/claude-night-market/discussions
+> https://github.com/athola/night-market-flow/discussions
 > so the framework can improve.
 
 ### Record Lessons Learned (decision journal)

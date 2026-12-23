@@ -668,7 +668,7 @@ def _route_graphql(categories: dict, discussions: dict):
 
 
 class TestLearningsCategoryIsLookedUpPerRepo:
-    """The category id was athola/claude-night-market's, so forks found nothing."""
+    """The category id was athola/night-market-flow's, so forks found nothing."""
 
     @pytest.mark.unit
     @patch("promote_discussion_to_issue.run_gh_graphql")

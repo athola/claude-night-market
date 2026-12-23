@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Promote highly-voted GitHub Discussions to Issues.
 
-Checks athola/claude-night-market Discussions for items with sufficient
+Checks athola/night-market-flow Discussions for items with sufficient
 thumbs-up reactions and promotes them to GitHub Issues for triage.
 
 Part of Issue #69 Phase 6c: Collective Intelligence Loop
@@ -54,7 +54,7 @@ except ImportError:
     )
 
 # Default target repository. config.json's target_repo overrides it.
-TARGET_REPO = "athola/claude-night-market"
+TARGET_REPO = "athola/night-market-flow"
 
 # GitHub counts reactions by ReactionContent enum name. Its eight values
 # are the only reactions a discussion can carry, and it has no fire.

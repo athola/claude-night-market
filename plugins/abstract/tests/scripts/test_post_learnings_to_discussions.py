@@ -355,7 +355,7 @@ class TestRunGhGraphql:
                     "nodes": [
                         {
                             "title": "[Learning] 2026-02-21",
-                            "url": "https://github.com/athola/claude-night-market/discussions/42",
+                            "url": "https://github.com/athola/night-market-flow/discussions/42",
                         }
                     ]
                 }
@@ -366,7 +366,7 @@ class TestRunGhGraphql:
             "athola",
             "claude-night-market",
         )
-        assert url == "https://github.com/athola/claude-night-market/discussions/42"
+        assert url == "https://github.com/athola/night-market-flow/discussions/42"
 
     @pytest.mark.unit
     @patch("post_learnings_to_discussions.run_gh_graphql")
@@ -396,7 +396,7 @@ class TestRunGhGraphql:
             "data": {
                 "createDiscussion": {
                     "discussion": {
-                        "url": "https://github.com/athola/claude-night-market/discussions/99"
+                        "url": "https://github.com/athola/night-market-flow/discussions/99"
                     }
                 }
             }
@@ -524,7 +524,7 @@ class TestPostLearnings:
         learnings_file.write_text(SAMPLE_LEARNINGS_MD)
 
         today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-        existing_url = "https://github.com/athola/claude-night-market/discussions/42"
+        existing_url = "https://github.com/athola/night-market-flow/discussions/42"
 
         with (
             patch(
@@ -568,7 +568,7 @@ class TestPostLearnings:
 
         mock_repo_id.return_value = "R_test123"
         mock_check.return_value = None
-        new_url = "https://github.com/athola/claude-night-market/discussions/100"
+        new_url = "https://github.com/athola/night-market-flow/discussions/100"
         mock_create.return_value = new_url
 
         record = PostedRecord()

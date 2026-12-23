@@ -261,7 +261,7 @@ publish_package() {
         ;;
     esac
     # shellcheck disable=SC2086 # CLAWHUB is a command line; split on purpose.
-    if output=$(${CLAWHUB} package publish "athola/claude-night-market@${VERSION}" \
+    if output=$(${CLAWHUB} package publish "athola/night-market-flow@${VERSION}" \
       --family bundle-plugin --source-path "plugins/${plugin}" \
       --name "${name}" --version "${VERSION#v}" 2>&1); then
       log "Package published: ${name}@${VERSION#v}"

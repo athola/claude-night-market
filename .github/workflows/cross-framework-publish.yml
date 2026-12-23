@@ -165,7 +165,7 @@ jobs:
 
           ### Install in Claude Code (full experience)
           ```bash
-          claude plugin install athola/claude-night-market
+          claude plugin install athola/night-market-flow
           ```
           RELEASEEOF
           )

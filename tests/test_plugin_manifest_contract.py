@@ -70,7 +70,7 @@ def test_optional_dependencies_live_under_metadata() -> None:
     assert not misplaced, f"top-level optional_dependencies in {misplaced}"
 
 
-REPOSITORY_URL = "https://github.com/athola/claude-night-market"
+REPOSITORY_URL = "https://github.com/athola/night-market-flow"
 
 
 def test_every_plugin_links_its_homepage_and_repository() -> None:

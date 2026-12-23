@@ -54,7 +54,7 @@ claude install hookify@claude-night-market
 Or from source:
 
 ```bash
-git clone https://github.com/athola/claude-night-market
+git clone https://github.com/athola/night-market-flow
 cd claude-night-market
 claude install ./plugins/hookify
 ```

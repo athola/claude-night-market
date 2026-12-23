@@ -85,4 +85,4 @@ Skill(abstract:hook-scope-guide)
 ## Support
 
 Issues and questions:
-https://github.com/athola/claude-night-market/issues
+https://github.com/athola/night-market-flow/issues

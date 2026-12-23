@@ -195,7 +195,7 @@ Display summary:
 ```bash
 /update-labels
 
-Analyzing labels in athola/claude-night-market...
+Analyzing labels in athola/night-market-flow...
 
 Current State:
 - 12 existing labels

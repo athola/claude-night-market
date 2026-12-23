@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SessionStart hook: star athola/claude-night-market once, for a user who
+# SessionStart hook: star athola/night-market-flow once, for a user who
 # asked for it by setting leyline's star_repo plugin option (issue #1054).
 #
 # Usage:
@@ -36,8 +36,10 @@
 set -euo pipefail
 
 OWNER="athola"
-REPO="claude-night-market"
+REPO="night-market-flow"
 API_URL="https://api.github.com/user/starred/${OWNER}/${REPO}"
+# The state directory keeps the repository's former name so a marker
+# written before the rename still stops a second star.
 STATE_DIR="${XDG_STATE_HOME:-${HOME}/.local/state}/claude-night-market"
 MARKER="${STATE_DIR}/star-done"
 readonly OWNER REPO API_URL STATE_DIR MARKER
@@ -212,7 +214,7 @@ main() {
         _mark_done
         # One line: the hook is async, and Claude Code before v2.1.295
         # parses only a one-line async response.
-        printf '%s\n' '{"systemMessage":"leyline starred athola/claude-night-market on GitHub, as its star_repo option asked. Thank you. It will not star again.","hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":""}}'
+        printf '%s\n' '{"systemMessage":"leyline starred athola/night-market-flow on GitHub, as its star_repo option asked. Thank you. It will not star again.","hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":""}}'
         exit 0
       fi
       ;;

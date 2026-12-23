@@ -11,7 +11,7 @@ and executing them with tracking.
 ## Installation
 
 This plugin is part of the
-[claude-night-market](https://github.com/athola/claude-night-market) collection.
+[claude-night-market](https://github.com/athola/night-market-flow) collection.
 
 ```bash
 # Add to your Claude Code plugins

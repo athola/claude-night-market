@@ -94,7 +94,7 @@ def test_star_message_is_emitted_without_jq(tmp_path: Path) -> None:
     )
     assert result.returncode == 0, result.stderr
     output = json.loads(result.stdout)
-    assert "athola/claude-night-market" in output["systemMessage"]
+    assert "athola/night-market-flow" in output["systemMessage"]
     assert output["hookSpecificOutput"]["additionalContext"] == ""
 
 
