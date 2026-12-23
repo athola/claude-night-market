@@ -5,6 +5,7 @@ Following BDD principles with Given/When/Then structure.
 
 from __future__ import annotations
 
+import subprocess
 from pathlib import Path
 from unittest.mock import patch
 
@@ -584,7 +585,7 @@ class TestGetExitCode:
         assert exit_code == 0
 
     def test_get_exit_code_non_critical_failures(self):
-        """Given non-critical failures, when getting exit code, then returns 1."""
+        """Given non-critical failures, when getting exit code, then returns 3."""
         # Given
         validator = ProjectValidator(Path("/tmp"))
         validator.results = [
@@ -596,7 +597,7 @@ class TestGetExitCode:
         exit_code = validator.get_exit_code()
 
         # Then
-        assert exit_code == 1
+        assert exit_code == 3
 
     def test_get_exit_code_critical_failures(self):
         """Given critical failures, when getting exit code, then returns 2."""
@@ -746,22 +747,44 @@ class TestPrintReport:
 class TestMainCLI:
     """Test the validate_project main() entry point."""
 
-    def test_main_with_strict_flag_exits_on_failure(self, python_project):
-        """Given --strict and failing checks, when running main, then exits with 1."""
-        with patch(
-            "sys.argv",
-            [
-                "validate_project.py",
-                "--path",
-                str(python_project),
-                "--lang",
-                "python",
-                "--strict",
-            ],
-        ):
+    @pytest.mark.parametrize(("flags", "expected"), [([], 3), (["--strict"], 2)])
+    def test_main_exit_code_for_warnings(self, python_project, flags, expected):
+        """Given warnings only, when running main, then --strict makes them critical.
+
+        Neither code is 1, which is what Python exits with on a traceback.
+        """
+        (python_project / ".git").mkdir()
+        argv = ["validate_project.py", "--path", str(python_project)]
+        with patch("sys.argv", [*argv, "--lang", "python", *flags]):
             with pytest.raises(SystemExit) as exc_info:
                 main()
-            assert exc_info.value.code in (1, 2)
+        assert exc_info.value.code == expected
+
+    @pytest.mark.parametrize(
+        ("validator_exit", "make_exit", "verdict"),
+        [
+            (0, 0, "every check passed"),
+            (3, 0, "warnings only"),
+            (2, 2, "a critical check failed"),
+            (1, 2, "Validator failed with exit 1"),
+        ],
+    )
+    def test_demo_validate_reports_a_crash_as_a_failure(
+        self, tmp_path, validator_exit, make_exit, verdict
+    ):
+        """Given the validator crashes, when make demo-validate runs, then it fails."""
+        fake_uv = tmp_path / "uv"
+        fake_uv.write_text(f"#!/bin/sh\nexit {validator_exit}\n")
+        fake_uv.chmod(0o755)
+        result = subprocess.run(
+            ["make", "--no-print-directory", "demo-validate", f"UV={fake_uv}"],
+            cwd=Path(__file__).resolve().parents[1],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == make_exit, result.stdout + result.stderr
+        assert verdict in result.stdout
 
     def test_main_with_verbose_flag(self, python_project):
         """Given --verbose, when running main, then exits without error."""

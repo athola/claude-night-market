@@ -220,7 +220,8 @@ def calculate_priority(item: dict[str, Any]) -> float:
     # Calculate impact based on issue type
     impact = 0.0
     if issue_type == "high_failure_rate":
-        success_rate = item.get("success_rate", 100.0)
+        # No default: a missing rate read as 100% scored a failing skill 0.
+        success_rate = item["success_rate"]
         # Impact scales with failure severity: 0% success = 10, 50% = 5
         impact = max(0, (100.0 - success_rate) / FAILURE_IMPACT_DIVISOR)
     elif issue_type == "low_rating":
@@ -257,7 +258,7 @@ def _parse_summary_table(content: str) -> dict[str, dict[str, Any]]:
         return metrics
 
     for match in re.finditer(
-        r"\|\s*`([^`]+)`\s*\|\s*(\d+)\s*\|\s*([\d.]+)%\s*\|\s*([\d.]+)s\s*\|\s*([^\|]+)\s*\|",
+        r"\|\s*`([^`]+)`\s*\|\s*(\d+)\s*\|\s*([\d.]+)%\s*\|\s*(?:([\d.]+)s|N/A)\s*\|\s*([^\|]+)\s*\|",
         table_section,
     ):
         skill = match.group(1).strip()
@@ -272,14 +273,128 @@ def _parse_summary_table(content: str) -> dict[str, dict[str, Any]]:
         metrics[skill] = {
             "executions": int(match.group(2)),
             "success_rate": float(match.group(3)),
-            "avg_duration_s": float(match.group(4)),
+            # An untimed skill prints N/A; its row still carries the rate.
+            "avg_duration_s": float(match.group(4)) if match.group(4) else None,
             "avg_rating": rating,
         }
 
     return metrics
 
 
-def parse_improvement_items(content: str) -> list[dict[str, Any]]:  # noqa: PLR0912 - markdown parsing requires many conditional branches
+def _fill_failure_rate(item: dict[str, Any]) -> None:
+    """Set success_rate and executions from the issue's Metric and Detail."""
+    rate = re.match(r"([\d.]+)% success rate", item.get("metric") or "")
+    if rate:
+        item["success_rate"] = float(rate.group(1))
+    runs = re.match(r"\d+/(\d+) failures", item.get("detail") or "")
+    if runs:
+        item["executions"] = int(runs.group(1))
+
+
+def _parse_high_impact(
+    content: str, summary_metrics: dict[str, dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Items from the High-Impact Issues section."""
+    items: list[dict[str, Any]] = []
+    hi_section = _extract_section(content, "## High-Impact Issues")
+    if not hi_section:
+        return items
+    for match in re.finditer(
+        r"### (.+?)\n(.*?)(?=\n### |\n---|\n## |\Z)",
+        hi_section,
+        re.DOTALL,
+    ):
+        skill = match.group(1).strip()
+        body = match.group(2).strip()
+        item: dict[str, Any] = {
+            "skill": skill,
+            "type": extract_bold_field(body, "Type"),
+            "severity": extract_bold_field(body, "Severity"),
+            "metric": extract_bold_field(body, "Metric"),
+            "detail": extract_bold_field(body, "Detail"),
+        }
+        # Enrich with summary table data
+        if skill in summary_metrics:
+            item.update(summary_metrics[skill])
+        # The summary table lists only the top 20 skills, so a failure-rate
+        # issue takes its rate and run count from its own fields.
+        if item["type"] == "high_failure_rate":
+            _fill_failure_rate(item)
+            if "success_rate" not in item:
+                print(
+                    f"[auto_promote] no success rate readable for '{skill}'; "
+                    "skipping its high_failure_rate issue",
+                    file=sys.stderr,
+                )
+                continue
+        items.append(item)
+    return items
+
+
+def _add_slow_execution(content: str, items: list[dict[str, Any]]) -> None:
+    """Append Slow Execution rows whose skill is not already an item."""
+    slow_section = _extract_section(content, "## Slow Execution")
+    if not slow_section:
+        return
+    for match in re.finditer(
+        r"\|\s*`([^`]+)`\s*\|\s*([\d.]+)s\s*\|\s*([\d.]+)s\s*\|\s*(\d+)\s*\|",
+        slow_section,
+    ):
+        skill = match.group(1).strip()
+        # Skip if already captured as high-impact
+        if any(i["skill"] == skill for i in items):
+            continue
+        avg_s = float(match.group(2))
+        items.append(
+            {
+                "skill": skill,
+                "type": "slow_execution",
+                "severity": "medium",
+                "metric": f"{avg_s}s avg",
+                "detail": "Exceeds 10s threshold",
+                "executions": int(match.group(4)),
+                "avg_duration_ms": int(avg_s * 1000),
+            }
+        )
+
+
+def _add_low_rated(
+    content: str,
+    items: list[dict[str, Any]],
+    summary_metrics: dict[str, dict[str, Any]],
+) -> None:
+    """Append Low User Ratings entries, or rate the items already present."""
+    lr_section = _extract_section(content, "## Low User Ratings")
+    if not lr_section:
+        return
+    for match in re.finditer(
+        r"### (.+?)\s*-\s*([\d.]+)/5\.0",
+        lr_section,
+    ):
+        skill = match.group(1).strip()
+        rating = float(match.group(2))
+        # Skip if already captured
+        if any(i["skill"] == skill for i in items):
+            # Update existing with rating
+            for i in items:
+                if i["skill"] == skill and "avg_rating" not in i:
+                    i["avg_rating"] = rating
+            continue
+
+        item_data: dict[str, Any] = {
+            "skill": skill,
+            "type": "low_rating",
+            "severity": "medium",
+            "metric": f"{rating}/5.0 rating",
+            "detail": "Low user rating",
+            "avg_rating": rating,
+        }
+        if skill in summary_metrics:
+            item_data.update(summary_metrics[skill])
+        items.append(item_data)
+
+
+def parse_improvement_items(content: str) -> list[dict[str, Any]]:
     """Parse LEARNINGS.md into a list of promotable improvement items.
 
     Args:
@@ -292,92 +407,10 @@ def parse_improvement_items(content: str) -> list[dict[str, Any]]:  # noqa: PLR0
     if not content or not content.strip():
         return []
 
-    items: list[dict[str, Any]] = []
     summary_metrics = _parse_summary_table(content)
-
-    # Parse high-impact issues
-    hi_section = _extract_section(content, "## High-Impact Issues")
-    if hi_section:
-        for match in re.finditer(
-            r"### (.+?)\n(.*?)(?=\n### |\n---|\n## |\Z)",
-            hi_section,
-            re.DOTALL,
-        ):
-            skill = match.group(1).strip()
-            body = match.group(2).strip()
-            issue_type = extract_bold_field(body, "Type")
-            severity = extract_bold_field(body, "Severity")
-            metric = extract_bold_field(body, "Metric")
-            detail = extract_bold_field(body, "Detail")
-
-            item: dict[str, Any] = {
-                "skill": skill,
-                "type": issue_type,
-                "severity": severity,
-                "metric": metric,
-                "detail": detail,
-            }
-
-            # Enrich with summary table data
-            if skill in summary_metrics:
-                item.update(summary_metrics[skill])
-
-            items.append(item)
-
-    # Parse slow execution table
-    slow_section = _extract_section(content, "## Slow Execution")
-    if slow_section:
-        for match in re.finditer(
-            r"\|\s*`([^`]+)`\s*\|\s*([\d.]+)s\s*\|\s*([\d.]+)s\s*\|\s*(\d+)\s*\|",
-            slow_section,
-        ):
-            skill = match.group(1).strip()
-            # Skip if already captured as high-impact
-            if any(i["skill"] == skill for i in items):
-                continue
-
-            avg_s = float(match.group(2))
-            items.append(
-                {
-                    "skill": skill,
-                    "type": "slow_execution",
-                    "severity": "medium",
-                    "metric": f"{avg_s}s avg",
-                    "detail": "Exceeds 10s threshold",
-                    "executions": int(match.group(4)),
-                    "avg_duration_ms": int(avg_s * 1000),
-                }
-            )
-
-    # Parse low-rated skills
-    lr_section = _extract_section(content, "## Low User Ratings")
-    if lr_section:
-        for match in re.finditer(
-            r"### (.+?)\s*-\s*([\d.]+)/5\.0",
-            lr_section,
-        ):
-            skill = match.group(1).strip()
-            rating = float(match.group(2))
-            # Skip if already captured
-            if any(i["skill"] == skill for i in items):
-                # Update existing with rating
-                for i in items:
-                    if i["skill"] == skill and "avg_rating" not in i:
-                        i["avg_rating"] = rating
-                continue
-
-            item_data: dict[str, Any] = {
-                "skill": skill,
-                "type": "low_rating",
-                "severity": "medium",
-                "metric": f"{rating}/5.0 rating",
-                "detail": "Low user rating",
-                "avg_rating": rating,
-            }
-            if skill in summary_metrics:
-                item_data.update(summary_metrics[skill])
-            items.append(item_data)
-
+    items = _parse_high_impact(content, summary_metrics)
+    _add_slow_execution(content, items)
+    _add_low_rated(content, items, summary_metrics)
     return items
 
 
@@ -595,6 +628,65 @@ def post_to_discussion(
 # ---------------------------------------------------------------------------
 
 
+def _promote_item(
+    item: dict[str, Any],
+    record: PromotedIssueRecord,
+    target_repo: str,
+    owner: str,
+    name: str,
+) -> str | None:
+    """Promote one item if its priority earns it, returning the new URL.
+
+    Records every outcome that should stop the next run from retrying.
+    """
+    key = f"{item['skill']}:{item.get('type', 'unknown')}"
+
+    if record.is_promoted(key):
+        return None
+
+    score = calculate_priority(item)
+    if score < MEDIUM_PRIORITY_THRESHOLD:
+        # Nothing to promote, so no gh call to look for a duplicate.
+        return None
+
+    # Check for duplicates before promoting
+    duplicate = has_existing_issue(item, target_repo)
+    if duplicate is None:
+        # Not recorded, so the next run retries the check.
+        print(
+            f"[auto_promote] duplicate check failed for '{key}'; skipping",
+            file=sys.stderr,
+        )
+        return None
+    if duplicate:
+        record.add(key, "duplicate-skipped")
+        record.save()
+        return None
+
+    if score > HIGH_PRIORITY_THRESHOLD:
+        # Promotion gate: do not create an issue for a finding whose
+        # every referenced location has already been removed. The
+        # gate fails open (promotes) on any error or untrusted root,
+        # so a real finding is never silently dropped.
+        skip_reason = stale_skip_reason(item)
+        if skip_reason is not None:
+            print(
+                f"[auto_promote] skipping stale finding for '{key}': {skip_reason}",
+                file=sys.stderr,
+            )
+            record.add(key, "stale-skipped")
+            record.save()
+            return None
+        url = promote_to_issue(item, target_repo)
+    else:
+        url = post_to_discussion(item, owner, name)
+
+    if url:
+        record.add(key, url)
+        record.save()
+    return url
+
+
 def run_auto_promote() -> list[str]:
     """Run the auto-promotion pipeline.
 
@@ -626,52 +718,8 @@ def run_auto_promote() -> list[str]:
     created_urls: list[str] = []
 
     for item in items:
-        key = f"{item['skill']}:{item.get('type', 'unknown')}"
-
-        if record.is_promoted(key):
-            continue
-
-        score = calculate_priority(item)
-        if score < MEDIUM_PRIORITY_THRESHOLD:
-            # Nothing to promote, so no gh call to look for a duplicate.
-            continue
-
-        # Check for duplicates before promoting
-        duplicate = has_existing_issue(item, target_repo)
-        if duplicate is None:
-            # Not recorded, so the next run retries the check.
-            print(
-                f"[auto_promote] duplicate check failed for '{key}'; skipping",
-                file=sys.stderr,
-            )
-            continue
-        if duplicate:
-            record.add(key, "duplicate-skipped")
-            record.save()
-            continue
-
-        url: str | None = None
-        if score > HIGH_PRIORITY_THRESHOLD:
-            # Promotion gate: do not create an issue for a finding whose
-            # every referenced location has already been removed. The
-            # gate fails open (promotes) on any error or untrusted root,
-            # so a real finding is never silently dropped.
-            skip_reason = stale_skip_reason(item)
-            if skip_reason is not None:
-                print(
-                    f"[auto_promote] skipping stale finding for '{key}': {skip_reason}",
-                    file=sys.stderr,
-                )
-                record.add(key, "stale-skipped")
-                record.save()
-                continue
-            url = promote_to_issue(item, target_repo)
-        elif score >= MEDIUM_PRIORITY_THRESHOLD:
-            url = post_to_discussion(item, owner, name)
-
+        url = _promote_item(item, record, target_repo, owner, name)
         if url:
-            record.add(key, url)
-            record.save()
             created_urls.append(url)
 
     return created_urls

@@ -46,7 +46,10 @@ def test_make_delegate_target_passes_prompt_as_single_literal_argv(
             f"PROMPT={prompt}",
             f"FILES=a.py;touch {marker}",
         ],
-        env={**os.environ, "PATH": f"{fake_bin}{os.pathsep}{os.environ['PATH']}"},
+        env={
+            **{k: v for k, v in os.environ.items() if k != "UV"},
+            "PATH": f"{fake_bin}{os.pathsep}{os.environ['PATH']}",
+        },
         check=True,
         capture_output=True,
         timeout=60,
@@ -79,7 +82,10 @@ def test_make_delegate_target_does_not_expand_make_functions_in_prompt(
 
     subprocess.run(
         ["make", "-s", "-C", str(PLUGIN), "delegate-gemini", f"PROMPT={prompt}"],
-        env={**os.environ, "PATH": f"{fake_bin}{os.pathsep}{os.environ['PATH']}"},
+        env={
+            **{k: v for k, v in os.environ.items() if k != "UV"},
+            "PATH": f"{fake_bin}{os.pathsep}{os.environ['PATH']}",
+        },
         check=True,
         capture_output=True,
         timeout=60,

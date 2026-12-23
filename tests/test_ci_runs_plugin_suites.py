@@ -125,3 +125,27 @@ def test_path_filter_covers_every_plugin_file(workflow: dict, trigger: str) -> N
         f"{trigger} filter is {paths}; anything narrower than plugins/** "
         "lets an edit skip the suite that covers it"
     )
+
+
+def test_no_run_block_interpolates_computed_values() -> None:
+    """A step output or event field reaches the shell through env, not ${{ }}.
+
+    ${{ }} is expanded into the script text before bash reads it, so a
+    value carrying a quote becomes code. The discover job's step output
+    is built from plugin directory names, and an apostrophe in one ended
+    the quoting around it. A static matrix list is written in the
+    workflow itself and stays allowed.
+    """
+    computed = ("${{ steps.", "${{ needs.", "${{ github.event", "${{ inputs.")
+    offenders = []
+    for workflow in sorted((REPO_ROOT / ".github" / "workflows").glob("*.y*ml")):
+        jobs = yaml.safe_load(workflow.read_text(encoding="utf-8")).get("jobs") or {}
+        for job_name, job in jobs.items():
+            for step in job.get("steps") or []:
+                run = step.get("run") or ""
+                offenders += [
+                    f"{workflow.name}:{job_name}:{step.get('name')}"
+                    for marker in computed
+                    if marker in run
+                ]
+    assert offenders == []

@@ -90,6 +90,11 @@ mcp__claude_ai_Mermaid_Chart__validate_and_render_mermaid_diagram
 
 If rendering fails, fix syntax and retry (max 2 retries).
 
+If the Mermaid Chart MCP is not connected (the tool is absent, or it
+asks for authorization), skip this step. Present the syntax in a
+```` ```mermaid ```` block, which GitHub and most editors render, and say
+the MCP was unavailable.
+
 ### Step 4: Present Results
 
 Show the rendered diagram with a brief description of
@@ -108,3 +113,5 @@ the workflow stages and decision points (2-3 sentences).
       are collapsed into `[[Subroutine]]` nodes
 - [ ] A 2-3 sentence description of workflow stages and decision
       points is shown alongside the diagram
+- [ ] When the Mermaid Chart MCP is not connected, the syntax is shown
+      in a `mermaid` block and the missing MCP is stated

@@ -17,7 +17,6 @@ from abstract.utils import (
     check_meta_skill_indicators,
     count_sections,
     extract_dependencies,
-    extract_frontmatter,
     extract_section,
     find_dependency_file,
     find_project_root,
@@ -28,10 +27,7 @@ from abstract.utils import (
     get_skill_name,
     load_config_with_defaults,
     load_skill_file,
-    parse_frontmatter_fields,
-    parse_yaml_frontmatter,
     safe_json_load,
-    validate_skill_frontmatter,
 )
 
 # ---------------------------------------------------------------------------
@@ -160,113 +156,6 @@ class TestLoadConfigWithDefaults:
 
 
 # ---------------------------------------------------------------------------
-# extract_frontmatter
-# ---------------------------------------------------------------------------
-
-
-class TestExtractFrontmatter:
-    """extract_frontmatter separates YAML header from body."""
-
-    @pytest.mark.unit
-    def test_extracts_frontmatter_and_body(self):
-        """Given content with frontmatter, returns (frontmatter, body) tuple."""
-        content = "---\nname: test\n---\n\nBody text."
-        with pytest.warns(DeprecationWarning):
-            fm, body = extract_frontmatter(content)
-        assert "name: test" in fm
-        assert "Body text" in body
-
-    @pytest.mark.unit
-    def test_no_frontmatter_returns_empty_and_full_body(self):
-        """Given content without frontmatter, frontmatter is empty."""
-        content = "Just plain text."
-        with pytest.warns(DeprecationWarning):
-            fm, body = extract_frontmatter(content)
-        assert fm == ""
-        assert "Just plain text" in body
-
-
-# ---------------------------------------------------------------------------
-# parse_frontmatter_fields
-# ---------------------------------------------------------------------------
-
-
-class TestParseFrontmatterFields:
-    """parse_frontmatter_fields parses simple YAML key:value pairs."""
-
-    @pytest.mark.unit
-    def test_parses_key_value_pairs(self):
-        """Given frontmatter with key:value lines, returns correct dict."""
-        fm = "---\nname: my-skill\ncategory: testing\n---"
-        with pytest.warns(DeprecationWarning):
-            result = parse_frontmatter_fields(fm)
-        assert result["name"] == "my-skill"
-        assert result["category"] == "testing"
-
-    @pytest.mark.unit
-    def test_skips_list_items(self):
-        """Given list items starting with '-', they are not parsed as keys."""
-        fm = "---\ntags:\n- alpha\n- beta\n---"
-        with pytest.warns(DeprecationWarning):
-            result = parse_frontmatter_fields(fm)
-        assert "alpha" not in result
-
-    @pytest.mark.unit
-    def test_empty_frontmatter_returns_empty_dict(self):
-        """Given empty frontmatter, returns empty dict."""
-        with pytest.warns(DeprecationWarning):
-            result = parse_frontmatter_fields("---\n---")
-        assert result == {}
-
-    @pytest.mark.unit
-    def test_value_with_colon_preserved(self):
-        """Given a value containing a colon, only first colon is used as separator."""
-        fm = "---\nurl: http://example.com\n---"
-        with pytest.warns(DeprecationWarning):
-            result = parse_frontmatter_fields(fm)
-        assert result["url"] == "http://example.com"
-
-
-# ---------------------------------------------------------------------------
-# validate_skill_frontmatter
-# ---------------------------------------------------------------------------
-
-
-class TestValidateSkillFrontmatter:
-    """validate_skill_frontmatter returns list of validation issues."""
-
-    def _config(self):
-        return SkillValidationConfig()
-
-    @pytest.mark.unit
-    def test_valid_content_returns_no_issues(self):
-        """Given valid frontmatter with required fields, no issues returned."""
-        content = "---\nname: test\ndescription: A test skill\ncategory: testing\n---\n\nBody."
-        with pytest.warns(DeprecationWarning):
-            result = validate_skill_frontmatter(content, self._config())
-        # May return info-level recommendations but no ERROR issues
-        error_issues = [i for i in result if i.startswith("ERROR")]
-        assert error_issues == []
-
-    @pytest.mark.unit
-    def test_missing_frontmatter_returns_error(self):
-        """Given content without frontmatter, returns an ERROR issue."""
-        with pytest.warns(DeprecationWarning):
-            result = validate_skill_frontmatter("Just plain text.", self._config())
-        assert any("ERROR" in i for i in result)
-
-    @pytest.mark.unit
-    def test_name_only_frontmatter_reports_missing_description(self):
-        """Given only a name, the one ERROR is the missing description."""
-        with pytest.warns(DeprecationWarning):
-            result = validate_skill_frontmatter(
-                "---\nname: test\n---\n", self._config()
-            )
-        errors = [i for i in result if i.startswith("ERROR")]
-        assert errors == ["ERROR: Missing required frontmatter field: description"]
-
-
-# ---------------------------------------------------------------------------
 # check_meta_skill_indicators
 # ---------------------------------------------------------------------------
 
@@ -360,31 +249,6 @@ class TestFindSkillFiles:
         result = find_skill_files(tmp_path)
         paths = [str(p) for p in result]
         assert paths == sorted(paths)
-
-
-# ---------------------------------------------------------------------------
-# parse_yaml_frontmatter
-# ---------------------------------------------------------------------------
-
-
-class TestParseYamlFrontmatter:
-    """parse_yaml_frontmatter parses YAML frontmatter into a dict."""
-
-    @pytest.mark.unit
-    def test_parses_fields_correctly(self):
-        """Given valid YAML frontmatter, returns correct dict."""
-        content = "---\nname: test\ncategory: testing\n---\nBody."
-        with pytest.warns(DeprecationWarning):
-            result = parse_yaml_frontmatter(content)
-        assert result["name"] == "test"
-        assert result["category"] == "testing"
-
-    @pytest.mark.unit
-    def test_no_frontmatter_returns_empty_dict(self):
-        """Given content without frontmatter, returns empty dict."""
-        with pytest.warns(DeprecationWarning):
-            result = parse_yaml_frontmatter("Just text.")
-        assert result == {}
 
 
 # ---------------------------------------------------------------------------

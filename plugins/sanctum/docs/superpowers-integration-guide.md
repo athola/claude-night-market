@@ -242,19 +242,14 @@ personal_settings:
 
 ### Integration Tests
 
-Run the provided test suite:
+The wrapper commands are covered by the plugin suite.
+`tests/test_command_validator.py` checks command frontmatter and required
+sections. Run it with the rest:
+
 ```bash
 cd plugins/sanctum
-python3 test-wrapper-integration.py
+make test
 ```
-
-### Test Coverage
-
-- Wrapper file structure validation
-- Frontmatter compliance checks
-- Required section presence
-- Dependency verification
-- Backward compatibility confirmation
 
 ## Future Enhancements
 

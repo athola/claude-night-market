@@ -6,7 +6,7 @@ the aggregator: pytest itself appended fixture entries to the
 developer's real ``~/.claude/skills/logs/``. Every synthetic
 ``test-session`` entry in that store was written by a test run.
 
-The read-side ``_is_synthetic_session`` filter in
+The read-side ``is_synthetic_session`` filter in
 ``aggregate_skill_logs.py`` masks the symptom at report time. These
 tests close the write side, which is where the contamination happens.
 """

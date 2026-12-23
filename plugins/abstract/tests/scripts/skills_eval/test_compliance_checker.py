@@ -9,7 +9,6 @@ from abstract.skills_eval import ComplianceChecker
 from abstract.skills_eval.compliance import (
     TriggerIsolationResult,
     check_trigger_isolation,
-    detect_enforcement_level,
 )
 
 
@@ -539,74 +538,3 @@ class TestCheckTriggerIsolation:
         assert result.has_triggers is False
         assert result.has_not_use_when is False
         assert result.score == 5  # 3 for use_when + 2 for clean body
-
-
-class TestDetectEnforcementLevel:
-    """BDD-style tests for detect_enforcement_level function.
-
-    Tests the enforcement language detection that classifies
-    skill descriptions by their intensity level.
-    """
-
-    def test_maximum_enforcement_you_must(self) -> None:
-        """Test 'YOU MUST' pattern returns maximum enforcement."""
-        assert detect_enforcement_level("YOU MUST use this skill") == "maximum"
-
-    def test_maximum_enforcement_non_negotiable(self) -> None:
-        """Test 'NON-NEGOTIABLE' pattern returns maximum enforcement."""
-        assert detect_enforcement_level("This is NON-NEGOTIABLE") == "maximum"
-
-    def test_maximum_enforcement_never_skip(self) -> None:
-        """Test 'NEVER skip' pattern returns maximum enforcement."""
-        assert detect_enforcement_level("NEVER skip this step") == "maximum"
-
-    def test_high_enforcement_use_before(self) -> None:
-        """Test 'Use...BEFORE' pattern returns high enforcement."""
-        assert detect_enforcement_level("Use BEFORE committing code") == "high"
-
-    def test_high_enforcement_check_even_if(self) -> None:
-        """Test 'Check even if' pattern returns high enforcement."""
-        assert detect_enforcement_level("Check even if tests pass") == "high"
-
-    def test_medium_enforcement_use_when(self) -> None:
-        """Test 'Use when' pattern returns medium enforcement."""
-        assert detect_enforcement_level("Use when writing new code") == "medium"
-
-    def test_medium_enforcement_consider_when(self) -> None:
-        """Test 'Consider...when' pattern returns medium enforcement."""
-        desc = "Consider this approach when refactoring"
-        assert detect_enforcement_level(desc) == "medium"
-
-    def test_low_enforcement_available_for(self) -> None:
-        """Test 'Available for' pattern returns low enforcement."""
-        assert detect_enforcement_level("Available for optional use") == "low"
-
-    def test_low_enforcement_consult_when(self) -> None:
-        """Test 'Consult when' pattern returns low enforcement."""
-        assert detect_enforcement_level("Consult when unsure") == "low"
-
-    def test_no_enforcement_patterns(self) -> None:
-        """Test that no enforcement patterns returns 'none'."""
-        assert detect_enforcement_level("A simple skill description") == "none"
-
-    def test_priority_ordering_maximum_wins(self) -> None:
-        """Test that maximum enforcement takes precedence over lower levels."""
-        mixed = "YOU MUST use this. Use when needed. Available for all."
-        assert detect_enforcement_level(mixed) == "maximum"
-
-    def test_priority_ordering_high_over_medium(self) -> None:
-        """Test that high enforcement takes precedence over medium."""
-        mixed = "Use BEFORE committing. Use when writing code."
-        assert detect_enforcement_level(mixed) == "high"
-
-    def test_none_input_returns_none(self) -> None:
-        """Test that None input returns 'none' without raising."""
-        assert detect_enforcement_level(cast(Any, None)) == "none"
-
-    def test_empty_string_returns_none(self) -> None:
-        assert detect_enforcement_level("") == "none"
-
-    def test_case_insensitive_matching(self) -> None:
-        """Test that pattern matching is case-insensitive."""
-        assert detect_enforcement_level("you must do this") == "maximum"
-        assert detect_enforcement_level("You Must Do This") == "maximum"

@@ -247,6 +247,55 @@ class TestLinkPrediction:
             assert (u, v) not in existing
 
 
+class TestLinkPredictionScalesWithNeighbors:
+    """A positive Adamic-Adar score needs a common neighbor, so only pairs two
+    hops apart can be suggested. Enumerating every non-edge was quadratic in
+    entities, on a hook that runs after each intake.
+    """
+
+    @staticmethod
+    def _graph(n: int) -> KnowledgeGraph:
+        g = KnowledgeGraph(":memory:")
+        for i in range(n):
+            g.upsert_entity(f"e{i}", "concept", f"E{i}")
+        for i in range(n):
+            for step in (1, 3, 7):
+                j = (i * step + 5) % n
+                if j != i:
+                    g.create_synapse(f"e{i}", f"e{j}", strength=0.5)
+        return g
+
+    def test_never_enumerates_all_non_edges(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The hook path never builds the quadratic candidate list."""
+
+        def everything(*args: object, **kwargs: object) -> None:
+            raise AssertionError("enumerated every non-edge")
+
+        monkeypatch.setattr(graph_analyzer.nx, "non_edges", everything)
+        g = self._graph(60)
+        assert PalaceGraphAnalyzer(g).predict_links(top_n=5)
+        g.close()
+
+    def test_scores_match_scoring_every_non_edge(self) -> None:
+        """Pruning to two-hop pairs drops only pairs that score zero."""
+        g = self._graph(60)
+        analyzer = PalaceGraphAnalyzer(g)
+        ug = analyzer._ensure_graph().to_undirected()
+        brute = sorted(
+            (
+                s
+                for _u, _v, s in nx.adamic_adar_index(ug, list(nx.non_edges(ug)))
+                if s > 0
+            ),
+            reverse=True,
+        )
+        got = [s for _u, _v, s in analyzer.predict_links(top_n=len(brute) + 5)]
+        assert got == pytest.approx(brute)
+        g.close()
+
+
 class TestPagerankWithoutScipy:
     """networkx's pagerank imports scipy, which memory-palace does not
     declare. A clean install raised ImportError on every ranking call.

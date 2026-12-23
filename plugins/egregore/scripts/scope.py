@@ -40,6 +40,16 @@ DENY_PATTERNS = (
     "**/poetry.lock",
     "**/Cargo.lock",
     "**/yarn.lock",
+    "**/pnpm-lock.yaml",
+    "**/bun.lock",
+    "**/bun.lockb",
+    "**/Gemfile.lock",
+    "**/go.sum",
+    "**/composer.lock",
+    # CI and pre-commit config decide what a change must pass, so an
+    # unattended run editing them could vote on its own gate.
+    "**/.gitlab-ci.yml",
+    "**/.pre-commit-config.yaml",
     # Matches at any depth below the repository root. Claude Code
     # reads directory-scoped settings and rules, so a nested `.claude/`
     # is a real control surface and this repo already ships one under

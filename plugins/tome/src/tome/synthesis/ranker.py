@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import itertools
 import re
-import warnings
 from datetime import datetime, timezone
 from typing import Any
 
@@ -135,15 +134,10 @@ def _authority_bonus(source: str, meta: dict[str, Any]) -> float:
 
 
 def compute_relevance_score(finding: Finding) -> float:
-    """Compute composite relevance from base relevance + source authority.
+    """Compute composite relevance from base relevance and source authority.
 
-    Authority bonuses:
-    - github: stars > 1000 -> +0.1, stars > 5000 -> +0.2
-    - hn: score > 100 -> +0.1, score > 500 -> +0.2
-    - arxiv/academic/semantic_scholar/openalex: citations > 50 -> +0.1, citations > 200 -> +0.2
-    - reddit: score > 50 -> +0.05, score > 200 -> +0.1
-
-    Recency bonus: metadata "year" within 2 calendar years -> +0.05
+    The authority bonus per source is in ``_AUTHORITY_TIERS``. A finding
+    whose metadata "year" is within 2 calendar years gains 0.05 more.
 
     Result is capped at 1.0.
     """
@@ -194,14 +188,3 @@ def group_by_channel(findings: list[Finding]) -> dict[str, list[Finding]]:
             groups[channel] = []
         groups[channel].append(finding)
     return groups
-
-
-def group_by_theme(findings: list[Finding]) -> dict[str, list[Finding]]:
-    """Deprecated alias for :func:`group_by_channel`."""
-    warnings.warn(
-        "group_by_theme is deprecated and will be removed in 1.11.0; "
-        "use group_by_channel",
-        DeprecationWarning,
-        stacklevel=2,
-    )
-    return group_by_channel(findings)

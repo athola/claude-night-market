@@ -8,6 +8,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 SCRIPT_PATH = Path(__file__).parent.parent / "scripts" / "test_analyzer.py"
 
 
@@ -48,18 +50,6 @@ def test_test_analyzer_class_initializes():
     assert "*.py" in analyzer.source_patterns
 
 
-def test_get_test_name_adds_prefix():
-    module = _load_script()
-    a = module.TestAnalyzer(Path("/tmp"))  # noqa: S108 - test fixture path, not user input
-    assert a._get_test_name(Path("foo.py")) == "test_foo"
-
-
-def test_get_test_name_preserves_existing_prefix():
-    module = _load_script()
-    a = module.TestAnalyzer(Path("/tmp"))  # noqa: S108 - test fixture path, not user input
-    assert a._get_test_name(Path("test_foo.py")) == "test_foo"
-
-
 def test_scan_for_test_gaps_finds_uncovered_files(tmp_path):
     module = _load_script()
     _build_codebase(tmp_path)
@@ -71,7 +61,8 @@ def test_scan_for_test_gaps_finds_uncovered_files(tmp_path):
     assert "uncovered_files" in results
     assert "coverage_gaps" in results
     # uncovered.py has no test_uncovered.py
-    assert "test_uncovered" in results["uncovered_files"]
+    assert tmp_path / "src" / "uncovered.py" in results["uncovered_files"]
+    assert tmp_path / "src" / "covered.py" not in results["uncovered_files"]
 
 
 def test_scan_for_test_gaps_excludes_init_and_test_files(tmp_path):
@@ -102,16 +93,6 @@ def test_find_test_file_returns_none_for_missing(tmp_path):
     src = tmp_path / "src" / "uncovered.py"
     test_files = list((tmp_path / "tests").glob("test_*.py"))
     assert analyzer._find_test_file(src, test_files) is None
-
-
-def test_analyze_file_coverage_handles_syntax_error(tmp_path):
-    module = _load_script()
-    bad = tmp_path / "broken.py"
-    bad.write_text("this is not :: valid python @@@@\n")
-    analyzer = module.TestAnalyzer(tmp_path)
-    out = analyzer._analyze_file_coverage(bad, [])
-    # Syntax errors short-circuit to None
-    assert out is None
 
 
 def test_analyze_file_coverage_no_test_file(tmp_path):
@@ -439,3 +420,119 @@ def test_analyze_git_changes_reads_a_non_ascii_path(tmp_path: Path) -> None:
     report = module.TestAnalyzer(tmp_path).analyze_git_changes()
 
     assert any(path.endswith("café.py") for path in report["changed_files"])
+
+
+def test_scanning_src_finds_tests_beside_it(tmp_path):
+    """
+    GIVEN a project with src/ and tests/ side by side
+    WHEN only src/ is scanned, as the skill's own command does
+    THEN the tests in tests/ still count, so covered.py is not uncovered
+    """
+    module = _load_script()
+    _build_codebase(tmp_path)
+    (tmp_path / "pyproject.toml").write_text("")
+    results = module.TestAnalyzer(tmp_path / "src").scan_for_test_gaps()
+    assert [p.name for p in results["uncovered_files"]] == ["uncovered.py"]
+    assert tmp_path / "tests" / "test_covered.py" in results["test_files"]
+
+
+def test_nested_test_directories_are_matched(tmp_path):
+    """
+    GIVEN a test at tests/unit/hooks/test_mod.py
+    WHEN src/mod.py is analyzed
+    THEN that file is its test file
+    """
+    module = _load_script()
+    (tmp_path / "pyproject.toml").write_text("")
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "mod.py").write_text("def run():\n    return 1\n")
+    nested = tmp_path / "tests" / "unit" / "hooks"
+    nested.mkdir(parents=True)
+    (nested / "test_mod.py").write_text("def test_run():\n    assert True\n")
+    results = module.TestAnalyzer(tmp_path).scan_for_test_gaps()
+    assert results["uncovered_files"] == []
+    assert results["coverage_gaps"] == []
+
+
+def test_a_tool_named_test_star_is_source_not_test(tmp_path):
+    """
+    GIVEN scripts/test_helper.py, a tool with no test functions
+    WHEN the project is scanned
+    THEN it is a source file, not a test file
+    """
+    module = _load_script()
+    (tmp_path / "scripts").mkdir()
+    tool = tmp_path / "scripts" / "test_helper.py"
+    tool.write_text("def main():\n    return 0\n")
+    results = module.TestAnalyzer(tmp_path).scan_for_test_gaps()
+    assert tool in results["source_files"]
+    assert tool not in results["test_files"]
+
+
+def test_human_report_prints_each_gap_reason(tmp_path, monkeypatch, capsys):
+    module = _load_script()
+    _build_codebase(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["test_analyzer.py", "--scan", str(tmp_path)])
+    module.main()
+    out = capsys.readouterr().out
+    assert "no test file found" in out
+    assert "no details" not in out
+
+
+def test_analyze_git_changes_reports_a_missing_directory_as_an_error(tmp_path):
+    """Running git in a directory that is gone is an environment failure."""
+    module = _load_script()
+    analyzer = module.TestAnalyzer(tmp_path / "gone")
+    assert "error" in analyzer.analyze_git_changes()
+
+
+def test_analyze_git_changes_lets_a_parsing_bug_propagate(tmp_path, monkeypatch):
+    """A defect in the parsing loop raises instead of posing as an error.
+
+    The handler caught Exception, so a bug in the loop came back as an
+    ordinary {"error": ...} payload indistinguishable from "not a repo".
+    """
+    module = _load_script()
+
+    class _Result:
+        returncode = 0
+        stdout = None  # forces AttributeError in the parser
+
+    monkeypatch.setattr(module.subprocess, "run", lambda *a, **k: _Result())
+    with pytest.raises(AttributeError):
+        module.TestAnalyzer(tmp_path).analyze_git_changes()
+
+
+@pytest.mark.parametrize(
+    ("content", "error"),
+    [
+        (b"def broken(:\n", "invalid syntax"),
+        (b"def f():\n    return '\xff'\n", "'utf-8' codec can't decode"),
+    ],
+    ids=["syntax", "encoding"],
+)
+@pytest.mark.parametrize("has_test", [False, True])
+def test_a_source_file_that_does_not_parse_is_still_a_gap(
+    tmp_path, content, error, has_test
+):
+    """
+    GIVEN a source file Python cannot parse, with and without a test file
+    WHEN the codebase is scanned
+    THEN it is a coverage gap whose reason names the error
+    AND it is uncovered only when no test file matches it
+    """
+    module = _load_script()
+    _build_codebase(tmp_path)
+    broken = tmp_path / "src" / "broken.py"
+    broken.write_bytes(content)
+    test_file = tmp_path / "tests" / "test_broken.py"
+    if has_test:
+        test_file.write_text("def test_broken():\n    assert True\n")
+
+    results = module.TestAnalyzer(tmp_path).scan_for_test_gaps()
+
+    (gap,) = [g for g in results["coverage_gaps"] if g["file"] == str(broken)]
+    assert gap["reason"].startswith("source not analyzed: ")
+    assert error in gap["reason"]
+    assert gap["test_file"] == (str(test_file) if has_test else None)
+    assert (broken in results["uncovered_files"]) is not has_test

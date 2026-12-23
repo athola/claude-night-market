@@ -70,6 +70,36 @@ class TestScoringSourcesFromTheYaml:
             assert score_text(base + phrase).score > score_text(base).score
 
     @pytest.mark.unit
+    def test_a_phrase_from_the_phrases_section_scores(self) -> None:
+        """Scenario: the phrases section reached no gate before."""
+        base = "The exporter emits JSON. " * 10
+        result = score_text(base + "When it comes to caching, the exporter waits.")
+        assert "phrase" in {finding.category for finding in result.findings}
+
+    @pytest.mark.unit
+    def test_a_phrase_another_rule_already_scores_counts_once(self) -> None:
+        """Scenario: no phrase is scored twice under two categories.
+
+        "cannot be overstated" is tier5 vacuous negation, and "in the realm
+        of" carries the tier1 word "realm". Both stay with that rule.
+        """
+        base = "The exporter emits JSON. " * 10
+        for text in (
+            "Its value cannot be overstated.",
+            "It goes without saying the cache is warm.",
+            "It is in the realm of IO.",
+        ):
+            categories = [f.category for f in score_text(base + text).findings]
+            assert "phrase" not in categories
+            assert len(categories) == 1
+
+    @pytest.mark.unit
+    def test_an_audit_reports_a_phrase(self) -> None:
+        """Scenario: the audit and the gate read the same phrase rules."""
+        hits = audit_text("At the end of the day the exporter waits.\n")
+        assert [hit.category for hit in hits] == ["phrase"]
+
+    @pytest.mark.unit
     def test_clean_prose_scores_zero(self) -> None:
         """Scenario: plain technical prose is not penalized."""
         text = "The cache stores one entry per transcript path. " * 8
@@ -1457,6 +1487,20 @@ class TestFileCountCeiling:
         assert slop_score.main([str(root), "--max-over", "2"]) == 0
         assert "lower --max-over to 1" in capsys.readouterr().out
 
+    def test_max_over_with_ratchet_is_refused_not_ignored(self, tmp_path: Path) -> None:
+        """--ratchet returns before the ceiling is read, so both is a mistake."""
+        root = self._tree(tmp_path, 1)
+        with pytest.raises(SystemExit) as exit_info:
+            slop_score.main([str(root), "--max-over", "2", "--ratchet", "HEAD"])
+        assert exit_info.value.code == 2
+
+    def test_a_dot_worktrees_checkout_is_not_scored(self, tmp_path: Path) -> None:
+        nested = tmp_path / ".worktrees" / "feature"
+        nested.mkdir(parents=True)
+        self._tree(nested, 3)
+        (tmp_path / "clean.md").write_text("The parser reads one line.\n" * 20)
+        assert slop_score.main([str(tmp_path), "--max-over", "0"]) == 0
+
     @pytest.mark.integration
     def test_the_ci_ceiling_equals_the_plugins_count(self) -> None:
         """A ceiling above the real count is slack nobody granted."""
@@ -1626,3 +1670,81 @@ class TestAuditFixHints:
         medium = next(i for i, line in enumerate(lines) if "(medium)" in line)
         assert lines[tier1 + 1].strip().startswith("fix:")
         assert not lines[medium + 1].strip().startswith("fix:")
+
+
+class TestPathsWithSpaces:
+    """A real path holding a space is one path, not several."""
+
+    def _gate(self, *paths: str) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            [sys.executable, str(SCRIPT), "--threshold", "3.0", *paths],
+            capture_output=True,
+            text=True,
+            check=False,
+            cwd=REPO_ROOT,
+        )
+
+    def test_a_file_name_with_a_space_is_scored(self, tmp_path: Path) -> None:
+        """Pre-commit passes each staged name as its own argument."""
+        doc = tmp_path / "sp dir" / "my notes.md"
+        doc.parent.mkdir()
+        doc.write_text("The cache stores one entry per transcript path.\n" * 8)
+        result = self._gate(str(doc))
+        assert result.returncode == 0, result.stdout + result.stderr
+
+    def test_a_newline_separated_list_is_still_split(self, tmp_path: Path) -> None:
+        """Zsh passes an unquoted $FILES as one newline-joined argument."""
+        first = tmp_path / "a.md"
+        second = tmp_path / "b.md"
+        for doc in (first, second):
+            doc.write_text("The cache stores one entry per transcript path.\n" * 8)
+        result = self._gate(f"{first}\n{second}")
+        assert result.returncode == 0, result.stdout + result.stderr
+
+    def test_a_long_newline_joined_list_does_not_crash(self, tmp_path: Path) -> None:
+        """Over the 4096-byte path limit, stat raises instead of returning False."""
+        docs = []
+        for i in range(400):
+            doc = tmp_path / f"doc-with-a-long-enough-name-{i:04d}.md"
+            doc.write_text("The cache stores one entry per transcript path.\n" * 8)
+            docs.append(str(doc))
+        result = self._gate("\n".join(docs))
+        assert result.returncode == 0, result.stdout[-400:] + result.stderr[-400:]
+
+
+class TestLiteralPrefilter:
+    """A literal rule whose text is absent from a body is not run on it."""
+
+    def test_every_vocabulary_rule_carries_a_needle(self) -> None:
+        """tier1, tier2 and sycophantic rules are literals, so all qualify."""
+        literal = {"tier1", "tier2", "sycophantic"}
+        for rules in (slop_score._rules(), slop_score._audit_rules()):
+            for category, regex, _ in rules:
+                if category in literal:
+                    assert regex in slop_score._NEEDLES, (category, regex.pattern)
+
+    @pytest.mark.parametrize("root", ["docs", "book/src", "plugins/scribe"])
+    def test_scores_and_findings_equal_the_unfiltered_scan(
+        self, root: str, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """GIVEN a real corpus THEN the filter changes no score or finding."""
+        texts = [
+            Path(path).read_text(encoding="utf-8", errors="replace")
+            for path in slop_score._iter_markdown([str(REPO_ROOT / root)])
+        ]
+        texts.append("A ROBUST plan, a robuſt plan, and a seamleſs one.")
+        filtered = [(slop_score.score_text(t), slop_score.audit_text(t)) for t in texts]
+        monkeypatch.setattr(slop_score, "_NEEDLES", {})
+        unfiltered = [
+            (slop_score.score_text(t), slop_score.audit_text(t)) for t in texts
+        ]
+        assert filtered == unfiltered
+
+    def test_pytest_cache_readmes_are_not_scored(self, tmp_path: Path) -> None:
+        """pytest writes an untracked README.md into every .pytest_cache."""
+        cache = tmp_path / ".pytest_cache"
+        cache.mkdir()
+        (cache / "README.md").write_text("A robust cache.\n")
+        (tmp_path / "doc.md").write_text("The parser reads one line.\n")
+        found = slop_score._iter_markdown([str(tmp_path)])
+        assert [Path(p).name for p in found] == ["doc.md"]

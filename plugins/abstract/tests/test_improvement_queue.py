@@ -107,25 +107,6 @@ class TestNeedsImprovement:
         flagged_queue.start_evaluation("abstract:test-skill", baseline_gap=0.15)
         assert flagged_queue.needs_improvement("abstract:test-skill") is False
 
-    def test_get_improvable_skills_returns_only_ready(
-        self, fresh_queue: ImprovementQueue
-    ) -> None:
-        """Given mixed queue, when queried, then only ready skills returned."""
-        # Skill A: 3 flags, ready
-        for i in range(3):
-            fresh_queue.flag_skill(
-                "abstract:skill-a", stability_gap=0.4, execution_id=f"a{i}"
-            )
-        # Skill B: 2 flags, not ready
-        for i in range(2):
-            fresh_queue.flag_skill(
-                "abstract:skill-b", stability_gap=0.35, execution_id=f"b{i}"
-            )
-
-        result = fresh_queue.get_improvable_skills()
-        assert len(result) == 1
-        assert result[0] == "abstract:skill-a"
-
 
 class TestEvaluationWindow:
     """Test re-evaluation timer tracking."""
@@ -424,10 +405,25 @@ class TestEvaluationTransitions:
         queue = ImprovementQueue(tmp_path / "queue.json")
         queue.flag_skill("abstract:s", 0.6, "exec-1")
         queue.start_evaluation("abstract:s", 0.6)
-        queue.record_eval_execution("abstract:s", 0.9)
+        for _ in range(queue.skills["abstract:s"].eval_target):
+            queue.record_eval_execution("abstract:s", 0.9)
 
         assert queue.evaluate("abstract:s") == "pending_rollback_review"
         assert queue.evaluate("abstract:s") == "not_evaluating"
+
+    @pytest.mark.unit
+    def test_evaluate_does_not_decide_an_unfinished_window(
+        self, tmp_path: Path
+    ) -> None:
+        """One good run is not a window: the decision waits for eval_target."""
+        queue = ImprovementQueue(tmp_path / "queue.json")
+        queue.flag_skill("abstract:s", 0.6, "exec-1")
+        queue.start_evaluation("abstract:s", 0.6)
+        queue.record_eval_execution("abstract:s", 0.0)
+
+        assert queue.evaluate("abstract:s") == "not_complete"
+        stored = ImprovementQueue(tmp_path / "queue.json").skills["abstract:s"]
+        assert stored.status == "evaluating"
 
     @pytest.mark.unit
     def test_start_evaluation_warns_when_it_restarts_an_open_window(

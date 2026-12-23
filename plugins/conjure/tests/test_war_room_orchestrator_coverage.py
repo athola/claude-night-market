@@ -54,10 +54,17 @@ class TestInvokeExpert:
     @pytest.mark.asyncio
     async def test_invoke_native_expert(
         self,
-        orchestrator: WarRoomOrchestrator,
+        tmp_path: Path,
         session: WarRoomSession,
     ) -> None:
-        """Native experts return a placeholder response."""
+        """A native seat's answer comes from the responder and is sealed."""
+
+        async def respond(expert, prompt: str) -> str:
+            return "Native answer"
+
+        orchestrator = WarRoomOrchestrator(
+            strategeion_path=tmp_path, native_responder=respond
+        )
         result = await orchestrator._invoke_expert(
             "supreme_commander",
             "Test prompt",
@@ -65,9 +72,7 @@ class TestInvokeExpert:
             "synthesis",
         )
 
-        assert "[Native expert" in result
-        assert "Supreme Commander" in result
-        # Verify node was added to merkle dag
+        assert result == "Native answer"
         assert len(session.merkle_dag.nodes) == 1
         node = list(session.merkle_dag.nodes.values())[0]
         assert node.phase == "synthesis"
@@ -215,6 +220,7 @@ class TestInvokeExternal:
         """Timeout returns timeout message."""
         mock_proc = AsyncMock()
         mock_proc.communicate.side_effect = TimeoutError("timed out")
+        mock_proc.kill = MagicMock()  # Process.kill is synchronous
 
         with patch(
             "asyncio.create_subprocess_exec",
@@ -380,6 +386,7 @@ class TestInvokeHaikuFallback:
         """Timeout returns timeout message with role."""
         mock_proc = AsyncMock()
         mock_proc.communicate.side_effect = TimeoutError()
+        mock_proc.kill = MagicMock()  # Process.kill is synchronous
 
         with patch(
             "scripts.war_room.orchestrator.get_haiku_command",

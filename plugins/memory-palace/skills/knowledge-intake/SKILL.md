@@ -126,7 +126,7 @@ Use `Agent(scribe:doc-verifier)` to validate:
 
 ```bash
 # Quick validation for knowledge corpus entry
-/slop-scan docs/knowledge-corpus/[entry-name].md
+Skill(scribe:slop-detector) "docs/knowledge-corpus/[entry-name].md"
 # Doc verification is now agent-only:
 Agent(scribe:doc-verifier) "Verify docs/knowledge-corpus/[entry-name].md"
 ```
@@ -216,41 +216,18 @@ Is the knowledge...
 
 ## Storage Locations
 
-| Knowledge Type | Location | Format |
-|----------------|----------|--------|
-| Meta-learning patterns | `docs/knowledge-corpus/` | Full memory palace entry |
-| Skill design insights | `skills/*/modules/` | Technique module |
-| Tool/library knowledge | `docs/references/` | Quick reference |
-| Temporary insights | Digital garden seedling | Lightweight note |
+Evergreen meta-learning goes to `docs/knowledge-corpus/` as a full
+palace entry, and a passing insight becomes a garden seedling. The
+location matrix and an entry template per type are in
+`modules/storage-patterns.md`.
 
-## The Tidying Imperative (KonMari-Inspired)
+## Tidying
 
-> "A cluttered palace is a cluttered mind."
-
-New knowledge often displaces old, but **time is not the criterion**.
-Relevance and aspirational alignment are.
-
-### The Master Curator
-The human in the loop defines what stays. Before major tidying:
-1. **Who are you becoming?** - Your aspirations as a developer
-2. **What excites you now?** - Genuine enthusiasm, not "should"
-3. **What have you outgrown?** - Past interests consciously left behind
-
-### The Two Questions
-For each piece of knowledge, both must be yes:
-- **Does it spark joy?** - Genuine enthusiasm, not obligation
-- **Does it serve your aspirations?** - Aligned with who you're becoming
-
-### Tidying Actions
-
-| Finding | Action |
-|---------|--------|
-| Supersedes | Archive old with gratitude, link as context |
-| Contradicts | Evaluate both, keep what sparks joy |
-| No longer aligned | Release with gratitude |
-| Complements | Create bidirectional links |
-
-**"I might need this someday"** is fear talking. Release it.
+New knowledge often displaces old. Relevance to the curator's current
+aspirations decides what stays, not age, and the human in the loop
+makes the call. The KonMari questions and the tidying actions
+(supersedes, contradicts, complements) are in
+`modules/konmari-tidying.md`.
 
 ## Marginal Value Filtering and Quality Scoring
 
@@ -319,16 +296,20 @@ pruning:
 
 ## Queue Processing
 
-Research sessions and external content are automatically queued for review in `docs/knowledge-corpus/queue/`.
+Research sessions are queued for review in `research-queue/` under the
+palace's data directory (`memory_palace.paths.user_data_dir`), never in
+the project the session ran in. For an install that is
+`~/.claude/plugins/data/memory-palace-<marketplace>/data/research-queue/`,
+or `$MEMORY_PALACE_DATA_DIR/data/research-queue/` when that is set.
 
 ### Processing Queue Entries
 
 ```bash
 # List pending queue entries
-ls -1t docs/knowledge-corpus/queue/*.yaml
+ls -1t ~/.claude/plugins/data/memory-palace-*/data/research-queue/*.yaml
 
 # Review specific entry
-cat docs/knowledge-corpus/queue/2025-12-31_topic.yaml
+cat ~/.claude/plugins/data/memory-palace-*/data/research-queue/2025-12-31_topic.yaml
 
 # Process approved entry
 # 1. Create memory palace entry in docs/knowledge-corpus/
@@ -359,7 +340,6 @@ processed → [Archive] → queue/archive/
 - The CLI runs marginal value filter, creates palace entries (`docs/knowledge-corpus/*.md`),
   developer drafts (`docs/developer-drafts/`), and appends audit rows to `docs/curation-log.md`.
 - Use `--output-root` in tests or sandboxes to avoid mutating the main corpus.
-- **Queue Processing**: Use `--process-queue` flag to review and process queued entries interactively.
 
 ## Detailed Resources
 

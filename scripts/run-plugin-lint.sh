@@ -18,6 +18,8 @@ readonly MYDIR
 
 # shellcheck source=scripts/logging.sh
 . "${MYDIR%/}/logging.sh"
+# shellcheck source=scripts/plugin_runner.sh
+. "${MYDIR%/}/plugin_runner.sh"
 
 PROJECT_ROOT="$(cd "${MYDIR%/}/.." && pwd)"
 readonly PROJECT_ROOT
@@ -48,19 +50,6 @@ usage() {
   printf '  --all       Lint every plugin (default when no argument is given)\n'
   printf '  --changed   Lint only plugins with staged changes\n'
   printf '  PLUGIN...   Lint the named plugins under plugins/\n'
-}
-
-depcheck() {
-  local missing="" utility
-  for utility in ${REQUIRED_DEPENDENCIES}; do
-    command -v "${utility}" >/dev/null 2>&1 ||
-      missing="${missing:+"${missing} "}${utility}"
-  done
-  case "${missing}" in
-    "") return 0 ;;
-  esac
-  log 5 "Required utilities not found: ${missing}"
-  return 1
 }
 
 run_plugin_lint() {
@@ -137,25 +126,14 @@ run_plugin_lint() {
 
 # Runs from PROJECT_ROOT (main enters it in a subshell), so every plugin
 # path below is relative to the repository root.
-# The same plugin test the tests and typecheck runners use, so
-# plugins/__pycache__ is not "linted" and listed as skipped.
-is_plugin_dir() {
-  local dir="${1}"
-  [ -f "${dir}/.claude-plugin/plugin.json" ] || [ -f "${dir}/openpackage.yml" ]
-}
-
 run_selected() {
-  local plugin_dir plugin_name changed_files changed_plugins
+  local changed_files
   case "${1:-}" in
     "" | --all)
       # Run all plugin linting
       banner "Running Linting Across All Plugins"
 
-      for plugin_dir in plugins/*/; do
-        if is_plugin_dir "${plugin_dir}"; then
-          run_plugin_lint "${plugin_dir}" || true
-        fi
-      done
+      run_each_plugin run_plugin_lint
       ;;
     --changed)
       # Run linting for plugins with staged changes
@@ -171,58 +149,17 @@ run_selected() {
           ;;
       esac
 
-      # Extract unique plugin directories
-      changed_plugins=$(printf '%s\n' "${changed_files}" | { grep "^plugins/" || :; } | cut -d/ -f1-2 | sort -u)
-
-      case "${changed_plugins}" in
-        "")
-          log "No plugin changes detected"
-          exit 0
-          ;;
-      esac
-
-      # Run linting for each changed plugin
-      while IFS= read -r plugin_dir; do
-        if [ -d "${plugin_dir}" ]; then
-          run_plugin_lint "${plugin_dir}" || true
-        fi
-      done <<<"${changed_plugins}"
+      run_changed_plugins run_plugin_lint "${changed_files}"
       ;;
     *)
       # Run linting for specified plugins
       banner "Running Linting for Specified Plugins"
 
-      for plugin_name in "$@"; do
-        plugin_dir="plugins/${plugin_name}"
-        if [ -d "${plugin_dir}" ]; then
-          run_plugin_lint "${plugin_dir}" || true
-        else
-          log "✗ Plugin not found: ${plugin_name}"
-          FAILED_PLUGINS+=("${plugin_name}")
-        fi
-      done
+      run_named_plugins run_plugin_lint "$@"
       ;;
   esac
 
-  # Summary
-  banner "Linting Summary"
-
-  if [ ${#PASSED_PLUGINS[@]} -gt 0 ]; then
-    log "✓ Passed (${#PASSED_PLUGINS[@]}): ${PASSED_PLUGINS[*]}"
-  fi
-
-  if [ ${#SKIPPED_PLUGINS[@]} -gt 0 ]; then
-    log "⊘ Skipped (${#SKIPPED_PLUGINS[@]}): ${SKIPPED_PLUGINS[*]}"
-  fi
-
-  if [ ${#FAILED_PLUGINS[@]} -gt 0 ]; then
-    log "✗ Failed (${#FAILED_PLUGINS[@]}): ${FAILED_PLUGINS[*]}"
-    log "ERROR: Linting failed!"
-    exit 1
-  fi
-
-  log "All linting checks passed!"
-  exit 0
+  report_summary "Linting Summary" "ERROR: Linting failed!" "All linting checks passed!"
 }
 
 main() {
@@ -245,7 +182,7 @@ main() {
     1) set -x ;;
   esac
 
-  depcheck || exit 1
+  depcheck "${REQUIRED_DEPENDENCIES}" || exit 1
   # The subshell scopes the cd; its exit status is the script's.
   (cd "${PROJECT_ROOT}" && run_selected "$@")
 }

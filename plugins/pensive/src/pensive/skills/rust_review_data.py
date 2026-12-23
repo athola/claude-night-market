@@ -89,15 +89,6 @@ SEVERITY_MAP: dict[str, str] = {
 }
 
 
-# ── Recommendation templates ─────────────────────────────────
-#
-# Each key matches a boolean flag in the analysis dict.
-# The value is the recommendation dict returned by
-# generate_rust_recommendations.
-
-
-# ── Security report template ─────────────────────────────────
-
 # ── Builtin preference patterns (#prefer-builtins) ─────────
 
 # Conversion function name patterns that suggest a From/Into/

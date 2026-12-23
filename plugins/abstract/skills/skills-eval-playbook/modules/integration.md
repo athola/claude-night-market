@@ -16,23 +16,15 @@ python3 scripts/compliance_checker.py skills/
 python3 scripts/improvement_suggester.py skills/skills-eval-playbook
 ```
 
-### testing-skills
-- **Purpose**: Validation and testing patterns for skills
-- **Integration**: Compatible with test-driven development approaches
-- **Workflow**: Use evaluation results to inform test coverage
-- **Benefits**: detailed quality assurance across all dimensions
+### subagent-testing
+- **Purpose**: Runs a skill in a fresh subagent to test its behavior
+- **Workflow**: Use evaluation results to choose which scenarios to test
+- **Invoke**: `Skill(abstract:subagent-testing)`
 
-### documentation-standards
-- **Purpose**: validates consistent documentation practices
-- **Integration**: Aligns with documentation best practices
-- **Workflow**: Use documentation evaluation as part of overall assessment
-- **Benefits**: Unified documentation approach across skill ecosystem
-
-### workflow-automation
-- **Purpose**: Automates skill development and maintenance workflows
-- **Integration**: Provides CI/CD patterns for skill management
-- **Workflow**: Integrate evaluation into automated pipelines
-- **Benefits**: Continuous quality monitoring and improvement
+### skill-authoring
+- **Purpose**: The authoring method (TDD, descriptions, modules)
+- **Workflow**: Fix findings from an audit with its guidance
+- **Invoke**: `Skill(abstract:skill-authoring)`
 
 ## Workflow Integration
 
@@ -75,7 +67,8 @@ whatever it finds. It cannot gate a commit.
 - **Triggered**: After major changes or updates
 
 ### Integration Strategies
-1. **Progressive Enhancement**: Start with basic evaluation, add advanced features
+1. **Progressive Enhancement**: Start with basic evaluation, add advanced
+   features
 2. **Custom Thresholds**: Set quality gates appropriate to your context
 3. **Automated Workflows**: Integrate evaluation into development pipelines
 4. **Continuous Improvement**: Use evaluation results for ongoing optimization

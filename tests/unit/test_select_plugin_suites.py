@@ -195,3 +195,17 @@ class TestWorkflowWiring:
         condition = str(workflow["jobs"]["plugin-suite"].get("if", ""))
         assert "needs.discover.outputs.plugins" in condition
         assert "[]" in condition
+
+
+def test_a_changed_path_with_a_space_stays_one_path(
+    tmp_path: Path, monkeypatch, capsys
+):
+    """The file is newline-separated: a space is part of a name."""
+    changed = tmp_path / "changed.txt"
+    changed.write_text("docs/a b.md\nplugins/sanctum/x.py\n", encoding="utf-8")
+    seen: list[list[str]] = []
+    monkeypatch.setattr(sps, "select", lambda d, c, deps: seen.append(c) or [])
+    monkeypatch.setattr(sps, "load_dependents", lambda m: {})
+    monkeypatch.setattr("sys.stdin", iter(["sanctum\n"]))
+    assert sps.main(["--changed-files", str(changed)]) == 0
+    assert seen == [["docs/a b.md", "plugins/sanctum/x.py"]]

@@ -202,7 +202,29 @@ _HEADING = re.compile(r"^\s{0,3}#{1,6}\s")
 _HTML_BLOCK = re.compile(r"^\s*</?[a-zA-Z][^>]*>")
 _TABLE_ROW = re.compile(r"^\s*\|")
 _HORIZONTAL_RULE = re.compile(r"^\s*([-*_])\s*(\1\s*){2,}$")
-_FENCE_DELIMITER = re.compile(r"^\s*(```|~~~)")
+# A backtick fence's info string may not hold a backtick, so a line that
+# opens with a ```` inline span is not a fence.
+_FENCE_DELIMITER = re.compile(r"^\s*(`{3,}(?!.*`)|~{3,})")
+
+
+def _fence_step(fence: str, line: str) -> tuple[str, bool]:
+    """Return the fence open after *line*, and whether *line* is a fence.
+
+    A fence closes only on the same character, at least as long, with
+    nothing after it, so a ``` or ~~~ line inside another fence is code.
+    """
+    match = _FENCE_DELIMITER.match(line)
+    if not fence:
+        return (match.group(1), True) if match else ("", False)
+    marker = match.group(1) if match else ""
+    closes = (
+        marker[:1] == fence[:1]
+        and len(marker) >= len(fence)
+        and not line.strip()[len(marker) :].strip()
+    )
+    return ("", True) if closes else (fence, False)
+
+
 _ORDERED_ITEM = re.compile(r"^\s*\d+[.)]\s+")
 _UNORDERED_ITEM = re.compile(r"^\s*[-*+]\s+")
 # A word may carry digits after its first letter. Without them "W3C"
@@ -547,7 +569,7 @@ def _iter_blocks(text: str) -> list:
     blocks = []
     buffer: list = []
     buffer_line = 0
-    in_fence = False
+    fence = ""
     is_list_item = False
     is_ordered = False
     lines = text.splitlines()
@@ -582,11 +604,11 @@ def _iter_blocks(text: str) -> list:
         is_ordered = False
 
     for index, line in enumerate(lines[start_index:], start=start_index + 1):
-        if _FENCE_DELIMITER.match(line):
+        fence, is_fence_line = _fence_step(fence, line)
+        if is_fence_line:
             flush()
-            in_fence = not in_fence
             continue
-        if in_fence:
+        if fence:
             continue
         if not line.strip():
             flush()

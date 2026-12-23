@@ -60,9 +60,9 @@ matching problem, and it is solved by accurate triggers rather than by
 pressure.
 
 This section used to prescribe four intensity tiers, escalating to
-"YOU MUST", "NON-NEGOTIABLE", "NEVER skip", "No exceptions" for the
-top one. The workflow tier told the reader: "If you think this doesn't
-apply, reconsider - it probably does."
+`YOU MUST`, `NON-NEGOTIABLE`, `NEVER skip` and `No exceptions` for the
+top one. The workflow tier told the reader:
+`If you think this doesn't apply, reconsider - it probably does.`
 
 That instruction is the problem in one line. It tells a session to
 distrust its own read of the situation in favor of an author who

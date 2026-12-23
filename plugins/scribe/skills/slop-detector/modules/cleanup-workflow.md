@@ -143,8 +143,9 @@ Apply:
 
 - `vocabulary-patterns.md`. tier-1 banned words and
   phrases.
-- `structural-patterns.md`. em dashes, bullet ratio,
-  paragraph blockiness.
+- `punctuation-patterns.md`. em dashes and other
+  punctuation tells.
+- `shape-patterns.md`. bullet ratio, paragraph blockiness.
 - `document-economy.md`. thesis-first, sentence weight,
   repetition rule, reader-time budget.
 - `evidence-backed-claims.md`. every quality claim

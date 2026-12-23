@@ -65,10 +65,12 @@ for the current codebase.
 ## What Gets Parsed
 
 The graph extracts nodes (File, Class, Function, Type,
-Test) and edges (CALLS, IMPORTS_FROM, INHERITS, CONTAINS,
-IMPLEMENTS, TESTED_BY) from 20+ languages including
-Python, JavaScript, TypeScript, Go, Rust, Java, C/C++,
-Ruby, and PHP.
+Test) and edges (CALLS, IMPORTS_FROM, INHERITS, CONTAINS)
+from 20+ languages including Python, JavaScript,
+TypeScript, Go, Rust, Java, C/C++, Ruby, and PHP. The
+IMPLEMENTS and TESTED_BY edge kinds exist, but no parser
+emits them. A node counts as tested when a Test node calls
+it through a resolved CALLS edge.
 
 ## Storage
 

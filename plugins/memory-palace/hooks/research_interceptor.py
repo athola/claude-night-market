@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import logging
+import subprocess
 import sys
 import time
 import uuid
@@ -42,11 +43,11 @@ if str(SRC_DIR) not in sys.path:
 # the next release (issue #661). DATA_ROOT is the version-independent
 # root, and equals PLUGIN_ROOT in a source checkout.
 #
-# Not everything under data/ moves. The wiki corpus and the index
-# directory stay on PLUGIN_ROOT: they hold shipped, tracked assets
-# (embeddings.yaml, query-templates.yaml) plus content regenerated from
-# the palaces by sync_wiki. Losing those to an update costs a re-sync,
-# not a capture. What moves is the content nothing can rebuild.
+# The corpus is the capture set the web research handler writes to
+# DATA_ROOT/data/staging. The index directory stays on PLUGIN_ROOT: it
+# holds shipped, tracked assets (embeddings.yaml, query-templates.yaml)
+# plus a keyword index rebuilt from the captures, so losing it to an
+# update costs a rebuild, not a capture.
 from memory_palace.paths import persistent_root
 
 DATA_ROOT = persistent_root(PLUGIN_ROOT)
@@ -55,7 +56,9 @@ _HAS_MEMORY_PALACE = False
 # The module whose absence disabled the package, when an import failed.
 _MISSING_MODULE: str | None = None
 try:
+    from memory_palace.corpus._frontmatter import parse_entry_frontmatter
     from memory_palace.corpus.cache_lookup import CacheLookup
+    from memory_palace.corpus.keyword_index import is_unreviewed
     from memory_palace.corpus.marginal_value import RedundancyLevel
     from memory_palace.curation import DomainAlignment, IntakeFlagPayload
     from memory_palace.lifecycle.autonomy_state import (
@@ -69,7 +72,7 @@ try:
     )
 
     _HAS_MEMORY_PALACE = True
-except (ImportError, ModuleNotFoundError) as e:
+except ImportError as e:
     logger.debug("memory_palace package not available: %s", e)
     _MISSING_MODULE = getattr(e, "name", None)
     from shared.fallback_stubs import (  # type: ignore[assignment]  # conditional stubs for graceful degradation
@@ -112,21 +115,113 @@ _NOVELTY_BY_REDUNDANCY: dict[Any, float] = {
 }
 
 
+#: How long a started rebuild suppresses another one. A rebuild of 400
+#: captures takes about 5 s, so this only stops a burst of web calls
+#: from each starting its own.
+_REBUILD_GRACE_SECONDS = 300
+_BUILD_SCRIPT = PLUGIN_ROOT / "scripts" / "build_indexes.py"
+
+
+def _index_is_stale(corpus_dir: Path, index_file: Path) -> bool:
+    """Say whether the keyword index misses a change made since it was built.
+
+    A new or deleted capture moves the directory's mtime. Editing one, as
+    marking it reviewed does, moves only its own.
+    """
+    if not index_file.exists():
+        return True
+    built = index_file.stat().st_mtime
+    return any(
+        path.stat().st_mtime > built for path in (corpus_dir, *corpus_dir.rglob("*.md"))
+    )
+
+
+def refresh_index_in_background(corpus_dir: Path, index_dir: Path) -> bool:
+    """Start a detached rebuild of a stale keyword index; return whether one started.
+
+    The keyword index was only ever built by hand, so the interceptor
+    searched an index that did not exist: 0 hits in 3,662 decisions. A
+    rebuild costs longer than this hook's 3 s budget, so it runs detached
+    and the next web call reads its result.
+    """
+    index_file = index_dir / "keyword-index.yaml"
+    if not _index_is_stale(corpus_dir, index_file):
+        return False
+    # Under the data root's state/, beside the other per-machine markers,
+    # so a source checkout does not grow an untracked file.
+    marker = DATA_ROOT / "data" / "state" / "keyword-index-rebuild"
+    try:
+        if (
+            marker.exists()
+            and time.time() - marker.stat().st_mtime < _REBUILD_GRACE_SECONDS
+        ):
+            return False
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        index_dir.mkdir(parents=True, exist_ok=True)
+        marker.touch()
+        subprocess.Popen(
+            [
+                sys.executable,
+                str(_BUILD_SCRIPT),
+                "--corpus-dir",
+                str(corpus_dir),
+                "--index-dir",
+                str(index_dir),
+                "--reviewed-only",
+            ],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+    except OSError as e:
+        logger.warning("research_interceptor: index rebuild not started: %s", e)
+        return False
+    return True
+
+
+def _reviewed_on_disk(corpus_dir: Path, result: dict[str, Any]) -> bool:
+    """Check the entry a result names is still a reviewed note inside the corpus.
+
+    The index is built reviewed-only, but an index built another way, or a
+    capture whose status changed since, must not slip through: unread web
+    text served as cached knowledge is an indirect prompt-injection path.
+    """
+    file_value = result.get("file")
+    if not isinstance(file_value, str):
+        return False
+    path = (corpus_dir.parent / file_value).resolve()
+    if not path.is_relative_to(corpus_dir.resolve()) or not path.is_file():
+        return False
+    try:
+        metadata = parse_entry_frontmatter(path.read_text(encoding="utf-8"))
+    except OSError:
+        return False
+    return not is_unreviewed(metadata)
+
+
 def search_local_knowledge(query: str, config: dict[str, Any]) -> list[dict[str, Any]]:
-    """Search local knowledge corpus for matches."""
-    corpus_dir_rel = config.get("corpus_dir", "data/wiki")
+    """Search the captured knowledge corpus for matches.
+
+    ``corpus_dir`` resolves against DATA_ROOT, where captures are written.
+    It defaulted to ``data/wiki`` under PLUGIN_ROOT, a directory nothing
+    created, so every lookup returned nothing.
+    """
+    corpus_dir_rel = config.get("corpus_dir", "data/staging")
     if not corpus_dir_rel:
         return []
     try:
-        corpus_dir = PLUGIN_ROOT / corpus_dir_rel
+        corpus_dir = DATA_ROOT / corpus_dir_rel
         if not corpus_dir.is_dir():
             return []
         index_dir = PLUGIN_ROOT / config.get("indexes_dir", "data/indexes")
+        refresh_index_in_background(corpus_dir, index_dir)
         provider = config.get("embedding_provider", "none")
         lookup = CacheLookup(
             str(corpus_dir), str(index_dir), embedding_provider=provider
         )
-        return lookup.search(query, mode="unified", min_score=0.0)
+        results = lookup.search(query, mode="unified", min_score=0.0)
+        return [r for r in results if _reviewed_on_disk(corpus_dir, r)]
     except Exception as e:
         logger.warning("research_interceptor: Failed to search local knowledge: %s", e)
         return []
@@ -238,6 +333,8 @@ def main() -> None:
         payload: dict[str, Any] = json.load(sys.stdin)
     except json.JSONDecodeError as e:
         logger.warning("research_interceptor: Failed to parse payload: %s", e)
+        sys.exit(0)
+    if not isinstance(payload, dict):
         sys.exit(0)
 
     tool_name = payload.get("tool_name", "")

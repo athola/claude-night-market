@@ -268,39 +268,3 @@ class TestAbstractScript:
         # Then: Both resolve to the marked directory
         assert result == tmp_path.resolve()
         assert default_result == tmp_path.resolve()
-
-    def test_read_file_safe_success(self, tmp_path: Path) -> None:
-        """Test read_file_safe with readable file."""
-        # Given: An AbstractScript and a readable file
-        script = AbstractScript("test-script")
-        test_file = tmp_path / "test.txt"
-        test_file.write_text("Test content")
-
-        # When: Reading the file
-        result = script.read_file_safe(test_file)
-
-        # Then: Returns file content
-        assert result == "Test content"
-
-    def test_read_file_safe_nonexistent(self, tmp_path: Path) -> None:
-        # Given: An AbstractScript and a nonexistent file
-        script = AbstractScript("test-script")
-        nonexistent = tmp_path / "nonexistent.txt"
-
-        # When: Reading the file
-        result = script.read_file_safe(nonexistent)
-
-        # Then: Returns None
-        assert result is None
-
-    def test_read_file_safe_unreadable(self, tmp_path: Path) -> None:
-        # Given: An AbstractScript and a file with invalid encoding
-        script = AbstractScript("test-script")
-        test_file = tmp_path / "binary.txt"
-        test_file.write_bytes(b"\xff\xfe\x00\x01Invalid UTF-8")
-
-        # When: Reading the file
-        result = script.read_file_safe(test_file)
-
-        # Then: Returns None (handles UnicodeDecodeError)
-        assert result is None

@@ -127,7 +127,14 @@ class SkillValidator:
                 skill_name=path.stem,
             )
 
-        content = path.read_text()
+        try:
+            content = path.read_text(encoding="utf-8")
+        except UnicodeDecodeError as e:
+            return SkillValidationResult(
+                is_valid=False,
+                errors=[f"Not UTF-8: {e}"],
+                skill_name=path.stem,
+            )
         result = SkillValidator.validate_content(content)
 
         if result.skill_name is None:

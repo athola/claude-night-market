@@ -22,6 +22,7 @@ from pathlib import Path
 
 import night_run
 import pytest
+import worktree_git
 from budget import Budget
 from handoff_gate import Handoff
 
@@ -116,6 +117,43 @@ class TestGroundTruthIsCapturedByTheDriver:
             task(), HANDOFF, tmp_path, runner, babysitter=lambda **_: ("PASS", "", "")
         )
         assert result.verdict == "FAIL"
+
+
+class TestAnImplementerThatNeverRan:
+    """A failed dispatch that changed nothing leaves nothing to judge."""
+
+    @pytest.mark.parametrize("evidence", [(0, "1 passed"), (1, "1 failed")])
+    def test_it_is_blocked_with_the_reason_it_printed(
+        self, tmp_path: Path, evidence: tuple[int, str]
+    ) -> None:
+        runner = FakeRunner(
+            {
+                "delegation_executor": (2, "python3: can't open file: No such file"),
+                "pytest -q": evidence,
+            }
+        )
+        result = night_run.run_task(
+            task(), HANDOFF, tmp_path, runner, babysitter=lambda **_: ("PASS", "", "")
+        )
+        assert result.verdict == "BLOCKED"
+        assert result.attempts == 1
+        assert "exited 2" in result.reason
+        assert "No such file" in result.reason
+
+    def test_a_failed_implementer_that_wrote_files_is_still_judged(
+        self, tmp_path: Path
+    ) -> None:
+        runner = FakeRunner(
+            {
+                "delegation_executor": (124, "timed out"),
+                "diff HEAD --name-only": (0, "a/b.py\n"),
+                "pytest -q": (0, "1 passed"),
+            }
+        )
+        result = night_run.run_task(
+            task(), HANDOFF, tmp_path, runner, babysitter=lambda **_: ("PASS", "", "")
+        )
+        assert result.verdict == "PASS"
 
 
 class TestScopeEnforcement:
@@ -486,7 +524,7 @@ def test_git_unquote_decodes_simple_escapes_in_a_quoted_path() -> None:
     WHEN the name is unquoted
     THEN the escapes become the tab and newline characters.
     """
-    assert night_run._git_unquote('"col\\tumn\\nrow"') == "col\tumn\nrow"
+    assert worktree_git.git_unquote('"col\\tumn\\nrow"') == "col\tumn\nrow"
 
 
 def test_git_unquote_keeps_the_bytes_of_a_name_that_is_not_utf8() -> None:
@@ -497,7 +535,7 @@ def test_git_unquote_keeps_the_bytes_of_a_name_that_is_not_utf8() -> None:
     THEN it encodes back to the original bytes, so ``git clean`` and the
     diff reach the real file rather than a replacement character's path
     """
-    name = night_run._git_unquote('"caf\\351.txt"')
+    name = worktree_git.git_unquote('"caf\\351.txt"')
 
     assert os.fsencode(name) == b"caf\xe9.txt"
 

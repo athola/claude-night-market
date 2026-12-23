@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import subprocess
 from pathlib import Path
 from unittest.mock import patch
@@ -15,12 +16,12 @@ from gauntlet.graph import GraphStore  # noqa: E402 - must follow importorskip
 from gauntlet.incremental import (  # noqa: E402 - must follow importorskip
     ChangedFilesUnavailableError,
     _changed_or_report,
-    _validate_ref,
     collect_files,
     find_dependents,
     full_build,
     get_changed_files,
     incremental_update,
+    validate_ref,
 )
 from gauntlet.models import (  # noqa: E402 - must follow importorskip
     EdgeKind,
@@ -53,36 +54,36 @@ class TestValidateRef:
 
     @pytest.mark.unit
     def test_valid_ref_passes(self) -> None:
-        assert _validate_ref("HEAD") == "HEAD"
-        assert _validate_ref("main") == "main"
-        assert _validate_ref("abc123") == "abc123"
+        assert validate_ref("HEAD") == "HEAD"
+        assert validate_ref("main") == "main"
+        assert validate_ref("abc123") == "abc123"
 
     @pytest.mark.unit
     def test_rejects_double_dot(self) -> None:
         with pytest.raises(ValueError, match="unsafe"):
-            _validate_ref("HEAD..main")
+            validate_ref("HEAD..main")
 
     @pytest.mark.unit
     def test_rejects_backtick(self) -> None:
         with pytest.raises(ValueError, match="unsafe"):
-            _validate_ref("`rm -rf /`")
+            validate_ref("`rm -rf /`")
 
     @pytest.mark.unit
     def test_rejects_semicolon(self) -> None:
         with pytest.raises(ValueError, match="unsafe"):
-            _validate_ref("HEAD; rm -rf /")
+            validate_ref("HEAD; rm -rf /")
 
     @pytest.mark.unit
     @pytest.mark.parametrize("ref", ["--output=pwned.txt", "-p", " --stat"])
     def test_rejects_a_ref_git_would_read_as_an_option(self, ref: str) -> None:
         """`git diff --output=FILE` writes FILE; a ref is never an option."""
         with pytest.raises(ValueError, match="unsafe"):
-            _validate_ref(ref)
+            validate_ref(ref)
 
     @pytest.mark.unit
     def test_rejects_at_brace(self) -> None:
         with pytest.raises(ValueError, match="unsafe"):
-            _validate_ref("HEAD@{0}")
+            validate_ref("HEAD@{0}")
 
     @pytest.mark.unit
     def test_rejects_pipe(self) -> None:
@@ -93,7 +94,7 @@ class TestValidateRef:
         Then a ValueError is raised
         """
         with pytest.raises(ValueError, match="unsafe"):
-            _validate_ref("HEAD|cat /etc/passwd")
+            validate_ref("HEAD|cat /etc/passwd")
 
     @pytest.mark.unit
     def test_rejects_ampersand(self) -> None:
@@ -104,7 +105,7 @@ class TestValidateRef:
         Then a ValueError is raised
         """
         with pytest.raises(ValueError, match="unsafe"):
-            _validate_ref("HEAD&rm -rf /")
+            validate_ref("HEAD&rm -rf /")
 
 
 class TestGetChangedFiles:
@@ -842,3 +843,32 @@ def test_full_build_without_a_parser_leaves_the_graph_alone(
 
     assert "error" in report
     assert store.get_nodes_in_file(str(repo / "a.py")) != []
+
+
+class TestCollectFilesPrunesExcludedDirectories:
+    """collect_files skips excluded directories without walking into them.
+
+    Filtering after a full walk read every file under node_modules and
+    .venv first: 4.76 s on this repository against 0.02 s pruned.
+    """
+
+    @pytest.mark.unit
+    def test_never_opens_an_excluded_directory(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        (tmp_path / "src").mkdir()
+        (tmp_path / "src" / "app.py").write_text("x = 1\n")
+        for skipped in ("node_modules", ".venv", "__pycache__"):
+            (tmp_path / skipped / "deep").mkdir(parents=True)
+            (tmp_path / skipped / "deep" / "lib.py").write_text("y = 2\n")
+        opened: list[str] = []
+        real_scandir = os.scandir
+
+        def spy(path: object = ".") -> object:
+            opened.append(str(path))
+            return real_scandir(path)
+
+        monkeypatch.setattr(os, "scandir", spy)
+        files = collect_files(str(tmp_path))
+        assert files == [str(tmp_path / "src" / "app.py")]
+        assert not [p for p in opened if "node_modules" in p or ".venv" in p]

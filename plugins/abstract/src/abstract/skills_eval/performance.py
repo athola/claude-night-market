@@ -7,17 +7,12 @@ import os
 import subprocess  # nosec B404
 import time
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 
 class ToolPerformanceAnalyzer:
     """Analyzes performance of CLI tools in skills directories."""
 
-    # Thresholds for performance scoring
-    SLOW_THRESHOLD = 0.05  # seconds - lower threshold to catch test fixtures
-    VERY_SLOW_THRESHOLD = 0.5  # seconds
-    MAX_SCORE = 100
-    CHANGE_THRESHOLD = 0.01  # 10ms threshold for detecting changes
     # Arguments each tool is run with. The CLI probes with --help.
     PROBE_ARGS: tuple[str, ...] = ()
 
@@ -85,7 +80,7 @@ class ToolPerformanceAnalyzer:
             raise FileNotFoundError(msg)
 
         try:
-            start_time = time.time()
+            start_time = time.perf_counter()
             # tool_path validated
             result = subprocess.run(  # nosec B603
                 [str(tool_path), *self.PROBE_ARGS],
@@ -94,7 +89,7 @@ class ToolPerformanceAnalyzer:
                 text=True,
                 timeout=5,
             )
-            execution_time = time.time() - start_time
+            execution_time = time.perf_counter() - start_time
 
             # Estimate memory usage from output length (rough heuristic)
             output_len = len(result.stdout) + len(result.stderr)
@@ -173,121 +168,6 @@ class ToolPerformanceAnalyzer:
             },
         }
 
-    def identify_bottlenecks(
-        self,
-        benchmark_results: dict[str, Any],
-    ) -> list[dict[str, Any]]:
-        """Identify performance bottlenecks from benchmark results.
-
-        Args:
-            benchmark_results: Results from benchmark_all_tools.
-
-        Returns:
-            List of bottleneck tool info dictionaries.
-
-        """
-        bottlenecks = []
-        avg_time = benchmark_results.get("summary", {}).get("average_execution_time", 0)
-
-        for tool in benchmark_results.get("tools", []):
-            exec_time = tool.get("execution_time", 0)
-            if exec_time > self.SLOW_THRESHOLD or exec_time > avg_time * 2:
-                bottlenecks.append(
-                    {
-                        "tool": tool.get("name"),
-                        "execution_time": exec_time,
-                        "reason": "Execution time exceeds threshold",
-                    },
-                )
-
-        return bottlenecks
-
-    def suggest_optimizations(
-        self,
-        benchmark_results: dict[str, Any],
-    ) -> list[dict[str, Any]]:
-        """Suggest optimizations based on benchmark results.
-
-        Args:
-            benchmark_results: Results from benchmark_all_tools.
-
-        Returns:
-            List of optimization suggestions.
-
-        """
-        suggestions = []
-
-        for tool in benchmark_results.get("tools", []):
-            name = tool.get("name", "unknown")
-            exec_time = tool.get("execution_time", 0)
-
-            if exec_time > self.VERY_SLOW_THRESHOLD:
-                suggestions.append(
-                    {
-                        "tool": name,
-                        "type": "critical",
-                        "suggestion": "Consider caching or lazy loading",
-                    },
-                )
-            elif exec_time > self.SLOW_THRESHOLD:
-                suggestions.append(
-                    {
-                        "tool": name,
-                        "type": "moderate",
-                        "suggestion": "Review for optimization opportunities",
-                    },
-                )
-
-        return suggestions
-
-    def compare_benchmarks(
-        self,
-        baseline: dict[str, Any],
-        current: dict[str, Any],
-    ) -> dict[str, Any]:
-        """Compare two benchmark results.
-
-        Args:
-            baseline: Baseline benchmark results.
-            current: Current benchmark results.
-
-        Returns:
-            Dictionary with changes, improvements, and regressions.
-
-        """
-        changes = []
-        improvements = []
-        regressions = []
-
-        baseline_tools = {t["name"]: t for t in baseline.get("tools", [])}
-        current_tools = {t["name"]: t for t in current.get("tools", [])}
-
-        for name, current_tool in current_tools.items():
-            if name in baseline_tools:
-                baseline_time = baseline_tools[name].get("execution_time", 0)
-                current_time = current_tool.get("execution_time", 0)
-                diff = current_time - baseline_time
-
-                if abs(diff) > self.CHANGE_THRESHOLD:
-                    change = {
-                        "tool": name,
-                        "baseline_time": baseline_time,
-                        "current_time": current_time,
-                        "difference": diff,
-                    }
-                    changes.append(change)
-
-                    if diff < 0:
-                        improvements.append(change)
-                    else:
-                        regressions.append(change)
-
-        return {
-            "changes": changes,
-            "improvements": improvements,
-            "regressions": regressions,
-        }
-
     def generate_report(self, benchmark_results: dict[str, Any]) -> str:
         """Generate a formatted performance report.
 
@@ -323,42 +203,6 @@ class ToolPerformanceAnalyzer:
 
         return "\n".join(lines)
 
-    def calculate_performance_scores(
-        self,
-        benchmark_results: dict[str, Any],
-    ) -> dict[str, dict[str, float]]:
-        """Calculate performance scores for all tools.
-
-        Args:
-            benchmark_results: Results from benchmark_all_tools.
-
-        Returns:
-            Dictionary mapping tool names to score dictionaries.
-
-        """
-        scores = {}
-
-        for tool in benchmark_results.get("tools", []):
-            name = tool.get("name", "unknown")
-            exec_time = tool.get("execution_time", 0)
-
-            # Speed score: 100 for instant, decreasing with time
-            speed_score = max(0, self.MAX_SCORE - exec_time * 50)
-
-            # Memory score: placeholder
-            memory_score = self.MAX_SCORE if tool.get("success") else 50
-
-            # Overall score
-            overall_score = (speed_score + memory_score) / 2
-
-            scores[name] = {
-                "speed_score": min(self.MAX_SCORE, speed_score),
-                "memory_score": min(self.MAX_SCORE, memory_score),
-                "overall_score": min(self.MAX_SCORE, overall_score),
-            }
-
-        return scores
-
     def export_results(
         self,
         benchmark_results: dict[str, Any],
@@ -373,26 +217,6 @@ class ToolPerformanceAnalyzer:
         """
         with open(export_path, "w") as f:
             json.dump(benchmark_results, f, indent=2, default=str)
-
-    def detect_regressions(
-        self,
-        baseline: dict[str, Any],
-        current: dict[str, Any],
-    ) -> list[dict[str, Any]]:
-        """Detect performance regressions between benchmarks.
-
-        Args:
-            baseline: Baseline benchmark results.
-            current: Current benchmark results.
-
-        Returns:
-            List of regression dictionaries (any significant time changes).
-
-        """
-        comparison = self.compare_benchmarks(baseline, current)
-        # Return all changes - both regressions and improvements count as
-        # "detected regressions" for alerting purposes
-        return cast(list[dict[str, Any]], comparison.get("changes", []))
 
     def analyze_tools(self) -> dict[str, Any]:
         """Analyze performance of all tools in skills directory.

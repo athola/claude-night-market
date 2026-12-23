@@ -61,17 +61,21 @@ def consolidate_description(frontmatter: dict) -> str:
     return ". ".join(parts) + "." if parts else ""
 
 
+_FRONTMATTER = re.compile(r"\A---[ \t]*\r?\n(.*?)^---[ \t]*(?=\r?$)", re.S | re.M)
+
+
 def process_skill_file(filepath: Path, dry_run: bool = True) -> dict | None:
     """Process a single SKILL.md file."""
     content = filepath.read_text()
 
-    # Split frontmatter and body
-    parts = content.split("---", 2)
-    if len(parts) < 3:
+    # Split frontmatter and body at delimiter lines, not at a --- inside a
+    # value, which would truncate the block and corrupt the rewrite.
+    match = _FRONTMATTER.match(content)
+    if match is None:
         return None
 
-    frontmatter_text = parts[1]
-    body = parts[2]
+    frontmatter_text = match.group(1)
+    body = content[match.end() :]
 
     # Parse frontmatter
     try:

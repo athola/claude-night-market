@@ -50,28 +50,172 @@ _PATTERNS: list[tuple[re.Pattern[str], str]] = [
 ]
 
 
-def _suppression_lines(text: str) -> Counter[str]:
-    """Count each suppression line by its stripped text."""
-    found: Counter[str] = Counter()
-    for line in text.splitlines():
-        if any(pattern.search(line) for pattern, _label in _PATTERNS):
-            found[line.strip()] += 1
-    return found
+def _directive(line: str) -> tuple[str, str] | None:
+    """Return the suppression on *line* as ``(key, label)``, or None.
+
+    The key runs from the earliest marker on the line to its end, so a
+    second marker placed in front of an existing one changes the key.
+    """
+    hits = [
+        (match.start(), label)
+        for pattern, label in _PATTERNS
+        for match in [pattern.search(line)]
+        if match
+    ]
+    if not hits:
+        return None
+    start, label = min(hits)
+    return line[start:].strip(), label
+
+
+def _neighbor_table(lines: list[str]) -> list[tuple[str, str]]:
+    """Return, for each line, the nearest non-blank lines before and after.
+
+    Two linear passes, so a lookup costs nothing per suppressed line.
+    """
+    stripped = [line.strip() for line in lines]
+    before: list[str] = []
+    last = ""
+    for text in stripped:
+        before.append(last)
+        if text:
+            last = text
+    after: list[str] = [""] * len(stripped)
+    last = ""
+    for index in range(len(stripped) - 1, -1, -1):
+        after[index] = last
+        if stripped[index]:
+            last = stripped[index]
+    return list(zip(before, after))
+
+
+def _positional_pairs(old_lines: list[str], new_lines: list[str]) -> dict[int, int]:
+    """Pair new lines with old ones by position inside the changed middle.
+
+    The common prefix and suffix are removed. When what is left has the
+    same length on both sides, the n-th changed new line replaced the
+    n-th changed old line: the shape of a code change on a line.
+    """
+    limit = min(len(old_lines), len(new_lines))
+    prefix = 0
+    while prefix < limit and old_lines[prefix] == new_lines[prefix]:
+        prefix += 1
+    suffix = 0
+    while (
+        suffix < limit - prefix
+        and old_lines[len(old_lines) - 1 - suffix]
+        == new_lines[len(new_lines) - 1 - suffix]
+    ):
+        suffix += 1
+    old_mid = len(old_lines) - prefix - suffix
+    new_mid = len(new_lines) - prefix - suffix
+    if old_mid != new_mid:
+        return {}
+    return {prefix + k: prefix + k for k in range(new_mid)}
+
+
+def _bare_lines(lines: list[str], hits: list[tuple[str, str] | None]) -> Counter[str]:
+    """Count the non-blank lines that carry no directive."""
+    return Counter(
+        line.strip() for line, hit in zip(lines, hits) if hit is None and line.strip()
+    )
+
+
+def _moved_from(
+    old_lines: list[str],
+    old_hits: list[tuple[str, str] | None],
+    new_lines: list[str],
+    new_hits: list[tuple[str, str] | None],
+) -> set[int]:
+    """Return the old suppressed lines whose code is now there without it.
+
+    The new text has that code bare more often than the old one did, so
+    the directive left it: a move. After an edit of the suppressed line
+    the old code is gone.
+    """
+    was_bare = _bare_lines(old_lines, old_hits)
+    now_bare = _bare_lines(new_lines, new_hits)
+    moved: set[int] = set()
+    for index, hit in enumerate(old_hits):
+        if hit is None:
+            continue
+        line = old_lines[index].strip()
+        code = line[: len(line) - len(hit[0])].rstrip()  # hit[0] ends the line
+        if now_bare[code] > was_bare[code]:
+            moved.add(index)
+    return moved
 
 
 def added_suppressions(new_text: str, old_text: str) -> list[str]:
-    """Return hits in *new_text* beyond those *old_text* already had."""
-    surplus = _suppression_lines(new_text) - _suppression_lines(old_text)
-    hits: list[str] = []
-    for i, line in enumerate(new_text.splitlines(), 1):
-        key = line.strip()
-        if surplus[key] <= 0:
+    """Return the suppressions in *new_text* that *old_text* did not have.
+
+    No directive may appear more often than the old text had it. Within
+    that cap, a suppressed line is kept when the identical line was
+    already there (a moved or reordered line), when it replaced an old
+    line carrying the same directive at the same position in the changed
+    region (a code change on a suppressed line), or when an old line
+    with the same directive had the same non-blank neighbor above or
+    below. The last two do not count for an old line whose code is still
+    there without the directive, which was moved onto other code. Every
+    step is linear, since the hook has a 3 s budget and a Write can
+    replace a whole file.
+    """
+    new_lines = new_text.splitlines()
+    new_hits = [_directive(line) for line in new_lines]
+    found: list[tuple[int, tuple[str, str]]] = [
+        (j, hit) for j, hit in enumerate(new_hits) if hit is not None
+    ]
+    if not found:
+        return []
+
+    old_lines = old_text.splitlines()
+    old_hits = [_directive(line) for line in old_lines]
+    old_table = _neighbor_table(old_lines)
+    new_table = _neighbor_table(new_lines)
+    moved = _moved_from(old_lines, old_hits, new_lines, new_hits)
+    allowance: Counter[str] = Counter(hit[0] for hit in old_hits if hit is not None)
+    unchanged: Counter[str] = Counter()
+    anchors: Counter[tuple[str, str]] = Counter()
+    for i, old_hit in enumerate(old_hits):
+        if old_hit is None:
             continue
-        for pattern, label in _PATTERNS:
-            if pattern.search(line):
-                surplus[key] -= 1
-                hits.append(f"  line {i} ({label}): {key[:80]}")
-                break
+        unchanged[old_lines[i].strip()] += 1
+        before, after = ("", "") if i in moved else old_table[i]
+        # An empty neighbor is the edge of the text, not a line to anchor on.
+        if before:
+            anchors[(old_hit[0], "^" + before)] += 1
+        if after:
+            anchors[(old_hit[0], "$" + after)] += 1
+    paired = _positional_pairs(old_lines, new_lines)
+
+    kept: set[int] = set()
+    for j, (key, _label) in found:
+        text = new_lines[j].strip()
+        if unchanged[text] > 0 and allowance[key] > 0:
+            unchanged[text] -= 1
+            allowance[key] -= 1
+            kept.add(j)
+
+    hits: list[str] = []
+    for j, (key, label) in found:
+        if j in kept:
+            continue
+        text = new_lines[j].strip()
+        if allowance[key] > 0:
+            old_index = paired.get(j)
+            old_hit = old_hits[old_index] if old_index is not None else None
+            if old_hit is not None and old_hit[0] == key and old_index not in moved:
+                allowance[key] -= 1
+                continue
+            before, after = new_table[j]
+            candidates = [(key, "^" + before)] if before else []
+            candidates += [(key, "$" + after)] if after else []
+            anchor = next((a for a in candidates if anchors[a] > 0), None)
+            if anchor is not None:
+                anchors[anchor] -= 1
+                allowance[key] -= 1
+                continue
+        hits.append(f"  line {j + 1} ({label}): {text[:80]}")
     return hits
 
 
@@ -152,6 +296,26 @@ def _read_payload() -> dict[str, Any]:
     }
 
 
+def _replacements(tool_input: dict[str, Any]) -> list[tuple[object, object]]:
+    """Return each (new text, text it replaces) pair the tool would write.
+
+    Read the fields present, not the tool name: Cursor maps an Edit
+    matcher to Write, and its string-replace input uses `path`. MultiEdit
+    carries its pairs in ``edits``.
+    """
+    edits = tool_input.get("edits")
+    if isinstance(edits, list):
+        return [
+            (edit.get("new_string", ""), edit.get("old_string", ""))
+            for edit in edits
+            if isinstance(edit, dict)
+        ]
+    if "new_string" in tool_input:
+        return [(tool_input.get("new_string", ""), tool_input.get("old_string", ""))]
+    path = tool_input.get("file_path") or tool_input.get("path")
+    return [(tool_input.get("content", ""), _existing_text(path))]
+
+
 def main() -> None:
     """Check tool input for lint suppression directives.
 
@@ -161,31 +325,19 @@ def main() -> None:
     """
     payload = _read_payload()
     tool_name = payload.get("tool_name", "")
-    if tool_name not in ("Edit", "Write"):
-        print(json.dumps({}))
-        return
-
     tool_input = payload.get("tool_input", {})
-    if not isinstance(tool_input, dict):
+    if tool_name not in ("Edit", "Write", "MultiEdit") or not isinstance(
+        tool_input, dict
+    ):
         print(json.dumps({}))
         return
 
-    # Read the fields present, not the tool name: Cursor maps an Edit
-    # matcher to Write, and its string-replace input uses `path`.
-    if "new_string" in tool_input:
-        text_to_check = tool_input.get("new_string", "")
-        previous = tool_input.get("old_string", "")
-    else:
-        text_to_check = tool_input.get("content", "")
-        previous = _existing_text(tool_input.get("file_path") or tool_input.get("path"))
-
-    if not isinstance(text_to_check, str) or not text_to_check:
-        print(json.dumps({}))
-        return
-    if not isinstance(previous, str):
-        previous = ""
-
-    hits = added_suppressions(text_to_check, previous)
+    hits: list[str] = []
+    for text_to_check, previous in _replacements(tool_input):
+        if isinstance(text_to_check, str) and text_to_check:
+            hits += added_suppressions(
+                text_to_check, previous if isinstance(previous, str) else ""
+            )
     if not hits:
         print(json.dumps({}))
         return

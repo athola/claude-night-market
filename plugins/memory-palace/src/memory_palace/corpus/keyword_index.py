@@ -6,6 +6,9 @@ to enable fast keyword-based lookup without requiring embeddings or external dep
 
 from __future__ import annotations
 
+import json
+import logging
+import os
 import re
 from collections import defaultdict
 from datetime import datetime, timezone
@@ -15,6 +18,28 @@ from typing import Any
 import yaml
 
 from memory_palace.corpus._frontmatter import parse_entry_frontmatter, split_entry
+from memory_palace.corpus.content_features import _STOP_WORDS
+
+# libyaml is optional in PyYAML wheels; the pure-Python classes accept
+# the same documents.
+_HAS_LIBYAML = hasattr(yaml, "CSafeLoader")
+_SAFE_DUMPER: Any = getattr(yaml, "CSafeDumper", yaml.SafeDumper)
+
+#: Capture statuses that mean no person has read the entry yet.
+UNREVIEWED_STATUSES = frozenset({"pending", "pending_review"})
+
+
+def is_unreviewed(metadata: dict[str, Any] | None) -> bool:
+    """Say whether an entry's frontmatter marks it as unread by a person.
+
+    The web capture hooks write ``status: pending_review`` and
+    ``auto_generated: true``. A note a person filed carries neither.
+    """
+    if not metadata:
+        return False
+    status = str(metadata.get("status") or "").strip().lower()
+    return status in UNREVIEWED_STATUSES or metadata.get("auto_generated") is True
+
 
 MIN_WORD_LEN = 3
 
@@ -41,6 +66,9 @@ class KeywordIndexer:
         self.corpus_dir = Path(corpus_dir)
         self.index_dir = Path(index_dir)
         self.index_file = self.index_dir / "keyword-index.yaml"
+        # (mtime_ns, size) of the file self.index was read from; None when
+        # self.index did not come from the file as it stands.
+        self._loaded_stamp: tuple[int, int] | None = None
         self.index: dict[str, Any] = {
             "entries": {},
             "keywords": defaultdict(list),
@@ -72,7 +100,7 @@ class KeywordIndexer:
             if metadata:
                 # Extract from tags
                 if "tags" in metadata and isinstance(metadata["tags"], list):
-                    keywords.update(tag.lower() for tag in metadata["tags"])
+                    keywords.update(str(tag).lower() for tag in metadata["tags"])
 
                 # Extract from the name fields. Hand-authored notes carry
                 # `title`, and the web-capture hooks carry `topic`. Reading
@@ -88,14 +116,14 @@ class KeywordIndexer:
                 if "palace" in metadata:
                     palace_words = re.findall(
                         rf"\b[a-z]{{{MIN_WORD_LEN},}}\b",
-                        metadata["palace"].lower(),
+                        str(metadata["palace"]).lower(),
                     )
                     keywords.update(palace_words)
 
                 if "district" in metadata:
                     district_words = re.findall(
                         rf"\b[a-z]{{{MIN_WORD_LEN},}}\b",
-                        metadata["district"].lower(),
+                        str(metadata["district"]).lower(),
                     )
                     keywords.update(district_words)
 
@@ -131,51 +159,12 @@ class KeywordIndexer:
             return []
 
         # Remove common stop words
-        stop_words = {
-            "the",
-            "and",
-            "for",
-            "that",
-            "this",
-            "with",
-            "from",
-            "are",
-            "was",
-            "were",
-            "been",
-            "have",
-            "has",
-            "had",
-            "not",
-            "but",
-            "can",
-            "will",
-            "what",
-            "when",
-            "where",
-            "who",
-            "why",
-            "how",
-            "all",
-            "each",
-            "which",
-            "their",
-            "said",
-            "them",
-            "these",
-            "than",
-            "into",
-            "very",
-            "her",
-            "our",
-            "out",
-            "only",
-        }
+        stop_words = _STOP_WORDS
         keywords = {k for k in keywords if k not in stop_words}
 
         return sorted(keywords)
 
-    def build_index(self, save: bool = True) -> None:
+    def build_index(self, save: bool = True, reviewed_only: bool = False) -> None:
         """Build the complete keyword index from all corpus entries.
 
         Scans the corpus directory for markdown files, extracts keywords from each,
@@ -186,6 +175,10 @@ class KeywordIndexer:
                 the index without writing, so a caller can inspect the result
                 and decide. ``build_indexes.py`` uses this to refuse writing an
                 empty index over a populated one.
+            reviewed_only: Leave out entries no person has read (see
+                ``is_unreviewed``). The index the research interceptor serves
+                from is built this way, so unread web text never reaches a
+                session as cached knowledge.
 
         """
         entries = {}
@@ -210,12 +203,14 @@ class KeywordIndexer:
             # Read file once and pass content to both keyword extraction and
             # frontmatter parsing to avoid a second disk read.
             file_content = md_file.read_text(encoding="utf-8")
-            keywords = self.extract_keywords(md_file, content=file_content)
 
             title = entry_id
             tags = []
 
             metadata = parse_entry_frontmatter(file_content)
+            if reviewed_only and is_unreviewed(metadata):
+                continue
+            keywords = self.extract_keywords(md_file, content=file_content)
             if metadata:
                 title = metadata.get("title", title)
                 tags = metadata.get("tags", [])
@@ -232,7 +227,8 @@ class KeywordIndexer:
             for keyword in keywords:
                 keyword_to_entries[keyword].append(entry_id)
 
-        # Update index
+        # Update index. It no longer matches the file until saved and reloaded.
+        self._loaded_stamp = None
         self.index = {
             "entries": entries,
             "keywords": dict(keyword_to_entries),
@@ -251,17 +247,86 @@ class KeywordIndexer:
         self.index_dir.mkdir(parents=True, exist_ok=True)
 
         with open(self.index_file, "w", encoding="utf-8") as f:
-            yaml.safe_dump(self.index, f, default_flow_style=False, sort_keys=False)
+            yaml.dump(
+                self.index,
+                f,
+                Dumper=_SAFE_DUMPER,
+                default_flow_style=False,
+                sort_keys=False,
+            )
+
+    @property
+    def _json_copy(self) -> Path:
+        return self.index_file.with_name(self.index_file.name + ".json")
+
+    def _read_json_copy(self, stamp: tuple[int, int]) -> dict[str, Any] | None:
+        """Return the JSON copy of the index, if taken from this same file."""
+        try:
+            saved = json.loads(self._json_copy.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+        if not isinstance(saved, dict) or saved.get("stamp") != list(stamp):
+            return None
+        index = saved.get("index")
+        return index if isinstance(index, dict) else None
+
+    def _write_json_copy(self, stamp: tuple[int, int], index: Any) -> None:
+        """Keep a JSON copy only when JSON gives back exactly what YAML did.
+
+        A YAML date, or a key that is not a string, would come back from
+        JSON as something else, so such an index gets no copy.
+        """
+        try:
+            text = json.dumps({"stamp": list(stamp), "index": index})
+        except (TypeError, ValueError):
+            return
+        if json.loads(text)["index"] != index:
+            return
+        tmp = self._json_copy.with_name(self._json_copy.name + ".tmp")
+        try:
+            tmp.write_text(text, encoding="utf-8")
+            os.replace(tmp, self._json_copy)
+        except OSError as exc:
+            logging.getLogger(__name__).debug("keyword index copy not kept: %s", exc)
 
     def load_index(self) -> None:
-        """Load the index from disk."""
-        if self.index_file.exists():
+        """Load the index from disk, unless it is already loaded as it stands.
+
+        The libyaml loader reads a 400-capture index (3.5 MB) in about
+        0.5 s where the pure-Python one takes 5.8 s, which is longer than
+        the 3 s the interceptor hook is given. So the file is parsed once
+        per change: this object keeps the stamp it read, and a JSON copy
+        beside the file serves the next process, which is how the hooks
+        run.
+        """
+        if not self.index_file.exists():
+            return
+        stat = self.index_file.stat()
+        stamp = (stat.st_mtime_ns, stat.st_size)
+        if stamp == self._loaded_stamp:
+            return
+        loaded = self._read_json_copy(stamp)
+        if loaded is None:
             with open(self.index_file, encoding="utf-8") as f:
-                self.index = yaml.safe_load(f) or {
-                    "entries": {},
-                    "keywords": {},
-                    "metadata": {},
-                }
+                loaded = (
+                    yaml.load(f, Loader=yaml.CSafeLoader)
+                    if _HAS_LIBYAML
+                    else yaml.safe_load(f)
+                )
+            self._write_json_copy(stamp, loaded)
+        self.index = loaded or {
+            "entries": {},
+            "keywords": {},
+            "metadata": {},
+        }
+        self._loaded_stamp = stamp
+
+    def vocabulary(self) -> dict[str, Any]:
+        """Return the keyword-to-entries map, loading the index if needed."""
+        if not self.index.get("keywords"):
+            self.load_index()
+        keywords = self.index.get("keywords") or {}
+        return keywords if isinstance(keywords, dict) else {}
 
     def search(self, query: str | list[str]) -> list[dict[str, Any]]:
         """Search the index by keyword(s).

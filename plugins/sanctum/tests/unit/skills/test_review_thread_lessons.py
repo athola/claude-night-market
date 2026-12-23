@@ -27,12 +27,12 @@ PR_REVIEW = PLUGIN_ROOT / "skills" / "pr-review-playbook"
 MODULES = PR_REVIEW / "modules"
 VALIDATE_PR = PLUGIN_ROOT / "skills" / "validate-pr-playbook" / "SKILL.md"
 PR_PREP = PLUGIN_ROOT / "skills" / "pr-prep" / "SKILL.md"
-PHASES_1_4 = (
+PHASES_2_4 = (
     PLUGIN_ROOT
     / "command-modules"
     / "pr-review"
     / "modules"
-    / "review-workflow-phases-1-4.md"
+    / "review-workflow-phases-2-4.md"
 )
 
 
@@ -102,7 +102,7 @@ class TestTheFindingComment:
 
     def test_the_posting_example_follows_the_shape(self) -> None:
         """The example a session copies must not teach the old shape."""
-        assert "Severity: BLOCKING" not in _text(PHASES_1_4)
+        assert "Severity: BLOCKING" not in _text(PHASES_2_4)
 
 
 class TestCodeCommentChecks:

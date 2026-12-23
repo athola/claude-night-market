@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from collections import Counter, defaultdict
+from collections.abc import Iterable, Sequence
 from pathlib import Path
 
 from gauntlet.graph import GraphStore
@@ -68,11 +69,12 @@ def detect_communities(
             final.append(comm)
 
     # Calculate cohesion and store
-    for comm in final:
-        comm["cohesion"] = calculate_cohesion(
-            set(comm["node_qns"]),
-            all_edges,
-        )
+    file_qns = {n.qualified_name for n in all_nodes if n.kind == NodeKind.FILE}
+    cohesions = cohesion_by_community(
+        [set(comm["node_qns"]) for comm in final], all_edges, ignore_qns=file_qns
+    )
+    for comm, cohesion in zip(final, cohesions):
+        comm["cohesion"] = cohesion
 
     # store_communities replaces every stored row, so a language subset
     # would erase the other languages' communities. Only a full run
@@ -189,27 +191,45 @@ def _generate_name(nodes: list[GraphNode]) -> str:
     return common_stem
 
 
-def calculate_cohesion(
-    community_qns: set[str],
-    all_edges: list[GraphEdge],
-) -> float:
-    """Calculate cohesion: internal / (internal + external) edges."""
-    internal = 0
-    external = 0
+def cohesion_by_community(
+    communities: Sequence[set[str]],
+    all_edges: Iterable[GraphEdge],
+    ignore_qns: set[str] | frozenset[str] = frozenset(),
+) -> list[float]:
+    """Return internal / (internal + external) edges for each community.
+
+    Edges touching ``ignore_qns`` are left out. File nodes go there: no
+    community holds one, so a file's CONTAINS edge would otherwise count
+    as external coupling for every class it defines.
+
+    Each edge is credited to the communities holding its endpoints: internal
+    to those holding both, external to those holding one. A walk per
+    community instead cost communities times edges.
+    """
+    member_of: dict[str, set[int]] = {}
+    for index, qns in enumerate(communities):
+        for qn in qns:
+            member_of.setdefault(qn, set()).add(index)
+    internal = [0] * len(communities)
+    external = [0] * len(communities)
+    none: set[int] = set()
 
     for edge in all_edges:
-        src_in = edge.source_qn in community_qns
-        tgt_in = edge.target_qn in community_qns
-        if src_in and tgt_in:
-            internal += 1
-        elif src_in or tgt_in:
-            external += 1
+        if edge.source_qn in ignore_qns or edge.target_qn in ignore_qns:
+            continue
+        src = member_of.get(edge.source_qn, none)
+        tgt = member_of.get(edge.target_qn, none)
+        if not src and not tgt:
+            continue
+        for index in src & tgt:
+            internal[index] += 1
+        for index in src ^ tgt:
+            external[index] += 1
 
-    total = internal + external
-    if total == 0:
-        return 0.0
-
-    return round(internal / total, 4)
+    return [
+        round(inside / (inside + outside), 4) if inside + outside else 0.0
+        for inside, outside in zip(internal, external)
+    ]
 
 
 def get_architecture_overview(graph: GraphStore) -> dict:

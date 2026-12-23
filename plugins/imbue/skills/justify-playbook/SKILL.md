@@ -31,21 +31,21 @@ role: entrypoint
 
 ## The Additive Bias Problem
 
-AI models are trained to be helpful, which creates
-a systematic bias toward *adding* code rather than
-*fixing* root causes:
+Model-written changes lean toward adding code rather than fixing root
+causes. The audit looks for six additive signals, each paired with the
+subtractive change it is checked against:
 
-| AI Default Behavior | Correct Behavior |
-|---------------------|------------------|
-| Add a workaround | Fix the root cause |
-| Modify test expectations | Fix the implementation |
-| Create a new helper | Use an existing one |
-| Add error handling | Prevent the error |
-| Add a compatibility shim | Remove the old code |
-| Wrap in try/catch | Fix the exception source |
+| Additive signal | Checked against |
+|-----------------|-----------------|
+| A workaround | A root-cause fix |
+| Changed test expectations | A changed implementation |
+| A new helper | An existing one |
+| New error handling | Preventing the error |
+| A compatibility shim | Removing the old code |
+| A try/catch wrapper | Fixing the exception source |
 
-This skill audits changes for these patterns and
-requires explicit justification for each.
+Each signal found in the diff gets a line in the report saying why the
+additive form was needed.
 
 ## When To Use
 
@@ -113,8 +113,23 @@ bias_score = sum(signal_score * weight) / sum(weights)
 
 ### Step 3: Iron Law Compliance Check
 
-The Iron Law states: tests drive implementation, not
-the other way around. Check for violations:
+The Iron Law: no implementation without a failing test first. Two checks
+cover it, commit order and test tampering.
+
+Commit order. The validator pairs each implementation file with its test
+and reports one committed before the other:
+
+```bash
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/iron_law_audit.sh" --base "$base"
+```
+
+Exit 0 is pass, 1 is a violation (the evidence names each file and both
+commits), and 2 is inconclusive (an implementation with no matching test
+in the range). Report the verdict and the evidence lines. A deliberate
+impl-first commit, such as a refactor with no behavior change, is
+reported as such with the commit that says so.
+
+Test tampering:
 
 ```bash
 # Find test files that were modified
@@ -134,14 +149,9 @@ git diff "$base" -- <test_file> | rg "^[-+].*assert|^[-+].*expect|^[-+].*should"
 - Mock return values changed to match new behavior
 - Test renamed to no longer describe original behavior
 
-**Each violation requires explicit justification:**
-
-> "I changed this test assertion because the
-> *requirement* changed, not because my implementation
-> couldn't meet the original requirement."
-
-If the requirement didn't change, the test should not
-change. Fix the implementation instead.
+For each changed assertion, the report names the requirement change
+that caused it. When no requirement changed, revert the test change and
+fix the implementation. This is the justification the report carries.
 
 **Patch scope (the other half of tampering):** a fix can
 leave every test untouched and still game one by
@@ -203,8 +213,8 @@ git diff "$base" -U5 | rg "(TODO.*refactor|HACK|WORKAROUND|XXX)" \
 
 **When an invariant conflict is detected:**
 
-Do NOT silently pick a resolution. Present the three
-options to the human:
+The choice belongs to a human, so present the three options rather than
+picking one:
 
 | Option | Description | When Right |
 |--------|-------------|------------|
@@ -226,11 +236,10 @@ options to the human:
   requiring review before merge
 ```
 
-**Compounding risk warning:** Bad invariant decisions
-accumulate. If this branch has multiple invariant
-revisions, flag the entire branch for architectural
-review. Each silent invariant change multiplies the
-probability of an unsalvageable codebase.
+**Compounding risk:** bad invariant decisions compound. A branch with
+more than one invariant revision is flagged for architectural review as
+a whole, because each silent revision makes the next harder to undo and
+the codebase closer to unsalvageable.
 
 ### Step 5: Generate Justification Report
 
@@ -313,8 +322,7 @@ accountability:
 - **proof-of-work**: "Did it work?" (evidence)
 - **justify**: "Was this the right way?" (reasoning)
 
-Both are required before claiming work is complete.
-Run proof-of-work first, then justify.
+Run proof-of-work first, then justify. A completion claim cites both.
 
 ## Anti-Patterns to Flag
 
@@ -344,11 +352,10 @@ updating callers.
 Changing an architectural pattern, data structure
 choice, or API contract without acknowledging
 that a design invariant is being revised.
-**Fix**: Name the invariant. Present the 3 options
-(preserve, layer, revise) to a human. Do not make
-the judgment call yourself: models default to the
-"average" of training data, and wrong invariant
-decisions compound into unsalvageable codebases.
+**Fix**: Name the invariant and present the 3 options (preserve, layer,
+revise) to a human. The judgment call is theirs: a model's choice drifts
+toward the average of its training data, and wrong invariant decisions
+compound.
 
 ## Scrutiny Questions (from leyline:additive-bias-defense)
 
@@ -359,9 +366,9 @@ answer, the change is unjustified.
 
 ## Burden of Proof Inversion
 
-The default stance is: **this addition should not
-exist.** The change must prove its necessity, not the
-reviewer must prove it unnecessary.
+The default stance is that the addition should not exist. The change
+carries the evidence for its necessity, and the reviewer does not have
+to prove it unnecessary.
 
 When generating the Justification Report (Step 5), add
 a `Burden of Proof` section:
@@ -370,8 +377,8 @@ a `Burden of Proof` section:
 |--------|--------------------|--------------------|---------|
 | file.py | [evidence] | [consequence] | justified/needs_evidence/unjustified |
 
-Changes with `unjustified` verdict MUST be removed or
-reworked before the report passes.
+A change with an `unjustified` verdict is removed or reworked before the
+report passes.
 
 ### Record the Tradeoff (decision journal)
 
@@ -385,18 +392,12 @@ When this step settles a decision with real alternatives, record it to
 - Fallback (leyline absent): append to `docs/tradeoffs.md` using the in-file
   ENTRY TEMPLATE, and assign the next `TR-NNN` id.
 
-## The Wise Counsel
-
-> Is what you are doing a deviation of your priority?
-> Is it critical to implement at this juncture?
-> Rely less on AI and initial lines of thinking.
-> Challenge yourself to be better, to think of a more
-> elegant implementation or a simpler solution.
-
 ## Exit Criteria
 
 - [ ] An additive bias score is computed and its zone (GREEN/YELLOW/RED/STOP)
   is reported.
+- [ ] `validators/iron_law.py --git-log` ran on the branch, and its verdict
+  and evidence lines are in the report.
 - [ ] Iron Law compliance is marked PASS or FAIL, with justification for any
   modified test logic.
 - [ ] A bug fix whose old version still runs has its differing inputs listed,

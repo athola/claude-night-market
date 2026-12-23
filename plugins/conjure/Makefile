@@ -3,11 +3,11 @@
 #
 # Uses shared Make includes from abstract plugin for DRY compliance
 
-.PHONY: benchmark check clean debug-variables delegate-auto delegate-codex delegate-doctor \
+.PHONY: check clean debug-variables delegate-auto delegate-codex delegate-doctor \
 	delegate-gemini delegate-glimmer delegate-glm delegate-install delegate-minimax delegate-muse \
 	delegate-opencode delegate-qwen delegate-setup \
 	delegate-status delegate-test delegate-usage delegate-verify demo-delegation demo-plugin \
-	demo-skills demo-status demo-token-estimate deps fix help install-hooks memory-profile \
+	demo-skills demo-status demo-token-estimate deps fix help install-hooks \
 	mutation-test plugin-check precommit quota-status spellcheck status test test-plugin \
 	test-status test-suite usage-report validate-all validate-delegation demo-conjure-commands
 
@@ -57,22 +57,19 @@ help: ## Show this help message
 
 # Dependency management
 deps: ## Install and sync dependencies
-	UV_CACHE_DIR=$(CURDIR)/.uv-cache uv sync
-	UV_CACHE_DIR=$(CURDIR)/.uv-cache uv run python -c "import tiktoken; print('tiktoken available')"
+	UV_CACHE_DIR=$(CURDIR)/.uv-cache $(UV) sync
+	UV_CACHE_DIR=$(CURDIR)/.uv-cache $(UV_RUN) python -c "import tiktoken; print('tiktoken available')"
 
 demo-token-estimate: ## Demo token estimation with tiktoken
 	@echo "Demonstrating token estimation with tiktoken"
-	UV_CACHE_DIR=$(CURDIR)/.uv-cache uv run python -c "from scripts.delegation_executor import estimate_tokens; files=['scripts/delegation_executor.py', 'scripts/quota_tracker.py']; prompt='Summarize the delegation executor and quota tracker.'; print(f'Estimated tokens: {estimate_tokens(files, prompt)}')"
+	UV_CACHE_DIR=$(CURDIR)/.uv-cache $(UV_RUN) python -c "from scripts.delegation_executor import estimate_tokens; files=['scripts/delegation_executor.py', 'scripts/quota_tracker.py']; prompt='Summarize the delegation executor and quota tracker.'; print(f'Estimated tokens: {estimate_tokens(files, prompt)}')"
 
 check: ## Run dependency validation
 	@echo "Running dependency validation..."
-	uv run python scripts/quota_tracker.py --status
-	uv run python scripts/usage_logger.py --validate
+	$(UV_RUN) python scripts/quota_tracker.py --status
+	$(UV_RUN) python scripts/usage_logger.py --validate
 
-fix: ## Auto-fix code style issues
-	@echo "Auto-fixing code style issues..."
-	$(RUFF) format $(SRC_DIRS)
-	$(RUFF) check --fix $(SRC_DIRS)
+fix: format ## Auto-fix code style issues (same as format)
 
 # Code quality
 spellcheck: ## Run spell check
@@ -92,26 +89,19 @@ test-suite: ## Run the pytest suite
 
 precommit: ## Run pre-commit against all files
 	@echo "Running pre-commit hooks..."
-	uv run pre-commit run --all-files
+	$(UV_RUN) pre-commit run --all-files
 
 # Git and hooks
 install-hooks: ## Install pre-commit hooks
 	@echo "Installing pre-commit hooks..."
-	uv run pre-commit install
+	$(UV_RUN) pre-commit install
 
-validate-all: ## Run full validation suite
+validate-all: format-check lint ## Run full validation suite (checks, never rewrites)
 	@echo "Running full validation..."
-	uv run python scripts/quota_tracker.py --status
-	uv run python scripts/usage_logger.py --validate
-	uv run pre-commit run --all-files
+	$(UV_RUN) python scripts/quota_tracker.py --status
+	$(UV_RUN) python scripts/usage_logger.py --validate
 
 # Maintenance
-clean: ## Clean cache and build files
-	@echo "Cleaning up..."
-	rm -rf .venv 2>/dev/null || true
-	find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
-	find . -type f -name "*.pyc" -delete 2>/dev/null || true
-
 # Quick commands
 status: ## Show project overview
 	@echo "Conjure Plugin Status:"
@@ -121,29 +111,29 @@ status: ## Show project overview
 # Delegation specific commands
 quota-status: ## Check delegation quota status
 	@echo "Checking delegation quota status..."
-	uv run python scripts/quota_tracker.py --status
+	$(UV_RUN) python scripts/quota_tracker.py --status
 
 usage-report: ## Generate usage report
 	@echo "Generating usage report..."
-	uv run python scripts/usage_logger.py --report
+	$(UV_RUN) python scripts/usage_logger.py --report
 
 validate-delegation: ## Validate delegation configuration
 	@echo "Validating delegation configuration..."
-	uv run python scripts/quota_tracker.py --validate-config
+	$(UV_RUN) python scripts/quota_tracker.py --validate-config
 
 # Delegation executor commands
 delegate-status: ## Check delegation service availability
 	@echo "Checking delegation service status..."
-	uv run python scripts/delegation_executor.py --list-services
+	$(UV_RUN) python scripts/delegation_executor.py --list-services
 
 delegate-setup: ## Show which provider CLIs are installed and authenticated
-	@uv run python scripts/delegation_setup.py --status
+	@$(UV_RUN) python scripts/delegation_setup.py --status
 
 delegate-doctor: ## Explain each unhealthy provider and the command that fixes it
-	@uv run python scripts/delegation_setup.py --doctor
+	@$(UV_RUN) python scripts/delegation_setup.py --doctor
 
 delegate-install: ## Offer to install every missing provider CLI, one confirmation each
-	@uv run python scripts/delegation_setup.py --all
+	@$(UV_RUN) python scripts/delegation_setup.py --all
 
 delegate-verify: ## Verify authentication for all registered services
 	@echo "Verifying delegation services..."
@@ -151,16 +141,16 @@ delegate-verify: ## Verify authentication for all registered services
 	@# out here, so a newly registered provider is verified without editing
 	@# this target. Every service is verified before the target fails, so
 	@# one broken service does not hide the state of the others.
-	@svcs=$$(uv run python scripts/delegation_executor.py --list-services) || exit 1; \
+	@svcs=$$($(UV_RUN) python scripts/delegation_executor.py --list-services) || exit 1; \
 	fail=0; \
 	for svc in $$(printf '%s\n' "$$svcs" | awk -F: '{print $$1}'); do \
-		uv run python scripts/delegation_executor.py $$svc --verify || fail=1; \
+		$(UV_RUN) python scripts/delegation_executor.py $$svc --verify || fail=1; \
 	done; \
 	exit $$fail
 
 delegate-usage: ## Show usage analytics across services
 	@echo "Showing delegation usage analytics..."
-	uv run python scripts/delegation_executor.py --usage
+	$(UV_RUN) python scripts/delegation_executor.py --usage
 
 
 # One rule for every provider: each recipe differed only in the name.
@@ -169,7 +159,7 @@ DELEGATE_TARGETS := $(addprefix delegate-,$(PROVIDERS))
 
 $(DELEGATE_TARGETS): delegate-%:
 	@echo "Delegating to $*..."
-	uv run python scripts/delegation_executor.py $* "$$PROMPT" $${FILES:+--files $$FILES}
+	$(UV_RUN) python scripts/delegation_executor.py $* "$$PROMPT" $${FILES:+--files $$FILES}
 
 delegate-test: ## Test all delegation services
 	@echo "Testing delegation services..."
@@ -177,43 +167,23 @@ delegate-test: ## Test all delegation services
 	@# here without editing this target.
 	@# --verify separates a provider that is not installed from one that
 	@# is installed and failed; only the second fails the target.
-	@fail=0; for svc in $$(uv run python scripts/delegation_executor.py --list-services | awk -F: '{print $$1}'); do \
+	@# The registry is read first: set -e does not reach a command
+	@# substitution in a for word list, so a crash there tested nothing.
+	@svcs=$$($(UV_RUN) python scripts/delegation_executor.py --list-services) || exit 1; \
+	fail=0; for svc in $$(printf '%s\n' "$$svcs" | awk -F: '{print $$1}'); do \
 		echo "Testing $$svc..."; \
-		if ! uv run python scripts/delegation_executor.py --verify "$$svc" >/dev/null 2>&1; then \
+		if ! $(UV_RUN) python scripts/delegation_executor.py --verify "$$svc" >/dev/null 2>&1; then \
 			echo "$$svc not available"; \
-		elif ! uv run python scripts/delegation_executor.py "$$svc" "Respond with 'OK'"; then \
+		elif ! $(UV_RUN) python scripts/delegation_executor.py "$$svc" "Respond with 'OK'"; then \
 			echo "$$svc FAILED"; fail=1; \
 		fi; \
 	done; exit $$fail
 	@echo "Showing usage..."
-	uv run python scripts/delegation_executor.py --usage
+	$(UV_RUN) python scripts/delegation_executor.py --usage
 
 # ---------- Advanced Testing ----------
 mutation-test: ## Run mutation testing
 	$(MUTMUT) run --paths-to-mutate scripts --tests-dir tests/
-
-benchmark: ## Run performance benchmarks (API delegation latency)
-	@# pytest-benchmark is an optional dev extra. Detect it explicitly so a
-	@# real benchmark failure fails the target instead of being reported as a
-	@# missing plugin. pytest exit 5 means nothing was collected, not failure.
-	@if ! $(UV_RUN) python -c "import pytest_benchmark" 2>/dev/null; then \
-		echo "Not applicable: pytest-benchmark is not installed"; \
-	else \
-		status=0; \
-		$(PYTEST) --benchmark-only --benchmark-sort=mean || status=$$?; \
-		if [ $$status -eq 5 ]; then \
-			echo "Not applicable: no benchmark tests are defined"; \
-		elif [ $$status -ne 0 ]; then \
-			exit $$status; \
-		fi; \
-	fi
-
-memory-profile: ## Profile memory usage
-	@if $(UV_RUN) python -c "import memory_profiler" 2>/dev/null; then \
-		$(UV_RUN) python3 -m memory_profiler scripts/*.py; \
-	else \
-		echo "Install memory_profiler: pip install memory_profiler"; \
-	fi
 
 # ---------- Demo/Dogfood Targets ----------
 demo-delegation: ## Demo delegation workflow
@@ -221,13 +191,13 @@ demo-delegation: ## Demo delegation workflow
 	@echo "Demonstrating delegation-core skill workflow..."
 	@echo ""
 	@echo "Step 1: Service availability"
-	@uv run python scripts/delegation_executor.py --list-services
+	@$(UV_RUN) python scripts/delegation_executor.py --list-services
 	@echo ""
 	@echo "Step 2: Quota status"
-	@uv run python scripts/quota_tracker.py --status
+	@$(UV_RUN) python scripts/quota_tracker.py --status
 	@echo ""
 	@echo "Step 3: Token estimation sample"
-	@uv run python -c "from scripts.delegation_executor import estimate_tokens; print(f'Estimated tokens for test prompt: {estimate_tokens([], \"Hello world\")}')"
+	@$(UV_RUN) python -c "from scripts.delegation_executor import estimate_tokens; print(f'Estimated tokens for test prompt: {estimate_tokens([], \"Hello world\")}')"
 	@echo ""
 	@echo "Delegation demo complete. Use conjure:delegation-core for full workflow."
 
@@ -240,7 +210,7 @@ demo-skills: ## Validate conjure skill structure
 	done
 	@echo ""
 	@echo "Skill coverage (registration vs disk):"
-	@uv run python scripts/check_skill_coverage.py
+	@$(UV_RUN) python scripts/check_skill_coverage.py
 
 plugin-check: demo-delegation demo-skills status ## Run all demo workflows
 	@echo ""
@@ -284,16 +254,5 @@ test-plugin: ## Test plugin install and delegation commands
 
 test-status: ## Test delegation status command
 	@echo "Running quota and status tests..."
-	uv run python scripts/quota_tracker.py --status
-	@# pytest exits 5 when the -k filter matches nothing, which is not a
-	@# failure. Every other nonzero exit is a real test failure and must fail
-	@# the target. The previous fallback arm ran a command literally named
-	@# '@echo' ('@' is only a Make prefix at the start of a recipe line, not
-	@# after a line continuation), so it always died with 127 instead.
-	@status=0; \
-	$(PYTEST) tests/ -v -k "quota or status" || status=$$?; \
-	if [ $$status -eq 5 ]; then \
-		echo "Not applicable: no quota or status tests are defined"; \
-	elif [ $$status -ne 0 ]; then \
-		exit $$status; \
-	fi
+	$(UV_RUN) python scripts/quota_tracker.py --status
+	@$(call pytest_selection,tests/ -v -k "quota or status")

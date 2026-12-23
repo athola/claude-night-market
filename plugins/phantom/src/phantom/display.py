@@ -13,6 +13,8 @@ import shutil
 import subprocess
 import tempfile
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -227,15 +229,7 @@ class DisplayToolkit:
             )
         x, y = int(coord[0]), int(coord[1])
 
-        # Handle modifier keys
-        modifier = action.get("text")
-        held_keys: list[str] = []
-        if modifier:
-            held_keys = self._parse_modifier(modifier)
-            for key in held_keys:
-                _run(["xdotool", "keydown", key])
-
-        try:
+        with self._held_modifier(action):
             cmd = [
                 "xdotool",
                 "mousemove",
@@ -248,6 +242,16 @@ class DisplayToolkit:
             ]
             _run(cmd)
             return ActionResult(success=True)
+
+    @contextmanager
+    def _held_modifier(self, action: dict[str, Any]) -> Iterator[None]:
+        """Hold the modifier named in ``action["text"]``, released on exit."""
+        modifier = action.get("text")
+        held_keys = self._parse_modifier(modifier) if modifier else []
+        for key in held_keys:
+            _run(["xdotool", "keydown", key])
+        try:
+            yield
         finally:
             for key in reversed(held_keys):
                 _run(["xdotool", "keyup", key], check=False)
@@ -353,27 +357,9 @@ class DisplayToolkit:
         }
         btn = button_map.get(direction, "5")
 
-        modifier = action.get("text")
-        held_keys: list[str] = []
-        if modifier:
-            held_keys = self._parse_modifier(modifier)
-            for key in held_keys:
-                _run(["xdotool", "keydown", key])
-
-        try:
-            _run(
-                [
-                    "xdotool",
-                    "click",
-                    "--repeat",
-                    str(amount),
-                    btn,
-                ]
-            )
+        with self._held_modifier(action):
+            _run(["xdotool", "click", "--repeat", str(amount), btn])
             return ActionResult(success=True)
-        finally:
-            for key in reversed(held_keys):
-                _run(["xdotool", "keyup", key], check=False)
 
     def _do_hold_key(self, action: dict[str, Any]) -> ActionResult:
         """Hold a key for a duration."""

@@ -519,18 +519,6 @@ class TestKnowledgeOrchestrator:
             )
         ]
 
-    def test_get_entry_history(self, orchestrator: KnowledgeOrchestrator) -> None:
-        """Should return full history for an entry."""
-        orchestrator.record_usage("entry-1", UsageSignal.ACCESS)
-        orchestrator.record_usage("entry-1", UsageSignal.CITATION)
-        orchestrator.validate_entry("entry-1")  # This also records a CORRECTION event
-
-        history = orchestrator.get_entry_history("entry-1")
-        assert "usage_events" in history
-        assert "validation_dates" in history
-        # 2 explicit + 1 from validate_entry (which records CORRECTION)
-        assert len(history["usage_events"]) == 3
-
 
 class TestMP015GetStatisticsSinglePass:
     """MP-015: get_statistics must call assess_entry once per entry, not per-stat."""

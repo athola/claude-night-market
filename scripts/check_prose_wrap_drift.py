@@ -45,7 +45,9 @@ SLACK = 25
 #: baseline to a number no one is allowed to lower.
 _EXCLUDED_NAMES = frozenset({"CHANGELOG.md"})
 
-_FENCE_RE = re.compile(r"^\s{0,3}(?:```|~~~)")
+# A backtick fence's info string may not hold a backtick, so a line
+# opening with a ```` inline span is not a fence.
+_FENCE_RE = re.compile(r"^\s{0,3}(`{3,}(?!.*`)|~{3,})")
 _LINK_DEFINITION_RE = re.compile(r"^\s*\[[^\]]+\]:\s")
 _URL_RE = re.compile(r"https?://|www\.")
 _IMAGE_RE = re.compile(r"!\[[^\]]*\]\(")
@@ -89,7 +91,7 @@ def overlong_prose_lines(text: str) -> list[int]:
     """
     lines = text.splitlines()
     findings: list[int] = []
-    in_fence = False
+    fence = ""
     start = 0
 
     if lines and lines[0].strip() == "---":
@@ -99,10 +101,20 @@ def overlong_prose_lines(text: str) -> list[int]:
                 break
 
     for offset, line in enumerate(lines[start:], start=start):
-        if _FENCE_RE.match(line):
-            in_fence = not in_fence
+        opener = _FENCE_RE.match(line)
+        if fence:
+            # Only the same character, at least as long, with nothing
+            # after it, closes the fence.
+            marker = opener.group(1) if opener else ""
+            if (
+                marker[:1] == fence[:1]
+                and len(marker) >= len(fence)
+                and not line.strip()[len(marker) :].strip()
+            ):
+                fence = ""
             continue
-        if in_fence:
+        if opener:
+            fence = opener.group(1)
             continue
         if len(line) > LIMIT and not _is_exempt(line):
             findings.append(offset + 1)

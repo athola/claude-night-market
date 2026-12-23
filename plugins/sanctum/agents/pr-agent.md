@@ -1,16 +1,6 @@
 ---
 name: pr-agent
-description: 'Pull request preparation agent specializing in quality gate execution,
-  change summarization, and PR template completion. Use when preparing detailed PR
-  descriptions, running pre-PR quality gates, documenting testing evidence, completing
-  PR checklists. Do not use when just writing commit messages - use commit-agent.
-  only analyzing workspace state - use git-workspace-agent. ⚠️ PRE-INVOCATION CHECK
-  (parent must verify BEFORE calling this agent): - Single commit, <50 lines? → Parent
-  runs `gh pr create --fill` - Obvious fix (typo, bump)? → Parent creates PR directly
-  - No quality gates needed? → Parent uses `gh pr create --title "..." --body "..."`
-  ONLY invoke this agent for: multi-commit PRs, breaking changes, quality gate execution,
-  or complex change narratives. Executes quality gates and produces complete PR descriptions
-  ready for submission.'
+description: 'Prepare a pull request: run quality gates, summarize changes, fill the PR template. Use for multi-commit or breaking PRs. Do not use for a commit message; use commit-agent.'
 tools:
 - Read
 - Write
@@ -98,9 +88,10 @@ descriptions share a shape, use theirs and the rules in that module's
 
 ## Process
 
-### Step 0: Complexity Check (MANDATORY)
+### Step 0: Complexity Check
 
-Before any work, assess if this PR justifies subagent overhead:
+A subagent costs a fresh context, so work one command answers is cheaper
+done by the parent. Check that first:
 
 ```bash
 # Count commits in this branch vs main

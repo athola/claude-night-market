@@ -13,7 +13,7 @@ from pathlib import Path
 # The repo keeps plugins side by side, the install cache nests them by
 # version: resolve leyline in either, falling back to the repo path.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _vendored_leyline_sibling_plugins import (  # type: ignore[import-not-found]  # noqa: E402 - scripts dir on sys.path
+from _vendored_leyline_sibling_plugins import (  # type: ignore[import-not-found]  # scripts dir on sys.path
     add_sibling_src_to_path,
 )
 

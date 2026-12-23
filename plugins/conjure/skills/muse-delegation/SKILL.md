@@ -126,8 +126,8 @@ context ([models](https://dev.meta.ai/docs/models)).
 
 The prompt is positional. A command ending in a flag would consume the
 prompt as that flag's value, which is why the service config sets
-`prompt_flag=None` and the War Room expert's command ends at
-`muse exec`.
+`prompt_flag=None` and the War Room expert's command ends at the
+model id, `muse exec --model <id>`, with the prompt appended after it.
 
 Two claims circulating in third-party guides are not in Meta's own
 documentation and are not relied on here: a `--json` flag streaming

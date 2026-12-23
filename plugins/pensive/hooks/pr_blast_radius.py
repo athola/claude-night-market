@@ -2,7 +2,8 @@
 """PreToolUse hook: surface blast radius context on PR creation.
 
 When `gh pr create` is run, analyze the blast radius of the
-branch's changes and add risk context as additionalContext.
+branch's changes and, when the overall risk is medium or high, add the
+risk context as additionalContext.
 
 The branch's changes are everything since its merge base with the PR
 base (``--base``/``-B``, else the remote default branch named by
@@ -114,7 +115,7 @@ def _analyze(db_path: Path, base_ref: str, deadline: float) -> dict[str, Any] | 
                 timeout=max(deadline - time.monotonic(), 0.0),
                 weights=_br.load_weights(db_path.parent),
             )
-    except (ImportError, ModuleNotFoundError):
+    except ImportError:
         return None
     except (OSError, ValueError) as exc:
         print(f"pr_blast_radius: analysis failed: {exc}", file=sys.stderr)
@@ -125,6 +126,11 @@ def _analyze(db_path: Path, base_ref: str, deadline: float) -> dict[str, Any] | 
         return None
 
     return report
+
+
+#: Overall risk levels worth the reader's attention. A low-risk PR adds
+#: no context: the line would be read on every PR and say nothing.
+_RISKY = frozenset({"medium", "high"})
 
 
 def main(hook_input: dict[str, Any]) -> dict[str, Any] | None:
@@ -151,7 +157,26 @@ def main(hook_input: dict[str, Any]) -> dict[str, Any] | None:
     if report is None:
         return None
 
+    context = _risk_context(report)
+    if context is None:
+        return None
+    return {
+        "hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "additionalContext": context,
+        }
+    }
+
+
+def _risk_context(report: dict[str, Any]) -> str | None:
+    """Summarize a medium or high risk report, or return None below that.
+
+    Lists the overall risk and node count, up to five top risk nodes by
+    their short name, and the count of untested functions.
+    """
     overall = report.get("overall_risk", "none")
+    if overall not in _RISKY:
+        return None
     total = report.get("total_affected", 0)
     untested = report.get("untested_functions", [])
     priorities = report.get("review_priorities", [])[:5]
@@ -170,18 +195,15 @@ def main(hook_input: dict[str, Any]) -> dict[str, Any] | None:
     if untested:
         lines.append(f"{len(untested)} untested function(s) in blast radius")
 
-    return {
-        "hookSpecificOutput": {
-            "hookEventName": "PreToolUse",
-            "additionalContext": "\n".join(lines),
-        }
-    }
+    return "\n".join(lines)
 
 
 if __name__ == "__main__":
     try:
         hook_input = json.loads(sys.stdin.read())
     except (json.JSONDecodeError, OSError):
+        hook_input = {}
+    if not isinstance(hook_input, dict):
         hook_input = {}
 
     output = main(hook_input)

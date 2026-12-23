@@ -88,6 +88,11 @@ mcp__claude_ai_Mermaid_Chart__validate_and_render_mermaid_diagram
 If rendering fails, fix the Mermaid syntax based on the
 error message and retry (max 2 retries).
 
+If the Mermaid Chart MCP is not connected (the tool is absent, or it
+asks for authorization), skip this step. Present the syntax in a
+```` ```mermaid ```` block, which GitHub and most editors render, and say
+the MCP was unavailable.
+
 ### Step 4: Present Results
 
 Show the rendered diagram to the user with a brief summary
@@ -105,3 +110,5 @@ of what it depicts (2-3 sentences).
       alongside the rendered output
 - [ ] If the MCP render fails after 2 retries, the Mermaid syntax is
       still presented as a code block with the error surfaced
+- [ ] When the Mermaid Chart MCP is not connected, the syntax is shown
+      in a `mermaid` block and the missing MCP is stated

@@ -123,21 +123,3 @@ class TestSynapseStrengthening:
         tracker.complete_journey(journey_id, outcome="contradicted")
         synapse = graph.get_synapse(syn_id)
         assert synapse["strength"] == pytest.approx(0.3)  # unchanged
-
-
-class TestJourneyQueries:
-    """Querying journey history."""
-
-    def test_get_entity_journeys(
-        self, tracker: JourneyTracker, graph: KnowledgeGraph
-    ) -> None:
-        """Every journey an entity has taken is retrievable by that entity."""
-        tracker.start_journey("traveler", trigger="search1")
-        tracker.start_journey("traveler", trigger="search2")
-        journeys = tracker.get_entity_journeys("traveler")
-        assert len(journeys) == 2
-
-    def test_empty_journeys(self, tracker: JourneyTracker) -> None:
-        """An entity that has traveled nowhere yields an empty list."""
-        journeys = tracker.get_entity_journeys("nonexistent")
-        assert journeys == []

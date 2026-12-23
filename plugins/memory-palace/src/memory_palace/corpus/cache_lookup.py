@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import logging
 import os
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -124,8 +125,17 @@ class CacheLookup:
         # Filter by minimum score
         filtered_results = [r for r in merged_results if r["match_score"] >= min_score]
 
-        # Sort by score (highest first)
-        return sorted(filtered_results, key=lambda x: x["match_score"], reverse=True)
+        # Sort by score (highest first). Every full keyword match scores 1.0,
+        # so the query and keyword scores break the tie between them.
+        return sorted(
+            filtered_results,
+            key=lambda x: (
+                x["match_score"],
+                x["query_score"],
+                x["keyword_score"],
+            ),
+            reverse=True,
+        )
 
     def _search_keywords(self, query: str | list[str]) -> list[dict[str, Any]]:
         """Search using keyword index.
@@ -137,38 +147,33 @@ class CacheLookup:
             List of matching entries with keyword_score
 
         """
-        # Convert string query to list of keywords
         if isinstance(query, str):
-            # Split into words and filter short words
-            keywords = [w for w in query.lower().split() if len(w) >= MATCH_LEN_MIN]
-            if not keywords:
-                return []
-            search_query = keywords
+            query_words = [w for w in query.lower().split() if len(w) >= MATCH_LEN_MIN]
         else:
-            search_query = query
+            query_words = [k.lower() for k in query]
+        query_words = list(dict.fromkeys(query_words))
+        if not query_words:
+            return []
 
-        keyword_results = self.keyword_indexer.search(search_query)
-
-        # Add keyword score
-        for result in keyword_results:
-            # Calculate score based on keyword overlap
-            if isinstance(query, str):
-                query_keywords = set(query.lower().split())
-            else:
-                query_keywords = {k.lower() for k in query}
-
-            entry_keywords = set(result.get("keywords", []))
-
-            if query_keywords and entry_keywords:
-                overlap = len(query_keywords & entry_keywords)
-                union = len(query_keywords | entry_keywords)
-                result["keyword_score"] = overlap / union if union > 0 else 0.0
-            else:
-                result["keyword_score"] = 0.0
-
-            result["source"] = "keywords"
-
-        return keyword_results
+        # Each entry is scored on its own by the share of query words it
+        # holds. Requiring every word would let one the entry lacks ("how",
+        # or a tag on an unrelated note) hide it. Jaccard against the entry
+        # would keep every match weak: an entry carries dozens of keywords.
+        vocabulary = self.keyword_indexer.vocabulary()
+        matched = Counter(
+            entry_id for word in query_words for entry_id in vocabulary.get(word, [])
+        )
+        entries = self.keyword_indexer.index.get("entries", {})
+        return [
+            {
+                **entries[entry_id],
+                "entry_id": entry_id,
+                "keyword_score": count / len(query_words),
+                "source": "keywords",
+            }
+            for entry_id, count in matched.items()
+            if entry_id in entries
+        ]
 
     def _search_queries(self, query: str | list[str]) -> list[dict[str, Any]]:
         """Search using query templates.
@@ -217,8 +222,7 @@ class CacheLookup:
                     "entry_id": entry_id,
                     "title": entry_data.get("title"),
                     "file": entry_data.get("file"),
-                    "match_score": 0.6 + 0.4 * score,
-                    "match_strength": "partial",
+                    # The merge scores the hit from query_score.
                     "source": "embeddings",
                     "query_score": score,
                 },
@@ -263,11 +267,11 @@ class CacheLookup:
 
             # Calculate unified match score
             # Query matches are weighted higher (70%) than keyword matches (30%)
-            # because they indicate semantic relevance
-            if query_score > 0:
-                match_score = (0.7 * query_score) + (0.3 * keyword_score)
-            else:
-                match_score = keyword_score
+            # because they indicate semantic relevance. The keyword score is
+            # the floor and the blend can only raise it: a weak query hit
+            # beside a full keyword match must not demote it.
+            blended = (0.7 * query_score) + (0.3 * keyword_score)
+            match_score = max(keyword_score, blended)
 
             merged_entry["match_score"] = match_score
             merged_entry["keyword_score"] = keyword_score

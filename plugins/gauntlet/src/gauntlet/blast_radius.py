@@ -11,8 +11,9 @@ from pathlib import Path
 from typing import Any
 
 from gauntlet.constants import SECURITY_KEYWORDS
+from gauntlet.flows import is_tested
 from gauntlet.graph import GraphStore
-from gauntlet.incremental import _validate_ref
+from gauntlet.incremental import validate_ref
 from gauntlet.models import EdgeKind, GraphNode, NodeKind, Resolution
 
 _DEFAULT_WEIGHTS = {
@@ -54,7 +55,7 @@ def load_weights(gauntlet_dir: str | Path | None = None) -> dict[str, float]:
         for key in _DEFAULT_WEIGHTS:
             if key in user_weights:
                 weights[key] = float(user_weights[key])
-    except (json.JSONDecodeError, OSError, TypeError, ValueError) as exc:
+    except (OSError, TypeError, ValueError) as exc:
         # Defaults still apply, but a typo in the operator's config must not
         # look identical to having no config at all.
         logger.warning("Ignoring malformed risk_weights in %s: %s", config_path, exc)
@@ -94,7 +95,7 @@ def parse_git_diff_ranges(
             empty dict means an empty diff, never a failure.
 
     """
-    ref = _validate_ref(base_ref)
+    ref = validate_ref(base_ref)
     try:
         result = subprocess.run(
             ["git", "-c", "core.quotepath=off", "diff", "--unified=0", ref],
@@ -201,14 +202,10 @@ def compute_risk_score(
     score = 0.0
 
     # Factor 1: Test coverage gap
-    tested_by = [
-        e
-        for e in graph.get_edges_by_source(node.qualified_name)
-        if e.kind == EdgeKind.TESTED_BY
-    ]
     # Tested code keeps a sixth of the weight (0.05 at the default 0.30):
     # a fixed 0.05 outscored untested code once the weight went below it.
-    score += w["test_gap"] if not tested_by else w["test_gap"] / 6
+    tested = is_tested(node.qualified_name, graph)
+    score += w["test_gap"] / 6 if tested else w["test_gap"]
 
     # Factor 2: Security sensitivity
     qn_lower = node.qualified_name.lower()
@@ -294,11 +291,7 @@ def analyze_changes(
     untested = [
         n
         for n in all_affected
-        if n.kind == NodeKind.FUNCTION
-        and not any(
-            e.kind == EdgeKind.TESTED_BY
-            for e in graph.get_edges_by_source(n.qualified_name)
-        )
+        if n.kind == NodeKind.FUNCTION and not is_tested(n.qualified_name, graph)
     ]
 
     # A caller linked by a bare-name pick may not call this node at all, so

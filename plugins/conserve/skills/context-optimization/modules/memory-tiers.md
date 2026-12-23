@@ -58,7 +58,9 @@ At the end of every significant session:
 2. Demote stale hot-tier content to warm topics
 3. Promote urgent warm-tier findings to hot tier
 4. Archive old warm-tier content to cold tier
-5. Verify hot tier is under 200-line limit
+5. Verify hot tier is under 200-line limit:
+   `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/agent_memory.py" hot-status DIR`
+   prints the count and exits 1 when the tier is over
 
 ## Why This Works
 
@@ -72,8 +74,9 @@ At the end of every significant session:
 
 ## Integration
 
-- `MemoryManager` class in `scripts/agent_memory.py`
-  provides Python API for managing tiers
+- `scripts/agent_memory.py init DIR` creates the tier layout, and
+  `hot-status DIR` checks the limit. Moving content between the warm
+  and cold tiers is a plain file move
 - Egregore orchestrator can use hot tier for cross-item
   context preservation
 - Continuation agents should save state to warm tier

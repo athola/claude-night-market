@@ -120,27 +120,6 @@ class TestDocumentationCommandExtractorFromParser:
         assert slash_cmds[0]["command"] == "my-command"
 
     @pytest.mark.unit
-    def test_extract_all_groups_by_file(self, tmp_path: Path) -> None:
-        """Scenario: extract_all groups commands by relative file path
-        Given two plugin READMEs each containing a slash command
-        When extract_all() is called
-        Then results are keyed by relative file path
-        """
-        plugin_a = tmp_path / "plugins" / "alpha"
-        plugin_a.mkdir(parents=True)
-        (plugin_a / "README.md").write_text("Use `/cmd-a`.\n")
-
-        plugin_b = tmp_path / "plugins" / "beta"
-        plugin_b.mkdir(parents=True)
-        (plugin_b / "README.md").write_text("Use `/cmd-b`.\n")
-
-        extractor = DocumentationCommandExtractor(tmp_path)
-        result = extractor.extract_all()
-
-        assert "plugins/alpha/README.md" in result
-        assert "plugins/beta/README.md" in result
-
-    @pytest.mark.unit
     def test_empty_file_returns_no_commands(self, tmp_path: Path) -> None:
         """Scenario: a file with no commands returns an empty list
         Given a markdown file with no slash or CLI commands
@@ -161,32 +140,6 @@ class TestMakefileAnalyzerFromParser:
     I want MakefileAnalyzer imported from the parser module
     So that it behaves identically to the version in the monolithic script
     """
-
-    @pytest.mark.unit
-    def test_has_target_returns_true_when_present(self, tmp_path: Path) -> None:
-        """Scenario: has_target returns True for a defined target
-        Given a Makefile with a 'help' target
-        When has_target('help') is called
-        Then True is returned
-        """
-        mf = tmp_path / "Makefile"
-        mf.write_text(".PHONY: help\nhelp:\n\t@echo help\n")
-
-        analyzer = MakefileAnalyzer(mf)
-        assert analyzer.has_target("help") is True
-
-    @pytest.mark.unit
-    def test_has_target_returns_false_when_absent(self, tmp_path: Path) -> None:
-        """Scenario: has_target returns False for a missing target
-        Given a Makefile with no 'demo-foo' target
-        When has_target('demo-foo') is called
-        Then False is returned
-        """
-        mf = tmp_path / "Makefile"
-        mf.write_text(".PHONY: help\nhelp:\n\t@echo help\n")
-
-        analyzer = MakefileAnalyzer(mf)
-        assert analyzer.has_target("demo-foo") is False
 
     @pytest.mark.unit
     def test_a_generated_failing_test_stub_is_still_missing(
@@ -222,10 +175,9 @@ class TestMakefileAnalyzerFromParser:
         """Scenario: a non-existent Makefile yields empty targets dict
         Given a path to a Makefile that does not exist
         When MakefileAnalyzer is constructed
-        Then targets is an empty dict and has_target always returns False
+        Then targets is an empty dict
         """
         mf = tmp_path / "Makefile"  # not created
 
         analyzer = MakefileAnalyzer(mf)
         assert analyzer.targets == {}
-        assert analyzer.has_target("help") is False

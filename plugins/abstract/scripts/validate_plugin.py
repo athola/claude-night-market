@@ -18,7 +18,8 @@ from abstract.hook_events import (  # noqa: E402 - sys.path set on the line abov
 )
 
 # Constants
-FRONTMATTER_PARTS_MIN = 3
+# Frontmatter closes on a --- line of its own, not a --- inside a value.
+_FRONTMATTER = re.compile(r"\A---[ \t]*\r?\n(.*?)^---[ \t]*\r?$", re.S | re.M)
 # A plugin-relative script in a hook command: the token after the variable.
 _PLUGIN_ROOT_SCRIPT = re.compile(r"\$\{CLAUDE_PLUGIN_ROOT\}/([^\s\"']+)")
 MIN_ARGS = 2  # Script name + plugin directory
@@ -57,6 +58,15 @@ def _extract_object_literal(content: str, start: int) -> str | None:
             if depth == 0:
                 return content[opened : index + 1]
     return None
+
+
+def _drop_dot_slash(path: str) -> str:
+    """Drop one leading ``./`` from a plugin.json path.
+
+    ``str.lstrip("./")`` would strip a character set and turn
+    ``./.extra/x`` into ``extra/x``.
+    """
+    return path[2:] if path.startswith("./") else path
 
 
 class PluginValidator:
@@ -230,7 +240,7 @@ class PluginValidator:
             )
 
         # Check if referenced path exists
-        clean_path = path.lstrip("./")
+        clean_path = _drop_dot_slash(path)
         check_paths = [
             self.plugin_path / clean_path,
             self.plugin_path / f"{clean_path}.md",
@@ -256,7 +266,7 @@ class PluginValidator:
         if isinstance(hooks_value, list):
             for ref in hooks_value:
                 if isinstance(ref, str):
-                    clean = ref.lstrip("./").rstrip("/")
+                    clean = _drop_dot_slash(ref).rstrip("/")
                     if clean == "hooks/hooks.json":
                         self.issues["critical"].append(
                             f"Duplicate hooks.json ref: '{ref}' is auto-loaded "
@@ -267,7 +277,7 @@ class PluginValidator:
         if not isinstance(hooks_value, str):
             return
 
-        clean_path = hooks_value.lstrip("./")
+        clean_path = _drop_dot_slash(hooks_value)
         hooks_path = self.plugin_path / clean_path
 
         if not hooks_path.exists():
@@ -375,22 +385,11 @@ class PluginValidator:
         """Validate plugin directory structure."""
         config = self._require_config()
         # Check that component directories exist if referenced
-        if config.get("skills"):
-            if not (self.plugin_path / "skills").exists():
+        for component in ("skills", "commands", "agents"):
+            if config.get(component) and not (self.plugin_path / component).exists():
                 self.issues["warnings"].append(
-                    "Plugin references skills but skills/ directory is missing",
-                )
-
-        if config.get("commands"):
-            if not (self.plugin_path / "commands").exists():
-                self.issues["warnings"].append(
-                    "Plugin references commands but commands/ directory is missing",
-                )
-
-        if "agents" in config and config.get("agents"):
-            if not (self.plugin_path / "agents").exists():
-                self.issues["warnings"].append(
-                    "Plugin references agents but agents/ directory is missing",
+                    f"Plugin references {component} but {component}/ directory "
+                    "is missing",
                 )
 
         # Check that component directories are at plugin root, not in .claude-plugin
@@ -429,7 +428,7 @@ class PluginValidator:
         for skill_path in skills_list:
             if not isinstance(skill_path, str):
                 continue
-            clean_path = skill_path.lstrip("./")
+            clean_path = _drop_dot_slash(skill_path)
 
             # Check for YAML frontmatter
             possible_paths = [
@@ -456,15 +455,15 @@ class PluginValidator:
                 return
 
             # Extract frontmatter
-            parts = content.split("---", 2)
-            if len(parts) < FRONTMATTER_PARTS_MIN:
+            block = _FRONTMATTER.match(content)
+            if block is None:
                 self.issues["warnings"].append(
                     f"Skill {skill_path} has incomplete YAML frontmatter",
                 )
                 return
 
             # Check for required frontmatter fields
-            frontmatter = parts[1]
+            frontmatter = block.group(1)
             if "name:" not in frontmatter:
                 self.issues["warnings"].append(
                     f"Skill {skill_path} missing 'name' in frontmatter",

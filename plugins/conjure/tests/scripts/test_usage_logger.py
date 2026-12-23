@@ -869,7 +869,10 @@ class TestConcurrentRotation:
 
         assert errors == []
         assert first.usage_backup.read_text() == full
-        live = [json.loads(line)["command"] for line in first.usage_log.open()]
+        live = [
+            json.loads(line)["command"]
+            for line in first.usage_log.read_text().splitlines()
+        ]
         assert sorted(live) == ["a", "b"]
 
 

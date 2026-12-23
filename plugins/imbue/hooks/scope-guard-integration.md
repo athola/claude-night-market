@@ -7,12 +7,13 @@ This document explains how to integrate scope-guard with the superpowers brainst
 **The imbue plugin now includes automatic scope-guard hooks.** When imbue is installed:
 
 1. **SessionStart hook** - Injects scope-guard quick reference into every session
-   - Shows worthiness formula and thresholds
+   - Routes to the scope-guard skill and lists the branch thresholds
    - Warns if branch is in Yellow/Red zone at session start
 
-2. **UserPromptSubmit hook** - Monitors thresholds on every prompt
+2. **UserPromptSubmit hook** - Measures thresholds on every prompt
    - Checks lines, commits, days, new files
-   - Alerts in Yellow/Red zone with specific warnings
+   - Alerts once per session when a threshold is newly crossed or the zone
+     changes, with specific warnings
 
 **No configuration needed** - hooks activate automatically when imbue plugin is installed.
 
@@ -42,7 +43,14 @@ Add to your `~/.claude/hooks/session-start.sh`:
 
 # Only check if we're in a git repo with uncommitted work
 if git rev-parse --git-dir > /dev/null 2>&1; then
-    DAYS_ON_BRANCH=$(( ($(date +%s) - $(git log -1 --format=%ct $(git merge-base main HEAD 2>/dev/null) 2>/dev/null || echo $(date +%s))) / 86400 ))
+    # Find the base branch rather than assuming main. Without one there
+    # is nothing to measure, and the check stays quiet.
+    BASE=$(git rev-parse --verify --quiet main >/dev/null && echo main) \
+      || BASE=$(git rev-parse --verify --quiet master >/dev/null && echo master) \
+      || BASE=""
+    FORK=$([ -n "$BASE" ] && git merge-base "$BASE" HEAD 2>/dev/null)
+    DAYS_ON_BRANCH=0
+    [ -n "$FORK" ] && DAYS_ON_BRANCH=$(( ($(date +%s) - $(git log -1 --format=%ct "$FORK")) / 86400 ))
 
     if [ "$DAYS_ON_BRANCH" -gt 3 ]; then
         echo "scope-guard: Branch is $DAYS_ON_BRANCH days old. Consider running threshold check."

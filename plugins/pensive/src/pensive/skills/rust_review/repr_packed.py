@@ -17,11 +17,15 @@ from ..rust_review_data import (
     REPR_PACKED_EXCLUSION_PATTERNS_RE,
     REPR_PACKED_RE,
     REPR_PACKED_REC,
-    Finding,
 )
-from .line_cache import LineCacheMixin
+from .line_cache import LineCacheMixin, LineRule
 
 __all__ = ["ReprPackedMixin"]
+
+# Rule groups for `_scan_lines`: the first match in each group reports.
+_RULES: tuple[tuple[LineRule, ...], ...] = (
+    ((REPR_PACKED_RE, "repr_packed", REPR_PACKED_REC, "unaligned_references"),),
+)
 
 
 class ReprPackedMixin(LineCacheMixin):
@@ -42,21 +46,8 @@ class ReprPackedMixin(LineCacheMixin):
             Dictionary with repr_packed_issues findings
         """
         content = context.get_file_content(file_path)
-        lines = self._get_lines(content)
-        issues: list[Finding] = []
-
-        for i, line in enumerate(lines):
-            if any(rx.search(line) for rx in REPR_PACKED_EXCLUSION_PATTERNS_RE):
-                continue
-
-            if REPR_PACKED_RE.search(line):
-                issues.append(
-                    {
-                        "line": i + 1,
-                        "type": "repr_packed",
-                        "recommendation": REPR_PACKED_REC,
-                        "clippy_lint": "unaligned_references",
-                    }
-                )
-
-        return {"repr_packed_issues": issues}
+        return {
+            "repr_packed_issues": self._scan_lines(
+                content, REPR_PACKED_EXCLUSION_PATTERNS_RE, _RULES
+            )
+        }

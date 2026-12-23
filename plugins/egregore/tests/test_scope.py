@@ -29,6 +29,16 @@ class TestDenylist:
             ".claude/settings.local.json",
             "plugins/egregore/hooks/stop_hook.py",
             "plugins/nightshift/hooks/anything.py",
+            # Lockfiles of the other package managers, and the CI and
+            # pre-commit config that decide what a merge must pass.
+            "web/pnpm-lock.yaml",
+            "bun.lock",
+            "bun.lockb",
+            "Gemfile.lock",
+            "go.sum",
+            "php/composer.lock",
+            ".gitlab-ci.yml",
+            ".pre-commit-config.yaml",
         ],
     )
     def test_denied_paths(self, path: str) -> None:

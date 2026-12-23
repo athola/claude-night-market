@@ -41,15 +41,6 @@ def test_trend_compares_the_last_window_with_the_one_before_it(tmp_path: Path) -
     assert tracker.get_improvement_trend("p:s", window=5) == pytest.approx(-0.3)
 
 
-def test_version_comparison_without_scores_claims_nothing(tmp_path: Path) -> None:
-    """An empty side averaged to 0.0, so any score at all read as improved."""
-    tracker = PerformanceTracker(tmp_path / "perf.json")
-    tracker.record_generation("p:s", "2", 0.4)
-    result = tracker.compare_versions("p:s", "1", "2")
-    assert result["improved"] is None
-    assert result["improvement"] is None
-
-
 def test_an_improvement_of_exactly_the_minimum_counts_as_effective(
     tmp_path: Path,
 ) -> None:

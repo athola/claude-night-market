@@ -23,6 +23,12 @@ def _binary_on_path(command: str) -> bool:
     return shutil.which(command) is not None
 
 
+def _not_found(service: ServiceConfig) -> str:
+    """Name the missing command, with its install hint when it has one."""
+    remedy = f". Install with: {service.install_hint}" if service.install_hint else ""
+    return f"Command '{service.command}' not found{remedy}"
+
+
 def verify_service(service: ServiceConfig) -> tuple[bool, list[str]]:
     """Report whether a service can take work, cheapest question first.
 
@@ -39,10 +45,7 @@ def verify_service(service: ServiceConfig) -> tuple[bool, list[str]]:
     that is not installed leaves the provider unusable.
     """
     if not _binary_on_path(service.command):
-        remedy = (
-            f". Install with: {service.install_hint}" if service.install_hint else ""
-        )
-        return False, [f"Command '{service.command}' not found{remedy}"]
+        return False, [_not_found(service)]
 
     # An overlay naming an unset variable is reported here rather than at
     # spawn time, so `--verify` is the one place a misconfigured
@@ -71,12 +74,7 @@ def verify_service(service: ServiceConfig) -> tuple[bool, list[str]]:
                 env=child_env,
             )
         except FileNotFoundError:
-            remedy = (
-                f". Install with: {service.install_hint}"
-                if service.install_hint
-                else ""
-            )
-            issues.append(f"Command '{service.command}' not found{remedy}")
+            issues.append(_not_found(service))
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError):
             # OSError: the file exists but cannot be executed (permissions,
             # wrong architecture). FileNotFoundError is handled above.

@@ -31,23 +31,23 @@ Evaluates all Claude Skills in your ~/.claude/ ecosystem for quality, compliance
 
 ### Basic Usage
 ```
-/prompt:skills-eval
+/abstract:skills-eval
 ```
 Evaluates all discovered skills and generates improvement recommendations.
 
 ### Specific Skill Evaluation
 ```
-/prompt:skills-eval <skill-name>
+/abstract:skills-eval <skill-name>
 ```
-Evaluates a specific skill (e.g., `/prompt:skills-eval modular-skills`).
+Evaluates a specific skill (e.g., `/abstract:skills-eval modular-skills`).
 
 ## Examples
 
 ```
-/prompt:skills-eval
+/abstract:skills-eval
 # Evaluates all 50+ skills, identifies 5 critical issues and 20+ improvements
 
-/prompt:skills-eval modular-skills
+/abstract:skills-eval modular-skills
 # Deep dive on specific skill with detailed improvement plan
 ```
 

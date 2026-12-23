@@ -28,6 +28,9 @@ _mod = importlib.util.module_from_spec(_spec)
 sys.modules["noqa_guard"] = _mod
 _spec.loader.exec_module(_mod)
 
+# Built by concatenation, so this file adds no suppression of its own.
+_NOQA = "#" + " noqa: S101"
+
 
 def _hits(text: str) -> list[str]:
     """Every suppression in *text*, since an empty old text excuses none."""
@@ -347,3 +350,119 @@ class TestFileLevelAndOtherToolSuppressions:
     def test_prose_mentioning_ruff_is_not_a_directive(self) -> None:
         """Only the comment form counts."""
         assert not _hits("Run ruff before committing.")
+
+
+class TestEditOnAlreadySuppressedLine:
+    """Changing code on a line that already carries a suppression adds none."""
+
+    def test_signature_change_keeps_existing_noqa(self) -> None:
+        old = "def main() -> None:  # noqa: PLR0911"
+        new = "def main(argv: list[str]) -> None:  # noqa: PLR0911"
+        assert _mod.added_suppressions(new, old) == []
+
+    def test_widening_the_directive_is_still_refused(self) -> None:
+        old = "x = f()  # noqa: E501"
+        new = "x = f()  # noqa: E501, F401"
+        assert len(_mod.added_suppressions(new, old)) == 1
+
+    def test_second_copy_of_the_same_directive_is_refused(self) -> None:
+        old = "a = 1  # noqa: E501"
+        new = "a = 1  # noqa: E501\nb = 2  # noqa: E501"
+        assert len(_mod.added_suppressions(new, old)) == 1
+
+    def test_marker_inserted_before_existing_directive_is_refused(self) -> None:
+        old = "x = f()  # noqa: E501"
+        new = "x = f()  # type: ignore  # noqa: E501"
+        assert len(_mod.added_suppressions(new, old)) == 1
+
+    def test_moving_a_directive_onto_other_code_is_refused(self) -> None:
+        old = "a = long_call()  # noqa: E501\nb = other_call()"
+        new = "a = long_call()\nb = other_call()  # noqa: E501"
+        assert len(_mod.added_suppressions(new, old)) == 1
+
+    def test_reordering_unchanged_suppressed_lines_is_allowed(self) -> None:
+        old = "import b  # noqa: F401\nimport a  # noqa: F401"
+        new = "import a  # noqa: F401\nimport b  # noqa: F401"
+        assert _mod.added_suppressions(new, old) == []
+
+    def test_large_rewrite_finishes_inside_the_hook_timeout(self) -> None:
+        """The hook has 3 s; a quadratic diff of a 10k-line Write took minutes."""
+        import time
+
+        old = "\n".join("" if i % 3 == 0 else f"x{i} = {i * 7}" for i in range(10000))
+        new = "\n".join("" if i % 3 == 0 else f"y{i} = {i * 11}" for i in range(10000))
+        started = time.perf_counter()
+        hits = _mod.added_suppressions(new + "\nz = 1  # noqa: E501", old)
+        assert time.perf_counter() - started < 1.0
+        assert len(hits) == 1
+
+    def test_relocation_to_the_end_of_the_text_is_refused(self) -> None:
+        """An empty neighbor at end of text is not an anchor."""
+        old = "x = 1\na = f()  # noqa: E501"
+        new = "x = 1\na = f()\nb = g()  # noqa: E501"
+        assert len(_mod.added_suppressions(new, old)) == 1
+
+    def test_second_copy_with_the_same_line_below_is_refused(self) -> None:
+        """The copy has a neighbor to anchor on, so only the cap refuses it."""
+        old = f"a = f()  {_NOQA}\nb = 2"
+        new = f"a = f()  {_NOQA}\ny = g()  {_NOQA}\nb = 2"
+        assert len(_mod.added_suppressions(new, old)) == 1
+
+    @pytest.mark.parametrize(
+        ("old", "new"),
+        [
+            (
+                f"a = 1\nx = 1  {_NOQA}\nb = 2",
+                f"a = 1\nevil()  {_NOQA}\nx = 1\nb = 2",
+            ),
+            (
+                f"a = 1\nx = 1  {_NOQA}\nb = 2",
+                f"a = 1\nx = 1\nevil()  {_NOQA}\nb = 2",
+            ),
+            (
+                f"x = 1  {_NOQA}\nb = 2",
+                f"evil()  {_NOQA}\nx = 1",
+            ),
+        ],
+        ids=["new-line-above", "new-line-below", "same-position-in-the-change"],
+    )
+    def test_moving_a_directive_onto_a_new_adjacent_line_is_refused(
+        self, old: str, new: str
+    ) -> None:
+        """The suppressed code is still there, bare, so this is a move."""
+        hits = _mod.added_suppressions(new, old)
+        assert len(hits) == 1
+        assert "evil()" in hits[0]
+
+    @pytest.mark.parametrize(
+        ("old", "new"),
+        [
+            (
+                f"a = 1\nx = 1  {_NOQA}\nb = 2",
+                f"a = 1\nx = call(1)  {_NOQA}\ny = 0\nb = 2",
+            ),
+            (
+                f"x = 1\na = 1\nx = 1  {_NOQA}\nb = 2",
+                f"x = 1\na = 1\nx = 2  {_NOQA}\nc = 3\nb = 2",
+            ),
+            (
+                f"a = 1\nx = 1  {_NOQA}\nb = 2",
+                f"b = 2\na = 1\nx = 1  {_NOQA}",
+            ),
+        ],
+        ids=["edited-with-a-line-added", "same-code-bare-elsewhere", "reordered"],
+    )
+    def test_editing_or_reordering_a_suppressed_line_is_allowed(
+        self, old: str, new: str
+    ) -> None:
+        assert _mod.added_suppressions(new, old) == []
+
+    def test_many_suppressed_lines_stay_linear(self) -> None:
+        """Neighbor lookup must not rescan the text for every suppressed line."""
+        import time
+
+        old = "\n".join(f"v{i} = {i}  # noqa: E501" for i in range(10000))
+        new = "\n".join(f"w{i} = {i}  # noqa: E501" for i in range(10000))
+        started = time.perf_counter()
+        _mod.added_suppressions(new, old)
+        assert time.perf_counter() - started < 1.0

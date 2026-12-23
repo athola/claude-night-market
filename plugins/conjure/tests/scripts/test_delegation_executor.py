@@ -189,7 +189,7 @@ class TestDelegator:
             "text",
             "chat",
             "--model",
-            model or "MiniMax-M3.1-Flash",
+            model or "MiniMax-M4",
             "--message",
             "summarize this",
         ]
@@ -1014,7 +1014,7 @@ class TestPrintResultTruncatesOnlyTheQuietPath:
         WHEN the executor prints the result
         THEN only the first 200 characters of stdout reach the caller
 
-        Documented in shared-shell-execution.md. A provider answering at
+        Documented in modules/observed-failures.md. A provider answering at
         length loses its tail, so a caller needing the whole answer must
         read `ExecutionResult.stdout` rather than the printed line.
         """
@@ -1633,7 +1633,10 @@ class TestDelegationUsageLogRotation:
 
         assert errors == []
         assert (tmp_path / "usage.jsonl.1").read_text() == full
-        live = [json.loads(line)["service"] for line in first.usage_log.open()]
+        live = [
+            json.loads(line)["service"]
+            for line in first.usage_log.read_text().splitlines()
+        ]
         assert sorted(live) == ["gemini", "qwen"]
 
     @pytest.mark.unit

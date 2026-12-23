@@ -206,3 +206,17 @@ class TestMainEntrypoint:
         other = git_repo / "other.py"
         other.write_text("x = 1\n")
         assert main([str(other)], repo_root=git_repo) == 0
+
+
+def test_legacy_top_level_table_is_audited() -> None:
+    """Ruff still honors [tool.ruff.per-file-ignores], so it must be read."""
+    old = "[tool.ruff]\nline-length = 88\n"
+    new = '[tool.ruff]\nline-length = 88\n\n[tool.ruff.per-file-ignores]\n"src/*.py" = ["E501"]\n'
+    assert diff_per_file_ignores(old, new) == {"src/*.py": ["E501"]}
+
+
+def test_moving_a_rule_between_spellings_adds_nothing() -> None:
+    """A migration from the legacy table to lint. is not a new suppression."""
+    old = '[tool.ruff.per-file-ignores]\n"src/*.py" = ["E501"]\n'
+    new = '[tool.ruff.lint.per-file-ignores]\n"src/*.py" = ["E501"]\n'
+    assert diff_per_file_ignores(old, new) == {}

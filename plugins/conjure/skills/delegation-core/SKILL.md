@@ -34,6 +34,7 @@ modules:
 - modules/cost-estimation.md
 - modules/handoff-patterns.md
 - modules/troubleshooting.md
+- modules/observed-failures.md
 references:
 - leyline/skills/error-patterns/SKILL.md
 - leyline/skills/authentication-patterns/SKILL.md

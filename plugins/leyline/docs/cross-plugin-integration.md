@@ -16,7 +16,7 @@ name: my-skill
 dependencies: [leyline:service-registry, leyline:error-patterns]
 references:
   - leyline/skills/service-registry/modules/threshold-strategies.md
-  - leyline/skills/error-patterns/modules/recovery-strategies.md
+  - leyline/skills/error-patterns/SKILL.md
 ---
 ```
 

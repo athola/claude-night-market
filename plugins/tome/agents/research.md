@@ -37,24 +37,10 @@ and return its output verbatim.
 3. Return the skill's output to the caller without
    reinterpretation.
 
-## Why This Wrapper Exists
+## Scope
 
-The skill `tome:research-playbook` orchestrates four channel agents
-(`tome:code-searcher`, `tome:discourse-scanner`,
-`tome:literature-reviewer`, `tome:triz-analyst`) and synthesizes
-their findings. Some callers reach for the Agent tool with
-`subagent_type="tome:research"`, the id this agent shares with the
-research workflow. Without this agent file the dispatch errors out
-before the skill can run.
-
-This wrapper preserves the call shape both ways:
-
-- `Skill(tome:research-playbook)` invokes the skill directly.
-- `Agent(subagent_type="tome:research")` activates this agent,
-  which then invokes the same skill.
-
-## Out of Scope
-
-Do not re-implement domain classification, channel routing,
-synthesis, or report formatting here. Those are in the skill
-and its supporting modules under `plugins/tome/src/tome/`.
+The skill dispatches up to five channel agents (`tome:code-searcher`,
+`tome:discourse-scanner`, `tome:literature-reviewer`,
+`tome:web-searcher`, `tome:triz-analyst`) and synthesizes their
+findings. Do not re-implement classification, channel routing,
+synthesis, or report formatting here.

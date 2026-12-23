@@ -27,9 +27,9 @@ needs it.
 
 ## What is wired up in this plugin
 
-The `tool_output_summarizer` PostToolUse hook archives any single Bash,
-Read, or Grep output at or above `CONSERVE_CCR_THRESHOLD` characters
-(default 25,000) to:
+The `tool_output_summarizer` PostToolUse hook archives any single Bash
+or Grep output at or above `CONSERVE_CCR_THRESHOLD` characters (default
+25,000) to:
 
 ```
 .claude/context-archive/ccr-<sha256[:12]>.txt
@@ -42,8 +42,9 @@ of the output, which is already in context.
 A Bash result past Claude Code's inline limit (about 30,000 characters) is
 skipped. Claude Code has already saved the whole output to a file and given
 the model its path, and the hook sees only the first 30,000 characters, so
-its archive would be a truncated copy. Fetch an archived original later
-with:
+its archive would be a truncated copy. A Read result is skipped too: it
+is the file it read, which can be read again after `/clear`. Fetch an
+archived original later with:
 
 ```bash
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/context_retrieve.py ccr-<hash> \

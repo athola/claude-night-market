@@ -265,12 +265,12 @@ if __name__ == '__main__':
 Runs security and compliance checks:
 
 ```bash
-# Validate hook structure
-python3 ${CLAUDE_PLUGIN_ROOT}/scripts/hooks_eval/hook_analyzer.py \
-  hooks/${hook_name}.py --security-scan
+# Validate hooks.json and the registration of the new script
+python3 ${CLAUDE_PLUGIN_ROOT}/scripts/hook_validator.py hooks/hooks.json
+python3 ${CLAUDE_PLUGIN_ROOT}/scripts/validate_plugin.py .
 
-# Check for common issues
-/analyze-hook hooks/${hook_name}.py --compliance-check
+# Review the hook against the security and compliance rubric
+/validate-hook hooks/${hook_name}.py
 ```
 
 Output:
@@ -310,7 +310,7 @@ Next Steps:
    - Verify hook executes correctly
 
 4. SECURITY AUDIT
-   - Run: /analyze-hook hooks/${hook_name}.py --security-scan
+   - Run: /validate-hook hooks/${hook_name}.py
    - Address any findings before deployment
 ```
 
@@ -395,7 +395,7 @@ All hooks should:
 This command integrates with:
 
 - `hooks/shared/` - Reusable utilities (see memory-palace hooks for example)
-- `/analyze-hook` - Security and compliance scanning
+- `/validate-hook` - Security and compliance scanning
 - `/hooks-eval` - Full plugin hook evaluation
 - `/validate-plugin` - Overall plugin validation
 
@@ -411,7 +411,7 @@ This command integrates with:
 
 ## See Also
 
-- `/analyze-hook` - Security and performance analysis
+- `/validate-hook` - Security and performance analysis
 - `/hooks-eval` - detailed hook evaluation
 - `/validate-plugin` - Plugin structure validation
 - `/create-skill` - Similar workflow for skills

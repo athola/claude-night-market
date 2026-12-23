@@ -842,3 +842,10 @@ def test_sentence_length_finding_names_the_line_the_sentence_starts_on():
     findings = check_sentence_length(text)
 
     assert [f.line for f in findings] == [3]
+
+
+def test_tilde_line_inside_a_backtick_fence_keeps_later_prose_checked():
+    """A ~~~ line inside a ``` block is code, and does not invert fence state."""
+    long_prose = " ".join(["word"] * 40) + "."
+    text = f"Intro.\n\n```text\n~~~\n```\n\n{long_prose}\n"
+    assert len(check_sentence_length(text)) == 1

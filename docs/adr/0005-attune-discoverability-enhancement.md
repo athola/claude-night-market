@@ -150,7 +150,7 @@ description: "Use when: starting projects"
 | "How do I compare technical approaches?" | `Skill(attune:project-brainstorming)` | ✅ Pass |
 | "Create a specification from requirements" | `/attune:specify` | ✅ Pass |
 | "Design the system architecture" | `Agent(attune:project-architect)` | ✅ Pass |
-| "Should I convene a war room?" | `Skill(attune:war-room)` | ✅ Pass |
+| "Should I convene a war room?" | `Skill(attune:war-room)` (now `/attune:war-room`; the skill is `attune:war-room-checkpoint`) | ✅ Pass |
 | "Execute my implementation plan" | `/attune:execute` | ✅ Pass |
 
 ### Technical Validation

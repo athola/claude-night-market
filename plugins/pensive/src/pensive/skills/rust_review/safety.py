@@ -12,11 +12,17 @@ from ..rust_review_data import (
     UNSAFE_BLOCK_RE,
     UNSAFE_FN_RE,
 )
-from .line_cache import LineCacheMixin
+from .line_cache import LineCacheMixin, described_finding
 
 __all__ = ["SafetyMixin"]
 
 _SAFETY_DOC_RE = re.compile(r"(?i)safety|# SAFETY|/// # Safety")
+
+#: (finding type, description) for each memory-safety detector
+_POINTER_OFFSET = ("pointer_offset", "Raw pointer offset operation")
+_LARGE_OFFSET = ("potential_overflow", "Large offset - buffer overflow risk")
+_BOX_FROM_RAW = ("box_from_raw", "Box::from_raw - manual memory management")
+_LIFETIME = ("lifetime_annotation", "Lifetime annotation - verify correctness")
 
 
 class SafetyMixin(LineCacheMixin):
@@ -93,57 +99,19 @@ class SafetyMixin(LineCacheMixin):
 
         lines = self._get_lines(content)
         for i, line in enumerate(lines):
-            # Detect raw pointer operations
+            n = i + 1
             if POINTER_OFFSET_RE.search(line):
-                unsafe_operations.append(
-                    {
-                        "line": i + 1,
-                        "type": "pointer_offset",
-                        "description": "Raw pointer offset operation",
-                    }
-                )
-                # Check if offset is out of bounds
+                unsafe_operations.append(described_finding(n, *_POINTER_OFFSET))
                 if LARGE_OFFSET_RE.search(line):
-                    buffer_overflows.append(
-                        {
-                            "line": i + 1,
-                            "type": "potential_overflow",
-                            "description": "Large offset - buffer overflow risk",
-                        }
-                    )
-
-            # Detect Box::into_raw and Box::from_raw patterns
+                    buffer_overflows.append(described_finding(n, *_LARGE_OFFSET))
             if "Box::into_raw" in line:
-                # Look for potential use after free
-                for j in range(i + 1, min(len(lines), i + 20)):
-                    if "Box::from_raw" in lines[j]:
-                        use_after_free.append(
-                            {
-                                "line": j + 1,
-                                "type": "box_free",
-                                "description": "Box::from_raw - validate no use after",
-                            }
-                        )
-                        break
-
+                freed = _box_free_issue(lines, i)
+                if freed is not None:
+                    use_after_free.append(freed)
             if "Box::from_raw" in line:
-                unsafe_operations.append(
-                    {
-                        "line": i + 1,
-                        "type": "box_from_raw",
-                        "description": "Box::from_raw - manual memory management",
-                    }
-                )
-
-            # Detect lifetime issues
+                unsafe_operations.append(described_finding(n, *_BOX_FROM_RAW))
             if LIFETIME_ANNOTATION_RE.search(line) or "lifetime" in line.lower():
-                lifetime_issues.append(
-                    {
-                        "line": i + 1,
-                        "type": "lifetime_annotation",
-                        "description": "Lifetime annotation - verify correctness",
-                    }
-                )
+                lifetime_issues.append(described_finding(n, *_LIFETIME))
 
         return {
             "unsafe_operations": unsafe_operations,
@@ -151,3 +119,17 @@ class SafetyMixin(LineCacheMixin):
             "use_after_free": use_after_free,
             "lifetime_issues": lifetime_issues,
         }
+
+
+def _box_free_issue(lines: list[str], index: int) -> dict[str, Any] | None:
+    """Return the first ``Box::from_raw`` within 19 lines after ``index``, or None.
+
+    A ``Box::into_raw`` at ``index`` paired with a later ``from_raw`` is
+    where a use after free can creep in.
+    """
+    for j in range(index + 1, min(len(lines), index + 20)):
+        if "Box::from_raw" in lines[j]:
+            return described_finding(
+                j + 1, "box_free", "Box::from_raw - validate no use after"
+            )
+    return None

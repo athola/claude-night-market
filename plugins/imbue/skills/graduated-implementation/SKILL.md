@@ -1,6 +1,6 @@
 ---
 name: graduated-implementation
-description: Ramps implementation ambition a notch only after the prior increment is understood. Use when building a feature you must understand, not just ship.
+description: Pairs with guard_scope_ramp to widen the next increment only after the last is understood. Use when building a feature you must understand.
 alwaysApply: false
 category: workflow-methodology
 tags:
@@ -35,44 +35,38 @@ role: library
 ## Overview
 
 The sibling skill `imbue:assisted-mastery` fades scaffolding as
-competence grows. This skill ramps the other axis: the ambition of
-the next increment. They are the two directions of one move, the
-graduated practice that turned novices into experts long before
-agents existed. The tool stays, and the next challenge is coupled
-to demonstrated competence on the last one.
+competence grows. This skill ramps the other axis: the size of the
+next increment, coupled to demonstrated understanding of the last one.
+The target is the band where the human succeeds about 85% of the time
+(Wilson et al. 2019). [research-basis.md](modules/research-basis.md)
+carries the evidence and the cross-domain gate designs.
 
-The learning sciences give the move a number. Wilson et al. (2019,
-*Nature Communications* 10:4646) derive the optimal training point
-for a learner at roughly 85% success: hard enough to learn from,
-not so hard that the signal is noise. The same band is what
-Vygotsky's zone of proximal development, Ericsson's edge of
-ability, and Csikszentmihalyi's flow channel all gesture at.
-Bloom's mastery learning (advance a unit at >=90% on a fresh
-check), Bayesian Knowledge Tracing (advance at p(mastery) >= 0.95),
-and competence-based curriculum learning (Platanios et al. 2019,
-only attempt tasks within the current competence) are the same
-rule at different resolutions.
+The risk it guards is that a large one-shot change cannot be reviewed
+by someone who did not watch it get built, and automation bias makes
+that person trust it when it is wrong (Perry et al. 2023).
 
-The danger this guards against is specific. An agent that one-shots
-a large change is maximally helpful to throughput and quietly
-corrosive to verification: you cannot review what you did not watch
-get built, and automation bias means you will trust it precisely
-when it is wrong (Perry et al. 2023). Aviation named the endpoint
-"children of the magenta": ramp the operator's autonomy faster than
-their retained understanding and they can no longer hand-fly or
-override the automation when it misbehaves.
+## The Numbers the Hook Uses
+
+`hooks/guard_scope_ramp.py`, with constants in
+`hooks/shared/scope_ramp.py`:
+
+| Setting | Value |
+|---------|-------|
+| Start rung (`RUNG_START`) | 40 added lines |
+| One notch (`RAMP_FACTOR`) | 1.5x the current rung |
+| Ceiling (`RUNG_CAP`) | 200 added lines |
+| Risk tier divisor | GREEN and YELLOW 1, RED 2, CRITICAL 4 |
+| Ramp token | `.imbue/ramp-ok`, consumed on the next increment |
+| Ledger | `.imbue/ramp-ledger.jsonl` |
 
 ## The Three Practices
 
 ### 1. Start at the smallest intentional increment
 
-Do not design the whole system up front. Pick the smallest slice
-that is a real, end-to-end step and stop there. The default rung is
-about 40 added lines: a change a human can read and explain in one
-sitting. The bound is the point: it keeps understanding in pace
-with output. The `guard_scope_ramp.py` hook
-makes this concrete by flagging an increment that jumps past the
-current rung. It skips prose and data files with these suffixes:
+Pick the smallest slice that is a real, end-to-end step and stop
+there. The start rung is a change a human can read and explain in one
+sitting. The hook flags an increment that jumps past the current rung.
+It skips prose and data files with these suffixes:
 `.md`, `.rst`, `.txt`, `.adoc`, `.json`, `.jsonl`, `.yaml`, `.yml`,
 `.toml`, `.csv`, `.lock`, `.svg`. Every other file counts, and so does
 a RED or CRITICAL file whatever its suffix.
@@ -107,8 +101,7 @@ Advancing too fast is one failure. Never advancing is the other.
 - In the band (clean demonstration, some genuine effort): ramp one
   notch.
 - Above the band (the human clears it trivially, repeatedly): ramp
-  faster. Drilling a mastered skill is over-practice, the boredom
-  failure that gets spaced-repetition decks abandoned (Cen &
+  faster, because drilling a mastered skill is over-practice (Cen &
   Koedinger 2007).
 
 ## When To Use
@@ -119,13 +112,11 @@ Advancing too fast is one failure. Never advancing is the other.
 - The human is building skill in the area, and the work is not a
   throwaway.
 
-Skip it for a single bounded edit, a trivial reversible change, or
-generated and vendored code. Forcing a ramp ritual on a typo fix is
-ceremony, and ceremony trains people to ignore the gate.
-
 ## When NOT To Use
 
-- A trivial or mechanical fix, where ramping buys nothing
+- A single bounded edit, a trivial reversible change, or generated and
+  vendored code, where a ramp is ceremony that trains people to ignore
+  the gate
 - You already understand the change and need evidence it works (use
   `imbue:proof-of-work`)
 
@@ -134,14 +125,9 @@ ceremony, and ceremony trains people to ignore the gate.
 - Start with one slice. A whole thing built at once cannot be reviewed
   by someone who did not watch it get built.
 - Passing tests show completion. They do not show understanding.
-  A cheap signal
-  decouples from skill, as a Duolingo streak does from fluency.
 - The producer does not grade its own readiness. Understanding is
   demonstrated and recorded, not self-certified.
-- A bigger increment is faster to write and slower to verify, and the
-  verification is the point.
-- On work the human must own, the 85% band is the fast path to durable
-  skill, even when the rung feels slow.
+- A bigger increment is faster to write and slower to verify.
 
 ## Related Skills
 
@@ -155,14 +141,11 @@ ceremony, and ceremony trains people to ignore the gate.
 - `leyline:decision-journal`: the durable home for the recorded
   tradeoff that mints a ramp token.
 
-The empirical basis for the 85% band, the failure modes, and the
-cross-domain gate design is preserved in
-[research-basis.md](modules/research-basis.md).
-
 ## Exit Criteria
 
-- [ ] The first increment of the feature was bounded to roughly the
-      start rung.
+- [ ] The first increment was at or under the start rung (40 added
+      lines, less on a RED or CRITICAL path), or the hook's warning
+      for it is answered in the ledger.
 - [ ] Each ramp to a more ambitious increment was preceded by a
       recorded demonstration of the prior increment (a tradeoff
       entry and, for high-stakes paths, the human explaining the

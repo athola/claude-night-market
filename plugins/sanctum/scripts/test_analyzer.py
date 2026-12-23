@@ -40,171 +40,184 @@ def _is_vendored(path: Path, root: Path) -> bool:
     return any(part in _VENDORED_DIRS for part in path.relative_to(root).parts)
 
 
+#: Files whose presence marks the root of a project. Test discovery walks
+#: up to it, because the skill's own command scans src/ and the tests sit
+#: beside src/, not under it.
+_PROJECT_MARKERS = ("pyproject.toml", "setup.py", "setup.cfg", ".git")
+
+_TEST_DIRS = frozenset({"test", "tests"})
+
+
+def _project_root(path: Path) -> Path:
+    """Return the nearest directory at or above *path* holding a project marker."""
+    path = path.resolve()
+    for directory in (path, *path.parents):
+        if any((directory / marker).exists() for marker in _PROJECT_MARKERS):
+            return directory
+    return path
+
+
 class TestAnalyzer:
-    """Analyzes codebases for test coverage and gaps."""
+    """Analyzes codebases for test coverage and gaps.
+
+    ``coverage_percentage`` in a gap is a name match, not line coverage:
+    the share of a file's public functions and classes whose name appears
+    inside some test function's name in the matching test file. Use
+    ``pytest --cov`` for coverage.
+    """
 
     def __init__(self, codebase_path: Path) -> None:
         """Initialize the test analyzer."""
         self.codebase_path = Path(codebase_path)
+        self.project_root = _project_root(self.codebase_path)
         self.test_patterns = ["test_*.py", "*_test.py"]
         self.source_patterns = ["*.py"]
 
+    def _is_test_file(self, path: Path, root: Path) -> bool:
+        """Whether *path* is a test module rather than a source module.
+
+        A test_ prefix alone is not enough: scripts/test_analyzer.py is a
+        tool, and was reported as the test file of nothing.
+        """
+        name = path.name
+        if not (name.startswith("test_") or name.endswith("_test.py")):
+            return False
+        if any(part in _TEST_DIRS for part in path.relative_to(root).parts[:-1]):
+            return True
+        try:
+            return "def test_" in path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            return False
+
+    def _python_files(self, root: Path) -> list[Path]:
+        return sorted(
+            f
+            for pattern in self.source_patterns
+            for f in root.rglob(pattern)
+            if not _is_vendored(f, root)
+        )
+
     def scan_for_test_gaps(self) -> dict[str, Any]:
-        """Scan codebase for files without corresponding tests."""
+        """Scan codebase for files without corresponding tests.
+
+        Source files come from the scanned directory. Test files come from
+        the whole project, so scanning src/ still finds tests/.
+        """
+        root = self.codebase_path
+        source_files = [
+            f
+            for f in self._python_files(root)
+            if f.name not in {"__init__.py", "conftest.py"}
+            and not self._is_test_file(f, root)
+            and not any(part in _TEST_DIRS for part in f.relative_to(root).parts)
+        ]
+        project = self.project_root
+        test_files = [
+            f for f in self._python_files(project) if self._is_test_file(f, project)
+        ]
+
         results: dict[str, Any] = {
-            "source_files": [],
-            "test_files": [],
+            "source_files": source_files,
+            "test_files": test_files,
             "uncovered_files": [],
             "coverage_gaps": [],
         }
-
-        # Find all source files
-        for pattern in self.source_patterns:
-            results["source_files"].extend(
-                f
-                for f in self.codebase_path.rglob(pattern)
-                if not _is_vendored(f, self.codebase_path)
-            )
-
-        # Filter out test files and __init__.py
-        results["source_files"] = [
-            f
-            for f in results["source_files"]
-            if not f.name.startswith("test_")
-            and not f.name.endswith("_test.py")
-            and f.name not in {"__init__.py", "conftest.py"}
-            and not any(
-                part in {"test", "tests"}
-                for part in f.relative_to(self.codebase_path).parts
-            )
-        ]
-
-        # Find all test files
-        for pattern in self.test_patterns:
-            results["test_files"].extend(
-                f
-                for f in self.codebase_path.rglob(pattern)
-                if not _is_vendored(f, self.codebase_path)
-            )
-
-        # Find uncovered files
-        source_names = {self._get_test_name(f) for f in results["source_files"]}
-        test_names = {f.stem for f in results["test_files"]}
-
-        results["uncovered_files"] = list(source_names - test_names)
-
-        # Analyze coverage gaps
-        for source_file in results["source_files"]:
-            gap_info = self._analyze_file_coverage(source_file, results["test_files"])
-            if gap_info:
+        for source_file in source_files:
+            gap_info = self._analyze_file_coverage(source_file, test_files)
+            if gap_info["test_file"] is None:
+                results["uncovered_files"].append(source_file)
+            if gap_info["missing_tests"] or gap_info["coverage_percentage"] is None:
                 results["coverage_gaps"].append(gap_info)
-
         return results
-
-    def _get_test_name(self, source_file: Path) -> str:
-        """Get expected test name for source file."""
-        if source_file.stem.startswith("test_"):
-            return source_file.stem
-        return f"test_{source_file.stem}"
 
     def _analyze_file_coverage(
         self, source_file: Path, test_files: list[Path]
-    ) -> dict[str, Any] | None:
-        """Analyze coverage for a specific source file."""
-        # Parse source file
-        try:
-            with open(source_file) as f:
-                source_tree = ast.parse(f.read())
-        except (OSError, SyntaxError):
-            return None
+    ) -> dict[str, Any]:
+        """Analyze coverage for a specific source file.
 
-        # Extract functions and classes
-        functions = [
-            node.name
-            for node in ast.walk(source_tree)
-            if isinstance(node, ast.FunctionDef)
-        ]
-        classes = [
-            node.name
-            for node in ast.walk(source_tree)
-            if isinstance(node, ast.ClassDef)
-        ]
-
-        # Find corresponding test file
+        ``coverage_percentage`` is None for a source file that cannot be
+        parsed, since its public names are unknown.
+        """
         test_file = self._find_test_file(source_file, test_files)
+        try:
+            source_tree = ast.parse(source_file.read_text(encoding="utf-8"))
+        except (OSError, SyntaxError, ValueError) as exc:
+            return {
+                "file": str(source_file),
+                "missing_tests": [],
+                "test_file": str(test_file) if test_file else None,
+                "coverage_percentage": None,
+                "reason": f"source not analyzed: {exc}",
+            }
+
+        names = [
+            node.name
+            for node in ast.walk(source_tree)
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+            and not node.name.startswith("_")
+        ]
+
         if not test_file:
             return {
                 "file": str(source_file),
-                "missing_tests": functions + classes,
+                "missing_tests": names,
                 "test_file": None,
                 "coverage_percentage": 0,
+                "reason": "no test file found",
             }
 
-        # Parse test file
         try:
-            with open(test_file) as f:
-                test_tree = ast.parse(f.read())
-        except (OSError, SyntaxError):
+            test_tree = ast.parse(test_file.read_text(encoding="utf-8"))
+        except (OSError, SyntaxError, UnicodeDecodeError):
             return {
                 "file": str(source_file),
-                "missing_tests": functions + classes,
+                "missing_tests": names,
                 "test_file": str(test_file),
                 "coverage_percentage": 0,
+                "reason": "test file does not parse",
             }
 
-        # Find tested functions/classes
-        test_functions = []
-        for node in ast.walk(test_tree):
-            if isinstance(node, ast.FunctionDef) and node.name.startswith("test_"):
-                # Extract what's being tested from test name
-                test_functions.append(node.name[5:])  # Remove 'test_' prefix
-
-        # Calculate coverage
-        lowered_tests = [f.lower() for f in test_functions]
-        missing = []
-        for item in functions + classes:
-            item_lower = item.lower()
-            if not any(item_lower in t for t in lowered_tests):
-                missing.append(item)
-
-        total_items = len(functions) + len(classes)
+        test_names = [
+            node.name[5:].lower()
+            for node in ast.walk(test_tree)
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+            and node.name.startswith("test_")
+        ]
+        missing = [n for n in names if not any(n.lower() in t for t in test_names)]
         coverage_percentage = (
-            ((total_items - len(missing)) / total_items * 100) if total_items > 0 else 0
+            (len(names) - len(missing)) / len(names) * 100 if names else 100
         )
-
         return {
             "file": str(source_file),
             "missing_tests": missing,
             "test_file": str(test_file),
             "coverage_percentage": coverage_percentage,
+            "reason": (
+                f"{len(missing)} of {len(names)} public names appear in no test name"
+                if missing
+                else "every public name appears in a test name"
+            ),
         }
 
     def _find_test_file(self, source_file: Path, test_files: list[Path]) -> Path | None:
-        """Find corresponding test file for source file."""
-        # Try various naming patterns
-        test_name_patterns = [
-            f"test_{source_file.stem}.py",
-            f"{source_file.stem}_test.py",
-        ]
+        """Find the test file for *source_file*, at any depth in the project.
 
-        # Look in test directories
-        test_dirs = ["tests", "test", "tests/unit", "tests/integration"]
+        A test beside the source wins, then one under a tests/ directory,
+        then any other match, so tests/unit/hooks/test_x.py is found.
+        """
+        wanted = {f"test_{source_file.stem}.py", f"{source_file.stem}_test.py"}
+        matches = [f for f in test_files if f.name in wanted]
+        if not matches:
+            return None
 
-        for test_dir in test_dirs:
-            test_dir_path = self.codebase_path / test_dir
-            if test_dir_path.exists():
-                for pattern in test_name_patterns:
-                    test_file = test_dir_path / pattern
-                    if test_file in test_files:
-                        return test_file
+        def rank(path: Path) -> tuple[int, str]:
+            if path.parent == source_file.parent:
+                return (0, str(path))
+            if any(part in _TEST_DIRS for part in path.parts):
+                return (1, str(path))
+            return (2, str(path))
 
-        # Look in same directory
-        for pattern in test_name_patterns:
-            test_file = source_file.parent / pattern
-            if test_file in test_files:
-                return test_file
-
-        return None
+        return min(matches, key=rank)
 
     def analyze_git_changes(self) -> dict[str, Any]:
         """Analyze git changes to identify files needing test updates."""
@@ -275,7 +288,9 @@ class TestAnalyzer:
                 "needs_tests": categories["added"] + categories["modified"],
             }
 
-        except Exception as e:
+        except (OSError, subprocess.SubprocessError) as e:
+            # Running git can fail on the environment. The parsing above
+            # fails only on a bug, which should surface as a traceback.
             return {"error": str(e)}
 
     def generate_report(self, analysis_type: str = "coverage") -> str:
@@ -341,9 +356,7 @@ def _print_coverage_gaps(results: dict[str, Any]) -> None:
     gaps = results["coverage_gaps"]
     print(f"\nCoverage gaps ({len(gaps)}):")
     for gap in gaps[:5]:
-        file_name = gap.get("file", "unknown")
-        reason = gap.get("reason", "no details")
-        print(f"  - {file_name}: {reason}")
+        print(f"  - {gap['file']}: {gap['reason']}")
 
 
 def _print_human_report(

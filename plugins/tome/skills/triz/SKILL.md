@@ -10,6 +10,9 @@ tags:
   - analogy
   - altshuller
 estimated_tokens: 450
+progressive_loading: true
+modules:
+  - modules/sources.md
 ---
 # TRIZ Cross-Domain Analysis
 
@@ -41,10 +44,12 @@ to find solutions from adjacent fields.
 Run the catalogue steps first. One command returns, per ranked
 candidate, the contradiction record, its ideal final result, the
 physical-contradiction check, the five reformulation probes, and the
-near resolutions or separation axes where they apply:
+near resolutions or separation axes where they apply. With `--depth`
+it adds the adjacent `fields`, each candidate's cross-domain
+`queries`, and from deep on its `principles` with application hints:
 
 ```bash
-PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" python3 -m tome.channels.triz analyze --topic "<topic>" --domain <domain>
+PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" python3 -m tome.channels.triz analyze --topic "<topic>" --domain <domain> --depth <depth>
 ```
 
 1. State the Ideal Final Result: the function delivered
@@ -75,18 +80,14 @@ PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" python3 -m tome.channels.triz analyze --t
    reason. When
    nothing satisfies both, stop searching harder: separate
    the demands or state the ideal final result.
-4. Map to adjacent fields using the field taxonomy.
-5. Search for solved analogues in those fields.
+4. Take the adjacent fields from `fields`. The domain and
+   depth pick them, so do not substitute a field list of
+   your own.
+5. Search for solved analogues with the kept candidate's
+   `queries`. At deep and maximum, read its `principles`
+   before searching.
 6. Build bridge mappings with rationale and a confidence
    score.
-
-## Field Mapping Strategy
-
-- Software architecture: civil engineering, biology
-- Data structures: logistics, materials science
-- Algorithms: operations research, genetics
-- Security: military strategy, immunology
-- Financial: game theory, ecology
 
 ## Related
 
@@ -103,23 +104,14 @@ For diverse, category-spanning ideation with rotation, see
 - The strongest, most portable parts of TRIZ are the 40
   principles as a divergence checklist and Ideality as a
   framing question. ARIZ, Substance-Field analysis, the 76 standard
-  solutions, the Laws of Technical Systems Evolution (S-curves), and
-  Function-Oriented Search (FOS) are out of scope here.
+  solutions, and the Laws of Technical Systems Evolution (S-curves)
+  are out of scope here. Function-Oriented Search appears only as a
+  query form the triz-analyst agent may add at deep and maximum.
 
 ## Sources
 
-- TRIZ Body of Knowledge (MATRIZ) and the classical
-  contradiction matrix (matriz.org).
-- AutoTRIZ (arXiv 2403.13002, 2024): LLM-driven TRIZ ideation.
-- TRIZ Agents (arXiv 2506.18783, 2025): multi-agent LLM orchestration
-  across TRIZ steps, a companion to AutoTRIZ.
-- Madrigal, "The Shadows Lurking in the Equations" (gods.art, 2025)
-  and the literature the reformulation probes cite: Chinneck,
-  Feasibility and Infeasibility in Optimization (2008); Allgower and
-  Georg, Numerical Continuation Methods (1990); Liberti,
-  Reformulations in Mathematical Programming (2009); Duncker, On
-  Problem-Solving (1945); Hipple, TRIZ Separation Principles (2012).
-  ADR-0026.
+The method sources, the reformulation-probe literature, and ADR-0026
+are in `modules/sources.md`. Load it when you cite a probe's source.
 
 ## Exit Criteria
 

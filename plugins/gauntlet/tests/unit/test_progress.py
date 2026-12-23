@@ -296,59 +296,6 @@ class TestSelectEntry:
         assert "business_logic" in seen_categories
 
 
-# ---------------------------------------------------------------------------
-# Feature: current_difficulty
-# ---------------------------------------------------------------------------
-
-
-class TestCurrentDifficulty:
-    """
-    Feature: Adaptive difficulty calculation
-
-    As a gauntlet engine
-    I want to increase difficulty as developers answer correctly
-    So that challenges remain appropriately challenging
-    """
-
-    @pytest.mark.unit
-    def test_default_difficulty_is_three(self, tmp_gauntlet_dir: Path):
-        """
-        Scenario: Developer with no history
-        Given a developer with streak=0
-        When current_difficulty is called
-        Then it returns 3
-        """
-        tracker = ProgressTracker(tmp_gauntlet_dir)
-        progress = tracker.get_or_create("dev@example.com")
-        assert tracker.current_difficulty(progress) == 3
-
-    @pytest.mark.unit
-    def test_difficulty_increases_with_streak(self, tmp_gauntlet_dir: Path):
-        """
-        Scenario: Developer on a 3-answer winning streak
-        Given a developer with streak=3
-        When current_difficulty is called
-        Then it returns 4 (base 3 + 1 for every 3 correct)
-        """
-        tracker = ProgressTracker(tmp_gauntlet_dir)
-        progress = tracker.get_or_create("dev@example.com")
-        progress.streak = 3
-        assert tracker.current_difficulty(progress) == 4
-
-    @pytest.mark.unit
-    def test_difficulty_caps_at_four(self, tmp_gauntlet_dir: Path):
-        """
-        Scenario: Developer on a very long streak
-        Given a developer with streak=30
-        When current_difficulty is called
-        Then it returns 4 (max difficulty)
-        """
-        tracker = ProgressTracker(tmp_gauntlet_dir)
-        progress = tracker.get_or_create("dev@example.com")
-        progress.streak = 30
-        assert tracker.current_difficulty(progress) == 4
-
-
 class TestSelectEntryHistoryScan:
     """GAT-003: select_entry builds category dict index once, not per-entry scan."""
 

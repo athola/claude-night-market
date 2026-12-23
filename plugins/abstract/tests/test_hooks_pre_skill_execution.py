@@ -51,57 +51,53 @@ class TestPreSkillExecutionBasics:
         # Then
         assert result["returncode"] == 0, "Hook should exit successfully"
 
-    def test_should_return_valid_json_when_skill_invoked(
+    def test_should_print_nothing_by_default(
         self, pre_skill_env: dict[str, str], tmp_path: Path
     ) -> None:
-        """Test hook returns valid JSON with hookSpecificOutput.
+        """Without the opt-in flag a Skill call adds nothing to context.
 
-        Given: A valid Skill tool environment
+        Given: A valid Skill tool environment and ABSTRACT_SKILL_ADVICE unset
         When: The hook executes
-        Then: It should return valid JSON with hookSpecificOutput
+        Then: It exits 0 with empty stdout
         """
-        # Given
         hook_path = _PLUGIN_ROOT / "hooks" / "pre_skill_execution.py"
-        env = {
-            **pre_skill_env,
-            "CLAUDE_HOME": str(tmp_path),
-        }
+        env = {**pre_skill_env, "CLAUDE_HOME": str(tmp_path)}
 
-        # When
-        result = run_hook(hook_path, env)
-
-        # Then
-        assert result["stdout"] is not None, "Should produce stdout"
-        try:
-            output = json.loads(result["stdout"])
-            assert "hookSpecificOutput" in output, "Should have hookSpecificOutput"
-        except json.JSONDecodeError as e:
-            pytest.fail(f"Output should be valid JSON: {e}")
-
-    def test_should_include_hook_event_name(
-        self, pre_skill_env: dict[str, str], tmp_path: Path
-    ) -> None:
-        """Test hook output includes PreToolUse event name.
-
-        Given: A valid Skill tool environment
-        When: The hook executes
-        Then: Output should include hookEventName = "PreToolUse"
-        """
-        # Given
-        hook_path = _PLUGIN_ROOT / "hooks" / "pre_skill_execution.py"
-        env = {
-            **pre_skill_env,
-            "CLAUDE_HOME": str(tmp_path),
-        }
-
-        # When
-        result = run_hook(hook_path, env)
-        output = json.loads(result["stdout"])
-
-        # Then
-        assert output["hookSpecificOutput"]["hookEventName"] == "PreToolUse", (
-            "Should indicate PreToolUse event"
+        result = subprocess.run(
+            [sys.executable, str(hook_path)],
+            check=False,
+            capture_output=True,
+            text=True,
+            env={
+                **{k: v for k, v in os.environ.items() if k != "ABSTRACT_SKILL_ADVICE"},
+                **env,
+            },
+            timeout=5,
         )
+
+        assert result.returncode == 0
+        assert result.stdout.strip() == ""
+
+    def test_opt_in_without_exemplars_still_prints_nothing(
+        self, pre_skill_env: dict[str, str], tmp_path: Path
+    ) -> None:
+        """Opting in with an empty experience library injects nothing.
+
+        Given: ABSTRACT_SKILL_ADVICE=1 and no experience library
+        When: The hook executes
+        Then: It exits 0 with empty stdout, not a bare banner line
+        """
+        hook_path = _PLUGIN_ROOT / "hooks" / "pre_skill_execution.py"
+        env = {
+            **pre_skill_env,
+            "CLAUDE_HOME": str(tmp_path),
+            "ABSTRACT_SKILL_ADVICE": "1",
+        }
+
+        result = run_hook(hook_path, env)
+
+        assert result["returncode"] == 0
+        assert result["stdout"] == ""
 
 
 class TestSkillNameParsing:
@@ -126,13 +122,13 @@ class TestSkillNameParsing:
         }
 
         # When
-        result = run_hook(hook_path, env)
-        output = json.loads(result["stdout"])
+        run_hook(hook_path, env)
+        state = _only_state(tmp_path)
 
         # Then
-        assert output["hookSpecificOutput"]["skill"] == skill_ref
-        # plugin is not in output, only in state file
-        assert "plugin" not in output["hookSpecificOutput"]
+        assert state["skill"] == skill_ref
+        assert state["plugin"] == "sanctum"
+        assert state["skill_name"] == "pr-review"
 
     def test_should_handle_skill_without_colon(
         self, pre_skill_env: dict[str, str], tmp_path: Path
@@ -177,11 +173,10 @@ class TestSkillNameParsing:
         }
 
         # When
-        result = run_hook(hook_path, env)
-        output = json.loads(result["stdout"])
+        run_hook(hook_path, env)
 
         # Then
-        assert output["hookSpecificOutput"]["skill"] == "abstract:skill-auditor"
+        assert _only_state(tmp_path)["skill"] == "abstract:skill-auditor"
 
 
 class TestStateFileCreation:
@@ -398,8 +393,7 @@ class TestErrorHandling:
 
         # Then: unparseable input degrades to the unknown skill, still tracked
         assert result["returncode"] == 0, "Should exit gracefully"
-        output = json.loads(result["stdout"])
-        assert output["hookSpecificOutput"]["skill"] == "unknown:unknown"
+        assert _only_state(tmp_path)["skill"] == "unknown:unknown"
 
     def test_should_exit_gracefully_with_exception(
         self, pre_skill_env: dict[str, str], tmp_path: Path
@@ -483,6 +477,13 @@ class TestToolFiltering:
 # ============================================================================
 # Helper Functions
 # ============================================================================
+
+
+def _only_state(claude_home: Path) -> dict:
+    """Return the single invocation state file the hook wrote."""
+    state_files = list((claude_home / "skills" / "observability").glob("*.json"))
+    assert len(state_files) == 1, state_files
+    return json.loads(state_files[0].read_text())
 
 
 def run_hook(hook_path: Path, env: dict[str, str]) -> dict[str, any]:

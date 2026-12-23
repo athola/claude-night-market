@@ -51,7 +51,7 @@ The planner emits this when the fallback destination is gitignored,
 such as `docs/plans/` in a repository that keeps plans local. A file
 written there is never committed, so the item would be lost. Show the
 item to the user. On approval, open an issue with
-`Skill(minister:create-issue)`, then record the issue number in the
+`/minister:create-issue` (a command, not a skill), then record the issue number in the
 merge report. Write no file.
 
 ### CREATE_NEW

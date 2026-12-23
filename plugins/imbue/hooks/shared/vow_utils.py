@@ -14,6 +14,7 @@ in one audited place rather than triplicating it.
 
 from __future__ import annotations
 
+import json
 import os
 import sys
 import tempfile
@@ -44,6 +45,7 @@ from shared._vendored_leyline_shell_command import (
 __all__ = [
     "OFF_VALUES",
     "O_NOFOLLOW",
+    "emit_vow",
     "fd_owned_by_us",
     "git_commit_end",
     "git_commit_message_offset",
@@ -54,6 +56,7 @@ __all__ = [
     "read_counter_path",
     "secure_open",
     "secure_state_dir",
+    "session_file_name",
     "session_id_from",
     "shadow_mode_active",
     "unlock_fd",
@@ -146,6 +149,20 @@ def vow_output(enforce: bool, reason: str) -> dict[str, Any]:
     return {"hookSpecificOutput": hook}
 
 
+def emit_vow(tag: str, reason: str, summary: str) -> None:
+    """Print the PreToolUse output and a stderr line for a vow that fired.
+
+    In shadow mode the reason gains a note that the vow will block once
+    ``VOW_SHADOW_MODE=0``, and the output warns instead of denying.
+    """
+    shadow = shadow_mode_active()
+    if shadow:
+        reason += "Shadow mode active -- this will block once VOW_SHADOW_MODE=0."
+    print(json.dumps(vow_output(enforce=not shadow, reason=reason)))
+    decision = "warn" if shadow else "block"
+    print(f"[{tag}] {decision.upper()}: {summary}", file=sys.stderr)
+
+
 def read_counter_path(session_id: str) -> Path:
     """Return the session-scoped read-budget counter file.
 
@@ -154,12 +171,20 @@ def read_counter_path(session_id: str) -> Path:
     in a private per-user dir (mode 0o700) so another user cannot plant a
     symlink at this predictable name.
     """
-    safe_id = (
-        session_id.replace("/", "_").replace("\\", "_") if session_id else "default"
+    return secure_state_dir("imbue-vow-state") / session_file_name(
+        "vow_read_counter", session_id
     )
-    return (
-        secure_state_dir("imbue-vow-state") / f"vow_read_counter_{safe_id[:200]}.json"
-    )
+
+
+def session_file_name(stem: str, session_id: str) -> str:
+    """Return ``<stem>_<session>.json`` with path separators neutralized.
+
+    A session id containing a slash or backslash would otherwise name a file
+    outside the state directory. An empty id maps to ``default``, and the
+    id is capped at 200 characters to stay under filename limits.
+    """
+    safe_id = (session_id or "default").replace("/", "_").replace("\\", "_")
+    return f"{stem}_{safe_id[:200]}.json"
 
 
 def session_id_from(data: dict) -> str:
@@ -204,7 +229,7 @@ def lock_fd(fd: int, where: str = "") -> None:
         return
     try:
         _fcntl.flock(fd, _fcntl.LOCK_EX)
-    except (OSError, RuntimeError, NotImplementedError) as exc:
+    except (OSError, RuntimeError) as exc:
         print(
             f"[vow-bounded-reads] WARN: flock unavailable{where}, "
             f"falling back to unlocked access: {exc}",
@@ -222,7 +247,7 @@ def unlock_fd(fd: int, where: str = "") -> None:
         return
     try:
         _fcntl.flock(fd, _fcntl.LOCK_UN)
-    except (OSError, RuntimeError, NotImplementedError) as exc:
+    except (OSError, RuntimeError) as exc:
         print(
             f"[vow-bounded-reads] WARN: flock unlock failed{where}: {exc}",
             file=sys.stderr,

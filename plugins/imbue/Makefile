@@ -5,8 +5,9 @@
 
 .PHONY: help install install-dev test test-integration test-performance test-all \
         test-slow test-parallel format-check clean docs check-all ci \
-        dev-setup dev-test dev-check validate-plugin deps deps-report status profile-tests mutation-test benchmark \
-        demo-catchup demo-feature-review demo-skills plugin-check debug-variables test-feature-review demo-validator demo-citation-verifier
+        dev-setup dev-test dev-check validate-plugin deps deps-report status profile-tests mutation-test \
+        demo-catchup demo-feature-review demo-skills plugin-check debug-variables test-feature-review demo-validator demo-citation-verifier \
+        demo-justify test-justify
 
 # Override source directories for this plugin
 SRC_DIRS := scripts
@@ -35,10 +36,10 @@ help: ## Show this help message
 
 # Installation
 install: ## Install the package
-	uv sync
+	$(UV) sync
 
 install-dev: ## Install development dependencies
-	uv sync --group dev
+	$(UV) sync --group dev
 
 # Testing
 test: ## Run all tests
@@ -74,20 +75,14 @@ check-all: ## Run all quality checks
 	@echo "All quality checks passed!"
 
 # CI Pipeline
-ci: ## Run CI pipeline (all checks and tests)
-	@echo "Running CI pipeline..."
-	$(MAKE) format-check
-	$(MAKE) lint
-	$(MAKE) type-check
-	$(MAKE) security
-	$(MAKE) test-coverage
+ci: check-all ## Run CI pipeline (same gates as check-all)
 	@echo "CI pipeline completed successfully!"
 
 # Development Workflow
 dev-setup: ## Set up development environment
 	@echo "Setting up development environment..."
-	uv sync --group dev
-	uv run pre-commit install
+	$(UV) sync --group dev
+	$(UV_RUN) pre-commit install
 	@echo "Development environment ready!"
 
 dev-test: ## Quick development test (unit tests only, fast feedback)
@@ -105,11 +100,11 @@ profile-tests: ## Profile test execution times
 
 # Validation
 validate-plugin: ## Run imbue validator on the plugin
-	uv run python scripts/imbue_validator.py --root . --report
+	$(UV_RUN) python scripts/imbue_validator.py --root . --report
 
 # Legacy support (existing commands)
 deps: ## Install and sync dependencies (legacy)
-	uv sync
+	$(UV) sync
 
 deps-report: ## Generate detailed dependency report (legacy)
 	@echo "Imbue Plugin Dependency Report"
@@ -130,22 +125,6 @@ status: ## Show project overview
 mutation-test: ## Run mutation testing
 	$(MUTMUT) run --paths-to-mutate scripts --tests-dir tests/
 
-benchmark: ## Run performance benchmarks
-	@# pytest-benchmark is an optional dev extra. Detect it explicitly so a
-	@# real benchmark failure fails the target instead of being reported as a
-	@# missing plugin. pytest exit 5 means nothing was collected, not failure.
-	@if ! $(UV_RUN) python -c "import pytest_benchmark" 2>/dev/null; then \
-		echo "Not applicable: pytest-benchmark is not installed"; \
-	else \
-		status=0; \
-		$(PYTEST) --benchmark-only --benchmark-sort=mean || status=$$?; \
-		if [ $$status -eq 5 ]; then \
-			echo "Not applicable: no benchmark tests are defined"; \
-		elif [ $$status -ne 0 ]; then \
-			exit $$status; \
-		fi; \
-	fi
-
 # ---------- Demo/Dogfood Targets (LIVE) ----------
 demo-catchup: ## Demo catchup workflow (LIVE)
 	@echo "=== Imbue Catchup Demo (LIVE) ==="
@@ -157,10 +136,7 @@ demo-catchup: ## Demo catchup workflow (LIVE)
 	@echo ""
 	@echo "Use /imbue:catchup for full workflow."
 
-demo-validator: ## Demo imbue validator (LIVE)
-	@echo "=== Imbue Validator Demo (LIVE) ==="
-	@echo ""
-	$(UV_RUN) python scripts/imbue_validator.py --root . --report
+demo-validator: validate-plugin ## Demo imbue validator (LIVE, same as validate-plugin)
 
 demo-citation-verifier: ## Demo grounded-finding citation verifier (LIVE)
 	@echo "=== Imbue Citation Verifier Demo (LIVE) ==="
@@ -205,22 +181,27 @@ demo-feature-review: ## Demo feature review with RICE scoring (LIVE)
 test-feature-review: ## Test feature review (runs feature review unit tests)
 	$(PYTEST) tests/unit/skills/test_feature_review.py -v
 
-plugin-check: demo-catchup demo-validator demo-citation-verifier demo-skills demo-feature-review ## Run all live demos
+demo-justify: ## Demo /justify's Iron Law audit on this branch (LIVE)
+	@echo "=== Imbue Justify Demo (LIVE) ==="
+	@echo "Auditing this branch against its merge-base for code without tests..."
+	@echo ""
+	@rc=0; bash scripts/iron_law_audit.sh || rc=$$?; \
+	echo ""; \
+	case $$rc in \
+	  0) echo "Verdict: pass (each test was committed first or with its code)";; \
+	  1) echo "Verdict: violation (an implementation was committed before its test)";; \
+	  2) echo "Verdict: inconclusive (an implementation has no test in range, or the base did not resolve)";; \
+	  *) echo "Audit script failed with exit $$rc"; exit $$rc;; \
+	esac
+	@echo "Use /imbue:justify for the full additive-bias review."
+
+test-justify: ## Test /justify (runs the Iron Law audit tests)
+	$(PYTEST) tests/unit/validators/test_iron_law_audit.py tests/unit/validators/test_iron_law.py -v
+
+plugin-check: demo-catchup demo-validator demo-citation-verifier demo-skills demo-feature-review demo-justify ## Run all live demos
 	@echo ""
 	@echo "=== Imbue Plugin Check Complete ==="
 
 # Include local overrides if they exist (before catch-all rule)
 Makefile.local:;
 -include Makefile.local
-
-# Cleanup
-clean: ## Clean up generated files
-	@echo "Cleaning up..."
-	rm -rf .pytest_cache/
-	rm -rf htmlcov/
-	rm -rf .coverage
-	rm -rf dist/
-	rm -rf build/
-	find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
-	find . -type f -name "*.pyc" -delete
-	@echo "Cleanup completed!"

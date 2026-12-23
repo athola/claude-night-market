@@ -23,6 +23,13 @@ from dogfooder import (
 )
 
 
+def _ship_commands(plugin_dir: Path, *names: str) -> None:
+    """Create commands/<name>.md, so the plugin owns what its README names."""
+    (plugin_dir / "commands").mkdir(parents=True, exist_ok=True)
+    for name in names:
+        (plugin_dir / "commands" / f"{name}.md").write_text(f"# {name}\n")
+
+
 class TestTargetCatalogLoading:
     """Tests for YAML target catalog loading."""
 
@@ -225,6 +232,65 @@ class TestPluginTypeDetection:
         assert finding["targets_missing"] == 0
 
 
+class TestCommandOwnership:
+    """Only commands the plugin ships require demo and test targets."""
+
+    def _plugin(self, tmp_path: Path, readme: str, owned: tuple = ()) -> Path:
+        plugin_dir = tmp_path / "plugins" / "owner"
+        (plugin_dir / "commands").mkdir(parents=True)
+        for name in owned:
+            (plugin_dir / "commands" / f"{name}.md").write_text("# cmd\n")
+        (plugin_dir / "README.md").write_text(readme)
+        (plugin_dir / "Makefile").write_text(".PHONY: help\nhelp:\n\t@echo help\n")
+        return plugin_dir
+
+    def test_builtin_and_foreign_commands_require_no_targets(
+        self, tmp_path: Path
+    ) -> None:
+        """A README naming builtins and other plugins' commands needs nothing.
+
+        GIVEN a README that mentions `/clear` and `/sanctum:pr-review`
+        WHEN the plugin ships neither command
+        THEN no demo or test target is required for them
+        """
+        self._plugin(tmp_path, "Run `/clear`, then `/sanctum:pr-review`.\n")
+
+        finding = MakefileDogfooder(root_dir=tmp_path).analyze_plugin("owner")
+
+        assert finding["missing_targets"] == []
+        assert finding["coverage_percent"] == 100
+
+    def test_namespaced_own_command_is_parsed_by_its_command_name(
+        self, tmp_path: Path
+    ) -> None:
+        """`/owner:setup` is the plugin's `setup` command, not one named owner.
+
+        GIVEN a README mentioning `/owner:setup` and a commands/setup.md
+        WHEN the plugin is analyzed
+        THEN the required targets are demo-setup and test-setup
+        """
+        self._plugin(tmp_path, "Start with `/owner:setup`.\n", owned=("setup",))
+
+        finding = MakefileDogfooder(root_dir=tmp_path).analyze_plugin("owner")
+
+        assert finding["missing_targets"] == ["demo-setup", "test-setup"]
+
+    def test_another_namespace_is_not_owned_even_with_a_same_named_file(
+        self, tmp_path: Path
+    ) -> None:
+        """A command qualified with another plugin's name stays foreign.
+
+        GIVEN commands/setup.md and a README mentioning `/other:setup`
+        WHEN the plugin is analyzed
+        THEN nothing is required for it
+        """
+        self._plugin(tmp_path, "See `/other:setup`.\n", owned=("setup",))
+
+        finding = MakefileDogfooder(root_dir=tmp_path).analyze_plugin("owner")
+
+        assert finding["missing_targets"] == []
+
+
 class TestScoringLogic:
     """Tests for coverage scoring via _calc_coverage and analyze_plugin."""
 
@@ -236,6 +302,7 @@ class TestScoringLogic:
         (plugin_dir / "README.md").write_text(
             "- `/cmd-one`\n- `/cmd-two`\n- `/cmd-three`\n"
         )
+        _ship_commands(plugin_dir, "cmd-one", "cmd-two", "cmd-three")
         (plugin_dir / "Makefile").write_text(
             ".PHONY: help demo-cmd-one test-cmd-one\n"
             "help:\n\t@echo help\n"
@@ -388,31 +455,6 @@ claude --help
         assert "code-review" in cli_cmds[0]["invocation"]
         assert "--file" in cli_cmds[0]["invocation"]
 
-    def test_aggregates_commands_by_plugin(self, tmp_path: Path) -> None:
-        """Test grouping commands by plugin name."""
-        # Create multiple READMEs
-        plugins_dir = tmp_path / "plugins"
-        plugins_dir.mkdir()
-        pensive_dir = plugins_dir / "pensive"
-        pensive_dir.mkdir()
-        sanctum_dir = plugins_dir / "sanctum"
-        sanctum_dir.mkdir()
-
-        (pensive_dir / "README.md").write_text("Use `/code-review` here.")
-        (sanctum_dir / "README.md").write_text("Run `/pr-review` there.")
-
-        extractor = DocumentationCommandExtractor(tmp_path)
-        all_commands = extractor.extract_all()
-
-        # Should have found commands in both plugins
-        assert "plugins/pensive/README.md" in all_commands
-        assert "plugins/sanctum/README.md" in all_commands
-
-        # Check pensive commands
-        pensive_cmds = all_commands["plugins/pensive/README.md"]
-        assert len(pensive_cmds) == 1
-        assert pensive_cmds[0]["command"] == "code-review"
-
     def test_handles_empty_files(self, tmp_path: Path) -> None:
         """Test handling of files with no commands."""
         test_file = tmp_path / "EMPTY.md"
@@ -514,6 +556,7 @@ class TestMakefileDogfooderRefactored:
         # Create README with commands
         readme = plugin_dir / "README.md"
         readme.write_text("## Commands\n\n- `/update-docs`\n- `/validate`\n")
+        _ship_commands(plugin_dir, "update-docs", "validate")
 
         # Create Makefile
         makefile = plugin_dir / "Makefile"
@@ -622,6 +665,7 @@ class TestIntegrationWorkflows:
 - `/validate` - Validate plugin structure
 """
         )
+        _ship_commands(plugin_dir, "update-docs", "validate")
 
         (plugin_dir / "Makefile").write_text(
             """
@@ -663,6 +707,7 @@ help: @echo help
 - `/feature-two` - Does something else
 """
         )
+        _ship_commands(plugin_dir, "feature-one", "feature-two")
 
         # Empty Makefile
         (plugin_dir / "Makefile").write_text(".PHONY: help\n")

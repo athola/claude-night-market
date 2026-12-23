@@ -30,6 +30,10 @@ if str(_hooks_dir) not in sys.path:
     sys.path.insert(0, str(_hooks_dir))
 
 from abstract.paths import get_claude_home  # noqa: E402 - import after path setup
+from abstract.stdlib_helpers import (  # noqa: E402 - import after path setup
+    SKILL_ADVICE_ENV,
+    env_flag,
+)
 from shared.hook_io import read_hook_payload  # noqa: E402 - import after path setup
 from shared.skill_utils import parse_skill_name  # noqa: E402 - import after path setup
 from shared.stability import (  # noqa: E402 - import after path setup
@@ -113,6 +117,10 @@ def _emit(output: dict) -> None:
     the verdict triggered an improvement or a metacognitive review. Callers
     exit before it on a healthy verdict. HOMEOSTATIC_MONITOR_DEBUG=1 prints
     the whole report.
+
+    The line reaches the session only with ABSTRACT_SKILL_ADVICE=1. Unset,
+    it goes to stderr, and the verdict stays in the improvement queue for
+    /abstract:improve-skills to read.
     """
     if _debug():
         print(json.dumps(output))
@@ -130,6 +138,9 @@ def _emit(output: dict) -> None:
         )
     elif report.get("improvement_triggered"):
         context += " It is due for improvement: /abstract:improve-skills."
+    if not env_flag(SKILL_ADVICE_ENV):
+        sys.stderr.write(f"homeostatic_monitor: {context}\n")
+        return
     print(
         json.dumps(
             {
@@ -407,11 +418,8 @@ def _stewardship_velocity(project_dir: Path) -> int:
     if not actions_file.exists():
         return 0
     try:
-        return sum(
-            1
-            for line in actions_file.read_text(encoding="utf-8").splitlines()
-            if line.strip()
-        )
+        with actions_file.open(encoding="utf-8") as lines:
+            return sum(1 for line in lines if line.strip())
     except FileNotFoundError:
         return 0
     except OSError as e:
@@ -509,7 +517,7 @@ def main() -> None:
         _emit(output)
         sys.exit(0)
 
-    except (json.JSONDecodeError, OSError, KeyError, TypeError, ValueError) as e:
+    except (OSError, KeyError, TypeError, ValueError) as e:
         # TypeError and ValueError were missing while sibling hooks catch
         # them: a payload whose fields have the wrong type reaches this
         # code as a TypeError, and an unparseable field as a ValueError.

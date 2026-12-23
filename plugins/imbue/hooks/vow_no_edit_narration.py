@@ -37,8 +37,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from shared.vow_utils import (  # noqa: E402 - hook script must inject sys.path before importing sibling shared/ module
-    shadow_mode_active,
-    vow_output,
+    emit_vow,
 )
 
 _GUARDED_SUFFIXES = (".py", ".md", ".rs", ".ts", ".tsx", ".js", ".go", ".proto")
@@ -169,25 +168,13 @@ def main() -> None:
             sys.exit(0)
         label, matched = found
 
-        shadow = shadow_mode_active()
-        decision = "warn" if shadow else "block"
-        reason = (
+        emit_vow(
+            "vow-no-edit-narration",
             f"Vow violation: {label} in written text ({matched!r}). "
             "The file records what the code is; the commit message "
             "records what changed. State the current behavior and drop "
-            "the comparison. "
-            + (
-                "Shadow mode active -- this will block once VOW_SHADOW_MODE=0."
-                if shadow
-                else ""
-            )
-        )
-
-        output = vow_output(enforce=decision == "block", reason=reason)
-        print(json.dumps(output))
-        print(
-            f"[vow-no-edit-narration] {decision.upper()}: {label}",
-            file=sys.stderr,
+            "the comparison. ",
+            label,
         )
         sys.exit(0)
 

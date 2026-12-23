@@ -87,7 +87,9 @@ The War Room automatically assesses decision reversibility using five dimensions
 | **Information Loss** | All options preserved | Critical paths closed |
 | **Reputation Impact** | Internal only | Public trust at stake |
 
-**RS = Sum / 25** → Routes to appropriate deliberation mode.
+**RS = Sum / 25**, from 0.20 to 1.0, picks the deliberation mode. The
+conjure plugin computes it: `python3 -m scripts.war_room assess` with the
+five scores and `--thresholds <profile>` prints the score, type and mode.
 
 ## Arguments
 
@@ -143,6 +145,19 @@ Or customize at session start when prompted.
 ```bash
 # 1. Invoke war-room skill
 Skill(attune:war-room-playbook)
+
+# 1a. Check which seats can answer, then dispatch the external ones.
+#     CONJURE is the conjure plugin beside this one, in a checkout
+#     (plugins/conjure) or an install (cache/<market>/conjure/<version>).
+#     Without conjure CONJURE is empty, and `cd ""` succeeds in bash, so
+#     an unguarded call would run the project's own scripts/ package.
+CONJURE=$(ls -d "${CLAUDE_PLUGIN_ROOT}/../conjure" "${CLAUDE_PLUGIN_ROOT}"/../../conjure/*/ 2>/dev/null | sort -V | tail -1)
+if [ -n "$CONJURE" ]; then
+  cd "$CONJURE" && python3 -m scripts.war_room panel --mode <mode>
+  cd "$CONJURE" && python3 -m scripts.war_room consult --seat <key> --prompt-file <file>
+else
+  echo "conjure is not installed: run every seat as a native subagent"
+fi
 
 # 2. Execute deliberation phases:
 #    - Phase 0: Reversibility Assessment (immediate)

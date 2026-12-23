@@ -17,12 +17,33 @@ import pytest
 SCRIPT_PATH = Path(__file__).parent.parent / "scripts" / "tasks_manager.py"
 
 
+class _AbstractUninstalled:
+    """Meta path finder that reports the abstract package as missing."""
+
+    @staticmethod
+    def find_spec(fullname: str, *_args: object) -> None:
+        if fullname == "abstract":
+            raise ModuleNotFoundError(f"No module named {fullname!r}", name=fullname)
+
+
+def _hide_abstract(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Make the abstract package look uninstalled for one test.
+
+    The import then fails with ModuleNotFoundError naming ``abstract``,
+    the one failure the script treats as absence. Cached abstract modules
+    are dropped so the import cannot short-circuit past the finder.
+    """
+    for name in [
+        m for m in sys.modules if m == "abstract" or m.startswith("abstract.")
+    ]:
+        monkeypatch.delitem(sys.modules, name)
+    monkeypatch.setattr(sys, "meta_path", [_AbstractUninstalled(), *sys.meta_path])
+
+
 @pytest.fixture
 def stub_module(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
     """Load tasks_manager.py with abstract.tasks_manager_base unimportable."""
-    # None in sys.modules makes `from abstract.tasks_manager_base import ...`
-    # raise ImportError without touching the real package.
-    monkeypatch.setitem(sys.modules, "abstract.tasks_manager_base", None)
+    _hide_abstract(monkeypatch)
     spec = importlib.util.spec_from_file_location(
         "sanctum_tasks_manager_stub", SCRIPT_PATH
     )
@@ -42,7 +63,7 @@ def test_missing_abstract_plugin_warns_on_stderr(
     WHEN the script loads
     THEN a warning naming the missing plugin goes to stderr.
     """
-    monkeypatch.setitem(sys.modules, "abstract.tasks_manager_base", None)
+    _hide_abstract(monkeypatch)
     spec = importlib.util.spec_from_file_location("sanctum_tm_warn", SCRIPT_PATH)
     assert spec is not None
     assert spec.loader is not None

@@ -7,7 +7,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "memory-palace"
-version = "1.10.6"
+version = "1.11.0"
 description = "Spatial knowledge organization plugin for Claude Code using memory palace techniques"
 authors = [
     {name = "Alex Thola", email = "alexthola@gmail.com"}
@@ -66,7 +66,7 @@ dev = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
-addopts = "-v --tb=short --cov=memory_palace --cov-report=term-missing"
+addopts = "-v --strict-markers --tb=short --cov=memory_palace --cov-report=term-missing"
 filterwarnings = [
     "ignore:builtin type Swig:DeprecationWarning",
     "ignore:builtin type swig:DeprecationWarning",
@@ -215,4 +215,4 @@ exclude = [".venv", ".uv-cache", "**/__pycache__"]
 
 [tool.bandit]
 exclude_dirs = [".venv", ".uv-cache", ".git", "__pycache__"]
-skips = ["B101", "B404", "B603"]
+skips = ["B404", "B603"]

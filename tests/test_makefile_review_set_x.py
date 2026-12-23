@@ -26,8 +26,12 @@ PLUGINS = ROOT / "plugins"
 
 
 def _env(path_prefix: str = "", path: str = "") -> dict[str, str]:
+    # `uv run` exports UV, which the Makefiles honor; a uv shim on PATH
+    # would then never be called.
     environ = {
-        k: v for k, v in os.environ.items() if not k.startswith(("MAKE", "GIT_"))
+        k: v
+        for k, v in os.environ.items()
+        if not k.startswith(("MAKE", "GIT_")) and k != "UV"
     }
     environ["PATH"] = path or environ["PATH"]
     if path_prefix:

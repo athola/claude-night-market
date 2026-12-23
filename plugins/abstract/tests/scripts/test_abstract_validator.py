@@ -507,3 +507,24 @@ class TestAbstractValidatorMain:
             main()
         except SystemExit as e:
             assert e.code in (0, 1)
+
+
+class TestReportDoesNotSwallowScan:
+    """`make check` passes --report --scan; the scan must still gate."""
+
+    @pytest.mark.unit
+    def test_report_with_scan_exits_one_on_issues(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Given an issue, --report --scan exits 1 instead of reporting done."""
+        monkeypatch.setattr(
+            AbstractValidator, "validate_patterns", lambda self: ["planted issue"]
+        )
+        monkeypatch.setattr(
+            sys,
+            "argv",
+            ["abstract_validator.py", "--root", str(tmp_path), "--report", "--scan"],
+        )
+        with pytest.raises(SystemExit) as exc:
+            main()
+        assert exc.value.code == 1

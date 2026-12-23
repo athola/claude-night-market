@@ -84,7 +84,10 @@ Skill(attune:project-planning)
 # 5. Workflow auto-continues (see below)
 ```
 
-### Workflow Continuation Protocol (MANDATORY)
+### Continuing to the next phase
+
+Each phase hands its artifact to the next, so a finished phase continues
+without waiting to be asked. `--standalone` stops after this one.
 
 **After planning completes successfully**, auto-proceed to the next phase unless `--standalone` was specified:
 

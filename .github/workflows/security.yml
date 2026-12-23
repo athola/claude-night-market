@@ -43,6 +43,16 @@ jobs:
       run: |
         source .venv/bin/activate
         bandit -c pyproject.toml -r . -f json -o bandit-report.json || true
+        bandit -c bandit-tests.toml -r tests plugins/*/tests -f json -o bandit-tests-report.json || true
+        # The later steps read one report, so the tests profile joins it.
+        python - <<'PY'
+        import json
+        from pathlib import Path
+        report = Path("bandit-report.json")
+        merged = json.loads(report.read_text())
+        merged["results"] += json.loads(Path("bandit-tests-report.json").read_text())["results"]
+        report.write_text(json.dumps(merged))
+        PY
 
     - name: Convert Bandit JSON to SARIF
       if: always()
@@ -194,3 +204,4 @@ jobs:
       run: |
         source .venv/bin/activate
         bandit -c pyproject.toml -r . -lll -iii -f txt
+        bandit -c bandit-tests.toml -r tests plugins/*/tests -lll -iii -f txt

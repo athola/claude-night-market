@@ -25,16 +25,14 @@ class TestRuleResult:
         result = RuleResult(matched=True, rule=rule, action="block", message="Test")
 
         assert result.should_block() is True
-        assert result.should_warn() is False
 
-    def test_should_warn_when_warn_action(self) -> None:
-        """Should return True for warn action when matched."""
+    def test_warn_action_does_not_block(self) -> None:
+        """Should not block for a matched warn action."""
         rule = RuleConfig(
             name="test", enabled=True, event="bash", pattern="test", action="warn"
         )
         result = RuleResult(matched=True, rule=rule, action="warn", message="Test")
 
-        assert result.should_warn() is True
         assert result.should_block() is False
 
     def test_no_action_when_not_matched(self) -> None:
@@ -45,7 +43,6 @@ class TestRuleResult:
         result = RuleResult(matched=False, rule=rule, action="block", message="Test")
 
         assert result.should_block() is False
-        assert result.should_warn() is False
 
 
 class TestRuleEngine:

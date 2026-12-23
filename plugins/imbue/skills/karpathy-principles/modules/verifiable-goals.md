@@ -120,7 +120,7 @@ Original: Add rate limiting to the API.
 
 Reformulated:
   Success signal (step 1): the 11th request to
-    /signup in 60 seconds returns 429.
+    the signup endpoint in 60 seconds returns 429.
   Test: a curl loop in CI plus a pytest that
     simulates 11 sequential calls.
   Out of scope (this step): Redis backend,

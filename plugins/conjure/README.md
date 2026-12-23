@@ -162,6 +162,30 @@ uv run python scripts/usage_logger.py --validate
 uv run python scripts/usage_logger.py --status
 ```
 
+### War Room Panel
+
+`/attune:war-room` seats external models beside the session. This entry
+point reaches those seats with the registry's argv, environment and
+credential checks. The session answers the native seats itself. A seat
+that cannot be reached is reported as unavailable, never filled by
+Claude, unless `--allow-haiku-fallback` is passed.
+
+```bash
+# Seats for a mode, and whether each can answer (no model call)
+python3 -m scripts.war_room panel --mode full_council
+
+# One prompt to external seats in parallel; JSON answers and failures
+python3 -m scripts.war_room consult --seat red_team --seat scout \
+  --prompt-file prompt.txt
+
+# Borda count of ballots ({"voter": "1. COA_A - ...", ...})
+python3 -m scripts.war_room tally --ballots ballots.json COA_A COA_B
+
+# Reversibility Score (five 1-5 scores) and the mode it routes to
+python3 -m scripts.war_room assess --reversal-cost 2 --time-lock-in 3 \
+  --blast-radius 2 --information-loss 2 --reputation-impact 1
+```
+
 ### In Claude Code
 
 Use skills directly in chat:

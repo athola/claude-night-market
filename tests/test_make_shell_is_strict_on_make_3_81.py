@@ -26,10 +26,11 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 INCLUDES = [
+    ROOT / "plugins/abstract/config/make/base.mk",
     ROOT / "plugins/abstract/config/make/common.mk",
     ROOT / "plugins/abstract/config/make/markdown-only.mk",
 ]
-STANDALONE = [ROOT / "Makefile", ROOT / "plugins/phantom/Makefile"]
+STANDALONE = [ROOT / "Makefile"]
 
 pytestmark = pytest.mark.skipif(shutil.which("make") is None, reason="needs make")
 
@@ -66,8 +67,14 @@ def test_the_include_no_longer_declares_oneshell(include: Path) -> None:
 
 @pytest.mark.parametrize("makefile", STANDALONE, ids=lambda p: str(p.relative_to(ROOT)))
 def test_standalone_makefiles_set_the_flags_for_3_81(makefile: Path) -> None:
-    """These two include neither shared .mk, so each carries the guard."""
+    """The root Makefile includes no shared .mk, so it carries the guard."""
     text = makefile.read_text()
     guard = text.index("ifneq ($(filter 3.7% 3.80 3.81")
     block = text[guard : text.index("endif", guard)]
     assert "SHELL := /bin/bash -euo pipefail" in block
+
+
+def test_phantom_takes_the_guard_from_base_mk() -> None:
+    """phantom once carried its own copy; it now includes base.mk."""
+    text = (ROOT / "plugins/phantom/Makefile").read_text()
+    assert "include $(ABSTRACT_DIR)/config/make/base.mk" in text

@@ -5,15 +5,15 @@
 
 .PHONY: ci-build ci-test clean debug-variables demo-commit demo-commit-msg demo-create-tag \
 	demo-do-issue demo-fix-pr demo-fix-workflow demo-git-catchup demo-git-workspace demo-merge-docs \
-	demo-pr demo-pr-prep demo-pr-review demo-prepare-pr demo-rename demo-resolve-threads demo-resume \
+	demo-pr-prep demo-pr-review demo-prepare-pr demo-resolve-threads \
 	demo-skills demo-update-dependencies demo-update-docs demo-update-plugins demo-update-readme \
 	demo-update-tests demo-update-tutorial demo-update-version deps docs help install \
 	install-hooks plugin-check profile-test qa quick-check status test test-all test-bdd \
 	test-commit-msg test-cov test-create-tag test-do-issue test-fix-pr test-fix-workflow test-git \
 	test-git-catchup test-integration test-merge-docs test-pr test-pr-review test-prepare-pr \
-	test-rename test-resolve-threads test-resume test-update-dependencies test-update-docs \
+	test-resolve-threads test-update-dependencies test-update-docs \
 	test-update-plugins test-update-readme test-update-tests test-update-tutorial test-update-version \
-	watch-test demo-sanctum-commands
+	watch-test demo-sanctum-commands validate-structure
 
 # Plugin-specific variables
 SRC_DIRS ?= src tests
@@ -27,6 +27,7 @@ TEST_UNIT_ARGS := -m "unit or not integration"
 # Include shared configuration from abstract plugin
 ABSTRACT_DIR := ../abstract
 include $(ABSTRACT_DIR)/config/make/common.mk
+CLEAN_EXTRA := security-report.json junit.xml
 include $(ABSTRACT_DIR)/config/make/python.mk
 
 # Prevent parallel execution for targets that share resources
@@ -39,10 +40,10 @@ help: ## Show this help message
 
 # ---------- Installation ----------
 install: ## Install development dependencies
-	uv sync --dev
+	$(UV) sync --dev
 
 deps: ## Sync dependencies
-	uv sync
+	$(UV) sync
 
 # ---------- Testing ----------
 test: ## Run all tests
@@ -71,7 +72,7 @@ ci-test: ## Run tests in CI mode
 	$(PYTEST) --cov=src/sanctum --cov-report=xml --cov-report=term --junit-xml=junit.xml
 
 ci-build: ## Build package for CI
-	uv build
+	$(UV) build
 
 # ---------- Development Helpers ----------
 watch-test: ## Watch for changes and run tests
@@ -98,18 +99,14 @@ docs: ## Generate documentation
 
 install-hooks: ## Install pre-commit hooks
 	@echo "Installing pre-commit hooks..."
-	@if [ -f .pre-commit-config.yaml ]; then \
-		uv run pre-commit install; \
+	@top=$$(git rev-parse --show-toplevel 2>/dev/null) || { echo "Not inside a git repository"; exit 1; }; \
+	if [ -f "$$top/.pre-commit-config.yaml" ]; then \
+		cd "$$top" && $(UV_RUN) pre-commit install; \
 	else \
-		echo "Create .pre-commit-config.yaml first"; \
+		echo "No .pre-commit-config.yaml at $$top"; exit 1; \
 	fi
 
 # ---------- Maintenance ----------
-clean: ## Clean up generated files
-	rm -rf .pytest_cache htmlcov .coverage .mypy_cache .ruff_cache dist build security-report.json junit.xml 2>/dev/null || true
-	find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
-	find . -type f -name "*.pyc" -delete 2>/dev/null || true
-
 status: ## Show project overview
 	@echo "Sanctum Plugin Status:"
 	@echo "Skills:   $$(find skills/ -name 'SKILL.md' 2>/dev/null | wc -l)"
@@ -124,12 +121,12 @@ demo-commit: ## Demo commit message generation workflow
 	@echo ""
 	@echo "Step 1: Gather context"
 	@out=$$(git status --short) || out=""; \
-	if [ -n "$$out" ]; then printf '%s\n' "$$out" | head -10; \
+	if [ -n "$$out" ]; then printf '%s\n' "$$out" | sed -n '1,10p'; \
 	else echo "(no changes)"; fi
 	@echo ""
 	@echo "Step 2: Analyze changes"
 	@out=$$(git diff --stat HEAD 2>/dev/null) || out=""; \
-	if [ -n "$$out" ]; then printf '%s\n' "$$out" | head -10; \
+	if [ -n "$$out" ]; then printf '%s\n' "$$out" | sed -n '1,10p'; \
 	else echo "(no staged changes)"; fi
 	@echo ""
 	@echo "Step 3: Generate commit message format"
@@ -196,6 +193,9 @@ demo-skills: ## Validate sanctum skill structure
 		fi; \
 	done; exit $$fail
 
+validate-structure: ## Check plugin.json paths and agent, skill, command frontmatter (PLUGIN=dir)
+	$(UV_RUN) python -m sanctum.validators $(or $(PLUGIN),.)
+
 plugin-check: demo-commit demo-pr-prep demo-git-workspace demo-skills ## Run all demo workflows
 	@echo ""
 	@echo "=== Sanctum Plugin Check Complete ==="
@@ -204,28 +204,6 @@ plugin-check: demo-commit demo-pr-prep demo-git-workspace demo-skills ## Run all
 Makefile.local:;
 -include Makefile.local
 
-demo-rename: ## Demo rename command
-	@echo "=== rename Demo ==="
-	@echo ""
-	@echo "Command: /rename"
-	@echo "Plugin: sanctum"
-	@echo ""
-	@echo "This demonstrates rename usage."
-	@echo "Execute manually in Claude Code for full functionality."
-	@echo ""
-	@echo "Use /rename for full workflow."
-
-
-demo-resume: ## Demo resume command
-	@echo "=== resume Demo ==="
-	@echo ""
-	@echo "Command: /resume"
-	@echo "Plugin: sanctum"
-	@echo ""
-	@echo "This demonstrates resume usage."
-	@echo "Execute manually in Claude Code for full functionality."
-	@echo ""
-	@echo "Use /resume for full workflow."
 
 
 demo-git-catchup: ## Demo git-catchup command
@@ -247,7 +225,7 @@ demo-commit-msg: ## Demo commit-msg command (LIVE)
 	@echo ""
 	@out=$$(git log --oneline -1 2>/dev/null) \
 		|| out='Commit-msg: Generates conventional commit messages'; \
-	printf '%s\n' "$$out" | head -1
+	printf '%s\n' "$$out" | sed -n '1p'
 	@echo ""
 	@echo "Use /commit-msg for full workflow."
 
@@ -288,17 +266,6 @@ demo-fix-pr: ## Demo fix-pr command
 	@echo "Use /fix-pr for full workflow."
 
 
-demo-pr: ## Demo pr command
-	@echo "=== pr Demo ==="
-	@echo ""
-	@echo "Command: /pr"
-	@echo "Plugin: sanctum"
-	@echo ""
-	@echo "This demonstrates pr usage."
-	@echo "Execute manually in Claude Code for full functionality."
-	@echo ""
-	@echo "Use /pr for full workflow."
-
 
 demo-update-docs: ## Demo update-docs command
 	@echo "=== update-docs Demo ==="
@@ -324,18 +291,12 @@ demo-update-readme: ## Demo update-readme command
 	@echo "Use /update-readme for full workflow."
 
 
-demo-sanctum-commands: demo-rename demo-resume demo-git-catchup demo-commit-msg demo-do-issue demo-fix-workflow demo-fix-pr demo-pr demo-update-docs demo-update-readme ## Run all sanctum documented command demos
+demo-sanctum-commands: demo-git-catchup demo-commit-msg demo-do-issue demo-fix-workflow demo-fix-pr demo-update-docs demo-update-readme ## Run all sanctum documented command demos
 	@echo ""
 	@echo "=== Sanctum All Commands Demo Complete ==="
-	@echo "Ran 10 documented commands"
+	@echo "Ran 7 documented commands"
 	@echo ""
 
-
-test-rename: ## Test rename command (not applicable: skill-only, no unit tests)
-	@echo "Not applicable: rename is a skill-only command with no unit tests"
-
-test-resume: ## Test resume command (not applicable: skill-only, no unit tests)
-	@echo "Not applicable: resume is a skill-only command with no unit tests"
 
 test-git-catchup: ## Test git-catchup command (runs git workspace tests)
 	$(PYTEST) tests/test_git_workspace_review.py -v
@@ -352,7 +313,7 @@ test-fix-workflow: ## Test fix-workflow command (not applicable: skill-only, no 
 test-fix-pr: ## Test fix-pr command (runs fix-pr war room tests)
 	$(PYTEST) tests/test_fix_pr_war_room.py -v
 
-test-pr: ## Test pr command (runs PR prep and review tests)
+test-pr: ## Run the PR prep and review workflow tests
 	$(PYTEST) tests/test_pr_prep.py tests/test_pr_review_workflow.py -v
 
 test-update-docs: ## Test update-docs command (runs doc update workflow tests)

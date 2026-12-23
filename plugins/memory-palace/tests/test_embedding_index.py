@@ -65,7 +65,7 @@ class TestMP008JaccardDeadCodeRemoved:
     def test_stored_texts_attribute_removed_from_init(self) -> None:
         """__init__ must not assign self._stored_texts.
 
-        _stored_texts was populated only by add_text which is a no-op in
+        _stored_texts was never populated by any code path in
         FAISS mode, making the attribute permanently empty and misleading.
         """
         tree = self._dedup_source()

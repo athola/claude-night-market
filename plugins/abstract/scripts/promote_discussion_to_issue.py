@@ -16,7 +16,6 @@ Features:
 from __future__ import annotations
 
 import json
-import subprocess  # noqa: F401 - retained for legacy callers, gh now uses git_platform
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path

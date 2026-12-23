@@ -355,3 +355,36 @@ class TestMainEntryPoint:
         assert "MANDATORY" not in additional_context
         assert "YOU MUST" not in additional_context
         assert "BLOCKING" not in additional_context
+
+
+class TestSubagentCalls:
+    """Feature: A subagent's tool call does not speak for its parent.
+
+    Measured on Claude Code 2.1.347: a PreToolUse hook inside a subagent
+    receives the parent's ``session_id`` and ``transcript_path``, plus the
+    subagent's ``agent_id`` and ``agent_type``. The hook measured the
+    parent's transcript, told the subagent the parent's usage, and marked
+    the band announced, so the parent never heard it.
+    """
+
+    @pytest.mark.bdd
+    @pytest.mark.unit
+    def test_a_subagent_call_leaves_the_parents_band_unspent(
+        self, context_warning_full_module, monkeypatch, tmp_path
+    ) -> None:
+        """Scenario: the subagent is silent and the parent still hears it."""
+        monkeypatch.setenv("CLAUDE_CONTEXT_USAGE", "0.45")
+        monkeypatch.setenv("CONSERVE_STATE_DIR", str(tmp_path))
+
+        def run(payload: dict) -> str:
+            monkeypatch.setattr("sys.stdin", StringIO(json.dumps(payload)))
+            captured = StringIO()
+            monkeypatch.setattr("builtins.print", captured.write)
+            assert context_warning_full_module.main() == 0
+            return captured.getvalue()
+
+        parent = {"session_id": "s-1", "hook_event_name": "PreToolUse"}
+        sub = dict(parent, agent_id="a-1", agent_type="general-purpose")
+
+        assert "additionalContext" not in run(sub)
+        assert "WARNING" in run(parent)

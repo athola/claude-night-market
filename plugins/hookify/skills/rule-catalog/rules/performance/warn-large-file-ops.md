@@ -17,7 +17,7 @@ You're writing a large amount of data (>10KB) in a single operation.
 - High token usage in context
 - Slower Claude responses
 - Memory pressure
-- Network bandwidth
+- Slow transfer when the file crosses a network mount
 
 **Better approaches:**
 
@@ -45,9 +45,9 @@ with open("generated.py", "w") as f:
 
 **Resource monitoring:**
 ```bash
-# Check file sizes
-/conserve:analyze-resources
+# Find oversized files
+/conserve:bloat-scan
 
-# Monitor token usage
-/conserve:token-usage
+# Check context usage
+/conserve:optimize-context
 ```

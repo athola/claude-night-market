@@ -6,7 +6,7 @@ action: block
 conditions:
   - field: command
     operator: regex_match
-    pattern: git\s+(reset\s+--hard|checkout\s+--\s+\.|checkout\s+\.(?=\s|$)|restore\s+\.(?=\s|$)|checkout\s+HEAD\s+--|checkout\s+\S+\s+--\s|restore\s+--source|clean\s+(?:-\w+\s+)*-(?![a-zA-Z]*n)[a-zA-Z]*f|stash\s+drop|branch\s+-D|reflog\s+expire|gc\s+--prune)
+    pattern: git(?:\s+-[Cc]\s+\S+|\s+--(?:git-dir|work-tree|namespace)(?:=|\s+)\S+|\s+--?(?![Cc]\s)[A-Za-z][\w.-]*(?:=\S+)?)*\s+(reset\s+--hard|checkout\s+--\s+\.|checkout\s+\.(?=\s|$)|restore\s+\.(?=\s|$)|checkout\s+HEAD\s+--|checkout\s+\S+\s+--\s|restore\s+--source|clean\s+(?:-\w+\s+)*-(?![a-zA-Z]*n)[a-zA-Z]*f|clean(?![^;&|\n]*\s(?:-[a-zA-Z]*n[a-zA-Z]*|--dry-run)(?=\s|$))[^;&|\n]*\s--force\b|stash\s+drop|branch\s+-D|reflog\s+expire|gc\s+--prune)
 ---
 
 Uncommitted work represents someone's thinking.

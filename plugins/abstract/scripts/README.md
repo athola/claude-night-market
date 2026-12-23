@@ -47,12 +47,9 @@ All scripts use the centralized `abstract` package for shared functionality:
 
 ```python
 from abstract.config import AbstractConfig
-from abstract.utils import (
-    find_skill_files,
-    load_skill_file,
-    estimate_tokens,
-    parse_yaml_frontmatter,
-)
+from abstract.frontmatter import FrontmatterProcessor
+from abstract.tokens import estimate_text_tokens
+from abstract.utils import find_skill_files, load_skill_file
 ```
 
 See `src/abstract/README.md` for available modules and `docs/python-structure.md` for why the package uses a `src/` layout.

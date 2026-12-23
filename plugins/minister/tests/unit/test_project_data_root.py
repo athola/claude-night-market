@@ -32,6 +32,14 @@ from minister.project_tracker import (
 )
 
 
+def _plugin(path: Path, *, src: bool = True) -> Path:
+    """Make ``path`` a plugin directory: a manifest dir, and ``src`` if asked."""
+    (path / ".claude-plugin").mkdir(parents=True, exist_ok=True)
+    if src:
+        (path / "src").mkdir(exist_ok=True)
+    return path
+
+
 @pytest.fixture(autouse=True)
 def _no_host_data_dir(monkeypatch: pytest.MonkeyPatch) -> None:
     """Clear the host variable so derivation is what these tests cover."""
@@ -186,9 +194,8 @@ class TestLeylineBootstrap:
         THEN the sibling path is returned.
         """
         plugins = tmp_path / "plugins"
-        (plugins / "leyline" / "src").mkdir(parents=True)
-        plugin_root = plugins / "minister"
-        plugin_root.mkdir()
+        _plugin(plugins / "leyline")
+        plugin_root = _plugin(plugins / "minister", src=False)
 
         assert _leyline_src(plugin_root) == plugins / "leyline" / "src"
 
@@ -203,9 +210,8 @@ class TestLeylineBootstrap:
         ``plugins/cache/<marketplace>/<name>/<version>/src``.
         """
         marketplace = tmp_path / "plugins" / "cache" / "claude-night-market"
-        (marketplace / "leyline" / "1.9.18" / "src").mkdir(parents=True)
-        plugin_root = marketplace / "minister" / "1.9.18"
-        plugin_root.mkdir(parents=True)
+        _plugin(marketplace / "leyline" / "1.9.18")
+        plugin_root = _plugin(marketplace / "minister" / "1.9.18", src=False)
 
         assert _leyline_src(plugin_root) == (marketplace / "leyline" / "1.9.18" / "src")
 
@@ -218,9 +224,8 @@ class TestLeylineBootstrap:
         """
         marketplace = tmp_path / "plugins" / "cache" / "claude-night-market"
         for version in ("1.9.9", "1.9.17"):
-            (marketplace / "leyline" / version / "src").mkdir(parents=True)
-        plugin_root = marketplace / "minister" / "1.9.17"
-        plugin_root.mkdir(parents=True)
+            _plugin(marketplace / "leyline" / version)
+        plugin_root = _plugin(marketplace / "minister" / "1.9.17", src=False)
 
         assert _leyline_src(plugin_root) == (marketplace / "leyline" / "1.9.17" / "src")
 
@@ -235,9 +240,8 @@ class TestLeylineBootstrap:
         """
         marketplace = tmp_path / "plugins" / "cache" / "claude-night-market"
         for version in ("1.10.0", "1.10.1-rc1"):
-            (marketplace / "leyline" / version / "src").mkdir(parents=True)
-        plugin_root = marketplace / "minister" / "1.10.0"
-        plugin_root.mkdir(parents=True)
+            _plugin(marketplace / "leyline" / version)
+        plugin_root = _plugin(marketplace / "minister" / "1.10.0", src=False)
 
         assert _leyline_src(plugin_root) == (
             marketplace / "leyline" / "1.10.1-rc1" / "src"
@@ -252,10 +256,26 @@ class TestLeylineBootstrap:
         THEN None is returned, so the caller takes its documented
         fallback instead of inserting a path that does not exist.
         """
-        plugin_root = tmp_path / "plugins" / "minister"
-        plugin_root.mkdir(parents=True)
+        plugin_root = _plugin(tmp_path / "plugins" / "minister", src=False)
 
         assert _leyline_src(plugin_root) is None
+
+    def test_a_leftover_directory_without_a_manifest_is_skipped(
+        self, tmp_path: Path
+    ) -> None:
+        """GIVEN a real leyline 1.9.17 and a stray 1.99.0 holding only src.
+
+        WHEN the source is located
+        THEN the installed plugin wins: a directory with no
+        ``.claude-plugin`` manifest is not an install, however high its
+        version reads.
+        """
+        marketplace = tmp_path / "plugins" / "cache" / "claude-night-market"
+        _plugin(marketplace / "leyline" / "1.9.17")
+        (marketplace / "leyline" / "1.99.0" / "src").mkdir(parents=True)
+        plugin_root = _plugin(marketplace / "minister" / "1.9.17", src=False)
+
+        assert _leyline_src(plugin_root) == (marketplace / "leyline" / "1.9.17" / "src")
 
 
 class TestFallbackWithoutLeyline:

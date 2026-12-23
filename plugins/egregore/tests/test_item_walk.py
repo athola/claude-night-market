@@ -18,6 +18,7 @@ import claude_babysitter
 import night_run
 import pytest
 import window
+import worktree_git
 from budget import Budget, load_budget
 from handoff_gate import Handoff
 
@@ -786,7 +787,7 @@ class TestScopeSeesFilesTheImplementerCreates:
         """
         runner = FakeRunner({"git status --porcelain": (0, "?? .github/\n")})
 
-        night_run._untracked(runner, tmp_path)
+        worktree_git.untracked(runner, tmp_path)
 
         listing = [c for c in runner.calls if "git status" in c]
         assert listing and "-uall" in listing[0]
@@ -1020,6 +1021,27 @@ class TestQuotaClassificationReadsTheRightThing:
             babysitter=passing_sitter,
         )
 
+        assert not result.status.startswith("parked_rate")
+
+    @pytest.mark.parametrize(
+        "output",
+        [
+            "E       assert 'rate limit' in 'timeout'\n1 failed",
+            "E       AssertionError: quota exceeded message missing\n1 failed",
+            "FAILED tests/test_client.py::test_anthropic_rate limit retry\n",
+        ],
+    )
+    def test_ordinary_failure_words_do_not_park(
+        self, tmp_path: Path, output: str
+    ) -> None:
+        """A red test that says "rate limit", "quota" or "anthropic" fails the item."""
+        result = night_run.run_item(
+            HANDOFF,
+            [mktask("T1", [], expect="pass")],
+            tmp_path,
+            FakeRunner({"pytest": (1, output)}),
+            babysitter=passing_sitter,
+        )
         assert not result.status.startswith("parked_rate")
 
 

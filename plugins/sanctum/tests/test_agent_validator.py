@@ -67,28 +67,6 @@ def test_validate_file_missing(tmp_path) -> None:
     assert result.agent_name == "missing"
 
 
-def test_extracts_tools_from_list() -> None:
-    content = """# Agent
-
-## Tools
-- Bash
-- Docker
-"""
-    tools = AgentValidator.extract_tools(content)
-    assert tools == ["Bash", "Docker"]
-
-
-def test_extracts_capabilities() -> None:
-    content = """# Agent
-
-## Capabilities
-- Analyze logs
-- Generate reports
-"""
-    caps = AgentValidator.extract_capabilities(content)
-    assert caps == ["Analyze logs", "Generate reports"]
-
-
 def test_validate_content_sets_agent_name_from_heading() -> None:
     content = """# Data Agent
 
@@ -102,3 +80,12 @@ def test_validate_content_sets_agent_name_from_heading() -> None:
 
     assert result.agent_name == "Data Agent"
     assert result.is_valid is True
+
+
+def test_a_missing_heading_is_a_warning() -> None:
+    """The agent still loads, so only the convention is reported."""
+    result = AgentValidator.validate_content("## Capabilities\n\n## Tools\n")
+
+    assert result.is_valid is True
+    assert result.warnings == ["Missing main heading (# Agent Name)"]
+    assert result.agent_name is None

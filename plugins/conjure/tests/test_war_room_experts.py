@@ -140,7 +140,7 @@ class TestCommandResolution:
         https://platform.minimax.io/docs/faq/models.md
         """
         service = delegation_services.SERVICES["minimax"]
-        assert service.default_model == "MiniMax-M3.1-Flash"
+        assert service.default_model == "MiniMax-M4"
         assert service.large_context_model == "MiniMax-M4"
         assert service.fast_response_model == "MiniMax-M3.1-Flash"
 

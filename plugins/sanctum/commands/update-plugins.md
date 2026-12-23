@@ -181,8 +181,8 @@ This command complements:
 - `/validate-plugin` - Validates overall plugin structure
 - `pensive:skill-review` - Analyzes skill performance
   metrics (invoked in Phase 2 module)
-- `/skill-logs` - Surfaces recent failures (invoked in
-  Phase 2 module)
+- `pensive:skill-history` - Surfaces recent failures
+  (invoked in Phase 2 module)
 - `/fix-workflow` - Implements improvements for identified
   issues
 - `memory-palace:knowledge-intake` - Evaluates queue items
@@ -195,7 +195,8 @@ This command complements:
 - `capabilities-reference.md` - Central capability listing
 - `pensive:skill-review` - Performance analysis and
   recommendations
-- `/skill-logs` - Execution history and failure patterns
+- `pensive:skill-history` - Execution history and
+  failure patterns
 - `/fix-workflow` - Workflow improvement retrospectives
 - `memory-palace:knowledge-intake` - Queue evaluation
   criteria

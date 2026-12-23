@@ -10,12 +10,19 @@ import os
 import sys
 from pathlib import Path
 
+# Hooks import helpers kept in scripts/, as pytest does through
+# pythonpath. Every hook imports this module first, so the path is set
+# before those imports run.
+SCRIPTS_DIR = Path(__file__).resolve().parent.parent / "scripts"
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+
 
 def consume_stdin() -> None:
     """Consume and discard stdin JSON payload."""
     try:
         json.load(sys.stdin)
-    except (json.JSONDecodeError, ValueError):
+    except ValueError:
         pass
 
 
@@ -28,7 +35,7 @@ def read_stdin_payload() -> dict:
     """
     try:
         payload = json.load(sys.stdin)
-    except (json.JSONDecodeError, ValueError):
+    except ValueError:
         return {}
     return payload if isinstance(payload, dict) else {}
 
@@ -37,7 +44,7 @@ def load_manifest_data(manifest_path: Path) -> dict | None:
     """Load and parse manifest JSON, returning None on failure."""
     try:
         data = json.loads(manifest_path.read_text())
-    except (json.JSONDecodeError, OSError, ValueError):
+    except (OSError, ValueError):
         return None
     return data if isinstance(data, dict) else None
 

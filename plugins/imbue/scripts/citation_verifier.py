@@ -181,8 +181,10 @@ def verify_finding(
     if error is not None:
         return CitationResult(finding.id, "FAILED", error)
     # _validate_and_read returns an error unless finding.line is a valid
-    # in-range int, so it is non-None past this point.
-    assert finding.line is not None
+    # in-range int, so None here means that contract broke.
+    if finding.line is None:
+        msg = f"{finding.id}: _validate_and_read passed a finding with no line"
+        raise RuntimeError(msg)
 
     # 1-indexed line -> 0-indexed slice, inclusive +/- window.
     total = len(source_lines)
@@ -334,7 +336,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     try:
         findings = load_findings(args.findings)
-    except (json.JSONDecodeError, ValueError) as exc:
+    except ValueError as exc:
         print(f"ERROR: could not parse findings file: {exc}", file=sys.stderr)
         return 2
 

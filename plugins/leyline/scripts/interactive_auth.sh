@@ -342,8 +342,9 @@ EOF
       fi
       ;;
     3)
+      # Distinct from a failed login, so ensure_auth stops asking.
       printf '%s\n' "Workflow cancelled."
-      return 1
+      return 2
       ;;
     *)
       printf '%s\n' "❌ Invalid choice"
@@ -465,7 +466,14 @@ ensure_auth() {
     printf '%s\n' "🔐 ${service} authentication required (attempt ${attempt}/${AUTH_MAX_ATTEMPTS})" >&2
 
     if [[ "${service}" == "github" ]]; then
-      prompt_github_auth >&2 || continue
+      local prompt_status=0
+      prompt_github_auth >&2 || prompt_status=$?
+      if [[ "${prompt_status}" -eq 2 ]]; then
+        return 1
+      fi
+      if [[ "${prompt_status}" -ne 0 ]]; then
+        continue
+      fi
     else
       prompt_service_auth "${service}" >&2 || continue
     fi

@@ -11,7 +11,7 @@ import gauntlet.communities as comms
 from gauntlet.communities import (
     _leiden_communities,
     _subdivide_community,
-    calculate_cohesion,
+    cohesion_by_community,
     detect_communities,
     get_architecture_overview,
 )
@@ -156,7 +156,7 @@ class TestCalculateCohesion:
             GraphEdge(kind=EdgeKind.CALLS, source_qn="b", target_qn="c"),
             GraphEdge(kind=EdgeKind.CALLS, source_qn="a", target_qn="c"),
         ]
-        cohesion = calculate_cohesion(community_qns, edges)
+        cohesion = cohesion_by_community([community_qns], edges)[0]
         assert cohesion == 1.0
 
     @pytest.mark.unit
@@ -173,13 +173,13 @@ class TestCalculateCohesion:
             GraphEdge(kind=EdgeKind.CALLS, source_qn="b", target_qn="a"),
             GraphEdge(kind=EdgeKind.CALLS, source_qn="a", target_qn="external"),
         ]
-        cohesion = calculate_cohesion(community_qns, edges)
+        cohesion = cohesion_by_community([community_qns], edges)[0]
         assert 0.6 <= cohesion <= 0.7
 
     @pytest.mark.unit
     def test_no_edges_zero_cohesion(self) -> None:
         """Empty edge list gives 0.0 cohesion."""
-        cohesion = calculate_cohesion({"a"}, [])
+        cohesion = cohesion_by_community([{"a"}], [])[0]
         assert cohesion == 0.0
 
 
@@ -565,3 +565,60 @@ class TestCouplingWarnings:
 
         assert [w["communities"] for w in warnings] == [["A", "B"]]
         assert warnings[0]["coupling_strength"] == crossings
+
+
+class _CountingEdges:
+    """An edge list that counts how many times it is walked."""
+
+    def __init__(self, edges: list[GraphEdge]) -> None:
+        self.edges = edges
+        self.walks = 0
+
+    def __iter__(self):
+        self.walks += 1
+        return iter(self.edges)
+
+
+class TestCohesionIsOnePass:
+    """Cohesion for every community comes from one walk of the edges.
+
+    A walk per community made detection cost communities times edges,
+    31.6 s on a large repo against a 10 s hook budget.
+    """
+
+    @staticmethod
+    def _graph() -> tuple[list[set[str]], list[GraphEdge]]:
+        communities = [{f"c{c}n{i}" for i in range(4)} for c in range(6)]
+        names = sorted(set().union(*communities)) + ["file.py", "orphan"]
+        edges = [
+            GraphEdge(kind=EdgeKind.CALLS, source_qn=a, target_qn=b)
+            for i, a in enumerate(names)
+            for b in names[i + 1 :: 3]
+        ]
+        return communities, edges
+
+    @pytest.mark.unit
+    def test_matches_the_per_community_calculation(self) -> None:
+        communities, edges = self._graph()
+        ignore = {"file.py"}
+        expected = [
+            cohesion_by_community([c], edges, ignore_qns=ignore)[0] for c in communities
+        ]
+        assert cohesion_by_community(communities, edges, ignore_qns=ignore) == expected
+
+    @pytest.mark.unit
+    def test_walks_the_edges_once(self) -> None:
+        communities, edges = self._graph()
+        counted = _CountingEdges(edges)
+        cohesion_by_community(communities, counted)
+        assert counted.walks == 1
+
+    @pytest.mark.unit
+    def test_an_overlapping_node_counts_for_each_community(self) -> None:
+        communities = [{"a", "b"}, {"b", "c"}]
+        edges = [
+            GraphEdge(kind=EdgeKind.CALLS, source_qn="a", target_qn="b"),
+            GraphEdge(kind=EdgeKind.CALLS, source_qn="b", target_qn="c"),
+        ]
+        expected = [cohesion_by_community([c], edges)[0] for c in communities]
+        assert cohesion_by_community(communities, edges) == expected

@@ -26,13 +26,12 @@ _log = logging.getLogger(__name__)
 
 def load_bank(data_dir: Path | None = None) -> list[BankProblem]:
     """Load all problems from YAML files in the data directory."""
-    if not _HAS_YAML:
+    if not _HAS_YAML or _yaml is None:
         # Without PyYAML installed we cannot parse the problem bank;
         # callers see an empty list and the gauntlet falls back to its
         # built-in challenge generator. Issue #518.
         _log.warning("PyYAML unavailable; problem bank cannot be loaded")
         return []
-    assert _yaml is not None  # noqa: S101 - narrowing for type-checker; guarded by _HAS_YAML
     directory = data_dir or _DEFAULT_DATA_DIR
     problems: list[BankProblem] = []
     for yaml_file in sorted(directory.glob("*.yaml")):
@@ -99,9 +98,8 @@ def bank_problem_to_challenge(problem: BankProblem) -> Challenge:
 
 def load_manifest(data_dir: Path | None = None) -> dict[str, Any]:
     """Load the problem bank manifest with category metadata."""
-    if not _HAS_YAML:
+    if not _HAS_YAML or _yaml is None:
         return {}
-    assert _yaml is not None  # noqa: S101 - narrowing for type-checker; guarded by _HAS_YAML
     directory = data_dir or _DEFAULT_DATA_DIR
     manifest_path = directory / "_manifest.yaml"
     if not manifest_path.exists():

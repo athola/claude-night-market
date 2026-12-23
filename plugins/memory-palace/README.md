@@ -87,7 +87,6 @@ Skill(memory-palace:knowledge-intake)
 | `/garden` | Manage digital gardens and metrics. |
 | `/navigate` | Search and navigate across palaces. |
 | `/review-room` | Manage PR review knowledge in project palaces. |
-| `/skill-logs` | View and manage skill execution memories. |
 
 ## Agents
 
@@ -121,7 +120,7 @@ memory-palace/
 ├── .claude-plugin/
 │   └── plugin.json
 ├── skills/              # 9 skills (see Skills table above)
-├── commands/            # 5 commands (palace, garden, navigate, review-room, skill-logs)
+├── commands/            # 4 commands (palace, garden, navigate, review-room)
 ├── agents/              # 4 agents (architect, navigator, librarian, curator)
 ├── hooks/               # 6 runtime hooks + setup hook
 ├── src/memory_palace/
@@ -172,8 +171,6 @@ Three gates hold the drain, and they run in `make test`:
   detailed usage, cache modes, palace architecture, and curation workflows
 - [PR Review Chamber](skills/review-chamber/SKILL.md) for review knowledge
   capture
-- [Skill Execution Memory](commands/skill-logs.md) for execution history
-  and metrics
 
 ## Stewardship
 

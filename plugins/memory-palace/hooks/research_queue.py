@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Queue research-heavy sessions for knowledge-corpus review.
 
-``knowledge-intake`` documents a queue at ``docs/knowledge-corpus/queue/``
-fed by this hook. Until now the hook existed only as a specification, so
-the queue the skill told readers to check was never written to. This is
-the implementation of that contract.
+Entries go to ``research-queue/`` under the palace's own data directory
+(``memory_palace.paths.user_data_dir``), never into the project the
+session ran in. An earlier revision wrote to the project's
+``docs/knowledge-corpus/queue/`` whenever that directory existed, which
+left YAML stubs holding the user's prompt inside unrelated repositories
+where they could be committed.
 
 Fires on SessionEnd. A session qualifies when it ran enough web searches
 and its opening prompt reads as research. Both facts come from the
@@ -29,11 +31,18 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+PLUGIN_ROOT = Path(__file__).resolve().parent.parent
+_SRC_DIR = str(PLUGIN_ROOT / "src")
+if _SRC_DIR not in sys.path:
+    sys.path.insert(0, _SRC_DIR)
+
+from memory_palace.paths import user_data_dir
 from shared.frontmatter import render_frontmatter
+from shared.text_utils import SECRET_PATTERN
 from shared.web_tools import is_web_tool
 
 MIN_WEB_SEARCHES = 3
-QUEUE_DIR = Path("docs") / "knowledge-corpus" / "queue"
+QUEUE_DIR_NAME = "research-queue"
 MAX_ENTRY_BYTES = 100_000
 
 
@@ -53,14 +62,6 @@ RESEARCH_CUES = (
     "comparison",
     "evaluation",
     "find tools",
-)
-
-# Redaction, not detection: anything shaped like a credential is dropped
-# before it can be written to a file that outlives the session.
-SECRET_PATTERN = re.compile(
-    r"((?<![A-Za-z0-9])sk-[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}"
-    r"|api[_-]?key\s*[:=]\s*\S+|(?:pass(?:word|wd)?|secret|token)\s*[:=]\s*\S+)",
-    re.IGNORECASE,
 )
 
 
@@ -213,13 +214,18 @@ def _render(
     )
 
 
+def queue_directory() -> Path:
+    """Return the queue directory, inside the palace's own data root."""
+    return user_data_dir(PLUGIN_ROOT) / QUEUE_DIR_NAME
+
+
 def main() -> None:
     """Write one queue entry when the session qualifies."""
     if os.environ.get("MEMORY_PALACE_AUTO_QUEUE", "").lower() == "false":
         sys.exit(0)
     try:
         payload = json.load(sys.stdin)
-    except (json.JSONDecodeError, ValueError):
+    except ValueError:
         sys.exit(0)
     if not isinstance(payload, dict):
         sys.exit(0)
@@ -229,12 +235,8 @@ def main() -> None:
         sys.exit(0)
 
     session_id = str(payload.get("session_id", ""))
-    # The process cwd follows any cd the session ran; the project root does not.
-    queue_dir = Path(os.environ.get("CLAUDE_PROJECT_DIR") or Path.cwd()) / QUEUE_DIR
-    # Only a repo that keeps a knowledge corpus gets a queue: otherwise a
-    # session ending in $HOME or an unrelated repo got a new docs/ tree
-    # holding the user's prompt, where it could be committed.
-    if not queue_dir.parent.is_dir() or _already_queued(queue_dir, session_id):
+    queue_dir = queue_directory()
+    if _already_queued(queue_dir, session_id):
         sys.exit(0)
 
     now = datetime.now(timezone.utc)

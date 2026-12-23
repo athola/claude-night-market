@@ -478,13 +478,19 @@ class TestParseArxivResponse:
     def test_handles_empty_feed(self) -> None:
         assert parse_arxiv_response("<feed></feed>") == []
 
+    def test_a_body_that_is_not_a_feed_is_an_error(self) -> None:
+        with pytest.raises(ValueError, match="Atom feed"):
+            parse_arxiv_response("<html><body>Rate limited</body></html>")
+
     @pytest.mark.unit
     def test_falls_back_when_title_missing(self) -> None:
         xml = """
+        <feed xmlns="http://www.w3.org/2005/Atom">
         <entry>
           <id>http://arxiv.org/abs/9999.0000</id>
           <summary>no title</summary>
         </entry>
+        </feed>
         """
         out = parse_arxiv_response(xml)
         assert len(out) == 1

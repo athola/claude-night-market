@@ -23,10 +23,6 @@ ifneq ($(filter 3.7% 3.80 3.81,$(firstword $(MAKE_VERSION))),)
 SHELL := /bin/bash -euo pipefail
 endif
 
-# Local tool cache (avoids permission issues with default locations)
-UV_TOOL_DIR ?= $(abspath .)/.uv-tools
-PATH := $(UV_TOOL_DIR)/ruff/bin:$(PATH)
-
 # Plugin directories
 PLUGINS_DIR := plugins
 
@@ -50,8 +46,10 @@ ALL_PLUGIN_NAMES := $(notdir $(ALL_PLUGINS))
 # template that auto-covers any plugin that has a Makefile.
 define plugin_delegation
 .PHONY: $(1)
+# TARGET is resolved here because the sub-make runs inside the plugin
+# directory, where a root-relative path no longer points anywhere.
 $(1)-%:
-	@$$(MAKE) -C $$(PLUGINS_DIR)/$(1) $$*
+	@$$(MAKE) -C $$(PLUGINS_DIR)/$(1) $$* $$(if $$(TARGET),TARGET=$$(abspath $$(TARGET)))
 $(1):
 	@$$(MAKE) -C $$(PLUGINS_DIR)/$(1)
 endef
@@ -178,8 +176,9 @@ lint: ## Check linting on all plugins without rewriting anything (see `fix`)
 	@uv run ruff check plugins/ || (echo "Ruff check failed; run 'make fix'" && exit 1)
 	@echo "Ruff check passed"
 	@echo ""
-	@echo ">>> Running bandit security checks on plugins/..."
-	@uv run bandit --quiet -c pyproject.toml -r plugins/ || (echo "Bandit failed" && exit 1)
+	@echo ">>> Running bandit security checks (production, then tests)..."
+	@uv run bandit --quiet -c pyproject.toml -r . || (echo "Bandit failed" && exit 1)
+	@uv run bandit --quiet -c bandit-tests.toml -r tests plugins/*/tests || (echo "Bandit (tests) failed" && exit 1)
 	@echo "Bandit passed"
 	@echo ""
 	@$(MAKE) --no-print-directory shellcheck
@@ -209,7 +208,7 @@ status: ## Show status of all plugins
 		$(MAKE) -C $$plugin status 2>/dev/null || echo "  (status unavailable)"; \
 	done
 
-prune-plugin-cache: ## Delete plugin cache versions nothing installed points at
+prune-plugin-cache: ## Delete unreferenced plugin cache versions (DRY_RUN=1 to preview)
 	@python3 scripts/prune_plugin_cache.py $(if $(DRY_RUN),--dry-run,)
 
 clean: ## Clean all plugin artifacts
@@ -255,7 +254,7 @@ plugin-check: ## Run demo/dogfood checks across all plugins
 
 check-examples: ## Verify all plugins have proper examples
 	@echo "=== Checking Plugin Examples ==="
-	@python3 tests/integration/test_all_plugin_examples.py --report
+	@python3 scripts/check_plugin_examples.py --report
 	@echo ""
 	@echo "=== Example Check Complete ==="
 
@@ -291,6 +290,16 @@ SKRILLS_VERSION_FILE := plugins/abstract/bin/.skrills-version
 
 .PHONY: skrills-build skrills-install skrills-verify skrills-clean
 
+# Record the installed binary's version and hash for skrills-verify. A
+# binary that cannot print its version fails here rather than being
+# recorded: build and install both end with this, so verify never
+# compares against a hash from an earlier binary.
+define SKRILLS_RECORD
+@"$(SKRILLS_BIN)" --version | head -1 > "$(SKRILLS_VERSION_FILE)"
+@$(SHA256) "$(SKRILLS_BIN)" | cut -d' ' -f1 >> "$(SKRILLS_VERSION_FILE)"
+@echo "Recorded: $(SKRILLS_BIN) ($$(head -1 "$(SKRILLS_VERSION_FILE)"))"
+endef
+
 skrills-build: ## Build skrills from source (requires Rust toolchain)
 	@if [ ! -d "$(SKRILLS_REPO)" ]; then \
 		echo "Error: skrills repo not found at $(SKRILLS_REPO)"; \
@@ -303,9 +312,7 @@ skrills-build: ## Build skrills from source (requires Rust toolchain)
 	@cargo build --manifest-path "$(SKRILLS_REPO)/Cargo.toml" --release -p skrills
 	@cp "$(SKRILLS_REPO)/target/release/skrills" "$(SKRILLS_BIN)"
 	@chmod +x "$(SKRILLS_BIN)"
-	@$(SKRILLS_BIN) --version 2>/dev/null | head -1 > "$(SKRILLS_VERSION_FILE)" || true
-	@$(SHA256) "$(SKRILLS_BIN)" | cut -d' ' -f1 >> "$(SKRILLS_VERSION_FILE)"
-	@echo "Installed: $(SKRILLS_BIN) ($$(cat $(SKRILLS_VERSION_FILE) | head -1))"
+	$(SKRILLS_RECORD)
 
 skrills-install: ## Copy pre-built skrills binary to plugin bin/
 	@if [ -x "$(SKRILLS_REPO)/target/release/skrills" ]; then \
@@ -320,8 +327,9 @@ skrills-install: ## Copy pre-built skrills binary to plugin bin/
 		echo "No skrills binary found. Run 'make skrills-build' or 'cargo install skrills'"; \
 		exit 1; \
 	fi
+	$(SKRILLS_RECORD)
 
-skrills-verify: ## Verify skrills binary hash against pinned version
+skrills-verify: ## Check the skrills binary still matches the hash recorded at build or install
 	@if [ ! -f "$(SKRILLS_VERSION_FILE)" ]; then \
 		echo "No version file. Run 'make skrills-build' first."; exit 1; \
 	fi

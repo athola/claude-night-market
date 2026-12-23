@@ -168,3 +168,107 @@ def test_main_rejects_a_missing_subcommand() -> None:
         triz.main([])
 
     assert raised.value.code == 2
+
+
+# ---------------------------------------------------------------------------
+# --depth: the field and query steps the agent could not run
+# ---------------------------------------------------------------------------
+# The triz-analyst agent was told to pick fields with get_adjacent_fields and
+# build queries with build_cross_domain_search_queries, but it has no shell
+# and analyze emitted neither. Principle suggestions with application hints
+# were promised at deep depth and reached no session either.
+
+
+def test_analyze_without_depth_omits_fields_queries_and_principles() -> None:
+    report = _analyze("--topic", "faster cache with less memory")
+    assert "fields" not in report
+    for candidate in report["candidates"]:
+        assert "queries" not in candidate
+        assert "principles" not in candidate
+
+
+@pytest.mark.parametrize(
+    ("depth", "count"), [("light", 1), ("medium", 2), ("deep", 3), ("maximum", 5)]
+)
+def test_depth_returns_the_adjacent_fields_for_that_depth(
+    depth: str, count: int
+) -> None:
+    report = _analyze(
+        "--topic",
+        "faster cache with less memory",
+        "--domain",
+        "algorithm",
+        "--depth",
+        depth,
+    )
+    assert report["depth"] == depth
+    assert report["fields"] == triz.get_adjacent_fields("algorithm", depth)
+    assert len(report["fields"]) == count
+
+
+def test_depth_gives_each_candidate_the_queries_tome_builds() -> None:
+    report = triz.analyze("faster cache with less memory", "algorithm", depth="medium")
+    for candidate in report["candidates"]:
+        expected = triz.build_cross_domain_search_queries(
+            "faster cache with less memory",
+            report["fields"],
+            candidate["contradiction"],
+        )
+        assert candidate["queries"] == expected
+        assert len(candidate["queries"]) == 2 * len(report["fields"])
+
+
+@pytest.mark.parametrize(
+    ("depth", "has_principles"),
+    [
+        ("light", False),
+        ("medium", False),
+        ("deep", True),
+        ("maximum", True),
+    ],
+)
+def test_principles_with_application_hints_arrive_from_deep(
+    depth: str, has_principles: bool
+) -> None:
+    report = triz.analyze("faster cache with less memory", "algorithm", depth=depth)
+    for candidate in report["candidates"]:
+        assert ("principles" in candidate) is has_principles
+        if has_principles:
+            assert candidate["principles"]
+            assert all(p["application"] for p in candidate["principles"])
+
+
+def test_unknown_depth_is_refused() -> None:
+    with pytest.raises(ValueError, match="Unknown depth"):
+        triz.analyze("cache", "algorithm", depth="extreme")
+    completed = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "tome.channels.triz",
+            "analyze",
+            "--topic",
+            "x",
+            "--depth",
+            "extreme",
+        ],
+        env={"PYTHONPATH": str(SRC)},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert completed.returncode != 0
+
+
+def test_research_playbook_passes_the_session_depth() -> None:
+    research = (PLUGIN / "skills" / "research-playbook" / "SKILL.md").read_text()
+    assert "--depth <triz_depth>" in research
+
+
+def test_agent_names_no_function_it_cannot_call() -> None:
+    """The agent has no shell, so it reads fields from the JSON instead."""
+    agent = (PLUGIN / "agents" / "triz-analyst.md").read_text()
+    assert "get_adjacent_fields" not in agent
+    assert "build_cross_domain_search_queries" not in agent
+    for key in ("`fields`", "`queries`", "`principles`"):
+        assert key in agent

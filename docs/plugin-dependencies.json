@@ -1,32 +1,19 @@
 {
   "version": "1.0.0",
-  "generated": "2026-11-07",
+  "generated": "2026-12-15",
   "dependencies": {
     "abstract": {
       "dependents": [
-        "archetypes",
-        "attune",
-        "cartograph",
-        "conjure",
-        "conserve",
-        "egregore",
-        "gauntlet",
-        "herald",
-        "hookify",
-        "imbue",
-        "leyline",
-        "memory-palace",
-        "minister",
-        "oracle",
-        "parseltongue",
-        "pensive",
-        "sanctum",
-        "scribe",
-        "scry",
-        "spec-kit",
-        "tome"
+        "*"
       ],
       "type": "build+runtime",
+      "reason": "Shared infrastructure"
+    },
+    "conjure": {
+      "dependents": [
+        "attune"
+      ],
+      "type": "runtime",
       "reason": "Shared infrastructure"
     },
     "gauntlet": {
@@ -65,8 +52,7 @@
     },
     "memory-palace": {
       "dependents": [
-        "abstract",
-        "tome"
+        "abstract"
       ],
       "type": "runtime",
       "reason": "Shared infrastructure"
@@ -89,6 +75,7 @@
     ],
     "attune": [
       "abstract",
+      "conjure",
       "leyline"
     ],
     "cartograph": [
@@ -145,6 +132,9 @@
       "gauntlet",
       "leyline"
     ],
+    "phantom": [
+      "abstract"
+    ],
     "sanctum": [
       "abstract",
       "leyline"
@@ -161,8 +151,7 @@
     ],
     "tome": [
       "abstract",
-      "leyline",
-      "memory-palace"
+      "leyline"
     ]
   }
 }

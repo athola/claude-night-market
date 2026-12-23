@@ -34,7 +34,7 @@ Or reference from the marketplace:
 
 | Command | Description |
 |---------|-------------|
-| `/slop-scan` | Scan files for AI slop markers |
+| `Skill(scribe:slop-detector)` | Scan files for AI slop markers (skill-only) |
 | `/style-learn` | Create style profile from examples |
 | `/doc-polish` | Clean up AI-generated content |
 | `/doc-generate` | Generate new documentation |
@@ -58,12 +58,12 @@ Or reference from the marketplace:
 
 ### Detect AI Slop
 
-```bash
-# Scan current directory
-/slop-scan
+```
+# Scan a file for AI slop markers
+Skill(scribe:slop-detector) on README.md
 
-# Scan specific file with fix suggestions
-/slop-scan README.md --fix
+# Hunt tropes across a directory
+Agent(scribe:slop-hunter) on docs/
 ```
 
 ### Clean Up Content
@@ -215,7 +215,6 @@ scribe/
 │   ├── slop-hunter.md
 │   └── doc-verifier.md
 ├── commands/
-│   ├── slop-scan.md
 │   ├── style-learn.md
 │   ├── doc-polish.md
 │   └── doc-generate.md

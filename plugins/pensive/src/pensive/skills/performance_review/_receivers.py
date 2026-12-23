@@ -231,7 +231,7 @@ def _imported_non_list_names(tree: ast.AST, file_path: str) -> set[str]:
             continue
         try:
             module = ast.parse(source.read_text(encoding="utf-8"))
-        except (OSError, SyntaxError, UnicodeDecodeError, ValueError):
+        except (OSError, SyntaxError, ValueError):
             continue  # an unreadable sibling only costs the suppression
         hashed = _module_level_non_list_names(module)
         names.update(

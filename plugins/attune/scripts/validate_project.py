@@ -353,7 +353,9 @@ class ProjectValidator:
         """Get exit code based on results.
 
         Returns:
-            0 if all passed, 1 if any warnings, 2 if critical failures
+            0 if all passed, 3 if warnings only, 2 if critical failures. 1 is
+            never a verdict: Python exits 1 on a traceback, and ``main`` on a
+            project whose language it cannot detect.
 
         """
         failed = [r for r in self.results if not r.passed]
@@ -366,7 +368,7 @@ class ProjectValidator:
         if any(f.name in critical for f in failed):
             return 2
 
-        return 1
+        return 3
 
 
 def main() -> None:
@@ -393,7 +395,7 @@ def main() -> None:
     parser.add_argument(
         "--strict",
         action="store_true",
-        help="Exit with error if any check fails",
+        help="Treat warnings as critical: exit 2 if any check fails",
     )
 
     args = parser.parse_args()
@@ -405,7 +407,7 @@ def main() -> None:
     exit_code = validator.get_exit_code()
 
     if args.strict and exit_code != 0:
-        sys.exit(1)
+        sys.exit(2)
 
     sys.exit(exit_code)
 

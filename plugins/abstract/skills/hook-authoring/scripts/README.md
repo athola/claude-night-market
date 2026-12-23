@@ -195,6 +195,7 @@ rm test_hooks.json test_invalid.json
 
 - **SKILL.md**: Main hook authoring guide
 - **modules/hook-types.md**: Hook event specifications
-- **modules/sdk-callbacks.md**: Python SDK patterns
-- **modules/security-patterns.md**: Security validation guidelines
+- **modules/sdk-callbacks.md**: Python SDK base class and callbacks
+- **modules/common-patterns.md**: Python SDK hook patterns
+- **modules/security-essentials.md**: Security validation guidelines
 - **modules/testing-hooks.md**: detailed testing strategies

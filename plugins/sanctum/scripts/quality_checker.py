@@ -23,7 +23,7 @@ import subprocess
 import sys as _sys
 import tempfile
 import time
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from enum import Enum
 from pathlib import Path
 from typing import Any, Literal
@@ -60,7 +60,6 @@ FAIR_QUALITY_SCORE = 70
 MIN_DOCUMENTATION_RATIO = 0.1
 MAX_TEST_DURATION = 5
 MAX_TEST_LENGTH = 50
-MIN_ASSERTIONS_PER_TEST = 2
 
 
 class QualityLevel(Enum):
@@ -84,6 +83,33 @@ class QualityIssue:
     # Set when the checker runs on a directory, where a line number alone
     # does not say which file to open.
     file: str | None = None
+
+
+_SUMMARY_COUNT = re.compile(r"(\d+) (passed|failed|errors?|skipped)\b")
+_SUMMARY_LINE = re.compile(r"\d+ (passed|failed|errors?)\b.* in [\d.]+s")
+_SUMMARY_KEYS = {
+    "passed": "passed",
+    "failed": "failures",
+    "error": "errors",
+    "errors": "errors",
+    "skipped": "skipped",
+}
+
+
+def _parse_pytest_summary(stdout: str) -> dict[str, int] | None:
+    """Read the counts from pytest's final summary line.
+
+    Without the json-report plugin, a clean run used to report
+    ``passed: 1`` whatever the test count, which also withheld the
+    all-passed bonus from every such run.
+    """
+    lines = [line for line in stdout.splitlines() if _SUMMARY_LINE.search(line)]
+    if not lines:
+        return None
+    counts = {"passed": 0, "failures": 0, "errors": 0, "skipped": 0}
+    for number, word in _SUMMARY_COUNT.findall(lines[-1]):
+        counts[_SUMMARY_KEYS[word]] = int(number)
+    return counts
 
 
 def resolve_project_interpreter(test_path: Path) -> tuple[str, Path | None]:
@@ -440,6 +466,7 @@ class TestQualityChecker:
                         "warning",
                         "bdd",
                         f"Test '{node.name}' missing BDD patterns",
+                        node.lineno,
                         suggestion=f"Add {', '.join(missing)} patterns",
                         file=file,
                     ),
@@ -504,7 +531,7 @@ class TestQualityChecker:
 
         try:
             # Run pytest with JSON output
-            start_time = time.time()
+            start_time = time.perf_counter()
             # Prefer the interpreter the target project defines, falling back
             # to the one running this checker. Never resolve `python` from
             # PATH: bare `python` does not exist on Debian/WSL boxes.
@@ -530,7 +557,7 @@ class TestQualityChecker:
                 if report_path is not None:
                     try:
                         os.unlink(report_path)
-                    except (OSError, FileNotFoundError):
+                    except OSError:
                         pass
 
         except Exception as e:
@@ -578,16 +605,19 @@ class TestQualityChecker:
                 timeout=30,
                 cwd=str(project_root) if project_root else None,
             )
-            validation["test_duration"] = time.time() - start_time
+            validation["test_duration"] = time.perf_counter() - start_time
             validation["execution_result"] = result.returncode
 
             parsed = self._parse_test_report(
-                report_path, fallback_returncode=result.returncode
+                report_path, fallback_returncode=result.returncode, stdout=result.stdout
             )
             validation["passed"] = parsed["passed"]
             validation["failures"] = parsed["failures"]
             validation["errors"] = parsed["errors"]
             validation["skipped"] = parsed["skipped"]
+            if parsed.get("inconclusive"):
+                # Dropped here before, so an uncollectable suite scored clean.
+                validation["inconclusive"] = True
 
         except subprocess.TimeoutExpired:
             # A suite longer than the cap was cut off, not failed: no
@@ -599,15 +629,13 @@ class TestQualityChecker:
             validation["errors"].append(f"Test execution failed: {e}")
 
     def _parse_test_report(
-        self, report_path, fallback_returncode: int
+        self, report_path, fallback_returncode: int, stdout: str = ""
     ) -> dict[str, Any]:
         """Parse a pytest JSON report file into a summary dict.
 
-        Falls back to synthetic counts when the file is missing or unreadable.
-        The return code is trusted only for the unambiguous cases: 0 means all
-        passed and 1 means real failures. Other codes (interrupted, usage error
-        from a missing plugin, or no tests collected) mean the run could not be
-        measured, not that tests failed, so no synthetic failure is recorded.
+        Falls back to pytest's summary line when the file is missing or
+        unreadable, and only for exit 0 or 1. Without that line, or with any
+        other code, the run could not be measured and is marked inconclusive.
         """
         try:
             with open(report_path) as f:
@@ -619,16 +647,16 @@ class TestQualityChecker:
                 "errors": summary.get("error", 0),
                 "skipped": summary.get("skipped", 0),
             }
-        except (json.JSONDecodeError, FileNotFoundError, OSError, TypeError):
-            if fallback_returncode == 0:
-                return {"passed": 1, "failures": 0, "errors": 0, "skipped": 0}
-            if fallback_returncode == 1:
-                return {"passed": 0, "failures": 1, "errors": 0, "skipped": 0}
-            # Exit >= 2 (interrupted 2, internal error 3, usage error 4, or no
-            # tests collected 5) means the run could not be measured. It is not a test failure (failures/errors stay 0, so
-            # the "real failures" predicate is unaffected), but the explicit
-            # inconclusive flag stops a crashed or uncollectable suite from
-            # scoring clean with no warning.
+        except (json.JSONDecodeError, OSError, TypeError):
+            counted = _parse_pytest_summary(stdout)
+            if counted is not None and fallback_returncode in (0, 1):
+                return counted
+            # Every test was skipped, pytest never ran, or it exited >= 2
+            # (interrupted 2, internal error 3, usage error 4, or no tests
+            # collected 5). None of these is a test failure (failures/errors
+            # stay 0, so the "real failures" predicate is unaffected), but
+            # the explicit inconclusive flag stops such a suite from scoring
+            # clean with no warning.
             return {
                 "passed": 0,
                 "failures": 0,
@@ -720,8 +748,8 @@ class TestQualityChecker:
         Documents the shared 'the run had real problems' predicate in one
         place: a nonzero pytest exit code alone never qualifies (a coverage
         gate can fail an all-passing run), but recorded failures or errors do.
-        An inconclusive run (pytest exit >= 2) is handled separately via the
-        ``inconclusive`` flag.
+        An inconclusive run (no test result to count) is handled separately
+        via the ``inconclusive`` flag.
         """
         return bool(dynamic["failures"] or dynamic["errors"])
 
@@ -849,7 +877,7 @@ class TestQualityChecker:
             )
         if dynamic.get("inconclusive"):
             recommendations.append(
-                "Test run was inconclusive (pytest exit code >= 2); "
+                "Test run was inconclusive (no test passed or failed); "
                 "investigate the suite before trusting this score",
             )
         elif self._has_real_failures(dynamic):
@@ -864,12 +892,6 @@ class TestQualityChecker:
         metrics = results["metrics"]
         if metrics["average_test_length"] > MAX_TEST_LENGTH:
             recommendations.append("Break down long tests into smaller, focused tests")
-
-        if (
-            metrics["assertion_count"] / max(metrics["test_count"], 1)
-            < MIN_ASSERTIONS_PER_TEST
-        ):
-            recommendations.append("Add more assertions to thoroughly test behavior")
 
         return recommendations
 
@@ -945,10 +967,28 @@ def _write_json_output(payload: str, args: argparse.Namespace) -> None:
         print(payload)
 
 
+def _jsonable(value: Any) -> Any:
+    """Turn issues and levels into JSON a caller can key on.
+
+    ``default=str`` printed each issue as its repr, a string like
+    ``"QualityIssue(severity='warning', ...)"``, so no reader could filter
+    findings by severity, and ``quality_level`` read ``QualityLevel.GOOD``.
+    """
+    if isinstance(value, QualityIssue):
+        return asdict(value)
+    if isinstance(value, Enum):
+        return value.value
+    if isinstance(value, dict):
+        return {k: _jsonable(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_jsonable(v) for v in value]
+    return value
+
+
 def output_result(result: dict, args) -> None:
     """Output result in requested format."""
     _write_json_output(
-        json.dumps(success_envelope(result), indent=2, default=str), args
+        json.dumps(success_envelope(_jsonable(result)), indent=2, default=str), args
     )
 
 

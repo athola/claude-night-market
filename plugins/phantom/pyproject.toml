@@ -1,6 +1,6 @@
 [project]
 name = "phantom"
-version = "1.10.6"
+version = "1.11.0"
 description = "Computer use toolkit for Claude - screenshot capture, mouse/keyboard control, and agent loop"
 requires-python = ">=3.9"
 license = { text = "MIT" }
@@ -71,7 +71,7 @@ follow_imports_for_stubs = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
-addopts = "-v --tb=short --cov=phantom --cov-report=term-missing"
+addopts = "-v --strict-markers --tb=short --cov=phantom --cov-report=term-missing"
 
 [tool.coverage.run]
 source = ["src/phantom"]

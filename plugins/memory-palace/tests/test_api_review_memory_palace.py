@@ -15,10 +15,6 @@ import memory_palace.project_palace as package
 from memory_palace import corpus
 from memory_palace.cli import main
 from memory_palace.corpus.cache_lookup import CacheLookup
-from memory_palace.corpus.counter_reinforcement import (
-    CounterReinforcementTracker,
-    FeedbackType,
-)
 from memory_palace.corpus.decay_model import DecayModel
 from memory_palace.garden_metrics import (
     compute_garden_metrics,
@@ -139,20 +135,6 @@ def test_summarize_tending_queue_has_no_error_when_queue_is_healthy(
     queue = tmp_path / "queue.json"
     queue.write_text(json.dumps({"stale": ["a"], "probation_overdue": []}))
     assert summarize_tending_queue(queue) == {"stale": 1, "probation_overdue": 0}
-
-
-def test_reinforce_rejects_unknown_feedback_before_mutating_counter() -> None:
-    tracker = CounterReinforcementTracker()
-    with pytest.raises(ValueError):
-        tracker.reinforce("e", "bogus")  # type: ignore[arg-type]  # an invalid str is the input under test
-    assert tracker.get_counter("e") is None
-
-
-def test_reinforce_accepts_feedback_value_string_as_that_feedback() -> None:
-    tracker = CounterReinforcementTracker()
-    counter = tracker.reinforce("e", "helpful")  # type: ignore[arg-type]  # the raw str value is the input under test
-    assert (counter.helpful, counter.neutral) == (1, 0)
-    assert FeedbackType.HELPFUL.value == "helpful"
 
 
 def test_never_validated_entry_decays_from_its_created_at() -> None:

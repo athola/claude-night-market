@@ -119,11 +119,9 @@ def generate_test_fixtures(
     if not code:
         return {"fixtures": fixtures, "imports": imports}
 
-    tree = _tree
+    tree, err = parse_code(code, _tree)
     if tree is None:
-        tree, err = parse_code(code)
-        if tree is None:
-            return {"fixtures": fixtures, "imports": imports, **(err or {})}
+        return {"fixtures": fixtures, "imports": imports, **(err or {})}
 
     for node in ast.walk(tree):
         if isinstance(node, ast.ClassDef):
@@ -161,23 +159,13 @@ def generate_test_fixtures(
     return {"fixtures": fixtures, "imports": imports}
 
 
-def recommend_test_types(code: str) -> dict[str, Any]:
-    """Recommend types of tests for the given code structure."""
-    recommendations: dict[str, Any] = {
-        "unit_tests": {},
-        "integration_tests": {},
-        "test_structure": {"conftest_py": True},
-    }
+def _tree_listing_modules(code: str) -> list[tuple[str, str, str]]:
+    """Return ``(dir, module, description)`` for each file in a tree listing.
 
-    if not code:
-        return {"test_recommendations": recommendations}
-
-    # Parse module structure from code/description
-    # Support both "user/models.py # desc" and tree-formatted
-    # "├── models.py  # desc" styles
-    modules = re.findall(r"(\w+)/(\w+)\.py\s*#?\s*(.*)", code)
-
-    # Also parse tree-formatted directory listings
+    A ``dir/`` line sets the directory for the file lines below it.
+    ``__init__.py`` and files before any directory line are skipped.
+    """
+    modules: list[tuple[str, str, str]] = []
     current_dir = ""
     for line in code.split("\n"):
         # Detect directory lines like "├── user/" or "user/"
@@ -194,6 +182,26 @@ def recommend_test_types(code: str) -> dict[str, Any]:
             if module_name == "__init__":
                 continue
             modules.append((current_dir, module_name, description))
+    return modules
+
+
+def recommend_test_types(code: str) -> dict[str, Any]:
+    """Recommend types of tests for the given code structure."""
+    recommendations: dict[str, Any] = {
+        "unit_tests": {},
+        "integration_tests": {},
+        "test_structure": {"conftest_py": True},
+    }
+
+    if not code:
+        return {"test_recommendations": recommendations}
+
+    # Parse module structure from code/description
+    # Support both "user/models.py # desc" and tree-formatted
+    # "├── models.py  # desc" styles
+    modules = re.findall(r"(\w+)/(\w+)\.py\s*#?\s*(.*)", code)
+
+    modules.extend(_tree_listing_modules(code))
 
     for module_dir, module_name, description in modules:
         test_key = f"{module_dir}_{module_name}_test"
@@ -246,11 +254,9 @@ def generate_test_documentation(
     if not code:
         return {"documentation": documentation}
 
-    tree = _tree
+    tree, err = parse_code(code, _tree)
     if tree is None:
-        tree, err = parse_code(code)
-        if tree is None:
-            return {"documentation": documentation, **(err or {})}
+        return {"documentation": documentation, **(err or {})}
 
     for node in ast.walk(tree):
         if isinstance(node, ast.ClassDef) and node.name.startswith("Test"):

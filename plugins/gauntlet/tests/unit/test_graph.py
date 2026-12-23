@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 import gauntlet.graph as graph_mod
-from gauntlet.graph import GraphStore, _sanitize_fts_query
+from gauntlet.graph import GraphStore, bare_name
 from gauntlet.models import EdgeKind, GraphEdge, GraphNode, NodeKind
 
 
@@ -514,25 +514,6 @@ class TestGraphStoreMetadata:
         assert store.get_metadata("version") == "2"
 
 
-class TestSanitizeFtsQuery:
-    """Unit tests for FTS5 query sanitization."""
-
-    @pytest.mark.unit
-    def test_strips_operators(self) -> None:
-        assert (
-            _sanitize_fts_query('hello+world-foo*bar("baz")')
-            == "hello world foo bar baz"
-        )
-
-    @pytest.mark.unit
-    def test_collapses_whitespace(self) -> None:
-        assert _sanitize_fts_query("  hello   world  ") == "hello world"
-
-    @pytest.mark.unit
-    def test_empty_query(self) -> None:
-        assert _sanitize_fts_query("") == ""
-
-
 class TestGraphStoreContextManager:
     """
     Feature: GraphStore context manager protocol
@@ -798,3 +779,136 @@ class TestResolveCallTargetsScope:
             )
         )
         assert store.resolve_call_targets() == 0
+
+
+class TestSearchInputIsData:
+    """A search string is text to find, never FTS5 or LIKE syntax."""
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize("query", ["UserService:", "UserService^", "(UserService"])
+    def test_punctuation_does_not_turn_the_search_into_a_syntax_error(
+        self, store: GraphStore, query: str
+    ) -> None:
+        store.upsert_node(_make_node("app.py::UserService", kind=NodeKind.CLASS))
+        store.rebuild_fts()
+        names = [n.qualified_name for n in store.search_fts(query)]
+        assert names == ["app.py::UserService"]
+
+    @pytest.mark.unit
+    def test_match_expression_quotes_every_token(self) -> None:
+        assert (
+            graph_mod._fts_match_expression('a.b NOT c:"d') == '"a" "b" "NOT" "c" "d"'
+        )
+
+    @pytest.mark.unit
+    def test_like_fallback_treats_wildcards_as_literal(self, store: GraphStore) -> None:
+        store.upsert_node(_make_node("m.py::a_c", file_path="m.py"))
+        store.upsert_node(_make_node("m.py::abc", file_path="m.py"))
+        store.upsert_node(_make_node("m.py::rate50%", file_path="m.py"))
+        underscore = [n.qualified_name for n in store._fallback_like_search("a_c")]
+        percent = [n.qualified_name for n in store._fallback_like_search("50%")]
+        assert underscore == ["m.py::a_c"]
+        assert percent == ["m.py::rate50%"]
+
+
+class TestDeletesLeaveNoSearchRows:
+    """Deleting a file's nodes removes their search rows too."""
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize("method", ["delete_files", "delete_nodes_in_file"])
+    def test_deleted_nodes_leave_no_fts_rows(
+        self, store: GraphStore, method: str
+    ) -> None:
+        store.upsert_node(_make_node("gone.py::f", file_path="gone.py"))
+        store.upsert_node(_make_node("kept.py::g", file_path="kept.py"))
+        store.rebuild_fts()
+        if method == "delete_files":
+            store.delete_files(["gone.py"])
+        else:
+            store.delete_nodes_in_file("gone.py")
+        rows = store._conn.execute(
+            "SELECT COUNT(*) FROM nodes_fts WHERE file_path = ?", ("gone.py",)
+        ).fetchone()
+        assert rows[0] == 0
+        kept = store._conn.execute(
+            "SELECT COUNT(*) FROM nodes_fts WHERE file_path = ?", ("kept.py",)
+        ).fetchone()
+        assert kept[0] == 1
+
+
+@pytest.mark.parametrize(
+    ("qualified_name", "expected"),
+    [
+        ("pkg/mod.py::Class.method", "method"),
+        ("pkg/mod.py::func", "func"),
+        ("Class.method", "method"),
+        ("plain", "plain"),
+    ],
+)
+def test_bare_name_keeps_the_part_after_the_last_separator(
+    qualified_name: str, expected: str
+) -> None:
+    """Scenario: a qualified name reduces to its short name.
+
+    Given a name with ``::``, ``.``, both, or neither
+    When bare_name reads it
+    Then it returns the part after the last separator, or the name itself.
+    """
+    assert bare_name(qualified_name) == expected
+
+
+class TestPerFileDeletesUseAnIndex:
+    """A build replaces every changed file, so each per-file delete must be a
+    lookup. A scan per file makes one build cost files times nodes.
+    """
+
+    @staticmethod
+    def _delete_plans(store: GraphStore, action) -> list[str]:
+        statements: list[str] = []
+        store._conn.set_trace_callback(statements.append)
+        try:
+            action()
+        finally:
+            store._conn.set_trace_callback(None)
+        return [
+            row[3]
+            for sql in statements
+            if sql.lstrip().upper().startswith("DELETE")
+            for row in store._conn.execute("EXPLAIN QUERY PLAN " + sql)
+        ]
+
+    @pytest.mark.unit
+    def test_store_file_and_delete_files_never_scan(self, store: GraphStore) -> None:
+        store.store_file(
+            "src/a/b.py", [_make_node("src/a/b.py::f", file_path="src/a/b.py")], []
+        )
+        plans = self._delete_plans(
+            store,
+            lambda: store.store_file(
+                "src/a/b.py", [_make_node("src/a/b.py::g", file_path="src/a/b.py")], []
+            ),
+        )
+        plans += self._delete_plans(store, lambda: store.delete_files(["src/a/b.py"]))
+        assert plans, "no DELETE was traced"
+        scans = [p for p in plans if p.startswith("SCAN") and not p.endswith(":M5")]
+        assert scans == []
+
+    @pytest.mark.unit
+    def test_indexed_fts_delete_spares_a_path_that_contains_this_one(
+        self, store: GraphStore
+    ) -> None:
+        store.store_file("a/b.py", [_make_node("a/b.py::f", file_path="a/b.py")], [])
+        store.store_file(
+            "x/a/b.py", [_make_node("x/a/b.py::f", file_path="x/a/b.py")], []
+        )
+        store.delete_files(["a/b.py"])
+        assert [n.qualified_name for n in store.search_fts("f")] == ["x/a/b.py::f"]
+
+    @pytest.mark.unit
+    def test_a_path_without_words_is_still_removed_from_search(
+        self, store: GraphStore
+    ) -> None:
+        store.store_file("_/-", [_make_node("_/-::f", file_path="_/-")], [])
+        store.delete_files(["_/-"])
+        rows = store._conn.execute("SELECT COUNT(*) FROM nodes_fts").fetchone()
+        assert rows[0] == 0

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sqlite3
 import sys
 from pathlib import Path
 
@@ -41,8 +42,10 @@ def try_register_graph_entity(  # noqa: PLR0913 - four entity fields plus the lo
                 suggestions = analyzer.predict_links(top_n=5)
                 if suggestions:
                     sys.stderr.write(f"{source}: link predictions: {suggestions[:3]}\n")
-            except Exception:  # noqa: BLE001, S110 - link prediction is optional; entity write already succeeded
-                pass
+            except (ImportError, ValueError, KeyError, sqlite3.Error) as exc:
+                # Link prediction is optional: the entity write already
+                # succeeded. Anything else reaches the handler below.
+                sys.stderr.write(f"{source}: link prediction skipped: {exc}\n")
         finally:
             graph.close()
     except Exception as exc:  # noqa: BLE001 - hooks must never crash; log and continue

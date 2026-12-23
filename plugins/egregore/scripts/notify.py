@@ -16,24 +16,34 @@ All public names are preserved for backward compatibility:
 Additionally provides config_alert() which gates dispatch
 on AlertsConfig flags so the orchestrator can call a single
 function without checking config itself.
+
+The orchestrator alerts the overseer through the command line::
+
+    python3 scripts/notify.py --event pipeline_failure --item wrk_001 --step execute
+
+It reads ``.egregore/config.json`` and prints the alert it would send.
+Nothing is posted to GitHub or a webhook unless the environment sets
+``EGREGORE_ALERTS_SEND=1``.
 """
 
 from __future__ import annotations
 
+import argparse
 import enum
 import importlib.util
+import json
 import logging
 import os
 import sys
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
-if TYPE_CHECKING:
-    from config import AlertsConfig, OverseerConfig
+from config import AlertsConfig, OverseerConfig, load_config
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _vendored_leyline_sibling_plugins import (  # noqa: E402 - after sys.path setup
+from _vendored_leyline_sibling_plugins import (
     sibling_plugin_dir,
 )
 
@@ -183,7 +193,7 @@ def _is_event_enabled(alerts_cfg: AlertsConfig, event: Any) -> bool:
 # --- Egregore wrappers (source defaults to "egregore") --------------
 
 
-def _build_ctx(  # noqa: PLR0913, PLR0917 - mirrors AlertContext field order for positional callers
+def _build_ctx(  # noqa: PLR0917 - mirrors AlertContext field order for positional callers
     ctx: Any | None,
     work_item_id: str,
     work_item_ref: str,
@@ -369,7 +379,58 @@ def config_alert(  # noqa: PLR0913, PLR0917 - config-aware entry point: position
     )
 
 
+#: The environment variable that turns the command line from a dry run
+#: into a real delivery. Anything other than "1" leaves it a dry run.
+SEND_ENV = "EGREGORE_ALERTS_SEND"
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Print the alert for one event, and deliver it only when opted in."""
+    parser = argparse.ArgumentParser(description="Alert the egregore overseer")
+    parser.add_argument(
+        "--event", required=True, choices=sorted(e.value for e in AlertEvent)
+    )
+    parser.add_argument("--config", type=Path, default=Path(".egregore/config.json"))
+    parser.add_argument("--item", default="")
+    parser.add_argument("--ref", default="")
+    parser.add_argument("--stage", default="")
+    parser.add_argument("--step", default="")
+    parser.add_argument("--detail", default="")
+    args = parser.parse_args(argv)
+
+    cfg = load_config(args.config)
+    event = AlertEvent(args.event)
+    ctx = AlertContext(
+        work_item_id=args.item,
+        work_item_ref=args.ref,
+        stage=args.stage,
+        step=args.step,
+        detail=args.detail,
+    )
+    report: dict[str, Any] = {
+        "event": event.value,
+        "title": _build_alert_title(event, ctx, "egregore"),
+        "method": cfg.overseer.method,
+        "webhook": bool(cfg.overseer.webhook_url),
+        "enabled_by_config": _is_event_enabled(cfg.alerts, event),
+        "sent": False,
+    }
+    rc = 0
+    if os.environ.get(SEND_ENV) != "1":
+        report["reason"] = f"dry run: set {SEND_ENV}=1 to deliver"
+    elif not report["enabled_by_config"]:
+        report["reason"] = "suppressed by config.alerts"
+    else:
+        report["sent"] = config_alert(event, cfg.alerts, cfg.overseer, ctx=ctx)
+        if not report["sent"]:
+            report["reason"] = "delivery failed; see the log on stderr"
+            rc = 1
+    print(json.dumps(report, indent=2))
+    return rc
+
+
 __all__ = [
+    "SEND_ENV",
     "AlertContext",
     "AlertEvent",
     "WebhookURLError",
@@ -379,5 +440,11 @@ __all__ = [
     "config_alert",
     "create_github_alert",
     "send_webhook",
+    "main",
     "validate_webhook_url",
 ]
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.WARNING)
+    sys.exit(main())

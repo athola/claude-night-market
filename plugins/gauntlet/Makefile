@@ -12,9 +12,9 @@
 
 # Plugin-specific variables (must be before include)
 SRC_DIRS := src/gauntlet scripts hooks tests
-RUFF_TARGETS := src/gauntlet/ tests/
-MYPY_TARGETS := src/gauntlet/
-BANDIT_TARGETS := src/gauntlet/
+RUFF_TARGETS := src/gauntlet/ scripts hooks tests/
+MYPY_TARGETS := src/gauntlet/ scripts hooks
+BANDIT_TARGETS := src/gauntlet/ scripts hooks
 COV_DIRS := src/gauntlet
 PYTEST_TARGETS := tests/
 
@@ -40,9 +40,6 @@ test: ## Run tests
 
 check: lint type-check test ## Run all checks
 	@echo "All checks passed!"
-
-clean: ## Clean artifacts
-	rm -rf .venv .uv-cache __pycache__ .mypy_cache .pytest_cache
 
 status: ## Show project overview
 	@echo "Gauntlet Plugin Status:"

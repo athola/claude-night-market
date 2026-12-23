@@ -142,20 +142,18 @@ Profile code execution.
 ```
 
 ### `/parseltongue:check-async`
-Async pattern validation.
+Async pattern validation. Runs `parseltongue analyze-async` and reports
+blocking calls, missing awaits, error handling, timeouts, resource cleanup,
+concurrency patterns and race conditions as JSON. It takes a path and no
+options.
 
 ```bash
 # Usage
-/check-async [PATH] [--strict]
-
-# Options
---strict      Strict async compliance
---suggest     Suggest async improvements
---blocking    Find blocking calls in async code
+/check-async [PATH]
 
 # Examples
-/check-async src/ --strict
-/check-async --blocking --suggest
+/check-async src/api/handlers.py
+/check-async src/
 ```
 
 ---
@@ -259,22 +257,30 @@ skill performance analysis (execution counts, success rates, stability gaps).
 For static quality analysis (frontmatter, structure),
 use `abstract:skill-auditor`.
 
+The command runs `plugins/pensive/scripts/skill_review.py` over the logs
+abstract's skill hooks write, skipping test and dogfood sessions. Load time
+and outcome describe the Skill tool call that loads `SKILL.md`, not the work
+the skill guides afterward.
+
 ```bash
 # Usage
-/skill-review [--plugin PLUGIN] [--recommendations]
+/skill-review [--plugin PLUGIN] [--skill REF] [--unstable-only] [--top N]
+              [--all-plugins] [--recommendations] [--format json]
 
 # Options
---plugin PLUGIN      Limit to specific plugin
---all-plugins        Aggregate metrics across all plugins
---unstable-only      Only show skills with stability_gap > 0.3
---skill NAME         Deep-dive specific skill
---recommendations    Generate improvement recommendations
+--plugin PLUGIN      Limit to one plugin's skills
+--skill REF          One skill, as plugin:skill
+--unstable-only      Only skills with a stability gap above 0.3
+--top N              The N most executed skills
+--all-plugins        One row per plugin
+--recommendations    Group skills into critical, unstable, monitor, healthy
+--format json        JSON output
 
 # Examples
 /skill-review --plugin sanctum
 /skill-review --unstable-only
 /skill-review --skill imbue:proof-of-work
-/skill-review --all-plugins --recommendations
+/skill-review --all-plugins --format json
 ```
 
 ---

@@ -58,8 +58,8 @@ jobs:
           uv run --with pyyaml python scripts/slop_score.py \
             --threshold 3.0 docs book/src | tee scan.txt
 
-      # plugins/ has a backlog, so it is gated by count rather than per
-      # file. The changed-file ratchet below never re-scores a file no one
+      # plugins/ is gated by count rather than per file, a ceiling that
+      # began as a backlog and is now zero. The changed-file ratchet below never re-scores a file no one
       # edits, which let a scorer change push untouched files over the
       # threshold unseen. tests/unit/test_slop_score.py pins this ceiling
       # to the real count, so it can be lowered and never raised quietly.
@@ -69,7 +69,7 @@ jobs:
         run: |
           set -o pipefail
           uv run --with pyyaml python scripts/slop_score.py \
-            --threshold 3.0 --top 0 --max-over 4 plugins | tee -a scan.txt
+            --threshold 3.0 --top 0 --max-over 0 plugins | tee -a scan.txt
 
       # The gate above scores two directories whole. Markdown anywhere
       # else was ungated, and gating it whole would fail an unrelated
@@ -110,5 +110,5 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           gh pr comment "$PR_NUMBER" --body "$(printf \
-            '**Slop check failed** (threshold: 3.0)\n\n```\n%s\n```\n\nPatterns come from `plugins/scribe/data/languages/en.yaml`. See slop-detector `structural-patterns.md` and `vocabulary-patterns.md` for remediation. A word that is a term of art here belongs in `.slop-config.yaml` with a reason.' \
+            '**Slop check failed** (threshold: 3.0)\n\n```\n%s\n```\n\nPatterns come from `plugins/scribe/data/languages/en.yaml`. See slop-detector `structural-patterns.md`, `vocabulary-patterns.md`, `punctuation-patterns.md`, `shape-patterns.md` and `research-markers.md` for remediation. A word that is a term of art here belongs in `.slop-config.yaml` with a reason.' \
             "$(cat scan.txt)")"

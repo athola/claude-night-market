@@ -68,10 +68,6 @@ make test VERBOSE=1
   needed - use memory-palace-architect
 - Searching existing knowledge
   - use knowledge-locator
-- Permanent knowledge structures
-  needed - use memory-palace-architect
-- Searching existing knowledge
-  - use knowledge-locator
 
 ## Session Palace Templates
 

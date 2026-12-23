@@ -7,6 +7,8 @@ from dataclasses import asdict, dataclass, field
 from enum import Enum
 from typing import Any
 
+from gauntlet.constants import MAX_DIFFICULTY, MIN_DIFFICULTY
+
 # ---------------------------------------------------------------------------
 # Graph enums
 # ---------------------------------------------------------------------------
@@ -16,9 +18,12 @@ _MAX_QUALIFIED_NAME_LEN = 255
 # Codepoints below this are ASCII control characters, stripped from names.
 _MIN_PRINTABLE_CODEPOINT = 0x20
 
-# Shared 1-4 difficulty scale used by KnowledgeEntry, Challenge, AnswerRecord.
-_MIN_DIFFICULTY = 1
-_MAX_DIFFICULTY = 4
+
+def _check_difficulty(difficulty: int) -> None:
+    """Reject a difficulty outside the shared 1-4 scale."""
+    if not MIN_DIFFICULTY <= difficulty <= MAX_DIFFICULTY:
+        msg = f"difficulty must be 1-4, got {difficulty}"
+        raise ValueError(msg)
 
 
 class NodeKind(str, Enum):
@@ -260,10 +265,23 @@ class KnowledgeEntry:
     consumers: list[str] = field(default_factory=list)
 
     def __post_init__(self) -> None:
-        """Reject a difficulty outside the supported 1-4 scale."""
-        if not _MIN_DIFFICULTY <= self.difficulty <= _MAX_DIFFICULTY:
-            msg = f"difficulty must be 1-4, got {self.difficulty}"
-            raise ValueError(msg)
+        """Reject a difficulty outside 1-4, and normalize the list fields.
+
+        A hand-written annotation says ``related_files: a.py``, which YAML
+        reads as a string. Kept as one, ``f in related_files`` would match
+        any substring of the path, so a lone string becomes a one-item
+        list and anything else that is not a list of strings is refused.
+        """
+        _check_difficulty(self.difficulty)
+        for name in ("related_files", "tags", "consumers"):
+            value = getattr(self, name)
+            if isinstance(value, str):
+                setattr(self, name, [value])
+            elif not isinstance(value, list) or not all(
+                isinstance(item, str) for item in value
+            ):
+                msg = f"{name} must be a list of strings, got {value!r}"
+                raise TypeError(msg)
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize to a JSON-compatible dictionary."""
@@ -304,9 +322,7 @@ class Challenge:
 
     def __post_init__(self) -> None:
         """Reject a difficulty outside the supported 1-4 scale."""
-        if not _MIN_DIFFICULTY <= self.difficulty <= _MAX_DIFFICULTY:
-            msg = f"difficulty must be 1-4, got {self.difficulty}"
-            raise ValueError(msg)
+        _check_difficulty(self.difficulty)
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize to a JSON-compatible dictionary."""
@@ -354,9 +370,7 @@ class AnswerRecord:
 
     def __post_init__(self) -> None:
         """Reject a difficulty outside the supported 1-4 scale."""
-        if not _MIN_DIFFICULTY <= self.difficulty <= _MAX_DIFFICULTY:
-            msg = f"difficulty must be 1-4, got {self.difficulty}"
-            raise ValueError(msg)
+        _check_difficulty(self.difficulty)
 
     def score(self) -> float:
         """Return a numeric score: pass=1.0, partial=0.5, fail=0.0."""
@@ -410,13 +424,6 @@ class DeveloperProgress:
     def category_accuracy(self, category: str) -> float:
         """Return mean score for a specific knowledge category."""
         records = [r for r in self.history if r.category == category]
-        if not records:
-            return 0.0
-        return sum(r.score() for r in records) / len(records)
-
-    def type_accuracy(self, challenge_type: str) -> float:
-        """Return mean score for a specific challenge type."""
-        records = [r for r in self.history if r.challenge_type == challenge_type]
         if not records:
             return 0.0
         return sum(r.score() for r in records) / len(records)
@@ -551,10 +558,6 @@ class OnboardingProgress:
             self.graduated = True
         else:
             self.current_stage += 1
-
-    def is_graduated(self) -> bool:
-        """Return True if the developer has completed all onboarding stages."""
-        return self.graduated
 
     def __post_init__(self) -> None:
         """Reject a current_stage outside the valid 1-``_MAX_STAGE`` range."""

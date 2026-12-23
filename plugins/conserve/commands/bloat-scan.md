@@ -219,7 +219,7 @@ git commit -m "Remove deprecated handler (bloat scan #1)"
 
 ```bash
 # If context usage is high, bloat scan can help
-/context-status  # Shows 45% utilization
+/context  # Shows 45% utilization
 /bloat-scan --level 2
 # "Found 12% bloat, can reduce context to 33%"
 ```
@@ -241,7 +241,7 @@ git checkout -b cleanup/pre-release
 ```bash
 # Correlate bloat with performance
 /bloat-scan --level 3
-/performance-report
+/pensive:performance-review
 # Identify bloat causing slowdowns
 ```
 

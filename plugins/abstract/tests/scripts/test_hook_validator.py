@@ -315,6 +315,50 @@ class TestValidatePythonHook:
     """Feature: validate_python_hook validates Python SDK hook files."""
 
     @pytest.mark.unit
+    def test_a_command_hook_script_is_not_warned_about(self, tmp_path: Path) -> None:
+        """Scenario: a stdin-JSON script registered in hooks.json.
+
+        Every hook this repository ships is that shape, and each one drew
+        "No classes found" because the check assumed an SDK class.
+        """
+        script = tmp_path / "guard.py"
+        script.write_text(
+            "import json, sys\n\n"
+            "def main() -> None:\n"
+            "    json.load(sys.stdin)\n\n"
+            'if __name__ == "__main__":\n'
+            "    main()\n"
+        )
+        result = validate_python_hook(script)
+        assert result["valid"] is True
+        assert result["warnings"] == []
+        assert any("command hook" in line.lower() for line in result["info"])
+
+    @pytest.mark.unit
+    def test_a_private_helper_module_is_not_warned_about(self, tmp_path: Path) -> None:
+        """Scenario: a hooks/_shared.py imported by the scripts beside it."""
+        helper = tmp_path / "_shared.py"
+        helper.write_text("def load() -> dict:\n    return {}\n")
+        result = validate_python_hook(helper)
+        assert result["warnings"] == []
+        assert any("helper" in line.lower() for line in result["info"])
+
+    @pytest.mark.unit
+    def test_an_sdk_hook_file_is_still_checked(self, tmp_path: Path) -> None:
+        """Scenario: a script guard does not exempt a broken SDK class."""
+        sdk = tmp_path / "sdk_hook.py"
+        sdk.write_text(
+            "class MyHook(AgentHooks):\n"
+            "    def on_pre_tool_use(self):\n"
+            "        pass\n\n"
+            'if __name__ == "__main__":\n'
+            "    pass\n"
+        )
+        result = validate_python_hook(sdk)
+        assert not any("command hook" in line.lower() for line in result["info"])
+        assert any("AgentHooks subclass" in line for line in result["info"])
+
+    @pytest.mark.unit
     def test_missing_file_errors(self, tmp_path: Path) -> None:
         """Scenario: Non-existent Python file returns error."""
         missing = tmp_path / "hook.py"

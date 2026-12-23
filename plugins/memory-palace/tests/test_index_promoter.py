@@ -599,6 +599,79 @@ class TestCorpusAbsenceRefusesMassPrune:
         assert "5 of 5" in message
         assert "data/staging" in message
 
+    @staticmethod
+    def _queue_tree(tmp_path: Path, orphans: dict[str, float], live: float) -> dict:
+        """Build an index of auto-captures, only the newest still on disk.
+
+        ``orphans`` maps a file name to its age in days, ``live`` is the
+        age of the one capture whose file is present.
+        """
+        staging = tmp_path / "data" / "staging"
+        staging.mkdir(parents=True)
+        (staging / "webfetch-live.md").write_text("stub", encoding="utf-8")
+        entries = {
+            "https://example.com/live": _entry(
+                stored_at="data/staging/webfetch-live.md", last_updated=_iso(live)
+            )
+        }
+        for name, age in orphans.items():
+            entries[f"https://example.com/{name}"] = _entry(
+                stored_at=f"data/staging/{name}", last_updated=_iso(age)
+            )
+        return {"entries": entries, "hashes": {}}
+
+    def test_prunes_what_the_capture_queue_dropped(self, tmp_path: Path) -> None:
+        """Scenario: The queue kept its newest captures and deleted the rest
+        Given three auto-captures whose files are gone, all older than
+        And one auto-capture still on disk
+        When orphan prunes are proposed
+        Then all three are proposed, though they are most of the index
+
+        Before pruning forgot the index rows of files it deleted, an
+        installed palace kept 908 such rows beside 357 live captures,
+        and the majority rule refused to clean any of them.
+        """
+        index = self._queue_tree(
+            tmp_path,
+            {"webfetch-a.md": 90, "webfetch-b.md": 60, "websearch-c.md": 45},
+            live=30,
+        )
+        assert sorted(propose_orphan_prunes(index, tmp_path)) == [
+            "https://example.com/webfetch-a.md",
+            "https://example.com/webfetch-b.md",
+            "https://example.com/websearch-c.md",
+        ]
+
+    def test_an_orphan_newer_than_a_live_capture_is_not_queue_pruning(
+        self, tmp_path: Path
+    ) -> None:
+        """Scenario: A missing capture is newer than one that survived
+        Given most auto-captures missing, one of them newer than the live one
+        When orphan prunes are proposed
+        Then the proposal is refused, since the queue drops the oldest first
+        """
+        index = self._queue_tree(
+            tmp_path,
+            {"webfetch-a.md": 90, "webfetch-b.md": 60, "webfetch-new.md": 1},
+            live=30,
+        )
+        with pytest.raises(CorpusUnavailableError):
+            propose_orphan_prunes(index, tmp_path)
+
+    def test_a_missing_curated_file_is_not_queue_pruning(self, tmp_path: Path) -> None:
+        """Scenario: A file the queue never manages is among the missing
+        Given most entries missing, one a curated file with no capture prefix
+        When orphan prunes are proposed
+        Then the proposal is refused, since the queue only deletes captures
+        """
+        index = self._queue_tree(
+            tmp_path,
+            {"webfetch-a.md": 90, "webfetch-b.md": 60, "curated-notes.md": 45},
+            live=30,
+        )
+        with pytest.raises(CorpusUnavailableError):
+            propose_orphan_prunes(index, tmp_path)
+
     def test_missing_plugin_root_still_fails_closed(self, sample_index: dict) -> None:
         """Scenario: The caller has no root to check against
         Given a plugin root of None

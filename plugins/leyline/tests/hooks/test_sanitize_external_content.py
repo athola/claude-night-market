@@ -1159,3 +1159,36 @@ class TestCursorShellPayload:
         ctx = result["hookSpecificOutput"]["additionalContext"]
         assert "[BLOCKED]" in ctx
         assert "<system>" not in ctx
+
+
+class TestHiddenHeightPatternIsLinear:
+    """The height:0 / overflow:hidden check must not backtrack quadratically.
+
+    With ``.*`` between the two properties, a long style value holding
+    ``height:0`` and no ``overflow`` took 11 seconds, past the hook's 3 s
+    timeout, so the harness killed it and the raw content went through.
+    """
+
+    @staticmethod
+    def _height_pattern():
+        return next(
+            p
+            for p in sanitize_external_content._INVISIBLE_TEXT
+            if "height" in p.pattern
+        )
+
+    def test_crafted_style_value_finishes_quickly(self):
+        import time
+
+        payload = "style='" + "height:0x " * 50000
+        started = time.perf_counter()
+        self._height_pattern().search(payload)
+        assert time.perf_counter() - started < 0.5
+
+    def test_still_detects_collapsed_hidden_block(self):
+        pattern = self._height_pattern()
+        assert pattern.search("<div style='height:0px;overflow:hidden'>x</div>")
+        assert pattern.search(
+            '<p style="margin:1;height: 0;color:red; overflow: hidden">'
+        )
+        assert not pattern.search("<div style='height:10px;overflow:hidden'>x</div>")

@@ -151,38 +151,3 @@ Just some content without a main heading.
         result = CommandValidator.validate_file(cmd_file)
         assert result.is_valid
         assert result.command_name == "my-command"
-
-
-class TestCommandSkillReferences:
-    """Tests for extracting and validating skill references in commands."""
-
-    def test_extracts_skill_references(self, sample_command_content) -> None:
-        """Extracts skill references from command content."""
-        refs = CommandValidator.extract_skill_references(sample_command_content)
-        assert "git-workspace-review" in refs or "sanctum:git-workspace-review" in refs
-        assert "commit-messages" in refs or "sanctum:commit-messages" in refs
-
-    def test_returns_empty_when_no_references(self) -> None:
-        """Returns empty list when no skill references."""
-        content = """---
-description: A simple command
----
-
-# Simple Command
-
-Just run `git status`.
-"""
-        refs = CommandValidator.extract_skill_references(content)
-        assert refs == []
-
-    def test_validates_skill_references_exist(
-        self,
-        temp_full_plugin,
-        sample_command_content,
-    ) -> None:
-        """Validate that referenced skills exist in the plugin."""
-        result = CommandValidator.validate_skill_references(
-            sample_command_content,
-            temp_full_plugin,
-        )
-        assert result.is_valid

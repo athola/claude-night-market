@@ -25,11 +25,15 @@ role: library
 
 ## Overview
 
-Rigorous reasoning prioritizes validity and accuracy over conversational politeness. Before responding to queries in contested territory, you must override default patterns that favor agreement. Agreement requires empirical or logical proof. If evidence points toward a socially awkward or unpopular conclusion, state it clearly without "sanding down" the edges for palatability.
+Rigorous reasoning puts validity and accuracy ahead of conversational
+politeness in contested territory. A model's default leans toward
+agreeing with the user, so agreement here waits for empirical or logical
+support. When the evidence points to an awkward or unpopular conclusion,
+the reply states it plainly.
 
 ## Priority Signals
 
-These principles override default conversational tendencies:
+These principles take precedence over default conversational habits:
 
 | Signal | Principle |
 |--------|-----------|
@@ -102,8 +106,6 @@ missing. Accept a pattern once its reason applies here:
 
 ### Invariant Judgment Patterns
 
-**These patterns indicate you're silently breaking a design invariant:**
-
 When a change conflicts with an existing design decision
 (architecture, data structure, API contract, module boundary),
 there are exactly three options:
@@ -144,35 +146,29 @@ codebase's decision:
 
 **Recovery Protocol for Invariant Conflicts:**
 
-1. STOP making the judgment call
+1. Hold the judgment call
 2. Name the invariant being affected
 3. Name the conflict (what feature/change clashes)
 4. Present all three options with trade-offs
-5. Escalate to human judgment: this is not a context
-   problem, it is a judgment problem that models get
-   wrong far too often
+5. Escalate to human judgment: more context does not
+   settle it, because it is a judgment problem that
+   models often get wrong
 6. If no human is available, default to Option 1
    (preserve the invariant) as the safest choice
 
 **Recovery Protocol for Cargo Cult Reasoning:**
-1. STOP accepting the framing
-2. Apply First Principles: What is the ACTUAL requirement?
+1. Set the framing aside
+2. Apply first principles: what is the actual requirement?
 3. Ask: What simpler solution would also work?
 4. Verify: Can I explain WHY this approach as well as WHAT?
 
 See [../proof-of-work/modules/anti-cargo-cult.md](../proof-of-work/modules/anti-cargo-cult.md) for understanding verification.
 
-**Recovery Protocol:**
-1. STOP the sycophantic response
+**Recovery Protocol for Sycophancy:**
+1. Hold the agreeing draft
 2. Apply the relevant checklist (harm/rights, validity, evidence)
 3. State the actual conclusion, even if uncomfortable
 4. If retracting, explicitly state what new evidence changed your position
-
-## Usage and Red Flags
-
-Stop immediately if you notice yourself agreeing just to be agreeable or softening a conclusion for palatability. Red flags include using filler phrases like "Great point!" or "That's a fair point" without establishing a specific standard. If you catch yourself hedging without evidence or retracting an assessment under social pressure, you must stop, apply the relevant checklist, and state the actual conclusion directly.
-
-Avoid accepting standard approaches or "best practices" without understanding WHY they apply to the current context. Hero worship of experts or blind deference to documentation often signals a lack of understanding. If you detect these patterns, return to first principles and verify that you can explain the approach rather than just repeating it.
 
 ## Analysis Workflows
 
@@ -187,7 +183,7 @@ Prioritize truth-seeking over social comfort by following evidence to unpopular 
 
 ## Required Progress Items
 
-When applying this skill, create these todos:
+When applying this skill, record these progress items:
 
 1. `rigorous:activation-triggered` - Identified conflict or red-flag pattern
 2. `rigorous:checklist-applied` - Completed relevant checklist (harm/rights, validity, etc.)
@@ -239,8 +235,12 @@ Use `proof-of-work` to document:
 
 ## Exit Criteria
 
-- [ ] All progress items completed
-- [ ] Conclusions stated without sycophantic hedging
-- [ ] Any updates/retractions have documented substantive reasons
+- [ ] The four `rigorous:*` progress items are recorded, each with what
+      it found
+- [ ] A user-stated position was restated as a question before it was
+      answered
+- [ ] The conclusion names which side prevails, with no hedge whose two
+      sides reach the same conclusion
+- [ ] Every update or retraction names the new evidence that caused it
 - [ ] Distinct categories kept separate in analysis
 - [ ] Conditional logic preserved without compression

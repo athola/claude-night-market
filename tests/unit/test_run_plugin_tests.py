@@ -15,6 +15,7 @@ import re
 import subprocess
 import sys
 import textwrap
+import time
 from pathlib import Path
 
 import pytest
@@ -392,7 +393,12 @@ def _fake_repo(tmp_path: Path) -> Path:
     """
     scripts = tmp_path / "scripts"
     scripts.mkdir()
-    for name in ("run-plugin-tests.sh", "without-git-env.sh", "logging.sh"):
+    for name in (
+        "run-plugin-tests.sh",
+        "without-git-env.sh",
+        "logging.sh",
+        "plugin_runner.sh",
+    ):
         target = scripts / name
         target.write_bytes((REPO_ROOT / "scripts" / name).read_bytes())
         target.chmod(0o755)
@@ -632,6 +638,16 @@ class TestMakefilePluginsGetTheCoverageGate:
 
     @staticmethod
     def _run(repo: Path, env: dict[str, str]) -> subprocess.CompletedProcess[str]:
+        """Run the runner with this interpreter's bin first on PATH.
+
+        A real plugin supplies coverage from its own venv. The fake one has
+        none, so the recipe's ``coverage run`` and the runner's
+        ``uv run coverage report`` find it only through PATH. Without this,
+        the tests passed under ``uv run pytest`` and failed under a bare
+        ``.venv/bin/python -m pytest``.
+        """
+        bin_dir = str(Path(sys.executable).parent)
+        env = {**env, "PATH": bin_dir + os.pathsep + env.get("PATH", "")}
         return subprocess.run(
             [str(repo / "scripts" / "run-plugin-tests.sh"), "--all"],
             capture_output=True,
@@ -649,6 +665,7 @@ class TestMakefilePluginsGetTheCoverageGate:
     def test_make_test_runs_without_cov_fail_under_in_pytest_addopts(
         self, tmp_path: Path
     ) -> None:
+        """GIVEN a gated plugin WHEN the runner calls make test THEN addopts stay empty."""
         repo = _fake_repo(tmp_path)
         plugin = self._gated_plugin(repo, "80", writes_coverage=True)
 
@@ -661,6 +678,7 @@ class TestMakefilePluginsGetTheCoverageGate:
     def test_caller_pytest_addopts_reach_make_test_unchanged(
         self, tmp_path: Path
     ) -> None:
+        """GIVEN caller PYTEST_ADDOPTS WHEN make test runs THEN it sees them unchanged."""
         repo = _fake_repo(tmp_path)
         plugin = self._gated_plugin(repo, "80", writes_coverage=True)
 
@@ -671,6 +689,7 @@ class TestMakefilePluginsGetTheCoverageGate:
 
     @pytest.mark.unit
     def test_coverage_below_the_threshold_fails_the_run(self, tmp_path: Path) -> None:
+        """GIVEN 80% coverage and a 90 threshold WHEN checked THEN the run fails."""
         repo = _fake_repo(tmp_path)
         self._gated_plugin(repo, "90", writes_coverage=True)
 
@@ -682,6 +701,7 @@ class TestMakefilePluginsGetTheCoverageGate:
 
     @pytest.mark.unit
     def test_coverage_at_the_threshold_passes(self, tmp_path: Path) -> None:
+        """GIVEN 80% coverage and an 80 threshold WHEN checked THEN the run passes."""
         repo = _fake_repo(tmp_path)
         self._gated_plugin(repo, "80", writes_coverage=True)
 
@@ -707,6 +727,7 @@ class TestMakefilePluginsGetTheCoverageGate:
     def test_coverage_data_left_by_an_earlier_run_is_not_reused(
         self, tmp_path: Path
     ) -> None:
+        """GIVEN data from an earlier run WHEN this run measures nothing THEN it fails."""
         repo = _fake_repo(tmp_path)
         plugin = self._gated_plugin(repo, "80", writes_coverage=True)
         assert self._run(repo, self._env_without_addopts()).returncode == 0
@@ -718,7 +739,55 @@ class TestMakefilePluginsGetTheCoverageGate:
         assert result.returncode == 1, result.stdout + result.stderr
 
     @pytest.mark.unit
+    def test_stale_coverage_stamped_in_the_future_is_not_reused(
+        self, tmp_path: Path
+    ) -> None:
+        """Stale data stays stale when the wall clock steps backward.
+
+        GIVEN coverage data left by an earlier run, stamped an hour ahead,
+          as a backward clock step leaves it (WSL2 resyncs its clock with
+          the host and was measured moving 2.9 s in 20 s)
+        WHEN the next run's recipe measures nothing
+        THEN the run fails, because that data is not this run's
+        """
+        repo = _fake_repo(tmp_path)
+        plugin = self._gated_plugin(repo, "80", writes_coverage=True)
+        assert self._run(repo, self._env_without_addopts()).returncode == 0
+        future = time.time() + 3600
+        os.utime(plugin / ".coverage", (future, future))
+        (plugin / "Makefile").write_text("test:\n\t@true\n")
+
+        result = self._run(repo, self._env_without_addopts())
+
+        assert result.returncode == 1, result.stdout + result.stderr
+
+    @pytest.mark.unit
+    def test_coverage_written_by_this_run_counts_even_if_stamped_in_the_past(
+        self, tmp_path: Path
+    ) -> None:
+        """Fresh data stays fresh when the wall clock steps backward.
+
+        GIVEN a recipe that measures coverage, whose data file ends up
+          stamped an hour in the past
+        WHEN the runner checks the threshold
+        THEN the run passes, because this run wrote that data
+        """
+        repo = _fake_repo(tmp_path)
+        plugin = self._gated_plugin(repo, "80", writes_coverage=True)
+        with (plugin / "Makefile").open("a") as recipe:
+            recipe.write(
+                '\tpython3 -c "import os, time; t = time.time() - 3600; '
+                "os.utime('.coverage', (t, t))\"\n"
+            )
+
+        result = self._run(repo, self._env_without_addopts())
+
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert "Passed (1): gated" in result.stdout
+
+    @pytest.mark.unit
     def test_no_threshold_leaves_pytest_addopts_untouched(self, tmp_path: Path) -> None:
+        """GIVEN no threshold WHEN make test runs THEN addopts stay empty."""
         repo = _fake_repo(tmp_path)
         plugin = self._gated_plugin(repo, None)
 
@@ -726,3 +795,40 @@ class TestMakefilePluginsGetTheCoverageGate:
 
         assert result.returncode == 0, result.stdout + result.stderr
         assert (plugin / "addopts.txt").read_text() == ""
+
+
+class TestATimedOutSuiteIsNotRunAgain:
+    """Feature: a suite stopped by PLUGIN_TIMEOUT_S reports once.
+
+    The failure branch re-ran every failing suite verbose under a fresh
+    timeout, so a hung suite cost the limit twice before it reported: about
+    an hour at the 1800 s default, with the pre-commit hook blocking the
+    commit throughout.
+    """
+
+    @pytest.mark.unit
+    def test_a_hung_make_test_runs_once(self, tmp_path: Path) -> None:
+        """
+        Scenario: make test outlives the limit
+        Given a plugin whose make test hangs and counts its runs
+        When the runner is invoked with a one-second limit
+        Then the suite ran once, the plugin failed, and the log says why.
+        """
+        repo = _fake_repo(tmp_path)
+        plugin = _add_plugin(repo, "hung")
+        (plugin / "tests").mkdir()
+        (plugin / "Makefile").write_text("test:\n\techo run >> runs.txt\n\tsleep 20\n")
+
+        result = subprocess.run(
+            [str(repo / "scripts" / "run-plugin-tests.sh"), "--all"],
+            capture_output=True,
+            text=True,
+            cwd=repo,
+            env={**os.environ, "PLUGIN_TIMEOUT_S": "1"},
+            timeout=60,
+            check=False,
+        )
+
+        assert result.returncode == 1, result.stdout + result.stderr
+        assert (plugin / "runs.txt").read_text().count("run") == 1
+        assert "timed out after 1s" in result.stdout

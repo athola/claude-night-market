@@ -30,6 +30,23 @@ _IMPORTANCE_MAX = 100
 _IMPORTANCE_UNSET = -1
 
 
+def default_importance(room_type: str | ReviewSubroom) -> int:
+    """Return the importance an entry gets when none was given."""
+    return 70 if _coerce_room_type(room_type) == ReviewSubroom.DECISIONS else 40
+
+
+def importance_of(entry: dict[str, Any]) -> int:
+    """Return a stored entry's importance, or its room's default when absent.
+
+    Stored entries are JSON and may predate the field, so every sort reads
+    importance through this one rule rather than its own fallback.
+    """
+    score = entry.get("importance_score")
+    if score is None:
+        return default_importance(entry["room_type"])
+    return int(score)
+
+
 def _coerce_room_type(value: str | ReviewSubroom) -> ReviewSubroom:
     """Map any accepted room_type shape onto a ``ReviewSubroom`` member."""
     if isinstance(value, ReviewSubroom):
@@ -92,8 +109,9 @@ class ReviewEntry:
         object.__setattr__(self, "room_type", coerced_room)
 
         if self.importance_score == _IMPORTANCE_UNSET:
-            default = 70 if coerced_room == ReviewSubroom.DECISIONS else 40
-            object.__setattr__(self, "importance_score", default)
+            object.__setattr__(
+                self, "importance_score", default_importance(coerced_room)
+            )
         elif not _IMPORTANCE_MIN <= self.importance_score <= _IMPORTANCE_MAX:
             msg = (
                 f"importance_score must be in "
@@ -169,7 +187,7 @@ class ReviewEntry:
             f'source_pr: "{self.source_pr}"',
             f"date: {self.created[:10]}",
             f"participants: {self.participants}",
-            f"palace_location: review-chamber/{self.room_type}",
+            f"palace_location: review-chamber/{ReviewSubroom(self.room_type).value}",
             f"related_rooms: {self.related_rooms}",
             f"tags: {self.tags}",
             f"importance_score: {self.importance_score}",

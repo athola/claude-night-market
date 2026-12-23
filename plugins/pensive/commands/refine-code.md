@@ -150,7 +150,7 @@ TOP 5 QUICK WINS (high impact, small effort):
 Next steps:
   /refine-code --apply                  # Apply interactively
   /refine-code --level 3 --report r.md  # Full deep analysis
-  /cleanup                              # Combined with /unbloat
+  /unbloat                              # Remove the dead code it found
 ```
 
 ## Interactive Apply Mode
@@ -181,7 +181,6 @@ When `--apply` is used:
 | `/bloat-scan` and `/unbloat` | Dead/unused code | Remove what's unnecessary |
 | `/ai-hygiene-audit` | AI-specific symptoms | Detect AI slop patterns |
 | `/full-review` | Bug/security/API review | Find defects |
-| `/cleanup` | All of the above | Unified orchestration |
 
 ## See Also
 

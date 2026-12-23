@@ -111,11 +111,9 @@ class MakefileDogfooder:
 
         # Find what's missing
         required_targets: set[str] = set()
-        for cmd in commands:
-            if cmd.get("type") == "slash-command":
-                target_name = cmd["command"].replace("/", "")
-                required_targets.add(f"demo-{target_name}")
-                required_targets.add(f"test-{target_name}")
+        for cmd in self._owned_slash_commands(plugin_dir, commands):
+            required_targets.add(f"demo-{cmd['command']}")
+            required_targets.add(f"test-{cmd['command']}")
 
         missing_targets = analyzer.get_missing_targets(required_targets)
 
@@ -139,6 +137,26 @@ class MakefileDogfooder:
 
         return finding
 
+    @staticmethod
+    def _owned_slash_commands(
+        plugin_dir: Path, commands: list[dict[str, Any]]
+    ) -> list[dict[str, Any]]:
+        """Keep the slash commands this plugin ships.
+
+        A README also names Claude Code builtins (`/clear`), other
+        plugins' commands, and paths that look like commands (`/tmp`).
+        None of those can be demoed from this plugin's Makefile, so a
+        command counts only when `commands/<name>.md` exists and any
+        namespace it carries is this plugin's.
+        """
+        return [
+            cmd
+            for cmd in commands
+            if cmd.get("type") == "slash-command"
+            and cmd.get("namespace") in (None, plugin_dir.name)
+            and (plugin_dir / "commands" / f"{cmd['command']}.md").exists()
+        ]
+
     def _calc_coverage(self, required: int, exist: int) -> int:
         """Calculate coverage percentage."""
         if required == 0:
@@ -153,11 +171,13 @@ class MakefileDogfooder:
         """Generate make targets for missing coverage."""
         readme_path = self.root_dir / finding["readme"]
         commands = self.extractor.extract_from_file(readme_path)
+        owned = self._owned_slash_commands(readme_path.parent, commands)
+        cli = [c for c in commands if c.get("type") == "cli-invocation"]
 
-        # Generate all demo targets for this plugin
+        # Generate demo targets for the commands this plugin ships
         generated = self.generator.generate_demo_targets(
             plugin_name,
-            commands,
+            owned + cli,
         )
 
         # Count how many targets we generated

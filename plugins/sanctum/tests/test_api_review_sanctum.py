@@ -9,7 +9,7 @@ import pytest
 
 from sanctum import validators
 from sanctum.pr_prep import PRPrepAnalyzer
-from sanctum.validators import CommandValidator, PluginValidator, SkillValidator, skill
+from sanctum.validators import PluginValidator, SkillValidator, skill
 
 
 def test_skill_validator_reports_invalid_frontmatter_for_scalar_yaml() -> None:
@@ -44,21 +44,6 @@ def test_plugin_validator_finds_files_under_dot_directories(
     )
     result = PluginValidator.validate_plugin_dir(tmp_path)
     assert not [e for e in result.errors if "not found" in e], result.errors
-
-
-def test_command_validator_does_not_warn_for_cross_plugin_skill_reference(
-    tmp_path: Path,
-) -> None:
-    result = CommandValidator.validate_skill_references(
-        "Skill(imbue:proof-of-work)", tmp_path
-    )
-    assert result.warnings == []
-
-
-def test_command_validator_warns_for_missing_own_plugin_skill(tmp_path: Path) -> None:
-    own = f"Skill({tmp_path.name}:missing)"
-    result = CommandValidator.validate_skill_references(own, tmp_path)
-    assert any("missing" in w for w in result.warnings)
 
 
 def test_private_skill_ref_helper_not_in_public_all() -> None:

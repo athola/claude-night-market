@@ -331,7 +331,6 @@ class TestDeveloperProgress:
         dp = DeveloperProgress(developer_id="dev-1")
         assert dp.overall_accuracy() == 0.0
         assert dp.category_accuracy("business_logic") == 0.0
-        assert dp.type_accuracy("multiple_choice") == 0.0
         assert dp.streak == 0
 
     def test_overall_accuracy_mixed(self):
@@ -359,18 +358,6 @@ class TestDeveloperProgress:
         assert dp.category_accuracy("architecture") == 1.0
         assert dp.category_accuracy("data_flow") == 0.0
 
-    def test_type_accuracy(self):
-        dp = DeveloperProgress(
-            developer_id="dev-1",
-            history=[
-                _make_answer("pass", challenge_type="multiple_choice"),
-                _make_answer("pass", challenge_type="multiple_choice"),
-                _make_answer("fail", challenge_type="explain_why"),
-            ],
-        )
-        assert dp.type_accuracy("multiple_choice") == 1.0
-        assert dp.type_accuracy("explain_why") == 0.0
-
     def test_to_dict_from_dict_roundtrip(self):
         dp = DeveloperProgress(
             developer_id="dev-1",
@@ -396,7 +383,6 @@ class TestOnboardingProgress:
         op = OnboardingProgress(developer_id="dev-1")
         assert op.current_stage == 1
         assert op.graduated is False
-        assert op.is_graduated() is False
 
     def test_can_advance_true(self):
         """80% accuracy across 10+ challenges in stage 1 -> can advance."""
@@ -445,7 +431,6 @@ class TestOnboardingProgress:
         )
         op.advance()
         assert op.graduated is True
-        assert op.is_graduated() is True
 
     def test_to_dict_keys(self):
         op = OnboardingProgress(developer_id="dev-1")

@@ -87,9 +87,10 @@ When dispatched, provide:
 
 ## Approach
 
-### Step 0: Complexity Check (MANDATORY)
+### Step 0: Complexity Check
 
-Before any work, assess if this task justifies subagent overhead:
+A subagent costs a fresh context, so a one-command task is cheaper done by
+the parent. Check that first:
 
 **Return early if**:
 - "Run pytest" → "SIMPLE: `pytest <path> -v`"

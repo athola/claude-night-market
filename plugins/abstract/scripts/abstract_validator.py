@@ -22,6 +22,7 @@ from abstract.report_formatter import (
 from abstract.utils import (
     extract_dependencies,
     find_skill_files,
+    next_fence,
 )
 
 
@@ -32,9 +33,6 @@ class AbstractValidationResult(TypedDict):
     skills_with_patterns: set[str]
     infrastructure_provided: set[str]
     issues: list[str]
-
-
-FENCE_RE = re.compile(r"^\s*(?:```|~~~)")
 
 
 def _strip_fenced_blocks(text: str) -> str:
@@ -49,13 +47,11 @@ def _strip_fenced_blocks(text: str) -> str:
     check to the thing it exists to find.
     """
     out = []
-    in_fence = False
+    fence = ""
     for line in text.splitlines():
-        if FENCE_RE.match(line):
-            in_fence = not in_fence
-            out.append("")
-            continue
-        out.append("" if in_fence else line)
+        was_open = fence
+        fence = next_fence(fence, line)
+        out.append("" if was_open or fence else line)
     return "\n".join(out)
 
 
@@ -517,9 +513,9 @@ def main() -> None:
     root_path = Path(args.root) if args.root else Path.cwd()
     validator = AbstractValidator(root_path)
 
-    if args.report:
-        print("Report generation complete.")
-    elif args.scan:
+    # The scan is checked first: `make check` passes --report --scan, and
+    # with --report first the scan never ran and the gate could not fail.
+    if args.scan:
         issues = validator.validate_patterns()
         if issues:
             for _issue in issues:
@@ -527,6 +523,8 @@ def main() -> None:
             # A scan that prints issues and exits 0 reports itself as clean.
             raise SystemExit(1)
         print("No issues found.")
+    elif args.report:
+        print("Report generation complete.")
     elif args.fix:
         fixes = validator.fix_patterns(dry_run=args.dry_run)
         for _fix in fixes:

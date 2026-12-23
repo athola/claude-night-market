@@ -17,11 +17,15 @@ from ..rust_review_data import (
     MUTABLE_STATIC_EXCLUSION_PATTERNS_RE,
     MUTABLE_STATIC_RE,
     MUTABLE_STATIC_REC,
-    Finding,
 )
-from .line_cache import LineCacheMixin
+from .line_cache import LineCacheMixin, LineRule
 
 __all__ = ["MutableStaticMixin"]
+
+# Rule groups for `_scan_lines`: the first match in each group reports.
+_RULES: tuple[tuple[LineRule, ...], ...] = (
+    ((MUTABLE_STATIC_RE, "mutable_static", MUTABLE_STATIC_REC, "static_mut_refs"),),
+)
 
 
 class MutableStaticMixin(LineCacheMixin):
@@ -42,20 +46,8 @@ class MutableStaticMixin(LineCacheMixin):
             Dictionary with mutable_static_issues findings
         """
         content = context.get_file_content(file_path)
-        lines = self._get_lines(content)
-        issues: list[Finding] = []
-
-        for i, line in enumerate(lines):
-            if any(rx.search(line) for rx in MUTABLE_STATIC_EXCLUSION_PATTERNS_RE):
-                continue
-            if MUTABLE_STATIC_RE.search(line):
-                issues.append(
-                    {
-                        "line": i + 1,
-                        "type": "mutable_static",
-                        "recommendation": MUTABLE_STATIC_REC,
-                        "clippy_lint": "static_mut_refs",
-                    }
-                )
-
-        return {"mutable_static_issues": issues}
+        return {
+            "mutable_static_issues": self._scan_lines(
+                content, MUTABLE_STATIC_EXCLUSION_PATTERNS_RE, _RULES
+            )
+        }

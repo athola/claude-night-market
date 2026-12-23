@@ -7,7 +7,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "spec-kit"
-version = "1.10.6"
+version = "1.11.0"
 description = "Spec Driven Development toolkit with enhanced superpowers integration (synced with upstream spec-kit v0.5.0)"
 readme = "README.md"
 license = "MIT"
@@ -120,6 +120,12 @@ strict_equality = true
 module = ["speckit.caching"]
 disable_error_code = ["return-value"]
 
+# abstract is an optional sibling plugin: scripts/tasks_manager.py falls
+# back to local stand-ins when it is absent.
+[[tool.mypy.overrides]]
+module = ["abstract", "abstract.*"]
+ignore_missing_imports = true
+
 # Pytest configuration
 [tool.pytest.ini_options]
 minversion = "8.0"
@@ -173,7 +179,7 @@ exclude_lines = [
 # Bandit configuration
 [tool.bandit]
 exclude_dirs = ["tests", "build", "dist"]
-skips = ["B101", "B601"]
+skips = []
 
 [dependency-groups]
 dev = [

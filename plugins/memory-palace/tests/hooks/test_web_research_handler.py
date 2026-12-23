@@ -2208,3 +2208,66 @@ def test_a_search_in_the_documented_shape_is_stored(capture_search) -> None:
     stored, _ = capture_search("sqlite wal", _search(hit), "Commentary.")
 
     assert "- **URL**: https://a.test\n- **Snippet**: Page text" in stored
+
+
+def test_the_backlog_notice_can_fire_under_the_prune_ceiling() -> None:
+    """prune_queue holds the backlog at QUEUE_KEEP. A threshold of 500
+    over a keep of 400 meant the notice could never fire, while 400 of 400
+    captures sat pending_review and were pruned unread.
+    """
+    assert web_research_handler.QUEUE_NOTICE_THRESHOLD < web_research_handler.QUEUE_KEEP
+    notice = capture_notice(
+        "http://x", "webfetch-a.md", 1, backlog=web_research_handler.QUEUE_KEEP
+    )
+    assert "waiting review" in notice
+
+
+def test_a_session_hears_about_captures_once(tmp_path, monkeypatch) -> None:
+    """The capture notice was printed after every fetch: 389 notices.
+
+    GIVEN two captures in one session and one in another
+    WHEN the notice is checked for each
+    THEN only the first of each session is due
+    """
+    monkeypatch.setattr(web_research_handler, "DATA_ROOT", tmp_path)
+
+    first = web_research_handler.capture_notice_due("session-a")
+    second = web_research_handler.capture_notice_due("session-a")
+    other = web_research_handler.capture_notice_due("session-b")
+
+    assert (first, second, other) == (True, False, True)
+
+
+def test_without_a_session_id_the_notice_is_always_due(tmp_path, monkeypatch) -> None:
+    """No id means calls cannot be told apart, so none is silenced."""
+    monkeypatch.setattr(web_research_handler, "DATA_ROOT", tmp_path)
+
+    assert web_research_handler.capture_notice_due("")
+    assert web_research_handler.capture_notice_due("../")
+    assert not (tmp_path / "data").exists()
+
+
+def test_a_second_fetch_in_a_session_prints_nothing(tmp_path, monkeypatch) -> None:
+    """End to end: the second capture in a session is stored silently."""
+    monkeypatch.setattr(web_research_handler, "DATA_ROOT", tmp_path)
+    monkeypatch.setattr(web_research_handler, "QUEUE_DIR", tmp_path)
+    monkeypatch.setattr(web_research_handler, "prune_queue", lambda _d: 0)
+    monkeypatch.setattr(
+        web_research_handler,
+        "store_webfetch_content",
+        lambda *_a, **_k: str(tmp_path / "webfetch-a.md"),
+    )
+    web_research_handler._SESSION["id"] = "session-a"
+    try:
+        page = {"result": "Body text " * 40}
+        notices = [
+            web_research_handler._handle_webfetch(
+                {"url": f"https://example.test/{i}"}, page, _default_config(), True
+            )[0]
+            for i in range(2)
+        ]
+    finally:
+        web_research_handler._SESSION["id"] = ""
+
+    assert any("Memory Palace: captured" in part for part in notices[0])
+    assert not any("Memory Palace: captured" in part for part in notices[1])

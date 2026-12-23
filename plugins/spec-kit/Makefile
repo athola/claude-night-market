@@ -10,11 +10,10 @@
 # Plugin-specific variables (must be before include)
 SRC_DIRS := src tests
 COV_DIRS := src
-MYPY_TARGETS := src
-BANDIT_TARGETS := src
+MYPY_TARGETS := src scripts
+BANDIT_TARGETS := src scripts
 TEST_UNIT_ARGS := -v -m "not integration"
 TEST_QUICK_ARGS := -m "not slow" --maxfail=1
-TEST_DIR ?= tests
 
 # Include shared configuration from abstract plugin
 ABSTRACT_DIR := ../abstract
@@ -30,7 +29,7 @@ help: ## Show this help message
 
 # ---------- Dependencies ----------
 deps: ## Install and sync dependencies
-	@if [ -f pyproject.toml ]; then uv sync; else echo "No pyproject.toml found"; fi
+	$(UV) sync
 
 # ---------- Testing ----------
 test: ## Run all tests
@@ -45,15 +44,10 @@ validate-plugin: ## Validate plugin structure
 	$(UV_RUN_PYTHON) $(ABSTRACT_DIR)/scripts/validate_plugin.py .
 
 # ---------- CI ----------
-ci: lint test ## Run CI pipeline
+ci: lint type-check test ## Run CI pipeline
 	@echo "CI pipeline completed!"
 
 # ---------- Maintenance ----------
-clean: ## Clean up generated files
-	rm -rf .pytest_cache htmlcov .coverage 2>/dev/null || true
-	find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
-	find . -type f -name "*.pyc" -delete 2>/dev/null || true
-
 status: ## Show project overview
 	@echo "Spec-Kit Plugin Status:"
 	@echo "Skills:   $$(find skills/ -name 'SKILL.md' 2>/dev/null | wc -l)"
@@ -64,7 +58,7 @@ status: ## Show project overview
 install-hooks: ## Install pre-commit hooks
 	@echo "Installing pre-commit hooks..."
 	@if [ -f .pre-commit-config.yaml ]; then \
-		uv run pre-commit install 2>/dev/null || pre-commit install; \
+		$(UV_RUN) pre-commit install 2>/dev/null || pre-commit install; \
 	else \
 		echo "No .pre-commit-config.yaml found"; \
 	fi
@@ -84,7 +78,11 @@ demo-spec: ## Demo spec writing workflow
 	@echo "Step 2: Skill validation"
 	@if [ -f skills/spec-writing/SKILL.md ]; then echo "  [OK] spec-writing skill exists"; \
 	else echo "  [X] spec-writing skill missing"; exit 1; fi
-	@head -10 skills/spec-writing/SKILL.md 2>/dev/null | grep -E '^(name|description):' || true
+	@fm=$$(sed -n '1,10p' skills/spec-writing/SKILL.md | grep -E '^(name|description):') || fm=""; \
+	printf '%s\n' "$$fm"; \
+	if [ "$$(printf '%s\n' "$$fm" | grep -c .)" -lt 2 ]; then \
+		echo "  [X] spec-writing frontmatter needs name and description"; exit 1; \
+	fi
 	@echo ""
 	@echo "Spec demo complete. Use /spec-kit:speckit-specify for full workflow."
 
@@ -101,7 +99,11 @@ demo-tasks: ## Demo task planning workflow
 	@echo "Step 2: Skill validation"
 	@if [ -f skills/task-planning/SKILL.md ]; then echo "  [OK] task-planning skill exists"; \
 	else echo "  [X] task-planning skill missing"; exit 1; fi
-	@head -10 skills/task-planning/SKILL.md 2>/dev/null | grep -E '^(name|description):' || true
+	@fm=$$(sed -n '1,10p' skills/task-planning/SKILL.md | grep -E '^(name|description):') || fm=""; \
+	printf '%s\n' "$$fm"; \
+	if [ "$$(printf '%s\n' "$$fm" | grep -c .)" -lt 2 ]; then \
+		echo "  [X] task-planning frontmatter needs name and description"; exit 1; \
+	fi
 	@echo ""
 	@echo "Step 3: Commands available"
 	@ls commands/*.md 2>/dev/null | xargs -n1 basename | sed 's/.md//' | sed 's/^/  - /'

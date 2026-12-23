@@ -28,7 +28,9 @@ _src_path = Path(__file__).parent.parent / "src"
 if str(_src_path) not in sys.path:
     sys.path.insert(0, str(_src_path))
 
+from _gauntlet_config import get_gauntlet_dir as _get_gauntlet_dir
 from _gauntlet_config import load_config
+from _graph_hook_common import context
 
 from gauntlet._vendored_leyline_shell_command import git_commit_spans, is_git_commit
 from gauntlet.knowledge_store import KnowledgeStore
@@ -206,15 +208,6 @@ _GIT_FAILURES = (
     FileNotFoundError,
     OSError,
 )
-
-
-def _get_gauntlet_dir() -> Path | None:
-    """Return the .gauntlet directory for the current working directory."""
-    cwd = Path(os.getcwd())
-    candidate = cwd / ".gauntlet"
-    if candidate.is_dir():
-        return candidate
-    return None
 
 
 def _get_staged_hash(deadline: float | None = None) -> str:
@@ -511,19 +504,6 @@ def _graph_risk_context(
 # ---------------------------------------------------------------------------
 
 
-def _context_only(text: str) -> dict[str, Any]:
-    """Wrap *text* as PreToolUse context with no permission decision.
-
-    ``additionalContext`` is only recognized inside ``hookSpecificOutput``.
-    """
-    return {
-        "hookSpecificOutput": {
-            "hookEventName": "PreToolUse",
-            "additionalContext": text,
-        }
-    }
-
-
 def _unreadable_index(mode: str) -> dict[str, Any] | None:
     """Deny in gate mode when git could not list the index; pass otherwise."""
     if mode != "gate":
@@ -644,7 +624,7 @@ def _let_through(
     """Step aside for the commit, recording the index when gating."""
     if mode == "gate":
         record_gated_index(gauntlet_dir, staged_hash)
-    return _context_only(risk_context) if risk_context else None
+    return context("PreToolUse", risk_context) if risk_context else None
 
 
 def main(
@@ -729,7 +709,7 @@ def main(
     )
 
     if mode == "nudge":
-        return _context_only(prompt_text)
+        return context("PreToolUse", prompt_text)
 
     # Default: gate mode, deny.
     return {

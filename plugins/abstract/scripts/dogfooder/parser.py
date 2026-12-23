@@ -31,11 +31,16 @@ class DocumentationCommandExtractor:
     """Extract documented commands from READMEs and documentation."""
 
     # Pattern for slash commands in documentation
+    # A command may carry its plugin's namespace (`/plugin:cmd`). The
+    # namespace is captured on its own so the command name is the part
+    # after the colon, and the caller can tell one plugin's command from
+    # another's.
+    _SLASH = r"/(?:(?P<ns>[\w-]+):)?(?P<cmd>[\w-]+)"
     COMMAND_PATTERNS = [
-        r"`/([\w-]+)(?:\s+([^\n`]+))?`",  # `/-command args`
-        r"```bash\s*/([\w-]+)([^\n]*)",  # Code blocks with /-commands
-        r"^\s*/([\w-]+)",  # Lines starting with /-command
-        r"\[\\\?`/([\w-]+)",  # Escaped commands
+        rf"`{_SLASH}(?:\s+(?P<args>[^\n`]+))?`",  # `/-command args`
+        rf"```bash\s*{_SLASH}(?P<args>[^\n]*)",  # Code blocks with /-commands
+        rf"^\s*{_SLASH}",  # Lines starting with /-command
+        rf"\[\\\?`{_SLASH}",  # Escaped commands
     ]
 
     # Pattern for CLI tool invocations
@@ -56,8 +61,8 @@ class DocumentationCommandExtractor:
         # Extract slash commands
         for pattern in self.COMMAND_PATTERNS:
             for match in re.finditer(pattern, content, re.MULTILINE):
-                cmd = match.group(1)
-                args = match.group(2) if len(match.groups()) > 1 else ""
+                cmd = match.group("cmd")
+                args = match.groupdict().get("args") or ""
                 line_num = content[: match.start()].count("\n") + 1
                 cmd_key = (cmd, line_num, "slash-command")
 
@@ -67,6 +72,7 @@ class DocumentationCommandExtractor:
                         {
                             "type": "slash-command",
                             "command": cmd,
+                            "namespace": match.group("ns"),
                             "args": args.strip() if args else "",
                             "source": str(filepath.relative_to(self.root_dir)),
                             "line": line_num,
@@ -92,59 +98,6 @@ class DocumentationCommandExtractor:
                     )
 
         return commands
-
-    def extract_all(self) -> dict[str, list[dict[str, Any]]]:
-        """Extract commands from ALL documentation files in the project.
-
-        Scans comprehensively:
-        - Plugin READMEs
-        - Plugin documentation (docs/, guides/, tutorials/, examples/)
-        - Root docs/
-        - Wiki/ if present
-        - Any .md files with command examples
-        """
-        results: dict[str, list[dict[str, Any]]] = {}
-        seen_files: set[Path] = set()  # Track processed files to avoid duplicates
-
-        # Documentation patterns to scan
-        doc_patterns = [
-            "plugins/*/README.md",
-            "plugins/*/docs/**/*.md",
-            "plugins/*/guides/**/*.md",
-            "plugins/*/tutorials/**/*.md",
-            "plugins/*/examples/**/*.md",
-            "docs/**/*.md",
-            "guides/**/*.md",
-            "tutorials/**/*.md",
-            "examples/**/*.md",
-            "wiki/**/*.md",
-            "**/README.md",
-        ]
-
-        # Scan all documentation patterns
-        for pattern in doc_patterns:
-            for doc_file in self.root_dir.glob(pattern):
-                # Skip if already processed
-                if doc_file in seen_files:
-                    continue
-
-                # Skip hidden files and node_modules
-                if any(p.startswith(".") for p in doc_file.parts):
-                    continue
-                if "node_modules" in str(doc_file):
-                    continue
-
-                seen_files.add(doc_file)
-                rel_path = doc_file.relative_to(self.root_dir)
-                commands = self.extract_from_file(doc_file)
-
-                if commands:
-                    key = str(rel_path)
-                    if key not in results:
-                        results[key] = []
-                    results[key].extend(commands)
-
-        return results
 
 
 class MakefileAnalyzer:
@@ -185,10 +138,6 @@ class MakefileAnalyzer:
             }
 
         return targets
-
-    def has_target(self, target_name: str) -> bool:
-        """Check if target exists."""
-        return target_name in self.targets
 
     def get_missing_targets(self, required_targets: set[str]) -> set[str]:
         """Return required targets absent, or present only as the exit-1 stub.

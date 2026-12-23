@@ -364,7 +364,7 @@ class _ScanningMixin:
         hook_scripts: set[str] = set()
         hooks_obj = hooks_data.get("hooks", {})
 
-        for _event_type, matcher_configs in hooks_obj.items():
+        for matcher_configs in hooks_obj.values():
             if not isinstance(matcher_configs, list):
                 continue
             for matcher_config in matcher_configs:
@@ -729,7 +729,11 @@ class _ReportingMixin:
         limit = self.QUEUE_DISPLAY_LIMIT
         for item in queue_items[:limit]:
             age_str = f"{item['age_days']}d ago" if item["age_days"] > 0 else "today"
-            print(f"  [{item['priority'].upper()}] {item['file']} ({age_str})")
+            topic = f" {item['topic']!r}" if item.get("topic") else ""
+            print(
+                f"  [{item['priority'].upper()}] {item.get('kind', 'capture')}: "
+                f"{item['file']}{topic} ({age_str})"
+            )
         if len(queue_items) > limit:
             print(f"  ... and {len(queue_items) - limit} more")
 
@@ -913,11 +917,11 @@ class PluginAuditor(_ScanningMixin, _ComparisonMixin, _ReportingMixin):
         queue_items = self.check_knowledge_queue()
         # An absent directory and an empty queue both yield [], and only
         # the first means the lookup guessed the wrong palace location.
-        queue_dir = self.queue_checker.queue_dir
-        if not queue_dir.exists():
+        queue_dirs = self.queue_checker.directories()
+        if not any(d.exists() for d in queue_dirs):
             print(
-                "\nKnowledge queue not checked: no memory-palace staging "
-                f"directory at {queue_dir}"
+                "\nKnowledge queue not checked: no memory-palace staging or "
+                f"research-queue directory at {' or '.join(map(str, queue_dirs))}"
             )
 
         print(f"\n{_SEPARATOR}")

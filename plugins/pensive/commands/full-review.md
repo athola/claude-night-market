@@ -81,3 +81,24 @@ times with the same agent type.
 - **Domain Findings**: Per-skill analysis
 - **Integrated Issues**: Cross-domain patterns
 - **Action Items**: Prioritized with owners
+
+## Applying Findings
+
+Only when the user asks for findings to be applied. Otherwise the review
+ends at the report.
+
+One context that applies every finding itself fills up, and one that
+commits on a partial check gets its commits rejected. These hold:
+
+- Write every finding to a ledger file in the scratchpad before the
+  first edit. Mark each one applied, deferred, or skipped with a reason.
+  The ledger survives a compaction.
+- Take a baseline run of the root suite before the first edit.
+- Group findings by plugin. Give each group to one implementer agent,
+  with absolute paths and its part of the ledger. Groups that share files
+  use `isolation: "worktree"` or run one after another. Ask the user to
+  approve the roster before you dispatch four or more agents.
+- Before each commit, run the touched plugin's format, lint, type check
+  and tests. The commit hooks run all four.
+- Before you report done, run the root suite again and compare it with
+  the baseline. Commit hooks test only the plugins a commit changed.

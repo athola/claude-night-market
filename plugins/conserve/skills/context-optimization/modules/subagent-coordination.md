@@ -115,15 +115,6 @@ Agents with `isolation: worktree` in their frontmatter run in a temporary git wo
 - **First-launch fix (2.1.53+)**: `--worktree` was sometimes silently ignored on first launch, now reliable
 - **Config and memory sharing (2.1.63+)**: Project configs and auto-memory are now shared across git worktrees of the same repository. Worktree-isolated agents inherit the parent repo's `.claude/` settings and memory.
 
-### Tool Result Disk Persistence (Claude Code 2.1.51+)
-
-Tool results larger than 50K characters are persisted to
-disk instead of kept inline in conversation context
-(previously 100K). This halves the threshold, meaning
-more tool outputs are offloaded from the context window.
-Subagent-heavy workflows benefit most: each agent's tool
-results consume less parent context when aggregated.
-
 ### Best Practice: State Preservation
 
 For subagents handling complex, multi-step workflows:
@@ -447,85 +438,24 @@ def synthesize_exploration_results(results):
     return synthesis
 ```
 
-## Agent Teams (Experimental, Claude Code 2.1.32+)
+## Agent Teams
 
-Claude Code 2.1.32 introduces **agent teams** as a research preview for multi-agent collaboration. This is a fundamentally different coordination model from Task-based subagent delegation.
+Agent teams (experimental, Claude Code 2.1.32+) are a second
+coordination model beside Task-based delegation. See
+`agent-teams.md` for the comparison, limitations, hook events, and
+`Task(agent_type)` spawning restrictions.
 
-**Enable**: Set `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`
+## Background Agent Fixes (Claude Code 2.1.45+)
 
-### Agent Teams vs Task Tool
-
-| Aspect | Task Tool (Current) | Agent Teams (Experimental) |
-|--------|--------------------|-----------------------------|
-| **Coordination** | Parent dispatches, collects results | Lead assigns, teammates message each other |
-| **Communication** | One-way (parent→child→result) | Bidirectional (lead↔teammates, teammate↔teammate) |
-| **State** | Independent context per subagent | Shared task list, message passing |
-| **Parallelism** | Up to 10 concurrent tasks | Lead and multiple teammates |
-| **Resume** | Sessions resumable | No resume with in-process teammates |
-| **Nesting** | Subagents can spawn subagents | No nested teams |
-
-### When to Use Agent Teams
-
-- Complex multi-step projects where subtasks have **interdependencies**
-- Workflows requiring **real-time coordination** between workers
-- Situations where one agent's output directly feeds another's input
-
-### When to Stick with Task Tool
-
-- Independent, parallelizable subtasks (map-reduce patterns)
-- Simple delegation with clear input→output contracts
-- Workflows that need session resumption reliability
-
-### Known Limitations
-
-- **No session resumption**: `/resume` does not restore in-process teammates
-- **Task status lag**: Teammates may not mark tasks complete; check manually if stuck
-- **One team per session**: Clean up before starting a new team
-- **Token-intensive**: Agent teams consume significantly more tokens than Task-based delegation
-
-### Recommendation
-
-Use Task tool patterns for production workflows. Consider agent teams for exploratory, complex coordination scenarios where inter-agent communication adds clear value. Monitor the experimental feature for stabilization before migrating critical workflows.
-
-### Agent Teams Hook Events (Claude Code 2.1.33+)
-
-Two new hook events enable tighter coordination in agent teams workflows:
-
-- **`TeammateIdle`**: Triggered when a teammate agent becomes idle. Use for dynamic work assignment: detect when a teammate finishes and assign new work without polling.
-- **`TaskCompleted`**: Triggered when a task finishes execution. Use for pipeline coordination: chain tasks, aggregate results, or trigger follow-up work automatically.
-
-These complement Task tool metrics (2.1.30+) for data-driven orchestration. Example use case: a `TaskCompleted` hook that logs efficiency metrics and triggers the next pipeline stage.
-
-### Sub-Agent Spawning Restrictions (Claude Code 2.1.33+)
-
-Agent `tools` frontmatter now supports `Task(agent_type)` syntax to restrict which sub-agents can be spawned:
-
-```yaml
-# Agent can only spawn these specific sub-agents
-tools:
-  - Read
-  - Bash
-  - Grep
-  - Task(code-reviewer)
-  - Task(test-runner)
-```
-
-**Benefits**:
-- Prevents uncontrolled delegation chains and scope creep
-- Enforces pipeline discipline in multi-stage workflows
-- Improves security by limiting agent capabilities
-
-**Recommendation**: Add `Task(agent_type)` restrictions to pipeline agents (e.g., `sanctum/workflow-improvement-*`) and orchestrator agents that should only delegate to specific workers. Agents without `Task` in their tools list cannot spawn sub-agents at all. This is already the case for most ecosystem agents.
-
-#### Background Agent Crash Fix (2.1.45+, improved in 2.1.47)
+### Background Agent Crash Fix (2.1.45+, improved in 2.1.47)
 
 Backgrounded agents (`run_in_background: true`) no longer crash with a ReferenceError on completion. This improves reliability for all parallel dispatch patterns.
 
 - **Before**: Background agents could silently crash, requiring retry logic or manual checking
 - **After**: Background agent completion is handled cleanly with proper result delivery
-- **2.1.47**: Background agents now return the **final answer directly** instead of raw transcript data (#26012). Previously, collecting results from background agents required parsing through transcript artifacts to extract the actual answer. This workaround is no longer needed. The `collect_results()` pattern in the coordination examples below now receives clean, usable output.
+- **2.1.47**: Background agents now return the **final answer directly** instead of raw transcript data (#26012). Previously, collecting results from background agents required parsing through transcript artifacts to extract the actual answer. This workaround is no longer needed. The `collect_results()` pattern in the coordination examples above now receives clean, usable output.
 
-#### Subagent Skill Compaction Fix (2.1.45+)
+### Subagent Skill Compaction Fix (2.1.45+)
 
 Skills invoked by subagents no longer leak into the main session's context after compaction.
 

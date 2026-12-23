@@ -7,8 +7,16 @@ import ast
 __all__ = ["is_call_to", "parse_code"]
 
 
-def parse_code(code: str) -> tuple[ast.Module | None, dict | None]:
-    """Parse code into an AST, returning an error dict on failure."""
+def parse_code(
+    code: str, tree: ast.Module | None = None
+) -> tuple[ast.Module | None, dict | None]:
+    """Parse code into an AST, returning an error dict on failure.
+
+    A caller that already holds the tree passes it as ``tree`` and gets it
+    back unparsed, so composed analyzers parse the source once.
+    """
+    if tree is not None:
+        return tree, None
     try:
         return ast.parse(code), None
     except SyntaxError:

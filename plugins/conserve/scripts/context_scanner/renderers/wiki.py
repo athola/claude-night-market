@@ -58,7 +58,7 @@ _TOPIC_PATTERNS: list[tuple[str, str, list[str], list[str]]] = [
 ]
 
 
-def classify_topics(  # noqa: PLR0912 - topic classification naturally branches per topic type
+def classify_topics(
     result: ScanResult,
 ) -> dict[str, list[str]]:
     """Classify project files into topic clusters."""
@@ -71,9 +71,7 @@ def classify_topics(  # noqa: PLR0912 - topic classification naturally branches 
 
     # Classify files by env var presence
     env_files = {v.file for v in result.env_vars}
-    for ef in env_files:
-        if ef not in topics["config"]:
-            topics["config"].append(ef)
+    topics["config"].extend(env_files)
 
     # Classify by middleware
     for mw in result.middleware:
@@ -83,19 +81,16 @@ def classify_topics(  # noqa: PLR0912 - topic classification naturally branches 
             topics["config"].append(mw.file)
 
     # Classify schemas
-    for s in result.schemas:
-        if s.file not in topics["database"]:
-            topics["database"].append(s.file)
+    topics["database"].extend(s.file for s in result.schemas)
 
     # Classify hot files by path patterns
     for hf in result.hot_files:
         hf_lower = hf.lower()
         for topic, _title, path_pats, _imp_pats in _TOPIC_PATTERNS:
             if any(pat in hf_lower for pat in path_pats):
-                if hf not in topics[topic]:
-                    topics[topic].append(hf)
+                topics[topic].append(hf)
 
-    # Deduplicate and sort
+    # Deduplicate and sort, once, rather than scanning a list per append
     for topic, files in topics.items():
         topics[topic] = sorted(set(files))
 

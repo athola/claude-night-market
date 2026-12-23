@@ -13,8 +13,9 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import fcntl
 import json
+import os
+import sys
 import time
 from dataclasses import dataclass, field
 
@@ -26,7 +27,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
-from leyline.atomic_file import write_atomic
+from leyline.atomic_file import file_lock, write_atomic
 from leyline.plugin_data import claude_home
 from leyline.tokens import estimate_file_tokens
 
@@ -136,12 +137,27 @@ class QuotaTracker:
                         "minute_window_start", data.get("last_request_time", 0.0)
                     )
                 self.usage = UsageStats(**data)
-            except (json.JSONDecodeError, TypeError, ValueError):
+            except (TypeError, ValueError):
+                # Reading a corrupt file as zero would report a healthy
+                # quota and let the next write erase the history. Keep the
+                # file for inspection and start a fresh count beside it.
+                self._set_aside_corrupt()
                 self.usage = UsageStats()
         else:
             self.usage = UsageStats()
 
         self._cleanup_old_data()
+
+    def _set_aside_corrupt(self) -> None:
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")  # noqa: UP017 - Python 3.9 import compat (see module docstring)
+        backup = self.usage_file.with_name(f"{self.usage_file.name}.corrupt-{stamp}")
+        try:
+            os.replace(self.usage_file, backup)
+        except FileNotFoundError:
+            return  # another process already moved it aside
+        sys.stderr.write(
+            f"leyline quota: corrupt usage file {self.usage_file}; moved to {backup}\n"
+        )
 
     def _save_usage(self) -> None:
         """Save usage data to storage."""
@@ -192,22 +208,18 @@ class QuotaTracker:
         construction time would overwrite whatever another process wrote
         since.
         """
-        lock_path = self.usage_file.with_suffix(".lock")
-        with lock_path.open("w") as lock_handle:
-            fcntl.flock(lock_handle, fcntl.LOCK_EX)
-            try:
-                self._load_usage()
-                self.usage.requests_this_minute += 1
-                self.usage.requests_today += 1
-                self.usage.tokens_this_minute += tokens
-                self.usage.tokens_today += tokens
-                self.usage.last_request_time = time.time()
-                self._save_usage()
-            finally:
-                fcntl.flock(lock_handle, fcntl.LOCK_UN)
+        with file_lock(self.usage_file):
+            self._load_usage()
+            self.usage.requests_this_minute += 1
+            self.usage.requests_today += 1
+            self.usage.tokens_this_minute += tokens
+            self.usage.tokens_today += tokens
+            self.usage.last_request_time = time.time()
+            self._save_usage()
 
     def get_current_usage(self) -> UsageStats:
-        """Get current usage statistics."""
+        """Get current usage statistics, as every writer has left them."""
+        self._load_usage()
         return self.usage
 
     def get_quota_status(self) -> tuple[str, list[str]]:
@@ -218,34 +230,25 @@ class QuotaTracker:
             Status levels: "healthy", "warning", "critical"
 
         """
-        self._cleanup_old_data()
-        warnings = []
+        self._load_usage()
 
-        # Calculate usage percentages (guard against zero config limits)
-        rpm_percent = (
-            (self.usage.requests_this_minute / self.config.requests_per_minute) * 100
-            if self.config.requests_per_minute > 0
-            else 100.0
+        # (label, used, limit) per meter. A zero limit reads as exhausted.
+        meters = (
+            (
+                "RPM",
+                self.usage.requests_this_minute,
+                self.config.requests_per_minute,
+            ),
+            ("Daily requests", self.usage.requests_today, self.config.requests_per_day),
+            ("TPM", self.usage.tokens_this_minute, self.config.tokens_per_minute),
+            ("Daily tokens", self.usage.tokens_today, self.config.tokens_per_day),
         )
-        daily_percent = (
-            (self.usage.requests_today / self.config.requests_per_day) * 100
-            if self.config.requests_per_day > 0
-            else 100.0
-        )
-        tpm_percent = (
-            (self.usage.tokens_this_minute / self.config.tokens_per_minute) * 100
-            if self.config.tokens_per_minute > 0
-            else 100.0
-        )
-        daily_tokens_percent = (
-            (self.usage.tokens_today / self.config.tokens_per_day) * 100
-            if self.config.tokens_per_day > 0
-            else 100.0
-        )
+        readings = [
+            (label, used, limit, (used / limit) * 100 if limit > 0 else 100.0)
+            for label, used, limit in meters
+        ]
 
-        # Determine status level
-        max_usage = max(rpm_percent, daily_percent, tpm_percent, daily_tokens_percent)
-
+        max_usage = max(percent for _, _, _, percent in readings)
         if max_usage >= CRITICAL_THRESHOLD:
             level = "critical"
         elif max_usage >= WARNING_THRESHOLD:
@@ -253,27 +256,11 @@ class QuotaTracker:
         else:
             level = "healthy"
 
-        # Generate warnings
-        if rpm_percent >= WARNING_THRESHOLD:
-            warnings.append(
-                f"RPM at {rpm_percent:.1f}% "
-                f"({self.usage.requests_this_minute}/{self.config.requests_per_minute})",
-            )
-        if daily_percent >= WARNING_THRESHOLD:
-            warnings.append(
-                f"Daily requests at {daily_percent:.1f}% "
-                f"({self.usage.requests_today}/{self.config.requests_per_day})",
-            )
-        if tpm_percent >= WARNING_THRESHOLD:
-            warnings.append(
-                f"TPM at {tpm_percent:.1f}% "
-                f"({self.usage.tokens_this_minute}/{self.config.tokens_per_minute})",
-            )
-        if daily_tokens_percent >= WARNING_THRESHOLD:
-            warnings.append(
-                f"Daily tokens at {daily_tokens_percent:.1f}% "
-                f"({self.usage.tokens_today}/{self.config.tokens_per_day})",
-            )
+        warnings = [
+            f"{label} at {percent:.1f}% ({used}/{limit})"
+            for label, used, limit, percent in readings
+            if percent >= WARNING_THRESHOLD
+        ]
 
         return level, warnings
 
@@ -284,7 +271,7 @@ class QuotaTracker:
             Tuple of (can_proceed, list of issues)
 
         """
-        self._cleanup_old_data()
+        self._load_usage()
         issues = []
 
         # Check if tokens would exceed limits

@@ -30,7 +30,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "scripts"))
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
-from abstract_validator import AbstractValidator
+from abstract_validator import AbstractValidator, _strip_fenced_blocks
 
 HUB = """---
 name: demo-skill
@@ -184,3 +184,13 @@ def test_resources_before_quick_start_is_reported(tmp_path: Path) -> None:
     assert [i for i in issues if "Quick Start should come before" in i], (
         f"Resources precedes Quick Start here and must be reported. Got: {issues}"
     )
+
+
+def test_inner_fence_marker_does_not_reopen_prose() -> None:
+    """A ``` line inside a ```` block, or ~~~ inside ```, is code, not a close."""
+    text = "````md\n```\nmodules/a.md\n````\n```\n~~~\nmodules/b.md\n```\nlive\n"
+    stripped = _strip_fenced_blocks(text).splitlines()
+    assert "modules/a.md" not in stripped
+    assert "modules/b.md" not in stripped
+    assert stripped[-1] == "live"
+    assert len(stripped) == text.count("\n")

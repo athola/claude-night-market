@@ -5,8 +5,8 @@ from __future__ import annotations
 from collections import deque
 
 from gauntlet.constants import SECURITY_KEYWORDS
-from gauntlet.graph import GraphStore
-from gauntlet.models import EdgeKind, GraphEdge, GraphNode, NodeKind
+from gauntlet.graph import GraphStore, bare_name
+from gauntlet.models import EdgeKind, GraphEdge, GraphNode, NodeKind, Resolution
 
 _CONVENTIONAL_ENTRY_NAMES = {
     "main",
@@ -49,18 +49,15 @@ def detect_entry_points(graph: GraphStore) -> list[GraphNode]:
             entries.append(node)
             continue
 
-        # Extract bare name from qualified name
-        bare_name = node.qualified_name.rsplit("::", 1)[-1]
-        if "." in bare_name:
-            bare_name = bare_name.rsplit(".", 1)[-1]
+        short = bare_name(node.qualified_name)
 
         # Conventional names
-        if bare_name in _CONVENTIONAL_ENTRY_NAMES:
+        if short in _CONVENTIONAL_ENTRY_NAMES:
             entries.append(node)
             continue
 
         # Name prefixes
-        if any(bare_name.startswith(p) for p in _ENTRY_PREFIXES):
+        if any(short.startswith(p) for p in _ENTRY_PREFIXES):
             entries.append(node)
             continue
 
@@ -87,6 +84,7 @@ class CachedGraphReads:
         self._graph = graph
         self._edges: dict[str, tuple[GraphEdge, ...]] = {}
         self._nodes: dict[str, GraphNode | None] = {}
+        self._in_edges: dict[str, tuple[GraphEdge, ...]] = {}
 
     def get_edges_by_source(self, qualified_name: str) -> tuple[GraphEdge, ...]:
         """Return ``GraphStore.get_edges_by_source``, reading it once.
@@ -105,12 +103,46 @@ class CachedGraphReads:
             self._nodes[qualified_name] = self._graph.get_node(qualified_name)
         return self._nodes[qualified_name]
 
+    def get_edges_by_target(self, qualified_name: str) -> tuple[GraphEdge, ...]:
+        """Return ``GraphStore.get_edges_by_target``, reading it once."""
+        if qualified_name not in self._in_edges:
+            self._in_edges[qualified_name] = tuple(
+                self._graph.get_edges_by_target(qualified_name)
+            )
+        return self._in_edges[qualified_name]
+
+
+def is_tested(qualified_name: str, graph: GraphStore | CachedGraphReads) -> bool:
+    """Return whether a test covers the node.
+
+    No parser emits ``TESTED_BY`` edges, so a ``CALLS`` edge from a test
+    node is the coverage signal. A ``TESTED_BY`` edge still counts, for a
+    graph that carries one. A call linked by a bare-name guess does not:
+    blast_radius reports those links as unconfirmed, and crediting one
+    would lower a node's risk on a link that may not exist.
+    """
+    if any(
+        e.kind == EdgeKind.TESTED_BY for e in graph.get_edges_by_source(qualified_name)
+    ):
+        return True
+    for edge in graph.get_edges_by_target(qualified_name):
+        if edge.kind != EdgeKind.CALLS or edge.resolution == Resolution.NAME_GUESS:
+            continue
+        caller = graph.get_node(edge.source_qn)
+        if caller is not None and (caller.is_test or caller.kind == NodeKind.TEST):
+            return True
+    return False
+
 
 def trace_flows(
     graph: GraphStore,
     max_depth: int = 15,
 ) -> list[dict]:
-    """Trace execution flows from entry points via BFS on CALLS edges."""
+    """Trace execution flows from entry points via BFS on CALLS edges.
+
+    Nothing is stored. ``blast_radius`` scores from the flows the graph
+    build stored at full depth, so a shallow query must not replace them.
+    """
     entry_points = detect_entry_points(graph)
     flows: list[dict] = []
     reads = CachedGraphReads(graph)
@@ -148,9 +180,9 @@ def trace_flows(
                     flow_files.add(target_node.file_path)
                     queue.append((target, depth + 1))
 
-        # Only store non-trivial flows
+        # Only return non-trivial flows
         if len(flow_nodes) >= _MIN_NONTRIVIAL_FLOW_NODES:
-            criticality = compute_criticality(flow_nodes, reads)
+            criticality = compute_criticality(flow_nodes, reads, actual_max_depth)
             flows.append(
                 {
                     "entry_point": entry.qualified_name,
@@ -170,8 +202,9 @@ def trace_flows(
 def compute_criticality(
     flow_nodes: list[GraphNode],
     graph: GraphStore | CachedGraphReads,
+    max_depth: int,
 ) -> float:
-    """Compute criticality score (0.0-1.0) for a flow."""
+    """Compute criticality score (0.0-1.0) for a flow of ``max_depth`` levels."""
     if not flow_nodes:
         return 0.0
 
@@ -203,20 +236,12 @@ def compute_criticality(
     score += 0.20 * external_factor
 
     # Factor 4: Test coverage gap (weight: 0.15)
-    untested = sum(
-        1
-        for n in flow_nodes
-        if not any(
-            e.kind == EdgeKind.TESTED_BY
-            for e in graph.get_edges_by_source(n.qualified_name)
-        )
-    )
+    untested = sum(1 for n in flow_nodes if not is_tested(n.qualified_name, graph))
     test_gap = untested / len(flow_nodes)
     score += 0.15 * test_gap
 
     # Factor 5: Depth (weight: 0.10)
-    # Use the node count as a proxy for depth
-    depth_factor = min(len(flow_nodes) / 10, 1.0)
+    depth_factor = min(max_depth / 10, 1.0)
     score += 0.10 * depth_factor
 
     return min(round(score, 4), 1.0)

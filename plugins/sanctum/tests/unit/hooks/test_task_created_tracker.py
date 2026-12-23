@@ -581,3 +581,37 @@ class TestNonObjectPayload:
         assert exc.value.code == 0
         assert err.getvalue() == ""
         assert not (tmp_path / "state").exists()
+
+
+class TestPostToolUseResponseShapes:
+    """Feature: the task id is recovered whether the response is text or JSON.
+
+    The runtime sends ``tool_response`` as a dict or a str. Reading only the
+    str form dropped every TaskCreate that arrived as a dict.
+    """
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize(
+        "response",
+        [
+            "Task #7 created successfully: x",
+            {"task": {"id": "7", "subject": "x"}},
+            {"id": 7},
+            {"message": "Task #7 created successfully: x"},
+        ],
+    )
+    def test_task_id_is_read_from_each_response_shape(self, response) -> None:
+        from task_created_tracker import _extract_from_post_tool_use
+
+        task_id, description = _extract_from_post_tool_use(
+            {"tool_input": {"subject": "x"}, "tool_response": response}
+        )
+        assert (task_id, description) == ("7", "x")
+
+    @pytest.mark.unit
+    def test_non_object_tool_input_does_not_crash(self) -> None:
+        from task_created_tracker import _extract_from_post_tool_use
+
+        assert _extract_from_post_tool_use(
+            {"tool_input": "oops", "tool_response": "Task #3 created"}
+        ) == ("3", "")

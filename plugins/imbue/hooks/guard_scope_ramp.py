@@ -45,6 +45,7 @@ from shared.vow_utils import (  # noqa: E402 - same path-injection pattern as si
     fd_owned_by_us,
     secure_open,
     secure_state_dir,
+    session_file_name,
     shadow_mode_active,
     vow_output,
 )
@@ -79,8 +80,7 @@ def _state_dir() -> Path:
 
 def _state_path(session_id: str) -> Path:
     """Return the session-scoped rung-state file path."""
-    safe_id = (session_id or "default").replace("/", "_").replace("\\", "_")[:200]
-    return _state_dir() / f"scope_ramp_{safe_id}.json"
+    return _state_dir() / session_file_name("scope_ramp", session_id)
 
 
 def _is_valid_state(state: object) -> bool:
@@ -151,7 +151,7 @@ def _save_state(path: Path, state: dict) -> None:
             return
         os.ftruncate(fd, 0)
         os.write(fd, json.dumps(state).encode("utf-8"))
-    except Exception as exc:  # noqa: S110 - state write is best-effort; hook must not crash
+    except Exception as exc:  # state write is best-effort; hook must not crash
         print(f"[guard-scope-ramp] WARN: state write failed: {exc}", file=sys.stderr)
     finally:
         os.close(fd)
@@ -169,7 +169,7 @@ def _explicit_stakes() -> str | None:
         return env
     try:
         return Path(".imbue/stakes").read_text().strip() or None
-    except (FileNotFoundError, OSError):
+    except OSError:
         return None
 
 
@@ -204,7 +204,7 @@ def _consume_ramp_token() -> None:
     """Remove the on-disk token so a demonstration ramps the rung once."""
     try:
         Path(_RAMP_OK_FILE).unlink()
-    except (FileNotFoundError, OSError):
+    except OSError:
         pass  # no file token. The env token is spent via env_notch_used
 
 
@@ -215,7 +215,7 @@ def _append_ledger(entry: dict) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(entry) + "\n")
-    except Exception as exc:  # noqa: S110 - ledger is best-effort; hook must not crash
+    except Exception as exc:  # ledger is best-effort; hook must not crash
         print(f"[guard-scope-ramp] WARN: ledger write failed: {exc}", file=sys.stderr)
 
 

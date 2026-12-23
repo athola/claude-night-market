@@ -50,6 +50,7 @@ from scribe.negation import (  # noqa: E402 - path must be set before import
 from scribe.pattern_loader import (  # noqa: E402 - path must be set before import
     detect_language,
     get_calibration_factor,
+    get_phrase_patterns,
     get_sycophantic_patterns,
     get_tier1_words,
     get_tier2_words,
@@ -202,18 +203,38 @@ def _prose_keeping_offsets(text: str) -> str:
     return _INLINE_CODE.sub(_blank, _FENCED_CODE.sub(_blank, text))
 
 
+# Each literal rule's text, case-folded. A body whose folded form lacks
+# it cannot match, so the regex is skipped: most of the 170-odd vocabulary
+# words are absent from most documents, and a substring test is far
+# cheaper than a regex pass. Case folding is at least as broad as re.I.
+_NEEDLES: dict = {}
+
+
+def _literal(pattern: str, text: str) -> re.Pattern:
+    """Compile a case-insensitive literal rule and record its needle."""
+    regex = re.compile(pattern, re.I)
+    _NEEDLES[regex] = text.casefold()
+    return regex
+
+
+def _word(word: str) -> re.Pattern:
+    return _literal(rf"\b{re.escape(word)}\b", word)
+
+
+def _misses(regex: re.Pattern, folded: str) -> bool:
+    """True when *regex* is a literal rule whose text *folded* lacks."""
+    needle = _NEEDLES.get(regex)
+    return needle is not None and needle not in folded
+
+
 def _rules(language: str = "en") -> list:
     """Build the (category, compiled regex, weight) list from the YAML."""
     patterns = load_language_patterns(language)
     rules = []
     for word in get_tier1_words(patterns):
-        rules.append(
-            ("tier1", re.compile(rf"\b{re.escape(word)}\b", re.I), TIER1_WEIGHT)
-        )
+        rules.append(("tier1", _word(word), TIER1_WEIGHT))
     for word in get_tier2_words(patterns):
-        rules.append(
-            ("tier2", re.compile(rf"\b{re.escape(word)}\b", re.I), TIER2_WEIGHT)
-        )
+        rules.append(("tier2", _word(word), TIER2_WEIGHT))
     for entry in get_tier5_patterns(patterns):
         flags = re.IGNORECASE if entry["ignore_case"] else 0
         # A low-confidence hit is surfaced, never scored: gating a merge
@@ -228,16 +249,49 @@ def _rules(language: str = "en") -> list:
         rules.append(
             (
                 "sycophantic",
-                re.compile(re.escape(entry["pattern"]), re.I),
+                _literal(re.escape(entry["pattern"]), entry["pattern"]),
                 entry["score"],
             )
         )
+    # The phrases section had a getter and no caller, so it reached no
+    # gate. Literals, high confidence, like the sycophantic openers above.
+    for regex, score in _phrase_rules(patterns):
+        rules.append(("phrase", regex, score))
     rules.append(("em_dash", re.compile("—"), EM_DASH_WEIGHT))
     # `slop-scan-for-docs.md` rule 2a calls the spaced double dash a
     # high-confidence tell and always-fix. It reached `_audit_rules`
     # only, and CI runs gate and ratchet mode, never `--audit`, so the
     # category had no enforcement path anywhere in the pipeline.
     rules.append(("double_dash", _DOUBLE_DASH, EM_DASH_WEIGHT))
+    return rules
+
+
+def _phrase_rules(patterns: dict) -> list:
+    """(regex, score) for each ``phrases:`` literal no other rule scores.
+
+    A phrase that a tier5 pattern already matches, or that carries a tier1
+    or tier2 word, is left to that rule: spans are deduplicated within a
+    category only, so the same words would otherwise score twice.
+    """
+    tier5 = [
+        re.compile(pattern, re.IGNORECASE if entry["ignore_case"] else 0)
+        for entry in get_tier5_patterns(patterns, include_optional=True)
+        for pattern in entry["patterns"]
+    ]
+    words = {
+        word.lower() for word in get_tier1_words(patterns) + get_tier2_words(patterns)
+    }
+    rules = []
+    for entry in get_phrase_patterns(patterns):
+        phrase = entry["pattern"]
+        # Several tier5 patterns anchor on a leading "it" ("it goes without
+        # saying") that the phrases list leaves off, so try both framings.
+        framings = (phrase, f"it {phrase}")
+        if any(regex.search(text) for regex in tier5 for text in framings):
+            continue
+        if words & set(re.findall(r"[\w-]+", phrase.lower())):
+            continue
+        rules.append((_word(phrase), entry["score"]))
     return rules
 
 
@@ -253,16 +307,10 @@ def _audit_rules(language: str = "en") -> list:
     An audit answers "where is it", so it declines neither.
     """
     patterns = load_language_patterns(language)
-    rules = [
-        ("tier1", re.compile(rf"\b{re.escape(word)}\b", re.I), "high")
-        for word in get_tier1_words(patterns)
-    ]
+    rules = [("tier1", _word(word), "high") for word in get_tier1_words(patterns)]
+    rules += [("tier2", _word(word), "high") for word in get_tier2_words(patterns)]
     rules += [
-        ("tier2", re.compile(rf"\b{re.escape(word)}\b", re.I), "high")
-        for word in get_tier2_words(patterns)
-    ]
-    rules += [
-        ("sycophantic", re.compile(re.escape(entry["pattern"]), re.I), "high")
+        ("sycophantic", _literal(re.escape(entry["pattern"]), entry["pattern"]), "high")
         for entry in get_sycophantic_patterns(patterns)
     ]
     for entry in get_tier5_patterns(patterns, include_optional=True):
@@ -271,6 +319,7 @@ def _audit_rules(language: str = "en") -> list:
             rules.append(
                 (entry["category"], re.compile(pattern, flags), entry["confidence"])
             )
+    rules += [("phrase", regex, "high") for regex, _ in _phrase_rules(patterns)]
     rules.append(("em_dash", re.compile("—"), "high"))
     rules.append(("double_dash", _DOUBLE_DASH, "high"))
     return rules
@@ -283,6 +332,7 @@ _DEFAULT_FIXES = {
     "tier2": "Delete the word, or replace it with a specific one.",
     "em_dash": "Rewrite the sentence with a period or a comma, without parentheses.",
     "double_dash": "Use a colon, or rewrite the sentence.",
+    "phrase": "Delete the phrase and start at the claim it delays.",
 }
 _FIXES_CACHE: dict[str, dict[str, str]] = {}
 
@@ -363,9 +413,12 @@ def audit_text(
     allow = allowlist or frozenset()
 
     prose = _prose_keeping_offsets(text)
+    folded = {id(text): text.casefold(), id(prose): prose.casefold()}
     hits = []
     for category, regex, confidence in _AUDIT_RULES_CACHE[language]:
         body = text if category in _RAW_TEXT_CATEGORIES else prose
+        if _misses(regex, folded[id(body)]):
+            continue
         for match in regex.finditer(body):
             if match.group(0).lower() in allow:
                 continue
@@ -397,6 +450,7 @@ def score_text(
     prose = _prose_only(text)
     words = len(prose.split())
 
+    folded = {id(text): text.casefold(), id(prose): prose.casefold()}
     findings = []
     weighted = 0
     scored_spans: dict[tuple[str, int], list[tuple[int, int]]] = {}
@@ -406,6 +460,8 @@ def score_text(
         if not words and category not in _RAW_TEXT_CATEGORIES:
             continue
         body = text if category in _RAW_TEXT_CATEGORIES else prose
+        if _misses(regex, folded[id(body)]):
+            continue
         taken = scored_spans.setdefault((category, id(body)), [])
         for match in regex.finditer(body):
             if match.group(0).lower() in allow:
@@ -431,10 +487,12 @@ def score_text(
 _SKIP_PARTS = {
     ".git",
     "worktrees",
+    ".worktrees",
     "node_modules",
     "__pycache__",
     ".venv",
     ".uv-cache",
+    ".pytest_cache",
 }
 
 
@@ -443,10 +501,36 @@ def _split_roots(roots: list) -> list:
 
     zsh does not word-split an unquoted parameter, so
     `--audit $CHANGED_FILES` arrives as one argument holding newline
-    separated paths. Splitting on whitespace here means the obvious
-    invocation works in every shell.
+    separated paths. Splitting here means the obvious invocation works
+    in every shell. An argument that is itself an existing path is kept
+    whole, since pre-commit passes each staged name, spaces and all, as
+    its own argument. Otherwise it is split on newlines, and a piece
+    that is not a path is split again on whitespace.
     """
-    return [part for root in roots for part in str(root).split() if part]
+    parts: list = []
+    for root in roots:
+        text = str(root)
+        if "\n" not in text and _is_path(text):
+            parts.append(text)
+            continue
+        for line in text.splitlines():
+            piece = line.strip()
+            if not piece:
+                continue
+            parts.extend([piece] if _is_path(piece) else piece.split())
+    return parts
+
+
+def _is_path(text: str) -> bool:
+    """Return True when *text* names an existing path.
+
+    A string past the OS name limit makes stat raise ENAMETOOLONG rather
+    than return False on the Python versions this script supports.
+    """
+    try:
+        return Path(text).exists()
+    except OSError:
+        return False
 
 
 def _iter_markdown(roots: list, python: bool = False) -> list:
@@ -805,6 +889,10 @@ def main(argv: list | None = None) -> int:
         ),
     )
     args = parser.parse_args(argv)
+    if args.ratchet and args.max_over is not None:
+        # The ratchet returns before the ceiling is read, so accepting both
+        # would gate on one and report nothing about the other.
+        parser.error("--max-over cannot be combined with --ratchet")
 
     allow = load_allowlist()
     try:

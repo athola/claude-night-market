@@ -75,11 +75,9 @@ async def analyze_resource_management(
     if not code:
         return {"resource_management": {"services": {}}}
 
-    tree = _tree
+    tree, err = parse_code(code, _tree)
     if tree is None:
-        tree, err = parse_code(code)
-        if tree is None:
-            return {"resource_management": {}, **(err or {})}
+        return {"resource_management": {}, **(err or {})}
 
     services: dict[str, Any] = {}
     has_session_management = False
@@ -109,6 +107,24 @@ async def analyze_resource_management(
     return {"resource_management": result}
 
 
+def _awaits_inside_loop(node: ast.AsyncFunctionDef) -> bool:
+    """Return True when any for or async-for loop in the function awaits."""
+    return any(
+        isinstance(child, (ast.For, ast.AsyncFor))
+        and any(isinstance(item, ast.Await) for item in ast.walk(child))
+        for child in ast.walk(node)
+    )
+
+
+def _calls_gather(node: ast.AsyncFunctionDef) -> bool:
+    """Return True when the function calls ``asyncio.gather`` or ``gather``."""
+    return any(
+        isinstance(child, ast.Call)
+        and (is_call_to(child, "asyncio.gather") or is_call_to(child, "gather"))
+        for child in ast.walk(node)
+    )
+
+
 async def analyze_performance(
     code: str, _tree: ast.Module | None = None
 ) -> dict[str, Any]:
@@ -125,44 +141,23 @@ async def analyze_performance(
     if not code:
         return {"performance_analysis": {"issues": {}}}
 
-    tree = _tree
+    tree, err = parse_code(code, _tree)
     if tree is None:
-        tree, err = parse_code(code)
-        if tree is None:
-            return {"performance_analysis": {}, **(err or {})}
+        return {"performance_analysis": {}, **(err or {})}
 
     issues: dict[str, Any] = {}
     concurrent_alternative: dict[str, Any] = {}
-
-    async_func_names: list[str] = []
-
     for node in ast.walk(tree):
-        if isinstance(node, ast.AsyncFunctionDef):
-            function_name = node.name
-            async_func_names.append(function_name)
-
-            for child in ast.walk(node):
-                if isinstance(child, (ast.For, ast.AsyncFor)):
-                    has_await = any(
-                        isinstance(item, ast.Await) for item in ast.walk(child)
-                    )
-
-                    if has_await:
-                        if "sequential_processing" not in issues:
-                            issues["sequential_processing"] = {}
-                        issues["sequential_processing"][function_name] = {
-                            "issue": "Sequential await in loop",
-                            "problem": "sequential_async_calls",
-                            "suggestion": "Consider using asyncio.gather()",
-                        }
-
-            for child in ast.walk(node):
-                if isinstance(child, ast.Call) and (
-                    is_call_to(child, "asyncio.gather") or is_call_to(child, "gather")
-                ):
-                    concurrent_alternative[function_name] = {
-                        "pattern": "asyncio.gather",
-                    }
+        if not isinstance(node, ast.AsyncFunctionDef):
+            continue
+        if _awaits_inside_loop(node):
+            issues.setdefault("sequential_processing", {})[node.name] = {
+                "issue": "Sequential await in loop",
+                "problem": "sequential_async_calls",
+                "suggestion": "Consider using asyncio.gather()",
+            }
+        if _calls_gather(node):
+            concurrent_alternative[node.name] = {"pattern": "asyncio.gather"}
 
     return {
         "performance_analysis": {

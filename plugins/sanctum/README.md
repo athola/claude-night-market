@@ -49,7 +49,7 @@ history and guides.
 | `/update-version` | Bump project versions. |
 | `/update-dependencies` | Scan and update dependencies across ecosystems. |
 | `/update-tutorial` | Generate or update tutorial documentation with recordings. |
-| `/pr-review` | Scope-focused PR review with mandatory code quality analysis and knowledge capture. |
+| `/pr-review` | Scope-focused PR review with code quality analysis and knowledge capture. |
 | `/resolve-threads` | Batch-resolve unresolved PR review threads via GitHub GraphQL. |
 | `/create-tag` | Create git tags from merged PRs or version arguments. |
 | `/merge-docs` | Consolidate ephemeral LLM-generated docs into permanent files. |
@@ -75,17 +75,17 @@ history and guides.
 | Hook | Event | Description |
 |------|-------|-------------|
 | **security_pattern_check.py** | PreToolUse (Write\|Edit\|MultiEdit) | Checks for security anti-patterns in code changes. |
-| **post_implementation_policy.py** | SessionStart | Injects governance protocol and proof-of-work reminders. |
-| **verify_workflow_complete.py** | Stop | Post-implementation checklist after a turn that edited files. |
+| **post_implementation_policy.py** | SessionStart | Names the branch size and missing tests when either is worth saying, and prints nothing otherwise. |
+| **verify_workflow_complete.py** | Stop | One-line note when a turn edited code and ran no tests after the edit. |
 | **session_complete_notify.py** | Stop | Cross-platform toast notification on command completion. |
 
 #### Stop Hooks
 
-**verify_workflow_complete.py** displays a checklist at the end of a turn
-that used Edit, Write, MultiEdit or NotebookEdit. Stop hooks run after every
-turn, so turns that only read or answer show nothing. It reminds the
-developer to complete proof-of-work verification,
-lists documentation update commands, and displays a quality gate checklist.
+**verify_workflow_complete.py** prints one line at the end of a turn that
+edited a non-documentation file with Edit, Write, MultiEdit or NotebookEdit
+and ran no test command (pytest, `make test`, `cargo test` and the like)
+after the last such edit. Turns that only read, only edit prose, or test
+their edits show nothing. It never blocks.
 
 **session_complete_notify.py** provides a desktop toast notification when
 commands complete. It supports Linux (notify-send), macOS (osascript),

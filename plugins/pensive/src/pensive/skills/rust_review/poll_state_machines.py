@@ -112,6 +112,20 @@ def _only_restores(block: str, enum: str, slot: str) -> bool:
     return bool(payloads) and all(_restores(p, taken) for p in payloads)
 
 
+def _placeholder_arm(block: str, scrutinee: re.Match[str]) -> re.Match[str] | None:
+    """Return the block's first placeholder arm matching the scrutinee's enum."""
+    return next(
+        (
+            a
+            for a in POLL_PLACEHOLDER_ARM_RE.finditer(block)
+            # `Self::Poisoned` inside the enum's impl names the arm's enum.
+            if scrutinee.group("enum") in (None, "Self", a.group("enum"))
+            and scrutinee.group("placeholder") in (None, a.group("placeholder"))
+        ),
+        None,
+    )
+
+
 class PollStateMachinesMixin(LineCacheMixin):
     """Mixin flagging a placeholder variant that only moves a value out and back."""
 
@@ -140,16 +154,7 @@ class PollStateMachinesMixin(LineCacheMixin):
             block = _match_block(code, row, scrutinee.end())
             if block is None:
                 continue
-            arm = next(
-                (
-                    a
-                    for a in POLL_PLACEHOLDER_ARM_RE.finditer(block)
-                    # `Self::Poisoned` inside the enum's impl names the arm's enum.
-                    if scrutinee.group("enum") in (None, "Self", a.group("enum"))
-                    and scrutinee.group("placeholder") in (None, a.group("placeholder"))
-                ),
-                None,
-            )
+            arm = _placeholder_arm(block, scrutinee)
             if arm is None:
                 continue
             slot = _place(scrutinee.group("slot") or scrutinee.group("take_slot"))

@@ -62,7 +62,7 @@ Returns search results with:
 
 ## Implementation
 
-Uses palace_manager.py for searches:
+Uses the plugin CLI for searches:
 ```bash
-python ${CLAUDE_PLUGIN_ROOT}/src/memory_palace/palace_manager.py search "<query>" --type semantic
+python ${CLAUDE_PLUGIN_ROOT}/scripts/memory_palace_cli.py search "<query>" --type semantic
 ```

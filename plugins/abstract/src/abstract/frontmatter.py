@@ -2,7 +2,7 @@
 
 Provide the single source of truth for all frontmatter operations:
 - Parsing: Extract and parse YAML frontmatter from markdown content
-- Validation: Check for required and recommended fields
+- Validation: Check for required fields
 - Access: Provide clean interfaces for frontmatter data
 """
 
@@ -63,39 +63,12 @@ class FrontmatterResult:
 class FrontmatterProcessor:
     """Single source of truth for frontmatter parsing and validation.
 
-    Consolidate all frontmatter handling logic that was previously
-    scattered across multiple modules:
-    - src/abstract/base.py (check_frontmatter_exists, extract_frontmatter)
-    - src/abstract/utils.py (extract_frontmatter, parse_frontmatter_fields,
-      validate_skill_frontmatter, parse_yaml_frontmatter)
-    - scripts/check_frontmatter.py (has_yaml_frontmatter)
+    Every frontmatter read, parse and field check in this package goes
+    through this class.
     """
 
     # Default required fields for skill files
     DEFAULT_REQUIRED_FIELDS = ["name", "description"]
-
-    # Default recommended fields for skill files
-    DEFAULT_RECOMMENDED_FIELDS = ["category", "tags", "dependencies", "tools"]
-
-    # Claude Code 2.1.0+ optional fields for skills (tuples for immutability)
-    CLAUDE_CODE_210_SKILL_FIELDS = (
-        "context",  # "fork" for forked sub-agent context
-        "agent",  # Agent type for skill execution
-        "user-invocable",  # Boolean: visibility in slash command menu
-        "hooks",  # PreToolUse/PostToolUse/Stop lifecycle hooks
-        "allowed-tools",  # YAML-style list or comma-separated string
-        "model",  # Model override for this skill
-    )
-
-    # Claude Code 2.1.0+ optional fields for agents (tuples for immutability)
-    CLAUDE_CODE_210_AGENT_FIELDS = (
-        "hooks",  # PreToolUse/PostToolUse/Stop lifecycle hooks
-        "skills",  # Skills to auto-load (NOT inherited from parent)
-        "escalation",  # Model escalation configuration
-        "permissionMode",  # Permission handling mode
-        "background",  # Run in background (2.1.20+)
-        "isolation",  # Git worktree isolation (2.1.33+)
-    )
 
     # Valid hook event types, shared with scripts/hook_validator.py
     VALID_HOOK_EVENTS = tuple(sorted(HOOK_EVENTS))
@@ -320,27 +293,6 @@ class FrontmatterProcessor:
         return FrontmatterProcessor.parse(content, required_fields)
 
     @staticmethod
-    def check_missing_recommended(
-        frontmatter: dict,
-        recommended_fields: list[str] | None = None,
-    ) -> list[str]:
-        """Check for missing recommended (non-required) fields.
-
-        Args:
-            frontmatter: Parsed frontmatter dictionary.
-            recommended_fields: List of recommended field names.
-                Defaults to DEFAULT_RECOMMENDED_FIELDS if None.
-
-        Returns:
-            List of missing recommended field names.
-
-        """
-        if recommended_fields is None:
-            recommended_fields = FrontmatterProcessor.DEFAULT_RECOMMENDED_FIELDS
-
-        return [f for f in recommended_fields if f not in frontmatter]
-
-    @staticmethod
     def validate_210_fields(frontmatter: dict) -> list[str]:
         """Validate Claude Code 2.1.0+ specific frontmatter fields.
 
@@ -496,20 +448,3 @@ class FrontmatterProcessor:
         if isolation is not None and isolation != "worktree":
             errors.append(f"'isolation' must be 'worktree', got: {isolation}")
         return errors
-
-    @staticmethod
-    def has_210_features(frontmatter: dict) -> bool:
-        """Check if frontmatter uses any Claude Code 2.1.0+ features.
-
-        Args:
-            frontmatter: Parsed frontmatter dictionary.
-
-        Returns:
-            True if any 2.1.0+ fields are present.
-
-        """
-        all_210_fields = (
-            FrontmatterProcessor.CLAUDE_CODE_210_SKILL_FIELDS
-            + FrontmatterProcessor.CLAUDE_CODE_210_AGENT_FIELDS
-        )
-        return any(f in frontmatter for f in all_210_fields)

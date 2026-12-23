@@ -32,13 +32,9 @@ PR_REVIEW = PLUGIN_ROOT / "skills" / "pr-review-playbook"
 MODULE = PR_REVIEW / "modules" / "review-questions.md"
 SKILL = PR_REVIEW / "SKILL.md"
 SCOPE = PR_REVIEW / "modules" / "scope-classification.md"
-PHASES_1_4 = (
-    PLUGIN_ROOT
-    / "command-modules"
-    / "pr-review"
-    / "modules"
-    / "review-workflow-phases-1-4.md"
-)
+PHASES = PLUGIN_ROOT / "command-modules" / "pr-review" / "modules"
+PHASE_1 = PHASES / "review-workflow-phase-1.md"
+PHASES_2_4 = PHASES / "review-workflow-phases-2-4.md"
 PR_TEMPLATE = PLUGIN_ROOT / "skills" / "pr-prep" / "modules" / "pr-template.md"
 PR_PREP = PLUGIN_ROOT / "skills" / "pr-prep" / "SKILL.md"
 ADR = REPO_ROOT / "docs" / "adr" / "0031-review-questions-answered-in-order.md"
@@ -104,7 +100,7 @@ class TestCommandCopy:
     """The command's Phase 1 copy carries the same step, or it drifts."""
 
     def test_phase_one_locates_the_decision_record(self) -> None:
-        text = _text(PHASES_1_4)
+        text = _text(PHASE_1)
         assert "Locate the decision record" in text
         assert "review-questions.md" in text
 
@@ -166,7 +162,7 @@ class TestWiring:
     """Every surface that builds a report or a description carries the change."""
 
     def test_command_local_report_has_both_sections(self) -> None:
-        text = PHASES_1_4.read_text(encoding="utf-8")
+        text = PHASES_2_4.read_text(encoding="utf-8")
         assert "## Review Questions" in text
         assert "## Revisit (N)" in text
 

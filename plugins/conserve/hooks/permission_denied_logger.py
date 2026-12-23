@@ -45,7 +45,7 @@ def main() -> None:
     """
     try:
         input_data = json.loads(sys.stdin.read())
-    except (json.JSONDecodeError, ValueError):
+    except ValueError:
         sys.exit(0)
 
     if not isinstance(input_data, dict):

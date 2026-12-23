@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 import logging
 import textwrap
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
@@ -102,7 +102,7 @@ def _preview_session(path: Path) -> tuple[str, int]:
                     continue
                 try:
                     record = json.loads(line)
-                except (json.JSONDecodeError, ValueError):
+                except ValueError:
                     continue
 
                 if not isinstance(record, dict) or record.get("type") != "user":
@@ -400,17 +400,26 @@ def parse_session(
     return all_turns
 
 
-def _parse_claude_lines(lines: list[str], cols: int, rows: int) -> list[Turn]:
-    """Parse Claude Code session lines into raw turns."""
-    all_turns: list[Turn] = []
+def _records(lines: list[str]) -> Iterator[dict[str, Any]]:
+    """Yield each line decoded as a JSON object, warning on malformed lines.
+
+    A line that decodes to something other than an object is skipped
+    without a warning, as both session formats carry only objects.
+    """
     for line in lines:
         try:
             record = json.loads(line)
         except json.JSONDecodeError:
             logger.warning("Skipping malformed JSONL line: %s", line[:80])
             continue
-        if not isinstance(record, dict):
-            continue
+        if isinstance(record, dict):
+            yield record
+
+
+def _parse_claude_lines(lines: list[str], cols: int, rows: int) -> list[Turn]:
+    """Parse Claude Code session lines into raw turns."""
+    all_turns: list[Turn] = []
+    for record in _records(lines):
         record_type = record.get("type")
 
         if record_type not in ("user", "assistant"):
@@ -436,15 +445,7 @@ def _parse_claude_lines(lines: list[str], cols: int, rows: int) -> list[Turn]:
 def _parse_codex_lines(lines: list[str], cols: int, rows: int) -> list[Turn]:
     """Parse Codex session lines into raw turns."""
     all_turns: list[Turn] = []
-    for line in lines:
-        try:
-            record = json.loads(line)
-        except json.JSONDecodeError:
-            logger.warning("Skipping malformed JSONL line: %s", line[:80])
-            continue
-        if not isinstance(record, dict):
-            continue
-
+    for record in _records(lines):
         if record.get("type") != "message":
             continue
 
@@ -463,7 +464,7 @@ def _parse_codex_lines(lines: list[str], cols: int, rows: int) -> list[Turn]:
             all_turns.append(
                 ToolResult(
                     tool_use_id=record.get("tool_call_id", ""),
-                    content=str(record.get("content", "")),
+                    content=_result_text(record.get("content", "")),
                 )
             )
 
@@ -502,6 +503,21 @@ def _parse_codex_assistant(record: dict[str, Any], cols: int, rows: int) -> list
     return result
 
 
+def _result_text(content: Any) -> str:
+    """Return a tool result's text.
+
+    Claude Code sends a result either as a string or as a list of content
+    blocks; str() on the list would type its Python repr into a replay.
+    """
+    if isinstance(content, list):
+        return "\n".join(
+            str(block.get("text", ""))
+            for block in content
+            if isinstance(block, dict) and block.get("type") == "text"
+        )
+    return str(content)
+
+
 def _parse_user_content(content: Any, cols: int, rows: int) -> list[Turn]:
     """Parse user record content into turns."""
     # Plain string = human input
@@ -521,7 +537,7 @@ def _parse_user_content(content: Any, cols: int, rows: int) -> list[Turn]:
                     results.append(
                         ToolResult(
                             tool_use_id=block.get("tool_use_id", ""),
-                            content=str(block.get("content", "")),
+                            content=_result_text(block.get("content", "")),
                         )
                     )
             return results
@@ -596,16 +612,17 @@ def _apply_turn_range(all_turns: list[Turn], turns_spec: str) -> list[Turn]:
     return selected
 
 
+# Each turn type and the --show layer that makes it visible.
+_TURN_LAYERS: tuple[tuple[type, str], ...] = (
+    (UserTurn, "user"),
+    (AssistantTurn, "assistant"),
+    (ToolUse, "tools"),
+    (ToolResult, "tools"),
+    (ThinkingTurn, "thinking"),
+)
+
+
 def _apply_layer_filter(all_turns: list[Turn], show_layers: set[str]) -> list[Turn]:
     """Filter turns by layer visibility."""
-    result: list[Turn] = []
-    for turn in all_turns:
-        if isinstance(turn, UserTurn) and "user" in show_layers:
-            result.append(turn)
-        elif isinstance(turn, AssistantTurn) and "assistant" in show_layers:
-            result.append(turn)
-        elif isinstance(turn, (ToolUse, ToolResult)) and "tools" in show_layers:
-            result.append(turn)
-        elif isinstance(turn, ThinkingTurn) and "thinking" in show_layers:
-            result.append(turn)
-    return result
+    shown = tuple(cls for cls, layer in _TURN_LAYERS if layer in show_layers)
+    return [turn for turn in all_turns if isinstance(turn, shown)]

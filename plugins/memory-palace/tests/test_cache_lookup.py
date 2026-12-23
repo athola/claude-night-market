@@ -237,22 +237,26 @@ class TestCacheLookup:
         assert len(results) > 0
 
     def test_match_score_thresholds(self, cache_lookup) -> None:
-        """Test filtering by match score threshold."""
-        # Get all results
-        all_results = cache_lookup.search(query="learning", mode="unified")
+        """Test filtering by match score threshold.
 
-        # Filter for strong matches only
-        strong_results = cache_lookup.search(
-            query="learning", mode="unified", min_score=0.8
+        "learning" is one of the fixture entry's tags, so its keyword
+        coverage is 1.0 and the unified score is 1.0: a full keyword match
+        stays strong however weak the embedding hit beside it. The
+        query-only score for the same entry is about 0.23, which is the
+        one a floor between 0.2 and 0.8 separates.
+        """
+        unified = cache_lookup.search(query="learning", mode="unified")
+        assert [r["entry_id"] for r in unified] == ["franklin-protocol"]
+        assert unified[0]["match_score"] == 1.0
+        strong = cache_lookup.search(query="learning", mode="unified", min_score=0.8)
+        assert [r["entry_id"] for r in strong] == ["franklin-protocol"]
+
+        queries = cache_lookup.search(query="learning", mode="queries")
+        assert queries[0]["match_score"] < 0.8
+        assert (
+            cache_lookup.search(query="learning", mode="queries", min_score=0.8) == []
         )
-
-        # The fixture's one "learning" match scores about 0.25: a floor
-        # under it keeps the entry, a floor over it drops it.
-        kept = cache_lookup.search(query="learning", mode="unified", min_score=0.2)
-
-        assert [r["entry_id"] for r in all_results] == ["franklin-protocol"]
-        assert all_results[0]["match_score"] < 0.8
-        assert strong_results == []
+        kept = cache_lookup.search(query="learning", mode="queries", min_score=0.2)
         assert [r["entry_id"] for r in kept] == ["franklin-protocol"]
 
     def test_multiple_keyword_search(self, cache_lookup) -> None:
@@ -302,6 +306,34 @@ class TestCacheLookup:
 
         assert results
         assert results[0]["source"] == "embeddings"
+
+
+class TestEmbeddingScore:
+    """The score a caller sees for an embedding hit comes from the merge alone."""
+
+    def test_embedding_hit_is_scored_by_the_merge(
+        self, temp_corpus_dir, temp_index_dir
+    ) -> None:
+        """A 0.9 cosine hit is reported as 0.7 * 0.9, and the raw result claims no score."""
+        lookup = CacheLookup(
+            corpus_dir=str(temp_corpus_dir), index_dir=str(temp_index_dir)
+        )
+
+        class FakeEmbeddings:
+            def search(self, _query: str) -> list[tuple[str, float]]:
+                return [("e1", 0.9)]
+
+        lookup.embedding_index = FakeEmbeddings()
+        lookup.keyword_indexer.index = {
+            "entries": {"e1": {"title": "T", "file": "c/e1.md"}},
+            "keywords": {},
+        }
+        raw = lookup._search_embeddings("anything")
+        assert "match_score" not in raw[0]
+        assert "match_strength" not in raw[0]
+        result = lookup.search("anything", mode="embeddings")[0]
+        assert result["match_score"] == pytest.approx(0.63)
+        assert result["match_strength"] == "partial"
 
 
 class TestMismatchedEmbeddingDimensions:
@@ -357,3 +389,64 @@ class TestMismatchedEmbeddingDimensions:
 
         with pytest.raises(ValueError, match="garbage"):
             cache_lookup._search_embeddings("learning machine")
+
+
+class TestKeywordScoringReachesTheMatchThresholds:
+    """Jaccard against an entry's keyword set kept every match weak.
+
+    An entry carries dozens of keywords, so a query fully covered by one
+    still scored under 0.1, and a single word the index had never seen
+    reduced the AND search to nothing.
+    """
+
+    def _lookup(self, tmp_path):
+        corpus = tmp_path / "staging"
+        corpus.mkdir()
+        (corpus / "asyncio.md").write_text(
+            "---\ntitle: Asyncio task groups\ntags: [python, asyncio]\n---\n\n"
+            "# Asyncio task groups\n\nStructured concurrency, cancellation, "
+            "exception groups, timeouts, event loops and scheduling.\n"
+        )
+        lookup = CacheLookup(str(corpus), str(tmp_path / "indexes"))
+        lookup.keyword_indexer.build_index()
+        return lookup
+
+    def test_a_fully_covered_query_is_a_strong_match(self, tmp_path) -> None:
+        """Every query word in the entry scores as a strong match."""
+        results = self._lookup(tmp_path).search("python asyncio", mode="keywords")
+        assert results[0]["match_strength"] == "strong"
+
+    def test_unseen_words_do_not_empty_a_natural_language_query(self, tmp_path) -> None:
+        """A word the index never saw no longer empties the query."""
+        results = self._lookup(tmp_path).search(
+            "how does python asyncio work", mode="keywords"
+        )
+        assert results, "one unseen word dropped every match"
+        assert 0.4 <= results[0]["match_score"] < 0.8
+
+    def test_an_unrelated_note_does_not_remove_a_hit(self, tmp_path) -> None:
+        """Each entry is scored by the query words it holds, not by all known."""
+        corpus = tmp_path / "staging"
+        corpus.mkdir()
+        (corpus / "sqlite.md").write_text(
+            "---\ntitle: SQLite vacuum\ntags: [sqlite]\n---\n\nbody\n"
+        )
+        lookup = CacheLookup(str(corpus), str(tmp_path / "indexes"))
+        query = "sqlite vacuum latest rust"
+        lookup.keyword_indexer.build_index()
+        before = lookup.search(query, mode="keywords")
+        assert [(r["entry_id"], r["match_score"]) for r in before] == [("sqlite", 0.5)]
+
+        (corpus / "rust.md").write_text(
+            "---\ntitle: Borrow checker\ntags: [rust]\n---\n\nbody\n"
+        )
+        lookup.keyword_indexer.build_index()
+        after = lookup.search(query, mode="keywords")
+        assert [(r["entry_id"], r["match_score"]) for r in after] == [
+            ("sqlite", 0.5),
+            ("rust", 0.25),
+        ]
+
+    def test_a_query_the_corpus_does_not_know_finds_nothing(self, tmp_path) -> None:
+        """No known word means no match, not a weak one."""
+        assert self._lookup(tmp_path).search("kubernetes helm", mode="keywords") == []

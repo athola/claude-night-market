@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
@@ -167,6 +168,24 @@ class TestFormatResult:
     I want to format results as JSON or text
     So that output format switching is consistent
     """
+
+    @pytest.mark.unit
+    def test_a_dataclass_is_written_as_an_object(self) -> None:
+        """--format json must parse into fields, not a repr string.
+
+        skills_auditor's skill_metrics came out as "SkillMetrics(name=...)",
+        which no JSON consumer can read.
+        """
+
+        @dataclass
+        class Metric:
+            name: str
+            path: Path
+
+        out = json.loads(
+            format_result({"items": [Metric("a", Path("x/y"))]}, fmt="json")
+        )
+        assert out == {"items": [{"name": "a", "path": "x/y"}]}
 
     @pytest.mark.unit
     def test_json_format(self):

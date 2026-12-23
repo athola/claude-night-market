@@ -39,3 +39,33 @@ def test_every_cross_plugin_script_call_states_its_fallback() -> None:
     found, missing = _calls_without_fallback()
     assert found, "no cross-plugin calls found; the sweep is vacuous"
     assert missing == []
+
+
+CD_CALL = re.compile(r'cd "\$([A-Z_]+)" && python3? -m scripts\.')
+GUARD_WINDOW = 4
+
+
+def test_every_located_plugin_call_is_guarded_against_an_empty_path() -> None:
+    """``cd "$CONJURE" && python3 -m scripts.x`` with CONJURE unset runs
+    ``cd ""``, which succeeds in bash, so the module is imported from the
+    user's project instead. Each such call sits under a ``[ -n "$VAR" ]``.
+    """
+    found, unguarded = 0, []
+    for doc in sorted((REPO_ROOT / "plugins").glob("*/*/**/*.md")):
+        lines = doc.read_text(encoding="utf-8").splitlines()
+        in_fence = False
+        for number, line in enumerate(lines):
+            if line.lstrip().startswith("```"):
+                in_fence = not in_fence
+                continue
+            match = CD_CALL.search(line)
+            if not (in_fence and match):
+                continue
+            found += 1
+            above = " ".join(lines[max(0, number - GUARD_WINDOW) : number + 1])
+            if f'[ -n "${match.group(1)}" ]' not in above:
+                unguarded.append(
+                    f"{doc.relative_to(REPO_ROOT).as_posix()}:{number + 1}"
+                )
+    assert found, "no located-plugin calls found; the sweep is vacuous"
+    assert not unguarded, unguarded

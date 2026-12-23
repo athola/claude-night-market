@@ -12,6 +12,7 @@ import argparse
 import json
 import os
 import shutil
+import sys
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -40,6 +41,8 @@ from memory_palace.garden_metrics import (
 from memory_palace.migration import PalaceMigrator, migrate_sensory_to_computational
 from memory_palace.palace_manager import MemoryPalaceManager
 from memory_palace.paths import persistent_root
+from memory_palace.project_palace import ProjectPalaceManager, ReviewEntry
+from memory_palace.session_history import SessionUnit
 
 
 @dataclass
@@ -79,19 +82,19 @@ class TendingContext:
 
 
 class _CLIBase:
-    """Shared state and helper signatures for the command mixins.
+    """Shared state and helpers for the command mixins.
 
-    Declares the attributes set by ``MemoryPalaceCLI.__init__`` and the
-    helpers every command group calls, so each mixin type-checks under
-    strict mypy. The concrete implementations are on the coordinator
-    (and ``prune_check`` on the palace mixin). These are forward
-    declarations only.
+    Declares the attributes set by ``MemoryPalaceCLI.__init__`` and
+    implements the helpers every command group calls, so each mixin
+    type-checks under strict mypy. ``prune_check`` is a forward
+    declaration: the palace mixin implements it.
     """
 
     script_dir: Path
     plugin_dir: Path
     config_file: Path
     claude_config: Path
+    had_error: bool
 
     def _data_root(self) -> Path:
         """Return the root holding user data across plugin versions.
@@ -103,25 +106,32 @@ class _CLIBase:
         """
         return persistent_root(self.plugin_dir)
 
+    def _palaces_dir(self, override: str | None = None) -> str | None:
+        """Resolve the palaces directory from override or environment."""
+        return override or os.environ.get("PALACES_DIR")
+
     def _manager(self, palaces_dir: str | None = None) -> MemoryPalaceManager:
-        """Create a palace manager (implemented by the coordinator)."""
-        raise NotImplementedError
+        """Create a palace manager with optional directory override."""
+        return MemoryPalaceManager(
+            str(self.config_file), self._palaces_dir(palaces_dir)
+        )
 
     def print_status(self, message: str) -> None:
-        """Print a status message (implemented by the coordinator)."""
-        raise NotImplementedError
+        """Print a status message to the console."""
+        print(f"[STATUS] {message}")
 
     def print_success(self, message: str) -> None:
-        """Print a success message (implemented by the coordinator)."""
-        raise NotImplementedError
+        """Print a success message to the console."""
+        print(f"[OK] {message}")
 
     def print_warning(self, message: str) -> None:
-        """Print a warning message (implemented by the coordinator)."""
-        raise NotImplementedError
+        """Print a warning message to the console."""
+        print(f"[WARN] {message}")
 
     def print_error(self, message: str) -> None:
-        """Print an error message (implemented by the coordinator)."""
-        raise NotImplementedError
+        """Print an error message and record that this run failed."""
+        self.had_error = True
+        print(f"[ERROR] {message}")
 
     def prune_check(self, stale_days: int = 90) -> bool:
         """Check for stale palaces (implemented by the palace mixin)."""
@@ -261,7 +271,7 @@ class _LifecycleMixin(_CLIBase):
                 domains = stats.get("domains", {})
                 for domain, count in domains.items():
                     self.print_status(f"  {domain}: {count} palaces")
-            except (OSError, json.JSONDecodeError, ValueError) as e:
+            except (OSError, ValueError) as e:
                 self.print_warning(f"Could not get palace statistics: {e}")
 
             garden_path = Path(
@@ -271,7 +281,7 @@ class _LifecycleMixin(_CLIBase):
                 self.print_status(f"Digital Garden Metrics ({garden_path}):")
                 try:
                     compute_garden_metrics(garden_path)
-                except (OSError, json.JSONDecodeError, ValueError) as e:
+                except (OSError, ValueError) as e:
                     self.print_warning(f"Could not compute garden metrics: {e}")
 
 
@@ -297,7 +307,7 @@ class _GardenMixin(_CLIBase):
         try:
             metrics = compute_garden_metrics(
                 Path(target),
-                datetime.fromisoformat(now) if now else None,
+                iso_to_datetime(now) if now else None,
             )
             if output_format == "brief":
                 avg_days = metrics.get("avg_days_since_tend")
@@ -320,7 +330,7 @@ class _GardenMixin(_CLIBase):
                     )
             else:
                 print(json.dumps(metrics, indent=2, default=str))
-        except (OSError, json.JSONDecodeError, ValueError) as e:
+        except (OSError, ValueError) as e:
             self.print_error(f"Metrics failed: {e}")
 
     def garden_tend(self, opts: TendingOptions, include_palaces: bool = False) -> None:
@@ -342,9 +352,7 @@ class _GardenMixin(_CLIBase):
             self.print_warning(f"Garden file not found: {target_path}")
             return
 
-        now_dt = (
-            datetime.fromisoformat(opts.now) if opts.now else datetime.now(timezone.utc)
-        )
+        now_dt = iso_to_datetime(opts.now) if opts.now else datetime.now(timezone.utc)
         with target_path.open(encoding="utf-8") as f:
             data = json.load(f)
 
@@ -723,7 +731,7 @@ class _PalaceMixin(_CLIBase):
                                 self.print_status(f"  {skill_dir.name}: {desc}")
                                 break
 
-                    except (OSError, json.JSONDecodeError, ValueError) as e:
+                    except (OSError, ValueError) as e:
                         self.print_warning(
                             f"Could not read skill {skill_dir.name}: {e}"
                         )
@@ -750,7 +758,7 @@ class _PalaceMixin(_CLIBase):
             manager = self._manager()
             manager.create_palace(name, domain, metaphor)
             return True
-        except (OSError, json.JSONDecodeError, ValueError) as e:
+        except (OSError, ValueError) as e:
             self.print_error(f"Failed to create palace: {e}")
             return False
 
@@ -773,7 +781,7 @@ class _PalaceMixin(_CLIBase):
                     "No palaces found. Create one with: /palace create <name> <domain>"
                 )
             return True
-        except (OSError, json.JSONDecodeError, ValueError) as e:
+        except (OSError, ValueError) as e:
             self.print_error(f"Failed to list palaces: {e}")
             return False
 
@@ -858,7 +866,7 @@ class _PalaceMixin(_CLIBase):
             print()
             print("Run '/palace prune --apply' to clean up (requires approval)")
             return True
-        except (OSError, json.JSONDecodeError, ValueError) as e:
+        except (OSError, ValueError) as e:
             self.print_error(f"Failed to check palaces: {e}")
             return False
 
@@ -876,7 +884,7 @@ class _PalaceMixin(_CLIBase):
             print(f"  Stale removed: {removed['stale']}")
             print(f"  Low quality removed: {removed['low_quality']}")
             return True
-        except (OSError, json.JSONDecodeError, ValueError) as e:
+        except (OSError, ValueError) as e:
             self.print_error(f"Failed to apply prune: {e}")
             return False
 
@@ -1004,7 +1012,130 @@ class _PalaceMixin(_CLIBase):
             self.print_error(f"Import failed: corrupt JSON in source: {e}")
 
 
-class MemoryPalaceCLI(_LifecycleMixin, _GardenMixin, _IndexMixin, _PalaceMixin):
+class _HandoffMixin(_CLIBase):
+    """Stage session-handoff units for the Stop hook to record."""
+
+    def handoff_staging_path(self) -> Path:
+        """Return the staging file the Stop hook drains.
+
+        Under the persistent root, not the caller's working directory: a
+        relative ``data/state/`` written from a project tree is a file the
+        hook never reads.
+        """
+        return self._data_root() / "data" / "state" / "handoff_units.json"
+
+    def handoff_stage(self, text: str) -> None:
+        """Validate ``{"units": [...]}`` and add it to the staging file.
+
+        Every unit is checked against ``SessionUnit`` here, where a refusal
+        is seen. The Stop hook drops an invalid unit with a log line.
+        Nothing is written unless every unit is valid.
+        """
+        try:
+            document = json.loads(text)
+        except json.JSONDecodeError as e:
+            self.print_error(f"Handoff units are not JSON: {e}")
+            return
+        units = document.get("units") if isinstance(document, dict) else None
+        if not isinstance(units, list) or not units:
+            self.print_error('Expected {"units": [...]} with at least one unit')
+            return
+        problems = []
+        for index, unit in enumerate(units):
+            try:
+                if not isinstance(unit, dict):
+                    raise TypeError("a unit must be a JSON object")
+                SessionUnit.from_dict(unit)
+            except TypeError as e:
+                problems.append(f"unit {index}: {e}")
+        if problems:
+            for problem in problems:
+                self.print_error(problem)
+            return
+
+        path = self.handoff_staging_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        staged: list[Any] = []
+        if path.exists():
+            try:
+                existing = json.loads(path.read_text(encoding="utf-8"))
+            except json.JSONDecodeError as e:
+                self.print_error(f"Refusing to overwrite unparsable {path}: {e}")
+                return
+            prior = existing if isinstance(existing, list) else existing.get("units")
+            staged = list(prior or [])
+        staged.extend(units)
+        # Replaced whole, never rewritten in place: the Stop hook claims the
+        # file by renaming it, and a rename only ever sees a complete file.
+        tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
+        tmp.write_text(json.dumps({"units": staged}, indent=2), encoding="utf-8")
+        os.replace(tmp, path)
+        self.print_success(f"Staged {len(units)} unit(s) in {path}")
+
+
+class _ReviewRoomMixin(_CLIBase):
+    """Read the review chamber for ``/review-room``.
+
+    Capture writes through ``capture_pr_review_knowledge``. These are the
+    read side the command documents: which project palaces exist, what a
+    chamber holds, and the chamber rendered as markdown.
+    """
+
+    def _project_palace(
+        self, palace_id: str
+    ) -> tuple[ProjectPalaceManager, dict[str, Any] | None]:
+        manager = ProjectPalaceManager(str(self.config_file), self._palaces_dir())
+        palace = manager.load_project_palace(palace_id)
+        if palace is None:
+            self.print_error(f"No project palace with id {palace_id!r}")
+        return manager, palace
+
+    def review_room(self, args: argparse.Namespace) -> bool:
+        """Run one review-room subcommand. Return False when none was named."""
+        if args.review_cmd == "palaces":
+            self.review_room_palaces()
+        elif args.review_cmd == "stats":
+            self.review_room_stats(args.palace)
+        elif args.review_cmd == "export":
+            self.review_room_export(args.palace, args.room)
+        else:
+            return False
+        return True
+
+    def review_room_palaces(self) -> None:
+        """Print every project palace as JSON."""
+        manager = ProjectPalaceManager(str(self.config_file), self._palaces_dir())
+        print(json.dumps(manager.list_project_palaces(), indent=2))
+
+    def review_room_stats(self, palace_id: str) -> None:
+        """Print one chamber's counts by room, top entries and top tags."""
+        manager, palace = self._project_palace(palace_id)
+        if palace is not None:
+            print(json.dumps(manager.get_review_chamber_stats(palace_id), indent=2))
+
+    def review_room_export(self, palace_id: str, room: str | None) -> None:
+        """Print a chamber's entries as markdown, one section each."""
+        _, palace = self._project_palace(palace_id)
+        if palace is None:
+            return
+        subrooms = palace["rooms"]["review-chamber"].get("subrooms", {})
+        sections = [
+            ReviewEntry.from_dict(entry).to_markdown()
+            for name, subroom in subrooms.items()
+            if room is None or name == room
+            for entry in subroom.get("entries", [])
+        ]
+        print("\n".join(sections))
+
+
+class MemoryPalaceCLI(
+    _LifecycleMixin,
+    _GardenMixin,
+    _IndexMixin,
+    _PalaceMixin,
+    _HandoffMixin,
+    _ReviewRoomMixin,
+):
     """Provide the main entrypoint for all command-line operations."""
 
     def __init__(self) -> None:
@@ -1018,33 +1149,6 @@ class MemoryPalaceCLI(_LifecycleMixin, _GardenMixin, _IndexMixin, _PalaceMixin):
         # create palace", "Search failed"), but each one returned normally and
         # the process exited 0, so callers could not tell them from a clean run.
         self.had_error = False
-
-    def _palaces_dir(self, override: str | None = None) -> str | None:
-        """Resolve the palaces directory from override or environment."""
-        return override or os.environ.get("PALACES_DIR")
-
-    def _manager(self, palaces_dir: str | None = None) -> MemoryPalaceManager:
-        """Create a palace manager with optional directory override."""
-        return MemoryPalaceManager(
-            str(self.config_file), self._palaces_dir(palaces_dir)
-        )
-
-    def print_status(self, message: str) -> None:
-        """Print a status message to the console."""
-        print(f"[STATUS] {message}")
-
-    def print_success(self, message: str) -> None:
-        """Print a success message to the console."""
-        print(f"[OK] {message}")
-
-    def print_warning(self, message: str) -> None:
-        """Print a warning message to the console."""
-        print(f"[WARN] {message}")
-
-    def print_error(self, message: str) -> None:
-        """Print an error message and record that this run failed."""
-        self.had_error = True
-        print(f"[ERROR] {message}")
 
     def migrate_graph(self, palaces_dir: str | None) -> None:
         """Load every palace JSON into the knowledge graph (idempotent)."""
@@ -1357,6 +1461,38 @@ def _add_manager_command(subparsers: Any) -> None:
     )
 
 
+def _add_handoff_command(subparsers: Any) -> None:
+    """Register ``handoff stage`` for the session-handoff skill."""
+    handoff_parser = subparsers.add_parser(
+        "handoff", help="Stage session-handoff units for +recall"
+    )
+    handoff_sub = handoff_parser.add_subparsers(
+        dest="handoff_cmd", help="Handoff commands"
+    )
+    stage = handoff_sub.add_parser(
+        "stage", help='Stage {"units": [...]} for the Stop hook to record'
+    )
+    stage.add_argument(
+        "--file",
+        default="-",
+        help="JSON file holding the units, or - for stdin (default)",
+    )
+
+
+def _add_review_room_command(subparsers: Any) -> None:
+    """Register the read side of ``/review-room``."""
+    review = subparsers.add_parser(
+        "review-room", help="Read project palace review chambers"
+    )
+    review_sub = review.add_subparsers(dest="review_cmd", help="Review room commands")
+    review_sub.add_parser("palaces", help="List project palaces as JSON")
+    stats = review_sub.add_parser("stats", help="Counts for one review chamber")
+    stats.add_argument("--palace", required=True, help="Project palace id")
+    export = review_sub.add_parser("export", help="Render a chamber as markdown")
+    export.add_argument("--palace", required=True, help="Project palace id")
+    export.add_argument("--room", help="Only this room, e.g. decisions")
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Construct and return the CLI argument parser.
 
@@ -1386,6 +1522,8 @@ Examples:
     _add_search_command(subparsers)
     _add_migrate_command(subparsers)
     _add_manager_command(subparsers)
+    _add_handoff_command(subparsers)
+    _add_review_room_command(subparsers)
     return parser
 
 
@@ -1440,6 +1578,18 @@ def main() -> None:
         else:
             parser.print_help()
 
+    def handle_handoff() -> None:
+        if args.handoff_cmd == "stage":
+            source = args.file
+            text = (
+                sys.stdin.read()
+                if source == "-"
+                else Path(source).read_text(encoding="utf-8")
+            )
+            cli.handoff_stage(text)
+        else:
+            parser.print_help()
+
     handlers = {
         "enable": cli.enable_plugin,
         "disable": cli.disable_plugin,
@@ -1461,6 +1611,8 @@ def main() -> None:
         "garden": handle_garden,
         "index": handle_index,
         "migrate": handle_migrate,
+        "handoff": handle_handoff,
+        "review-room": lambda: None if cli.review_room(args) else parser.print_help(),
         "export": lambda: cli.export_palaces(args.destination, args.palaces_dir),
         "import": lambda: cli.import_palaces(
             args.source,

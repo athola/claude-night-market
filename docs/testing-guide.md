@@ -167,11 +167,18 @@ and coverage options. Use `conftest.py` for shared fixtures.
 coverage_threshold = 90
 ```
 
-`scripts/run-plugin-tests.sh` reads this value and passes
-`--cov-fail-under` only for full-suite runs. Running a subset of tests
-(e.g. content-assertion tests that don't import Python source) shows
-coverage but does not fail the run. Use `scripts/fix_coverage_threshold.py`
-to migrate a plugin that still uses the old location.
+`scripts/run-plugin-tests.sh` reads this value and enforces it on
+full-suite runs. Every plugin runs through its own `make test`, so the
+runner leaves that recipe's pytest flags alone. It deletes `.coverage`
+before the run, then checks the data the run wrote with
+`coverage report --fail-under`. A recipe that writes no `.coverage`
+fails the gate. A plugin without a `test:` target falls back to the
+runner's own pytest call with `--cov-fail-under`.
+
+Running a subset of tests (e.g. content-assertion tests that don't
+import Python source) shows coverage but does not fail the run. Use
+`scripts/fix_coverage_threshold.py` to migrate a plugin that still uses
+the old location.
 
 ## Running Tests
 
@@ -264,8 +271,8 @@ If tests still pass with mutated code, your tests may not be thorough enough.
 
 **Purpose**: Track performance regression for critical operations.
 
-**Available in**: conjure (API latency), memory-palace (memory operations),
-leyline (token estimation), conserve (bloat detection)
+**Available in**: every plugin that includes `python.mk`, which carries
+the one `benchmark` recipe.
 
 **Usage**:
 ```bash
@@ -273,27 +280,10 @@ cd plugins/conjure
 make benchmark
 ```
 
-**Requirements**: Install `pytest-benchmark` via `pip install
-pytest-benchmark`. Gracefully skips if not installed.
-
-**Output**: Shows execution time statistics sorted by mean duration.
-
-### Memory Profiling
-
-**Purpose**: Identify memory usage patterns and potential leaks.
-
-**Available in**: conjure, memory-palace, leyline, conserve
-
-**Usage**:
-```bash
-cd plugins/memory-palace
-make memory-profile
-```
-
-**Requirements**: Install `memory_profiler` via `pip install memory_profiler`.
-
-**Note**: Currently shows placeholder message.
-Configure by creating profiling scripts in `tests/performance/`.
+**Requirements**: `pytest-benchmark`, an optional dev dependency. Without
+it, or without any test that uses its `benchmark` fixture, the target
+prints "Not applicable" and exits 0. No plugin defines a benchmark test
+today, so the target reports that on every plugin.
 
 ### Integration Testing
 

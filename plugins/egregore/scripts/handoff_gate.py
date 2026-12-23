@@ -31,13 +31,15 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import shlex
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import MISSING as NO_DEFAULT
 from dataclasses import dataclass, fields
 from pathlib import Path
 from typing import Any
 
+import argv_bypass
 import scope
 import yaml
 
@@ -124,28 +126,15 @@ REQUIRED_DOCS = {
 #: reuses the repository's own surgical-edit threshold.
 DEFAULT_DIFF_CAP = 200
 
-#: ``---``, the YAML block, then the body.
-_FRONTMATTER_PARTS = 3
+#: ``---`` on the first line, the YAML block, then a ``---`` line of its
+#: own. A run of dashes inside a value does not close the block.
+_FRONTMATTER = re.compile(r"\A---[ \t]*\r?\n(.*?)^---[ \t]*\r?$", re.S | re.M)
 
 #: The two values ``evidence.expect`` may take. ``objective_check`` reads
 #: the field as a binary, so the gate admits no third spelling: a task
 #: written ``expect: Pass`` whose command exited 1 would otherwise produce
 #: a proof row reading exit 1, expect Pass, verdict PASS.
 _LEGAL_EXPECT = frozenset({"pass", "fail"})
-
-#: Git options that come before the subcommand and take the next word as
-#: their value, so the subcommand is found by skipping both.
-_GIT_GLOBAL_OPTIONS_WITH_VALUE = frozenset(
-    {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env"}
-)
-
-#: ``git -c`` keys that change what a later word means: an alias renames
-#: a forbidden subcommand, and ``core.hooksPath`` disables the hooks.
-_GIT_CONFIG_BYPASS_KEYS = ("alias.", "core.hookspath")
-
-#: ``git commit`` short options that consume the rest of their bundle as
-#: a value, so ``-mn`` is the message "n" and not ``--no-verify``.
-_COMMIT_VALUE_SHORTS = "mFCctu"
 
 #: Characters that only mean something to a shell. The driver runs
 #: commands as argv, so their presence is always an authoring error
@@ -162,36 +151,6 @@ _BUDGET_NUMBERS = (
     "command_timeout_s",
     "claude_token_ceiling",
 )
-
-#: Shells that run a string passed with ``-c``, bundled or not.
-_SHELLS = frozenset({"sh", "bash", "zsh", "dash", "ksh", "fish"})
-
-#: Per interpreter: the short-option letters and the long options that
-#: hand it code as a string. A letter counts inside a bundle (``-Ic``,
-#: ``-pe``). ``ruby -r`` is absent: its argument names a library.
-_CODE_OPTIONS = {
-    "node": ("ep", ("--eval", "--print")),
-    "perl": ("eE", ()),
-    "ruby": ("e", ()),
-    "php": ("r", ()),
-    "lua": ("e", ()),
-    "bun": ("ep", ("--eval", "--print")),
-}
-
-#: Interpreters that take code through a subcommand.
-_CODE_SUBCOMMANDS = {"deno": "eval"}
-
-#: Options that take the next word as their value, per interpreter. The
-#: value is skipped, not read as the program: ``bash -o pipefail -c``.
-_VALUE_OPTIONS = {
-    "shell": frozenset({"-o", "+o", "-O", "+O", "--rcfile", "--init-file"}),
-    "python": frozenset({"-W", "-X", "--check-hash-based-pycs"}),
-    "node": frozenset({"-r", "--require", "--import", "--loader"}),
-    "perl": frozenset({"-I", "-M", "-m"}),
-    "ruby": frozenset({"-r", "-I", "-C"}),
-    "deno": frozenset({"-L", "--log-level"}),
-    "env": frozenset({"-u", "--unset", "-C", "--chdir"}),
-}
 
 
 @dataclass(frozen=True)
@@ -229,11 +188,11 @@ def parse_frontmatter(text: str) -> dict[str, Any]:
     """
     if not text.startswith("---"):
         raise ValueError("no frontmatter block")
-    parts = text.split("---", 2)
-    if len(parts) < _FRONTMATTER_PARTS:
+    match = _FRONTMATTER.match(text)
+    if match is None:
         raise ValueError("unterminated frontmatter block")
     try:
-        data = yaml.safe_load(parts[1])
+        data = yaml.safe_load(match.group(1))
     except yaml.YAMLError as exc:
         raise ValueError(f"unparseable frontmatter: {exc}") from exc
     if not isinstance(data, dict):
@@ -436,9 +395,9 @@ def _check_command(name: str, command: str) -> list[str]:
 
     problems = [
         f"{name} contains {offender!r}, which bypasses a quality gate or destroys work"
-        for offender in _command_bypasses(argv)
+        for offender in argv_bypass.command_bypasses(argv)
     ]
-    interpreter = _inline_code(argv)
+    interpreter = argv_bypass.inline_code(argv)
     if interpreter:
         problems.append(
             f"{name} runs code given as a string ({interpreter!r}), which the "
@@ -468,272 +427,6 @@ def _check_plan_fallback(handoff: dict[str, Any]) -> list[str]:
         f"implementer.allow_on_plan_fallback is {fallback!r}, which is not "
         "a boolean. A quoted value would read as true."
     ]
-
-
-def _inline_code(argv: Sequence[str]) -> str | None:
-    """Return the interpreter in ``argv`` that is handed code as a string.
-
-    ``sh -c "git push --force"`` is one word to ``_command_bypasses``, so
-    whatever the string says is never judged. Only the interpreter's own
-    options count: the scan skips the value of an option that takes one
-    (``bash -o pipefail -c``) and stops at the first operand, at ``--``,
-    and at python's ``-m``. ``python -m pytest -c pytest.ini`` passes
-    ``-c`` to pytest, not to python.
-    """
-    for index, word in enumerate(argv):
-        tool = word.rsplit("/", 1)[-1]
-        family = (
-            "shell"
-            if tool in _SHELLS
-            else "python"
-            if tool.startswith(("python", "pypy"))
-            else tool
-        )
-        options = _interpreter_options(argv[index + 1 :], family)
-        if tool == "env" and any(
-            o == "-S" or o.startswith("--split-string") for o in options
-        ):
-            return word
-        if tool in _CODE_SUBCOMMANDS:
-            takes_value = _VALUE_OPTIONS.get(family, frozenset())
-            consumed = sum(1 + (o in takes_value) for o in options)
-            if argv[index + 1 + consumed : index + 2 + consumed] == [
-                _CODE_SUBCOMMANDS[tool]
-            ]:
-                return word
-        letters, longs = _CODE_OPTIONS.get(tool, ("", ()))
-        if family in ("shell", "python"):
-            letters = "c"
-        if any(_hands_over_code(o, letters, longs) for o in options):
-            return word
-    return None
-
-
-def _interpreter_options(words: Sequence[str], family: str) -> list[str]:
-    """Return the option words that belong to the interpreter itself."""
-    takes_value = _VALUE_OPTIONS.get(family, frozenset())
-    options: list[str] = []
-    skip_value = False
-    for word in words:
-        if skip_value:
-            skip_value = False
-            continue
-        if word == "--" or not (word.startswith("-") or word in ("+o", "+O")):
-            break
-        options.append(word)
-        if family == "python" and word == "-m":
-            break
-        skip_value = word in takes_value
-    return options
-
-
-def _hands_over_code(option: str, letters: str, longs: Sequence[str]) -> bool:
-    """Say whether one option word passes code to its interpreter."""
-    if option.startswith("--"):
-        return option.split("=", 1)[0] in longs
-    return any(letter in option[1:] for letter in letters)
-
-
-def _command_bypasses(argv: Sequence[str]) -> list[str]:
-    """Return what in ``argv`` bypasses a quality gate or destroys work.
-
-    Judged on words, not text, so flag order, spacing and short-option
-    bundling cannot change the answer. ``git`` and ``rm`` are looked for
-    at every position because wrappers (``uv run``, ``env``) put them
-    anywhere. An unattended run is exactly when nobody is watching the
-    bypass, so an ambiguous word is refused rather than admitted.
-    """
-    found = [
-        word
-        for word in argv
-        if word.startswith("SKIP=") or word.split("=", 1)[0] == "--no-verify"
-    ]
-    for index, word in enumerate(argv):
-        tool = word.rsplit("/", 1)[-1]
-        if tool == "git":
-            found += _git_bypasses(argv[index + 1 :])
-        elif tool == "rm":
-            found += _rm_bypasses(argv[index + 1 :])
-    return list(dict.fromkeys(found))
-
-
-def _long_option(word: str, option: str) -> bool:
-    """Match ``option`` or an abbreviation of it.
-
-    git and GNU getopt both accept an unambiguous prefix of a long
-    option, so ``--forc`` is ``--force``. An ambiguous prefix matches
-    too, which only refuses a command git would reject anyway.
-    """
-    name = word.split("=", 1)[0]
-    return len(name) > len("--") and name.startswith("--") and option.startswith(name)
-
-
-def _git_bypasses(args: Sequence[str]) -> list[str]:
-    """Judge one git invocation, given the words after ``git``."""
-    found: list[str] = []
-    index = 0
-    while index < len(args) and args[index].startswith("-"):
-        option, _, attached = args[index].partition("=")
-        takes_value = option in _GIT_GLOBAL_OPTIONS_WITH_VALUE and not attached
-        value = attached
-        if takes_value and index + 1 < len(args):
-            value = args[index + 1]
-        if option in {"-c", "--config-env"} and value.lower().startswith(
-            _GIT_CONFIG_BYPASS_KEYS
-        ):
-            found.append(f"{option} {value}")
-        index += 2 if takes_value else 1
-    if index >= len(args):
-        return found
-
-    subcommand, rest = args[index], args[index + 1 :]
-    judge = _GIT_SUBCOMMAND_BYPASSES.get(subcommand)
-    return found + judge(rest) if judge else found
-
-
-def _short_letters(word: str, value_letters: str = "") -> str:
-    """Return the letters of a short-option bundle, or "" for any other word.
-
-    Reading stops at the first letter in ``value_letters``, because that
-    option takes the rest of the bundle as its value.
-    """
-    if not word.startswith("-") or word.startswith("--"):
-        return ""
-    letters = word[1:]
-    for index, letter in enumerate(letters):
-        if letter in value_letters:
-            return letters[: index + 1]
-    return letters
-
-
-def _push_bypasses(args: Sequence[str]) -> list[str]:
-    """Force or delete in any spelling, including ``+ref`` and ``:ref``."""
-    long_forms = (
-        "--force",
-        "--force-with-lease",
-        "--no-verify",
-        "--mirror",
-        "--delete",
-        "--prune",
-    )
-    return [
-        word
-        for word in args
-        if set(_short_letters(word, "o")) & {"f", "d"}
-        or any(_long_option(word, option) for option in long_forms)
-        or word.startswith(("+", ":"))
-    ]
-
-
-def _commit_bypasses(args: Sequence[str]) -> list[str]:
-    """``--no-verify`` in any spelling, including ``n`` in a short bundle."""
-    found: list[str] = []
-    for word in args:
-        if word == "--":
-            break
-        if _long_option(word, "--no-verify") or "n" in _short_letters(
-            word, _COMMIT_VALUE_SHORTS
-        ):
-            found.append(word)
-    return found
-
-
-def _reset_bypasses(args: Sequence[str]) -> list[str]:
-    """``--hard`` discards the worktree."""
-    return [word for word in args if _long_option(word, "--hard")]
-
-
-def _clean_bypasses(args: Sequence[str]) -> list[str]:
-    """Any forced clean deletes untracked files; ``-n`` alone is a dry run."""
-    return [
-        word
-        for word in args
-        if "f" in _short_letters(word, "e") or _long_option(word, "--force")
-    ]
-
-
-def _checkout_bypasses(args: Sequence[str]) -> list[str]:
-    """Refuse ``--`` pathspecs, ``.``, force, or ``-B``: each overwrites work."""
-    found: list[str] = []
-    for index, word in enumerate(args):
-        if word == "--":
-            found += [f"-- {path}" for path in args[index + 1 :]]
-            break
-        if (
-            word == "."
-            or any(letter in _short_letters(word, "bB") for letter in "fB")
-            or _long_option(word, "--force")
-        ):
-            found.append(word)
-    return found
-
-
-def _restore_bypasses(args: Sequence[str]) -> list[str]:
-    """Refuse any restore that writes the worktree rather than only the index."""
-    staged = worktree = False
-    for word in args:
-        if word == "--":
-            break
-        letters = _short_letters(word, "s")
-        staged = staged or "S" in letters or _long_option(word, "--staged")
-        worktree = worktree or "W" in letters or _long_option(word, "--worktree")
-    if staged and not worktree:
-        return []
-    return ["restore " + " ".join(args)]
-
-
-def _stash_bypasses(args: Sequence[str]) -> list[str]:
-    """``drop`` and ``clear`` delete stashed work."""
-    if args and args[0] in {"drop", "clear"}:
-        return [f"stash {args[0]}"]
-    return []
-
-
-def _branch_bypasses(args: Sequence[str]) -> list[str]:
-    """Refuse deleting an unmerged branch, or renaming or copying over one.
-
-    ``-D`` is ``-d --force``; ``-M`` and ``-C`` are ``-m``/``-c`` with
-    ``--force``, which replace an existing branch of the target name.
-    """
-    letters = "".join(_short_letters(word) for word in args)
-    force = "f" in letters or any(_long_option(w, "--force") for w in args)
-    overwrites = any(
-        letter in letters or any(_long_option(w, long) for w in args)
-        for letter, long in (("d", "--delete"), ("m", "--move"), ("c", "--copy"))
-    )
-    if any(letter in letters for letter in "DMC") or (overwrites and force):
-        return ["branch " + " ".join(w for w in args if w.startswith("-"))]
-    return []
-
-
-#: The judge for each git subcommand that can bypass a gate or lose work.
-_GIT_SUBCOMMAND_BYPASSES: dict[str, Callable[[Sequence[str]], list[str]]] = {
-    "push": _push_bypasses,
-    "commit": _commit_bypasses,
-    "reset": _reset_bypasses,
-    "clean": _clean_bypasses,
-    "checkout": _checkout_bypasses,
-    "restore": _restore_bypasses,
-    "stash": _stash_bypasses,
-    "branch": _branch_bypasses,
-}
-
-
-def _rm_bypasses(args: Sequence[str]) -> list[str]:
-    """Recursive plus force, however the two flags are split or combined."""
-    flags: set[str] = set()
-    for word in args:
-        if word == "--":
-            break
-        if _long_option(word, "--recursive"):
-            flags.add("r")
-        elif _long_option(word, "--force"):
-            flags.add("f")
-        elif word.startswith("-") and not word.startswith("--"):
-            flags.update(word[1:].replace("R", "r"))
-    if {"r", "f"} <= flags:
-        return ["rm " + " ".join(w for w in args if w.startswith("-"))]
-    return []
 
 
 def _find_cycle(tasks: Sequence[dict[str, Any]]) -> list[str]:

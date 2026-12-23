@@ -182,7 +182,7 @@ class TestTimeoutHandling:
 
         delegator = Delegator()
         with patch("scripts.delegation_executor.time") as fake_time:
-            fake_time.time.side_effect = lambda: clock[0]
+            fake_time.perf_counter.side_effect = lambda: clock[0]
             result = delegator.execute("gemini", "test prompt", timeout=1)
 
         assert result.duration == 12.5

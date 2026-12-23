@@ -15,9 +15,11 @@ equivalents.
 
 | Module | Phases | Contents |
 |--------|--------|----------|
-| [Phases 1-4](review-workflow-phases-1-4.md) | 1, 1.5, 1.7, 2, 2.5, 3, 4 | Scope establishment, version validation, slop detection, code analysis, synthesis, review output |
-| [Phases 5-6](review-workflow-phases-5-6.md) | 5, 6 | Test plan generation, PR description update |
-| [Enforcement](review-workflow-enforcement.md) | — | Mandatory output verification, command options |
+| [Phase 1](review-workflow-phase-1.md) | 1, 1.5, 1.7 | Scope establishment, version validation, slop detection |
+| [Phases 2-4](review-workflow-phases-2-4.md) | 2, 2.5, 3, 4 | Code analysis, code quality analysis, synthesis, review output |
+| [Phase 5](review-workflow-phase-5.md) | 5 | Test plan generation |
+| [Phase 6](review-workflow-phase-6.md) | 6 | PR description update |
+| [Enforcement](review-workflow-enforcement.md) | — | Required output verification, command options |
 
 ## Phase Overview
 
@@ -27,14 +29,14 @@ Discover scope artifacts (plan files, PR description, commit
 history), check existing backlog to avoid duplicate issues, and
 establish a requirements baseline.
 
-### Phase 1.5: Version Validation (MANDATORY)
+### Phase 1.5: Version Validation
 
 Validate version consistency across all version-bearing files before
 code analysis. Can be bypassed via `--skip-version-check`, GitHub
 label `skip-version-check`, or PR description marker
 `[skip-version-check]`.
 
-### Phase 1.7: Slop Detection (MANDATORY)
+### Phase 1.7: Slop Detection
 
 Run AI slop detection on changed `.md` files and commit messages
 using `Skill(scribe:slop-detector)` before code review.
@@ -160,10 +162,10 @@ for the full detection heuristics.
 Detailed code review examining implementation correctness,
 requirement coverage, and finding classification.
 
-### Phase 2.5: Code Quality Analysis (MANDATORY)
+### Phase 2.5: Code Quality Analysis
 
 Targeted quality checks with completion checklist.
-See `review-workflow-phases-1-4.md` for full Phase 2.5
+See `review-workflow-phases-2-4.md` for full Phase 2.5
 details including duplication scan, quality findings
 classification, and test quality analysis.
 
@@ -172,22 +174,22 @@ classification, and test quality analysis.
 Cross-reference findings with scope requirements, classify by
 severity, generate GitHub issues for out-of-scope items.
 
-### Phase 4: Review Output (MANDATORY)
+### Phase 4: Review Output (required)
 
 Post inline comments and submit review summary via GitHub API. With
 `--local`, write full report to a local `.md` file.
 
-### Phase 5: Test Plan Generation (MANDATORY)
+### Phase 5: Test Plan Generation (required)
 
 Generate and post a detailed test plan as a separate PR comment so
 `/fix-pr` can reference and execute verification steps.
 
-### Phase 6: PR Description Update (MANDATORY)
+### Phase 6: PR Description Update (required)
 
 Update PR description with review summary table. Detect and inject
 test plan if not already present.
 
-## Mandatory Outputs
+## Required outputs
 
 All three outputs are required for a complete review:
 

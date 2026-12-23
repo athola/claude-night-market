@@ -31,6 +31,9 @@ so the team replicates what worked and avoids what did not.
 | LL-016 | open | A script's default output path is a write to a committed file | 2026-11-16 |
 | LL-017 | open | Review suggestions on stacked MRs went out unverified or stale | 2026-12-11 |
 | LL-018 | open | A posted review finding and a mutation check both trusted a stale read | 2026-12-13 |
+| LL-019 | open | A claim that every log reader filtered test runs came from a search that cannot see prose commands | 2026-12-21 |
+| LL-020 | open | A coverage gate ordered two files by mtime on a clock that steps | 2026-12-21 |
+| LL-021 | open | A green local gate stood in for a red CI run on three pushes | 2026-12-22 |
 
 ## Lessons
 
@@ -942,6 +945,146 @@ changed, so the interpreter kept running the mutated bytecode.
 Follow every call a function makes before posting a finding about it, and write
 the failing test before the finding goes out. After a mutation check, delete the
 matching `__pycache__` entries before rerunning the suite.
+
+## LL-019: A claim that every log reader filtered test runs came from a search that cannot see prose commands
+
+- Status: open
+- Date: 2026-12-21
+- Phase: review
+- Category: process
+- Owner: maintainer
+- Links: 74ba4b7cf, 742ac63b3, tests/unit/test_doc_slash_commands_exist.py
+<!-- key: 4ee5c7a6e3f1 -->
+
+### What happened
+
+The skill review kept 317 fixture entries in the live skill logs on the grounds
+that every reader skipped them. The readers were found with a code search for
+the log directory. memory-palace's /skill-logs reads the raw logs too, but it is
+a prose command the model carries out by reading files, so no search for code
+finds it. It had no filter, no implementation, and an add subcommand that
+sanctum's /fix-workflow told the model to run.
+
+### What went well / where we got lucky
+
+The claim was checked before the next decision built on it. The entries moved to
+logs.synthetic-archive/ instead of being deleted, so the evidence for #654
+survived.
+
+### What did not work
+
+A completeness claim ('every reader', 'nothing else uses this') was stated from
+a search over Python and shell only.
+
+### Root cause
+
+In this repository a command is a markdown prompt. Its behavior lives in prose
+that names paths and flags, so the set of consumers of a file or a CLI includes
+commands, skills and command modules that no import graph or code grep reaches.
+
+### Recommendation / action item
+
+Before stating that every consumer of a path or command behaves some way, search
+markdown under plugins/*/commands, skills and command-modules as well as code.
+tests/unit/test_doc_slash_commands_exist.py now fails when a doc shows a slash
+command that does not exist. Owner: maintainer. Status: done.
+
+## LL-020: A coverage gate ordered two files by mtime on a clock that steps
+
+- Status: open
+- Date: 2026-12-21
+- Phase: review
+- Category: tooling
+- Owner: maintainer
+- Links: f34f33353, 587a0eecb, tests/unit/test_run_plugin_tests.py
+<!-- key: 60bb1e4a5e7b -->
+
+### What happened
+
+scripts/run-plugin-tests.sh accepted a plugin's coverage only when .coverage was
+newer than a marker made before make test. Twice in session 9c69433b, and on
+2026-12-20 for spec-kit, it rejected data a passing run had just written:
+.coverage was stamped 1.4 s before the marker. On 2026-12-21 a root test saw the
+reverse and the gate accepted data the run never wrote. 587a0eecb made the
+failure print both mtimes because no cause fit both cases.
+
+### What went well / where we got lucky
+
+The mtimes the earlier fix printed made the 1.4 s gap visible, and the opposite
+failure a day later ruled out a same-tick or overlapping-run cause. Sampling
+time.time() against time.monotonic() for 20 s then showed a 2.9 s move, which
+explains both directions.
+
+### What did not work
+
+Treating each failure as a flake and re-running. The re-run passed every time,
+so each failure left a red gate and no cause.
+
+### Root cause
+
+File mtimes come from the wall clock. WSL2 resyncs that clock with the Windows
+host, so it can step backward between two writes, and any check that orders
+files by mtime can then give either answer.
+
+### Recommendation / action item
+
+Decide freshness by something the clock cannot reorder. The runner now deletes
+.coverage before each make test and requires it to exist afterward. Two tests
+stamp the file an hour ahead and an hour behind, so both directions fail without
+the fix on every run. Owner: maintainer. Status: done.
+
+## LL-021: A green local gate stood in for a red CI run on three pushes
+
+- Status: open
+- Date: 2026-12-22
+- Phase: review
+- Category: process
+- Owner: maintainer
+- Links: PR 1370, 7d0441366, 0dca64e89, tests/test_plugin_runner_parallel.py
+<!-- key: 9358bd38f8bd -->
+
+### What happened
+
+The root suite failed in CI on b1ba726a3, 6ce081875 and 15a81f85f, each time on
+the two cases of test_ctrl_c_stops_a_command_under_plugin_timeout. Each push was
+reported as done on the strength of local runs, where that test passes. The
+failure was read for the first time on 2026-12-22, when a review of the pull
+request listed its checks.
+
+During the fixes that followed, make test, make lint and the root suite passed
+locally, and the first commit was then refused by the pre-commit type check for
+a no-any-return in imbue's package guard.
+
+### What went well / where we got lucky
+
+The CI log named the test and the elapsed time, 8.0 s for a sleep of 8, which
+pointed at a signal that never arrived. A stand-in timeout that ignores SIGINT
+gave the same number on the development machine, so the fix could be tested
+before it was pushed. The pre-commit hook stopped the type error before it left
+the machine. The next push failed CI on a new ps_probe test, was read at once,
+and turned out to be a real defect: ps cuts args at 80 columns there.
+
+### What did not work
+
+Treating a local pass as the result. The local machine has GNU timeout 9.4 and
+the runner is ubuntu-26.04, so no number of local runs could have shown the
+failure. make lint was also taken for the whole static gate. It runs ruff,
+bandit and shellcheck, and make typecheck is a separate target.
+
+### Root cause
+
+Nothing between git push and the report reads the checks on the pushed commit.
+/sanctum:acp ends at the push and reports the hash, and the session took that as
+the end of the work. The local gate was assembled from memory, so it left out a
+check that the commit hook runs.
+
+### Recommendation / action item
+
+After a push to a branch with an open pull request, read the check runs for that
+commit before reporting it done, and say so when they are still running. Before
+committing, run make typecheck beside make lint and make test. Adding both to
+/sanctum:acp would make them part of the command. Owner: maintainer. Status:
+open. The Ctrl-C and ps cases now have tests that fail on any machine.
 
 ## Archive
 

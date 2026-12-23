@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Consolidation Planner - Fast model triage for doc consolidation.
+"""Consolidation Planner: Phase 1 triage for doc consolidation.
 
-Delegates Phase 1 analysis tasks to haiku-class models for efficiency.
-Phase 2 execution remains on the main conversation model.
+Finds untracked report-style markdown, splits it into sections, and
+routes each section to an existing doc, without calling a model. Phase 2,
+the merge, is left to the session.
 
 Usage:
     python consolidation_planner.py scan [--repo-path PATH]
@@ -299,6 +300,30 @@ def scan_for_candidates(repo_path: str = ".") -> list[CandidateFile]:
     return sorted(candidates, key=lambda c: c.score, reverse=True)
 
 
+# A backtick fence's info string may not hold a backtick.
+_FENCE_MARK = re.compile(r"^\s*(`{3,}(?!.*`)|~{3,})")
+
+
+def _next_fence(fence: str, line: str) -> str:
+    """Return the fence marker open after *line*, or "" outside a fence.
+
+    A fence closes only on the same character, at least as long, with
+    nothing after it, so a ``` line inside a ```` block stays code.
+    """
+    match = _FENCE_MARK.match(line)
+    if not match:
+        return fence
+    marker = match.group(1)
+    if not fence:
+        return marker
+    closes = (
+        marker[0] == fence[0]
+        and len(marker) >= len(fence)
+        and not line.strip()[len(marker) :].strip()
+    )
+    return "" if closes else fence
+
+
 def extract_chunks(file_path: str) -> list[ContentChunk]:
     """Extract content chunks from a markdown file."""
     path = Path(file_path)
@@ -310,12 +335,11 @@ def extract_chunks(file_path: str) -> list[ContentChunk]:
     current_header = None
     current_lines: list[str] = []
 
-    in_fence = False
+    fence = ""
     for line in content.split("\n"):
-        if line.lstrip().startswith("```"):
-            in_fence = not in_fence
+        fence = _next_fence(fence, line)
         # New section header
-        if line.startswith("## ") and not in_fence:
+        if line.startswith("## ") and not fence:
             if current_header:
                 chunk = make_chunk(current_header, current_lines)
                 if chunk:
@@ -393,15 +417,7 @@ def find_existing_docs(docs_dir: str = "docs") -> list[str]:
     if not docs_path.exists():
         return []
 
-    docs = []
-    for md_file in docs_path.rglob("*.md"):
-        docs.append(str(md_file))
-
-    # Also check for rst files
-    for rst_file in docs_path.rglob("*.rst"):
-        docs.append(str(rst_file))
-
-    return docs
+    return [str(path) for ext in ("md", "rst") for path in docs_path.rglob(f"*.{ext}")]
 
 
 def compute_relevance(chunk: ContentChunk, doc_path: str) -> float:
@@ -697,6 +713,9 @@ def _run_scan(args: argparse.Namespace) -> None:
     elif candidates:
         for c in candidates:
             print(f"{c.path} (score={c.score}): {', '.join(c.reasons)}")
+    else:
+        # Silence read as a crash or a wrong --repo-path.
+        print(f"No consolidation candidates among untracked files in {args.repo_path}")
 
 
 def _run_analyze(args: argparse.Namespace) -> None:

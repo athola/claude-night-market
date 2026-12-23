@@ -34,8 +34,6 @@ import shutil
 import sys
 from pathlib import Path
 
-DEFAULT_ROOT = Path.home() / ".claude" / "plugins"
-
 
 def _canonical(path: Path | str) -> str:
     """One spelling per directory, so the two sides can be compared.
@@ -125,13 +123,16 @@ def prune(plugins_root: Path, dry_run: bool = False) -> tuple[list[Path], list[P
 
 
 def main(argv: list[str] | None = None) -> int:
+    # Read at call time, not import: a module constant keeps the home that
+    # was current at import, after a caller or test has moved HOME.
+    default_root = Path.home() / ".claude" / "plugins"
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--dry-run", action="store_true", help="list without deleting")
     parser.add_argument(
         "--plugins-root",
         type=Path,
-        default=DEFAULT_ROOT,
-        help=f"plugin directory to prune (default: {DEFAULT_ROOT})",
+        default=default_root,
+        help=f"plugin directory to prune (default: {default_root})",
     )
     args = parser.parse_args(argv)
 

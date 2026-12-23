@@ -10,6 +10,7 @@ So that the audit trail is accurate and I can detect error patterns.
 from __future__ import annotations
 
 import json
+import warnings
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -267,13 +268,7 @@ class TestQueryMethods:
 
     @staticmethod
     def _utcnow() -> datetime:
-        """Naive UTC, matching what the module writes and compares against.
-
-        The module still calls the deprecated ``datetime.utcnow``; these
-        tests get the same naive reading without inheriting the warning,
-        so the only DeprecationWarning in the run stays attributable to
-        the source.
-        """
+        """Naive UTC, matching what the module writes and compares against."""
         return datetime.now(timezone.utc).replace(tzinfo=None)
 
     @staticmethod
@@ -575,3 +570,29 @@ def test_usage_logger_recovers_from_non_dict_session_file(
 
     session = json.loads((tmp_path / "svc_session.json").read_text())
     assert session["session_id"] == logger.session_id
+
+
+class TestNoDeprecatedClock:
+    """The logger reads UTC through an aware clock.
+
+    ``datetime.utcnow`` is deprecated and scheduled for removal. The
+    stored shape stays naive ISO with a trailing ``Z``, so entries
+    already on disk compare against the cutoff exactly as before.
+    """
+
+    @pytest.mark.unit
+    def test_logging_and_reading_raise_no_deprecation_warning(
+        self, tmp_path: Path
+    ) -> None:
+        """GIVEN DeprecationWarning promoted to an error
+        WHEN an operation is logged and read back
+        THEN neither call warns, and the stamp keeps its stored shape
+        """
+        logger = UsageLogger(service="svc", storage_dir=tmp_path)
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", DeprecationWarning)
+            logger.log_usage(UsageEvent(operation="op", tokens=1))
+            (entry,) = logger.get_recent_operations(hours=1)
+
+        assert entry["timestamp"].endswith("Z")
+        assert "+" not in entry["timestamp"]

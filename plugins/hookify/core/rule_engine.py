@@ -33,10 +33,6 @@ class RuleResult:
         """Check if this result should block the operation."""
         return self.matched and self.action == "block"
 
-    def should_warn(self) -> bool:
-        """Check if this result should show a warning."""
-        return self.matched and self.action == "warn"
-
 
 class RuleEngine:
     """Evaluate rules against tool inputs."""

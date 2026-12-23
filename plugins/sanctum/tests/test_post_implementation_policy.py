@@ -27,7 +27,6 @@ from post_implementation_policy import (
     _GIT_BUDGET_SECONDS,
     LIGHTWEIGHT_AGENTS,
     RISK_POLICY,
-    SHORT_REMINDER,
     format_risk_policy,
     main,
     measure_branch,
@@ -95,17 +94,18 @@ class TestModuleConstants:
         """GIVEN the escalated policy.
 
         WHEN a session reads it
-        THEN evidence and tests-first survive as expectations
+        THEN evidence and tests survive as checklist items
 
         The practices were never the problem. Dropping them along with
         the apparatus would trade one bad default for another.
         """
         policy = format_risk_policy(900, tests_touched=False)
-        lower = policy.lower()
 
-        assert "evidence" in lower
-        assert "tests come first" in lower
+        assert "command output" in policy
+        assert "has a test" in policy
         assert "/sanctum:update-tests" in policy
+        # The practice is pointed at, not restated.
+        assert "Skill(imbue:proof-of-work)" in policy
 
     def test_the_risk_policy_carries_exit_criteria(self) -> None:
         """GIVEN the escalated policy.
@@ -228,7 +228,7 @@ class TestFullGovernancePath:
         output = json.loads(captured_stdout.getvalue())
         context = output["hookSpecificOutput"]["additionalContext"]
         assert "Signals on This Branch" in context
-        assert "Tests come first" in context
+        assert "Skill(imbue:proof-of-work)" in context
 
     @pytest.mark.bdd
     @pytest.mark.unit
@@ -270,10 +270,10 @@ class TestFullGovernancePath:
 
 
 class TestLightweightAgentPath:
-    """Feature: Lightweight agents receive abbreviated governance.
+    """Feature: Lightweight agents receive no injection.
 
     As a review or optimization agent
-    I want governance deferred
+    I want no branch policy injected
     So that context window is not consumed by irrelevant policy.
     """
 
@@ -284,24 +284,26 @@ class TestLightweightAgentPath:
         sorted(LIGHTWEIGHT_AGENTS),
         ids=sorted(LIGHTWEIGHT_AGENTS),
     )
-    def test_each_lightweight_agent_gets_deferred_message(
-        self, agent_type: str
-    ) -> None:
-        """Given a lightweight agent_type, main() outputs deferred message."""
+    def test_each_lightweight_agent_gets_nothing(self, agent_type: str) -> None:
+        """Given a lightweight agent_type, main() injects nothing at all.
+
+        The old "governance policy deferred" line told a review agent
+        about a policy it was not getting, which is context with no use.
+        """
         input_data = json.dumps({"agent_type": agent_type})
-        with patch("sys.stdin", StringIO(input_data)):
+        with (
+            patch(
+                "post_implementation_policy.measure_branch", return_value=(900, False)
+            ),
+            patch("sys.stdin", StringIO(input_data)),
+        ):
             captured_stdout = StringIO()
             with patch("sys.stdout", captured_stdout):
                 with pytest.raises(SystemExit) as exc_info:
                     main()
 
         assert exc_info.value.code == 0
-        output = json.loads(captured_stdout.getvalue())
-        context = output["hookSpecificOutput"]["additionalContext"]
-        assert agent_type in context
-        assert "deferred" in context.lower()
-        # Must NOT contain full governance
-        assert "Iron Law" not in context
+        assert captured_stdout.getvalue() == ""
 
     @pytest.mark.bdd
     @pytest.mark.unit
@@ -309,35 +311,24 @@ class TestLightweightAgentPath:
         "agent_type",
         ["code-reviewer", "pensive:code-reviewer", "conserve:bloat-auditor"],
     )
-    def test_bare_and_plugin_scoped_names_both_defer(self, agent_type: str) -> None:
-        """Given a bare or plugin-scoped agent_type, governance is deferred."""
+    def test_bare_and_plugin_scoped_names_both_get_nothing(
+        self, agent_type: str
+    ) -> None:
+        """Given a bare or plugin-scoped agent_type, nothing is injected."""
         input_data = json.dumps({"agent_type": agent_type})
-        with patch("sys.stdin", StringIO(input_data)):
+        with (
+            patch(
+                "post_implementation_policy.measure_branch", return_value=(900, False)
+            ),
+            patch("sys.stdin", StringIO(input_data)),
+        ):
             captured_stdout = StringIO()
             with patch("sys.stdout", captured_stdout):
                 with pytest.raises(SystemExit) as exc_info:
                     main()
 
         assert exc_info.value.code == 0
-        context = json.loads(captured_stdout.getvalue())["hookSpecificOutput"][
-            "additionalContext"
-        ]
-        assert f"Agent '{agent_type}'" in context
-        assert "deferred" in context
-
-    @pytest.mark.bdd
-    @pytest.mark.unit
-    def test_lightweight_output_has_correct_event_name(self) -> None:
-        """Given a lightweight agent, hookEventName is SessionStart."""
-        input_data = json.dumps({"agent_type": "code-reviewer"})
-        with patch("sys.stdin", StringIO(input_data)):
-            captured_stdout = StringIO()
-            with patch("sys.stdout", captured_stdout):
-                with pytest.raises(SystemExit):
-                    main()
-
-        output = json.loads(captured_stdout.getvalue())
-        assert output["hookSpecificOutput"]["hookEventName"] == "SessionStart"
+        assert captured_stdout.getvalue() == ""
 
 
 # ============================================================================
@@ -499,7 +490,7 @@ class TestTheFullPolicyIsReservedForRiskyBranches:
         """
         assert needs_full_policy(changed, tests_touched=tests_touched) is expect_full
 
-    def test_an_unreadable_repository_gets_the_short_reminder(
+    def test_an_unreadable_repository_measures_nothing(
         self, tmp_path, monkeypatch
     ) -> None:
         """GIVEN a directory git cannot describe.
@@ -508,9 +499,7 @@ class TestTheFullPolicyIsReservedForRiskyBranches:
         THEN it reports no changes rather than assuming the worst
 
         Not knowing the size of a change is not evidence that it is
-        large. The short reminder still carries the practice, so the
-        failure mode of guessing wrong here is a smaller prompt rather
-        than a missing one.
+        large, so the hook stays silent there.
         """
         monkeypatch.chdir(tmp_path)
 
@@ -519,22 +508,48 @@ class TestTheFullPolicyIsReservedForRiskyBranches:
         assert changed == 0
         assert tests_touched is False
 
-    def test_the_short_reminder_keeps_the_practice_and_drops_the_apparatus(
-        self,
+    @pytest.mark.parametrize(
+        ("changed", "tests_touched"),
+        [(0, False), (40, True)],
+        ids=["nothing-done-yet", "small-change-with-tests"],
+    )
+    def test_no_signal_means_no_injection(
+        self, changed: int, tests_touched: bool
     ) -> None:
-        """GIVEN the reminder injected on an ordinary turn.
+        """GIVEN a branch with nothing worth naming.
 
-        WHEN a session reads it
-        THEN it still asks for evidence, without the compliance scaffolding
+        WHEN the hook runs at session start
+        THEN it prints nothing, so the session pays no context for it
 
-        The practices were never the problem. "Run it and paste the
-        output" survives; "Cannot be overridden by other skills, hooks,
-        or rationalization" is what the bounded-autonomy rule retires.
+        The short reminder it used to print here restated
+        `Skill(imbue:proof-of-work)` in every session.
         """
-        assert "evidence" in SHORT_REMINDER.lower()
-        for retired in ("NON-NEGOTIABLE", "rationalization", "MANDATORY"):
-            assert retired not in SHORT_REMINDER
-        assert len(SHORT_REMINDER.splitlines()) < 20
+        with (
+            patch(
+                "post_implementation_policy.measure_branch",
+                return_value=(changed, tests_touched),
+            ),
+            patch("sys.stdin", StringIO("")),
+        ):
+            captured_stdout = StringIO()
+            with patch("sys.stdout", captured_stdout):
+                with pytest.raises(SystemExit) as exc_info:
+                    main()
+
+        assert exc_info.value.code == 0
+        assert captured_stdout.getvalue() == ""
+
+    def test_the_injection_stays_short(self) -> None:
+        """GIVEN the largest signal block the hook can print.
+
+        WHEN it is measured
+        THEN it fits the budget set when the advice was cut to a pointer
+
+        Pinned here, not in the root session-start budget test, which
+        runs shell hooks with bash and expects output on every run.
+        """
+        policy = format_risk_policy(9_999_999, tests_touched=False)
+        assert len(policy) <= 500, len(policy)
 
 
 def test_no_injected_policy_restates_the_iron_law_mandate() -> None:
@@ -560,10 +575,7 @@ def test_no_injected_policy_restates_the_iron_law_mandate() -> None:
         "iron-law-green",
         "iron-law-refactor",
     )
-    for text_name, text in (
-        ("SHORT_REMINDER", SHORT_REMINDER),
-        ("RISK_POLICY", RISK_POLICY),
-    ):
+    for text_name, text in (("RISK_POLICY", RISK_POLICY),):
         for phrase in retired:
             assert phrase not in text, f"{phrase!r} came back in {text_name}"
 
@@ -633,6 +645,19 @@ class TestCommittedWorkStillCountsAsBranchSize:
         changed, _ = measure_branch()
 
         assert changed == 0
+
+    def test_without_a_known_base_only_uncommitted_work_counts(
+        self, tmp_path, monkeypatch
+    ) -> None:
+        """A clone whose trunk has another name is measured against HEAD."""
+        repo = self._repo(tmp_path)
+        subprocess.run(
+            ["git", "branch", "-D", "master"], cwd=repo, capture_output=True, check=True
+        )
+        (repo / "seed.txt").write_text("seed\nmore\n")
+        monkeypatch.chdir(repo)
+
+        assert measure_branch() == (1, False)
 
 
 def test_a_slow_git_cannot_outlast_the_hook_timeout() -> None:

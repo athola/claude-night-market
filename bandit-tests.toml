@@ -1,0 +1,14 @@
+# Bandit profile for test code: plugins/*/tests and tests/.
+# The production profile is [tool.bandit] in pyproject.toml. Every check
+# not listed below is enforced here too.
+[tool.bandit]
+exclude_dirs = [
+    "*/tests/fixtures/*",  # planted positive controls (ADR-0025): pickle.loads etc. are the point
+    ".venv",
+    "__pycache__",
+]
+# Skipped for tests only, in addition to the production skips:
+# B101: assert_used - assert is how pytest states an expectation.
+# B108: hardcoded_tmp_directory - "/tmp/..." strings are fake paths in
+#       payloads under test. Files a test writes go under tmp_path.
+skips = ["B101", "B105", "B108", "B311", "B404", "B603", "B607"]

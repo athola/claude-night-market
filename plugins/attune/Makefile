@@ -6,7 +6,7 @@
 .PHONY: help dev-setup clean status debug-variables \
 	test test-integration test-verbose \
 	demo-init demo-brainstorm demo-skills demo-attune demo-attune-commands \
-	test-attune plugin-check
+	test-attune plugin-check demo-validate test-validate
 
 # Plugin-specific variables (must be before include)
 SRC_DIRS := scripts tests
@@ -34,8 +34,7 @@ dev-setup: ## Install development dependencies
 	$(UV_RUN) pre-commit install
 
 # ---------- Testing ----------
-# Note: test, test-unit, test-coverage provided by python.mk include
-# Override test-integration since it's not in shared includes
+# test-unit and test-coverage come from python.mk; test is defined below.
 test-integration: ## Run integration tests only
 	@echo "Running integration tests..."
 	$(PYTEST) $(PYTEST_TARGETS) -v -m integration
@@ -45,12 +44,6 @@ test-verbose: ## Run tests with verbose output
 	$(PYTEST) $(PYTEST_TARGETS) -vv --tb=short
 
 # ---------- Maintenance ----------
-clean: ## Clean build artifacts and cache
-	@echo "Cleaning build artifacts..."
-	rm -rf .pytest_cache/ .ruff_cache/ .mypy_cache/ htmlcov/ .coverage 2>/dev/null || true
-	find . -type d -name "__pycache__" -exec rm -rf {} + 2>/dev/null || true
-	find . -type f -name "*.pyc" -delete 2>/dev/null || true
-
 status: ## Show project overview
 	@echo "Attune Plugin Status:"
 	@echo "Skills:   $$(find skills/ -name 'SKILL.md' 2>/dev/null | wc -l)"
@@ -59,6 +52,20 @@ status: ## Show project overview
 	@echo "Tests:    $$(find tests/ -name 'test_*.py' 2>/dev/null | wc -l)"
 
 # ---------- Demo/Dogfood Targets ----------
+demo-validate: ## Run /attune:validate's checker on this repository (LIVE)
+	@echo "=== Attune Validate Demo (LIVE) ==="
+	@echo "Validating the repository root this plugin ships in..."
+	@rc=0; $(UV_RUN) python scripts/validate_project.py --path ../.. || rc=$$?; \
+	case $$rc in \
+	  0) echo "Verdict: every check passed";; \
+	  3) echo "Verdict: warnings only (see recommendations above)";; \
+	  2) echo "Verdict: a critical check failed"; exit 2;; \
+	  *) echo "Validator failed with exit $$rc"; exit $$rc;; \
+	esac
+
+test-validate: ## Test /attune:validate (runs the project validator tests)
+	$(PYTEST) tests/test_validate_project.py -v
+
 demo-init: ## Demo project initialization workflow
 	@echo "=== Attune Project Init Demo ==="
 	@echo "Demonstrating project-init skill workflow..."
@@ -125,13 +132,13 @@ demo-skills: ## Validate attune skill structure
 demo-attune: ## Demo attune command
 	@echo "=== attune Demo ==="
 	@echo ""
-	@echo "Command: /attune :validate"
+	@echo "Command: /attune:validate"
 	@echo "Plugin: attune"
 	@echo ""
 	@echo "This demonstrates attune usage."
 	@echo "Execute manually in Claude Code for full functionality."
 	@echo ""
-	@echo "Use /attune :validate for full workflow."
+	@echo "Use /attune:validate for full workflow."
 
 demo-attune-commands: demo-attune ## Run all attune documented command demos
 	@echo ""
@@ -148,11 +155,6 @@ plugin-check: demo-init demo-brainstorm demo-skills ## Run all demo workflows
 	@echo ""
 	@echo "=== Attune Plugin Check Complete ==="
 
-# Re-export aliases from python.mk before catch-all
-typecheck: type-check
-
 # Include local overrides if they exist (before catch-all rule)
 Makefile.local:;
 -include Makefile.local
-
-# Catch-all rule

@@ -34,6 +34,7 @@ if str(_SRC_DIR) not in sys.path:
 from insight_types import (  # noqa: E402 - sys.path adjusted above to discover sibling scripts
     AnalysisContext,
     Finding,
+    term_overlap,
 )
 from lenses import (
     run_lenses as _package_run_lenses,  # noqa: E402 - sys.path adjusted above
@@ -219,7 +220,7 @@ def cluster_failure_modes(
             if j in used:
                 continue
             _, _, terms_j = entries[j]
-            if _jaccard(terms_i, terms_j) >= _CLUSTER_TERM_OVERLAP:
+            if term_overlap(terms_i, terms_j) >= _CLUSTER_TERM_OVERLAP:
                 group.append(entries[j])
                 used.add(j)
         if len(group) >= _MIN_ERRORS_FOR_CLUSTER:
@@ -234,12 +235,6 @@ def _extract_terms(text: str) -> set[str]:
         for w in words
         if len(w) >= _MIN_TERM_LENGTH and w.lower() not in _STOP_WORDS
     }
-
-
-def _jaccard(a: set[str], b: set[str]) -> float:
-    if not a or not b:
-        return 0.0
-    return len(a & b) / len(a | b)
 
 
 def _name_mode(

@@ -29,10 +29,11 @@ script_dir() {
 }
 
 # Count markdown files under a directory, 0 when it does not exist. A
-# missing category made find fail, and pipefail ended the hook.
+# missing category, or a subdirectory find cannot enter, made find fail,
+# and pipefail ended the hook. The readable entries are still counted.
 count_markdown() {
   if [ -d "${1}" ]; then
-    find "${1}" -type f -name "*.md" | wc -l | tr -d ' '
+    { find "${1}" -type f -name '*.md' 2>/dev/null || true; } | wc -l | tr -d ' '
   else
     printf '0'
   fi
@@ -130,8 +131,8 @@ main() {
 }
 INDEX
         # Replace timestamp
-        sed -i.bak "s/{{timestamp}}/$(date -u +%Y-%m-%dT%H:%M:%SZ)/" "${INDEX_FILE}" 2>/dev/null ||
-          sed -i '' "s/{{timestamp}}/$(date -u +%Y-%m-%dT%H:%M:%SZ)/" "${INDEX_FILE}" 2>/dev/null || true
+        # -i.bak works on both GNU and BSD sed.
+        sed -i.bak "s/{{timestamp}}/$(date -u +%Y-%m-%dT%H:%M:%SZ)/" "${INDEX_FILE}" 2>/dev/null || true
         rm -f "${INDEX_FILE}.bak" 2>/dev/null || true
         init_tasks+=("Created garden index: ${INDEX_FILE}")
       fi
@@ -171,18 +172,11 @@ $(printf '  - %s\n' "${init_tasks[@]+"${init_tasks[@]}"}")"
         fi
       fi
 
-      # 2. Rotate skill logs (keep last 90 days)
-      if [ -d "${SKILL_LOGS_ROOT}" ]; then
-        old_logs=$({ find "${SKILL_LOGS_ROOT}" -name "*.jsonl" -type f -mtime +90 2>/dev/null || true; } | wc -l | tr -d ' ')
-        if [ "${old_logs}" -gt 0 ]; then
-          find "${SKILL_LOGS_ROOT}" -name "*.jsonl" -type f -mtime +90 -delete 2>/dev/null || true
-          maint_tasks+=("Deleted ${old_logs} skill log files (>90 days)")
-        else
-          maint_tasks+=("Skill logs: no old entries to clean")
-        fi
-      fi
+      # Skill logs are not rotated here. They are the usage evidence
+      # pensive skill-review and skill-history and sanctum's
+      # performance analysis read, and a 90-day delete destroyed it.
 
-      # 3. Rebuild index counts
+      # 2. Rebuild index counts
       if [ -d "${GARDEN_ROOT}" ]; then
         seeds_count=$(count_markdown "${GARDEN_ROOT}/seeds")
         seedlings_count=$(count_markdown "${GARDEN_ROOT}/seedlings")
@@ -211,7 +205,7 @@ $(printf '  - %s\n' "${init_tasks[@]+"${init_tasks[@]}"}")"
         fi
       fi
 
-      # 4. Check for duplicate web captures
+      # 3. Check for duplicate web captures
       if [ -d "${WEB_CAPTURES_DIR}" ] && command -v md5sum >/dev/null 2>&1; then
         dupes=$({ find "${WEB_CAPTURES_DIR}" -name "*.md" -type f -exec md5sum {} \; 2>/dev/null || true; } |
           awk '{print $1}' | sort | uniq -d | wc -l | tr -d ' ')

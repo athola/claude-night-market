@@ -25,18 +25,31 @@ from ..rust_review_data import (
     COERCION_STRING_PARAM_REC,
     COERCION_VEC_PARAM_RE,
     COERCION_VEC_PARAM_REC,
-    Finding,
 )
-from .line_cache import LineCacheMixin
+from .line_cache import LineCacheMixin, LineRule
 
 __all__ = ["CoercionParamsMixin"]
 
-# Each tuple is (compiled pattern, finding recommendation). The shared
-# `type`/`clippy_lint` keys are identical across the three shapes.
-_COERCION_CHECKS = (
-    (COERCION_STRING_PARAM_RE, COERCION_STRING_PARAM_REC),
-    (COERCION_VEC_PARAM_RE, COERCION_VEC_PARAM_REC),
-    (COERCION_PATHBUF_PARAM_RE, COERCION_PATHBUF_PARAM_REC),
+# Each shape is its own group, so one line can report all three. They
+# share the `type` and `clippy_lint` keys.
+_RULES: tuple[tuple[LineRule, ...], ...] = (
+    (
+        (
+            COERCION_STRING_PARAM_RE,
+            "ptr_arg",
+            COERCION_STRING_PARAM_REC,
+            "clippy::ptr_arg",
+        ),
+    ),
+    ((COERCION_VEC_PARAM_RE, "ptr_arg", COERCION_VEC_PARAM_REC, "clippy::ptr_arg"),),
+    (
+        (
+            COERCION_PATHBUF_PARAM_RE,
+            "ptr_arg",
+            COERCION_PATHBUF_PARAM_REC,
+            "clippy::ptr_arg",
+        ),
+    ),
 )
 
 
@@ -58,21 +71,8 @@ class CoercionParamsMixin(LineCacheMixin):
             Dictionary with coercion_params_issues findings
         """
         content = context.get_file_content(file_path)
-        lines = self._get_lines(content)
-        issues: list[Finding] = []
-
-        for i, line in enumerate(lines):
-            if COERCION_COMMENT_RE.match(line):
-                continue
-            for pattern, rec in _COERCION_CHECKS:
-                if pattern.search(line):
-                    issues.append(
-                        {
-                            "line": i + 1,
-                            "type": "ptr_arg",
-                            "recommendation": rec,
-                            "clippy_lint": "clippy::ptr_arg",
-                        }
-                    )
-
-        return {"coercion_params_issues": issues}
+        return {
+            "coercion_params_issues": self._scan_lines(
+                content, (COERCION_COMMENT_RE,), _RULES
+            )
+        }

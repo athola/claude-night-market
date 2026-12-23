@@ -149,7 +149,7 @@ class TestGitWorkspaceAgent:
         THEN it hands the command back to the parent instead of analyzing.
         """
         _meta, body = workspace_agent
-        check = _section(body, "Step 0: Complexity Check (MANDATORY)")
+        check = _section(body, "Step 0: Complexity Check")
         assert '"SIMPLE: Parent runs command directly"' in check
 
 

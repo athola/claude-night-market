@@ -18,7 +18,9 @@ Static-analysis hot-spot review for time and space complexity.
 ## What It Does
 
 1. **Context**: Identify target files (changed or argument-named).
-2. **Tier 1: AST scan**: Detect Python time/space hotspots
+2. **Tier 1: AST scan**: run
+   `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/review_prepass.py" performance <files>`
+   to detect Python time/space hotspots
    (nested loops, list `in` lookups, string concat, regex
    recompile, list-vs-generator, copy-in-loop).
 3. **Tier 2: tree-sitter** (if `tree_sitter_language_pack` is

@@ -63,6 +63,7 @@ CREATE TABLE IF NOT EXISTS edges (
 CREATE INDEX IF NOT EXISTS idx_edges_src ON edges(source_qn);
 CREATE INDEX IF NOT EXISTS idx_edges_tgt ON edges(target_qn);
 CREATE INDEX IF NOT EXISTS idx_edges_kind ON edges(kind);
+CREATE INDEX IF NOT EXISTS idx_edges_file ON edges(file_path);
 CREATE INDEX IF NOT EXISTS idx_edges_kind_src_tgt ON edges(kind, source_qn, target_qn);
 
 CREATE TABLE IF NOT EXISTS flows (
@@ -105,7 +106,28 @@ CREATE TABLE IF NOT EXISTS metadata (
 # BM25 weights in column order. name_tokens holds words that are already
 # part of a longer identifier, so a match there lifts recall but ranks
 # below a match on the name itself.
-_FTS_RANK = "bm25(nodes_fts, 1.0, 1.0, 1.0, 1.0, 0.2)"
+# Rank by BM25, with name_tokens (the last column) weighted at 0.2. The
+# queries are constants rather than built around a shared fragment, so no
+# SQL text is assembled at run time.
+_FTS_SEARCH_SQL = """SELECT qualified_name,
+       bm25(nodes_fts, 1.0, 1.0, 1.0, 1.0, 0.2) AS rank
+  FROM nodes_fts
+ WHERE nodes_fts MATCH ?
+ ORDER BY rank
+ LIMIT ?"""
+
+_FTS_SEARCH_BY_KIND_SQL = """SELECT qualified_name,
+       bm25(nodes_fts, 1.0, 1.0, 1.0, 1.0, 0.2) AS rank
+  FROM nodes_fts
+ WHERE nodes_fts MATCH ? AND kind = ?
+ ORDER BY rank
+ LIMIT ?"""
+
+# One JSON array parameter in place of a "?" per name, so the statement
+# text is the same for every batch.
+_NODES_BY_NAME_SQL = (
+    "SELECT * FROM nodes WHERE qualified_name IN (SELECT value FROM json_each(?))"
+)
 
 _FTS_CREATE_SQL = """
 CREATE VIRTUAL TABLE IF NOT EXISTS nodes_fts USING fts5(
@@ -117,6 +139,15 @@ CREATE VIRTUAL TABLE IF NOT EXISTS nodes_fts USING fts5(
     tokenize='porter unicode61'
 );
 """
+
+
+def bare_name(qualified_name: str) -> str:
+    """Return the short name: the part after the last ``::`` and the last ``.``.
+
+    ``pkg/mod.py::Class.method`` gives ``method``; a name with neither
+    separator comes back unchanged.
+    """
+    return qualified_name.rsplit("::", 1)[-1].rsplit(".", 1)[-1]
 
 
 def _module_stem(file_path: str) -> str:
@@ -336,8 +367,34 @@ class GraphStore(SqliteGraphBase):
         """Delete the nodes and edges of every listed file in one transaction."""
         with self._conn:
             for path in file_paths:
+                self._delete_fts_rows(path)
                 self._conn.execute("DELETE FROM nodes WHERE file_path = ?", (path,))
                 self._conn.execute("DELETE FROM edges WHERE file_path = ?", (path,))
+
+    def _delete_fts_rows(self, file_path: str) -> None:
+        """Remove a file's search rows, when this database has an FTS index."""
+        if self._has_fts:
+            self._delete_fts_rows_unchecked(file_path)
+
+    def _delete_fts_rows_unchecked(self, file_path: str) -> None:
+        """Remove a file's search rows through the FTS index.
+
+        An equality filter on an FTS5 column reads every row, which made a
+        build cost files times nodes. A column phrase MATCH is an index
+        lookup, and the equality on the same row then drops the phrase's
+        superset hits (``a/b.py`` also matches ``x/a/b.py``). A path with no
+        word characters gives an empty phrase, so it keeps the exact scan.
+        """
+        if not any(ch.isalnum() for ch in file_path):
+            self._conn.execute(
+                "DELETE FROM nodes_fts WHERE file_path = ?", (file_path,)
+            )
+            return
+        phrase = 'file_path : "' + file_path.replace('"', '""') + '"'
+        self._conn.execute(
+            "DELETE FROM nodes_fts WHERE nodes_fts MATCH ? AND file_path = ?",
+            (phrase, file_path),
+        )
 
     def node_count(self) -> int:
         """Return total node count."""
@@ -346,6 +403,7 @@ class GraphStore(SqliteGraphBase):
 
     def delete_nodes_in_file(self, file_path: str) -> int:
         """Delete all nodes for a file. Returns count deleted."""
+        self._delete_fts_rows(file_path)
         cur = self._conn.execute("DELETE FROM nodes WHERE file_path = ?", (file_path,))
         self._conn.commit()
         return int(cur.rowcount)
@@ -400,7 +458,7 @@ class GraphStore(SqliteGraphBase):
             "SELECT qualified_name, file_path FROM nodes WHERE kind != ?",
             (str(NodeKind.FILE),),
         ):
-            bare = qualified_name.rsplit("::", 1)[-1].rsplit(".", 1)[-1]
+            bare = bare_name(qualified_name)
             by_bare.setdefault(bare, []).append((qualified_name, file_path))
 
         unresolved = self._conn.execute(
@@ -506,9 +564,7 @@ class GraphStore(SqliteGraphBase):
         with self._conn:
             # Remove stale FTS entries before deleting nodes
             try:
-                self._conn.execute(
-                    "DELETE FROM nodes_fts WHERE file_path = ?", (file_path,)
-                )
+                self._delete_fts_rows_unchecked(file_path)
             except sqlite3.OperationalError:
                 pass  # FTS unavailable
             self._conn.execute("DELETE FROM nodes WHERE file_path = ?", (file_path,))
@@ -611,26 +667,20 @@ class GraphStore(SqliteGraphBase):
             if current_depth >= depth:
                 continue
 
-            # Forward edges (things this node calls)
-            for edge in self.get_edges_by_source(current_qn):
-                if edge.target_qn not in visited:
-                    visited.add(edge.target_qn)
-                    queue.append((edge.target_qn, current_depth + 1))
-
-            # Reverse edges (things that depend on this node)
-            for edge in self.get_edges_by_target(current_qn):
-                if edge.source_qn not in visited:
-                    visited.add(edge.source_qn)
-                    queue.append((edge.source_qn, current_depth + 1))
+            # What this node calls, then what depends on it.
+            neighbors = [e.target_qn for e in self.get_edges_by_source(current_qn)]
+            neighbors += [e.source_qn for e in self.get_edges_by_target(current_qn)]
+            for neighbor in neighbors:
+                if neighbor not in visited:
+                    visited.add(neighbor)
+                    queue.append((neighbor, current_depth + 1))
 
         visited_list = list(visited)
         result: list[GraphNode] = []
         for i in range(0, len(visited_list), self._batch_size):
             chunk = visited_list[i : i + self._batch_size]
-            placeholders = ",".join("?" * len(chunk))
             batch_rows = self._conn.execute(
-                f"SELECT * FROM nodes WHERE qualified_name IN ({placeholders})",
-                chunk,
+                _NODES_BY_NAME_SQL, (json.dumps(chunk),)
             ).fetchall()
             result.extend(self._row_to_node(r) for r in batch_rows)
         return result
@@ -684,25 +734,21 @@ class GraphStore(SqliteGraphBase):
         limit: int = 20,
     ) -> list[GraphNode]:
         """Search nodes via FTS5 with BM25 ranking."""
-        sanitized = _sanitize_fts_query(query)
+        sanitized = _fts_match_expression(query)
         if not sanitized:
             return []
 
         # The kind filter belongs in the query: applied after LIMIT, it
         # returned nothing whenever other kinds filled the window first.
-        kind_clause = " AND kind = ?" if kind else ""
-        params: tuple[object, ...] = (
-            (sanitized, kind, limit * 3) if kind else (sanitized, limit * 3)
-        )
         try:
-            rows = self._conn.execute(
-                f"""SELECT qualified_name, {_FTS_RANK} AS rank
-                   FROM nodes_fts
-                   WHERE nodes_fts MATCH ?{kind_clause}
-                   ORDER BY rank
-                   LIMIT ?""",
-                params,
-            ).fetchall()
+            if kind:
+                rows = self._conn.execute(
+                    _FTS_SEARCH_BY_KIND_SQL, (sanitized, kind, limit * 3)
+                ).fetchall()
+            else:
+                rows = self._conn.execute(
+                    _FTS_SEARCH_SQL, (sanitized, limit * 3)
+                ).fetchall()
         except sqlite3.OperationalError:
             return self._fallback_like_search(query, kind, limit)
 
@@ -712,10 +758,8 @@ class GraphStore(SqliteGraphBase):
         node_map: dict[str, GraphNode] = {}
         for i in range(0, len(qns), self._batch_size):
             chunk = qns[i : i + self._batch_size]
-            placeholders = ",".join("?" * len(chunk))
             batch_rows = self._conn.execute(
-                f"SELECT * FROM nodes WHERE qualified_name IN ({placeholders})",
-                chunk,
+                _NODES_BY_NAME_SQL, (json.dumps(chunk),)
             ).fetchall()
             for r in batch_rows:
                 resolved = self._row_to_node(r)
@@ -736,15 +780,16 @@ class GraphStore(SqliteGraphBase):
         limit: int = 20,
     ) -> list[GraphNode]:
         """LIKE-based fallback when FTS5 fails."""
-        pattern = f"%{query}%"
+        pattern = _like_pattern(query)
         if kind:
             rows = self._conn.execute(
-                "SELECT * FROM nodes WHERE qualified_name LIKE ? AND kind = ? LIMIT ?",
+                "SELECT * FROM nodes WHERE qualified_name LIKE ? ESCAPE '\\' "
+                "AND kind = ? LIMIT ?",
                 (pattern, kind, limit),
             ).fetchall()
         else:
             rows = self._conn.execute(
-                "SELECT * FROM nodes WHERE qualified_name LIKE ? LIMIT ?",
+                "SELECT * FROM nodes WHERE qualified_name LIKE ? ESCAPE '\\' LIMIT ?",
                 (pattern, limit),
             ).fetchall()
         return [self._row_to_node(r) for r in rows]
@@ -792,11 +837,10 @@ class GraphStore(SqliteGraphBase):
                     ),
                 )
                 flow_id = cur.lastrowid
-                for qn in flow.get("node_qns", []):
-                    self._conn.execute(
-                        "INSERT INTO flow_members (flow_id, node_qn) VALUES (?, ?)",
-                        (flow_id, qn),
-                    )
+                self._conn.executemany(
+                    "INSERT INTO flow_members (flow_id, node_qn) VALUES (?, ?)",
+                    [(flow_id, qn) for qn in flow.get("node_qns", [])],
+                )
 
     def get_flows_containing(self, qualified_name: str) -> list[dict[str, Any]]:
         """Get flows that contain a given node."""
@@ -876,7 +920,7 @@ class GraphStore(SqliteGraphBase):
         )
 
 
-_FTS_SPECIAL_RE = re.compile(r'[+\-*()"]+')
+_FTS_TOKEN_RE = re.compile(r"\w+")
 
 
 _ALNUM_RUN_RE = re.compile(r"[A-Za-z0-9]+")
@@ -905,6 +949,22 @@ def identifier_tokens(qualified_name: str, file_path: str) -> str:
     return " ".join(words)
 
 
-def _sanitize_fts_query(query: str) -> str:
-    """Replace FTS5 operator characters with spaces and normalise whitespace."""
-    return " ".join(_FTS_SPECIAL_RE.sub(" ", query).split())
+def _fts_match_expression(query: str) -> str:
+    """Quote every word of *query*, so FTS5 reads it as terms, not syntax.
+
+    Stripping operator characters left ``:``, ``^``, ``.`` and the bare
+    words AND, OR, NOT and NEAR, each of which FTS5 parses as syntax. A
+    quoted token is always a literal term, and space-separated terms are
+    an implicit AND, which is what an unquoted plain query meant.
+    """
+    return " ".join(f'"{token}"' for token in _FTS_TOKEN_RE.findall(query))
+
+
+def _like_pattern(query: str) -> str:
+    r"""Return a LIKE pattern matching *query* as a literal substring.
+
+    Pairs with ``ESCAPE '\'``, so ``%`` and ``_`` in a name match only
+    themselves.
+    """
+    escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{escaped}%"

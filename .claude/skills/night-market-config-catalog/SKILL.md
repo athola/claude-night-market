@@ -65,10 +65,11 @@ carries these tables:
 - `[tool.uv.workspace]` members: plugins/abstract,
   plugins/leyline, plugins/conserve, plugins/core (a minimal set
   for linting, not all 26 plugin dirs).
-- `[tool.bandit]` skips: B101, B103, B105, B108, B110, B112,
-  B310, B311, B404, B603, B607, B608. Each skip has an inline
-  rationale comment in the file. Keep that pattern when adding
-  one.
+- `[tool.bandit]` is the production profile: it excludes
+  `tests/` directories and skips B105, B311, B404, B603 and
+  B607. `bandit-tests.toml` is the tests profile, which also
+  skips B101 and B108. Each skip has an inline rationale comment
+  in the file. Keep that pattern when adding one.
 
 ## Manifest trio and the two semver namespaces
 

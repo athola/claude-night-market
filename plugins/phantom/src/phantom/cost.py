@@ -6,8 +6,6 @@ tracks cumulative costs, and enforces budget limits.
 
 from __future__ import annotations
 
-import math
-import warnings
 from dataclasses import dataclass
 
 # Anthropic list pricing (per million tokens, USD), verified 2026-08-02
@@ -68,34 +66,6 @@ DEPRECATED_MODELS = frozenset(
         "claude-opus-4-5-20251101",
     }
 )
-
-
-def estimate_screenshot_tokens(width: int, height: int) -> int:
-    """Estimate tokens consumed by a screenshot at given resolution.
-
-    Anthropic's vision docs give tokens = (width px * height px) / 750,
-    applied after the API scales the long edge down to 1568 px. Models
-    with high-resolution vision (Opus 4.7 onward, Sonnet 5 onward) scale
-    to 2576 px instead, so this undercounts frames larger than 1568 px
-    for them. Rounded up: the estimate feeds a budget guard.
-
-    Reported usage already counts images sent, so this is for budgeting
-    before a call, not for adding to ``usage.input_tokens``. No phantom
-    code calls it, so it is deprecated.
-    """
-    warnings.warn(
-        "estimate_screenshot_tokens has no caller in phantom and will be "
-        "removed in 1.11.0",
-        DeprecationWarning,
-        stacklevel=2,
-    )
-    if width == 0 or height == 0:
-        return 0
-
-    scale = min(1.0, 1568 / max(width, height))
-    scaled_w = int(width * scale)
-    scaled_h = int(height * scale)
-    return math.ceil(scaled_w * scaled_h / 750)
 
 
 @dataclass

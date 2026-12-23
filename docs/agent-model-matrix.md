@@ -135,6 +135,7 @@ work that misses a subtle finding costs more than the tokens it saved.
 |-------|-----|
 | `abstract:insight-engine` | Pattern analysis over logs against known categories |
 | `abstract:skill-auditor` | Quality scoring against a documented rubric |
+| `abstract:session-reflector` | Applies one evidence rule to cited transcript lines, read-only |
 | `abstract:skill-evaluator` | Rubric application, not rubric design |
 | `attune:project-implementer` | Executes an already-designed plan |
 | `cartograph:codebase-explorer` | Structural extraction into a JSON model |

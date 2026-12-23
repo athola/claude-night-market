@@ -30,7 +30,7 @@ def _run_read_hook(
         "tool_response": tool_response,
     }
     monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(payload)))
-    monkeypatch.setattr(local_doc_processor, "is_known", lambda **_: False)
+    monkeypatch.setattr("shared.deduplication.is_known", lambda **_: False)
     monkeypatch.setattr(
         local_doc_processor, "_try_register_graph_entity", lambda **_: None
     )

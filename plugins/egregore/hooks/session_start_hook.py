@@ -27,6 +27,7 @@ from _manifest_utils import (
     in_judge_mode,
     load_manifest_data,
 )
+from session_identity import record_session_pid
 
 
 def main() -> None:
@@ -48,6 +49,13 @@ def main() -> None:
 
     if not active:
         sys.exit(0)
+
+    try:
+        record_session_pid(manifest_path.parent / "pid")
+    except OSError:
+        # The banner below still resumes the pipeline; a pidfile that
+        # cannot be written leaves the watchdog as it was before.
+        pass
 
     current = active[0]
     summary = (

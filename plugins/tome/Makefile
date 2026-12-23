@@ -1,5 +1,5 @@
 # Tome Plugin Makefile
-# Multi-source research: code archaeology, discourse, academic, TRIZ
+# Multi-source research: code archaeology, discourse, academic, web, TRIZ
 #
 # Uses shared Make includes from abstract plugin for DRY compliance
 
@@ -7,7 +7,7 @@
 	clean ci status debug-variables fix \
 	demo-classify demo-plan demo-skills demo-channels plugin-check \
 	test-channels test-synthesis test-output \
-	mutation-test benchmark memory-profile metrics frontier-matrix verify-canaries
+	mutation-test metrics frontier-matrix verify-canaries
 
 # Plugin-specific variables (must be before include)
 SRC_DIRS := src tests
@@ -65,11 +65,6 @@ ci: lint type-check test ## Run CI pipeline
 	@echo "CI pipeline completed!"
 
 # ---------- Maintenance ----------
-clean: ## Clean build artifacts
-	rm -rf .pytest_cache htmlcov .coverage .mypy_cache .ruff_cache 2>/dev/null || true
-	find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
-	find . -type f -name "*.pyc" -delete 2>/dev/null || true
-
 status: ## Show project overview
 	@echo "Tome Plugin Status:"
 	@echo "Skills:   $$(find skills/ -name 'SKILL.md' 2>/dev/null | wc -l)"
@@ -81,30 +76,6 @@ status: ## Show project overview
 # ---------- Advanced Testing ----------
 mutation-test: ## Run mutation testing
 	$(MUTMUT) run --paths-to-mutate src/tome --tests-dir tests/
-
-benchmark: ## Run performance benchmarks
-	@# pytest-benchmark is an optional dev extra. Detect it explicitly so a
-	@# real benchmark failure fails the target instead of being reported as a
-	@# missing plugin. pytest exit 5 means nothing was collected, not failure.
-	@if ! $(UV_RUN) python -c "import pytest_benchmark" 2>/dev/null; then \
-		echo "Not applicable: pytest-benchmark is not installed"; \
-	else \
-		status=0; \
-		$(PYTEST) --benchmark-only --benchmark-sort=mean || status=$$?; \
-		if [ $$status -eq 5 ]; then \
-			echo "Not applicable: no benchmark tests are defined"; \
-		elif [ $$status -ne 0 ]; then \
-			exit $$status; \
-		fi; \
-	fi
-
-memory-profile: ## Profile memory usage
-	@if $(UV_RUN) python -c "import memory_profiler" 2>/dev/null; then \
-		$(UV_RUN) python -m memory_profiler src/tome/scripts/verify_canaries.py; \
-	else \
-		echo "memory_profiler is not installed in this environment: uv pip install memory_profiler"; \
-		exit 1; \
-	fi
 
 # ---------- Demo/Dogfood Targets (LIVE) ----------
 demo-classify: ## Demo domain classifier on sample topics (LIVE)

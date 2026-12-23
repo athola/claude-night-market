@@ -1,6 +1,6 @@
 {
   "name": "abstract",
-  "version": "1.10.6",
+  "version": "1.11.0",
   "description": "Meta-skills infrastructure for Claude Code plugin ecosystem - skill authoring, hook development, modular design patterns, and evaluation frameworks",
   "commands": [
     "./commands/aggregate-logs.md",
@@ -16,6 +16,7 @@
     "./commands/plugin-review.md",
     "./commands/promote-discussions.md",
     "./commands/rules-eval.md",
+    "./commands/self-improve.md",
     "./commands/skills-eval.md",
     "./commands/test-skill.md",
     "./commands/validate-hook.md",
@@ -32,6 +33,8 @@
     "./skills/modular-skills",
     "./skills/plugin-review-playbook",
     "./skills/rules-eval-playbook",
+    "./skills/scaffolding-audit",
+    "./skills/self-improve-playbook",
     "./skills/skill-authoring",
     "./skills/skill-graph-audit",
     "./skills/skills-eval-playbook",
@@ -43,7 +46,8 @@
     "./agents/skill-auditor.md",
     "./agents/skill-evaluator.md",
     "./agents/skill-improver.md",
-    "./agents/insight-engine.md"
+    "./agents/insight-engine.md",
+    "./agents/session-reflector.md"
   ],
   "hooks": [],
   "keywords": [

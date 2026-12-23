@@ -1,10 +1,31 @@
-"""Shared utilities for memory-palace hooks."""
+"""Shared utilities for memory-palace hooks.
 
-from .config import CONFIG_DEFAULTS, get_config, should_process_path
-from .deduplication import get_content_hash, is_known, needs_update, update_index
-from .formatting import format_cached_entry_context
-from .query_classifier import extract_query_intent, is_evergreen, needs_freshness
-from .safety_checks import SafetyCheckResult, SafetyCheckTimeoutError, is_safe_content
+Names are re-exported lazily: importing any ``shared.<module>`` runs this
+file first, and loading every submodule here made a hook that needs one
+of them pay for all of them, YAML included.
+"""
+
+from __future__ import annotations
+
+import importlib
+from typing import Any
+
+_EXPORTS = {
+    "CONFIG_DEFAULTS": "config",
+    "get_config": "config",
+    "should_process_path": "config",
+    "get_content_hash": "deduplication",
+    "is_known": "deduplication",
+    "needs_update": "deduplication",
+    "update_index": "deduplication",
+    "format_cached_entry_context": "formatting",
+    "extract_query_intent": "query_classifier",
+    "is_evergreen": "query_classifier",
+    "needs_freshness": "query_classifier",
+    "SafetyCheckResult": "safety_checks",
+    "SafetyCheckTimeoutError": "safety_checks",
+    "is_safe_content": "safety_checks",
+}
 
 __all__ = [
     "CONFIG_DEFAULTS",
@@ -22,3 +43,10 @@ __all__ = [
     "should_process_path",
     "update_index",
 ]
+
+
+def __getattr__(name: str) -> Any:
+    module = _EXPORTS.get(name)
+    if module is None:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    return getattr(importlib.import_module(f".{module}", __name__), name)

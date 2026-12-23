@@ -7,6 +7,694 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-21
+
+Process scaffolding that a frontier model does not need is cut or made
+opt-in, and code that nothing ran is given an entry point or deleted.
+No blocking hook was removed. The guard decisions that changed on
+purpose are listed under Changed and Fixed, and
+`tests/test_hook_decisions_unchanged.py` replays the rest against a
+recorded baseline. Since 1.10.6: 59,127 lines removed, 46,027 added.
+
+### Added
+
+- **conserve notes a tool call into another git checkout.**
+  `checkout_guard.py` (PreToolUse) adds one note when an edit, or a Bash
+  command's leading `cd`, works in a different checkout from the
+  session's, such as a worktree. Commands, skills and rules load from the
+  session's checkout. Once per checkout per session, never blocking.
+  A Bash read of a `plugins/<p>/skills/<x>/` path that does not exist
+  gets the names of the skill directories that do.
+- **conserve points a whole-file Bash dump at Read.**
+  `tool_output_summarizer.py` adds one line, once per file per session,
+  when `cat` of one file or a `sed -n` range over 60 lines prints more
+  than 80 lines.
+- **Three deleted methods wired to the interface that documented them.**
+  They had been removed because only tests reached them. Each turned out
+  to be the missing half of something already documented:
+  - `memory_palace_cli.py review-room palaces|stats|export` backs
+    `/review-room`, which documented those subcommands with no CLI
+    behind them. It uses `list_project_palaces`,
+    `get_review_chamber_stats` and `ReviewEntry.to_markdown`.
+  - The tome research playbook answers `/tome:research-session --list`
+    with `SessionManager.list_all`, and `--resume` with `load_latest`.
+  - The abstract skill-improver loads `causal_hypotheses` in step 0.
+    Step 6 recorded them, but nothing read them back.
+- **`/self-improve` (abstract).** Reflects on the previous session's
+  transcript and lands small tested harness fixes, then grades them in a
+  later run. `scripts/self_improve.py` mines a transcript into a digest
+  of typed signals that cite their transcript line, scores recurrence
+  across sessions with `dream`, and keeps a ledger that marks each
+  applied change `effective`, `recurred` or `pending`. The
+  `self-improve-reflect` workflow runs four read-only lenses, a verifier
+  per lens and a proposal stage, each run as the read-only
+  `session-reflector` agent. The `self-improve-playbook` skill
+  carries the constraints, and `.claude/skills/self-improve` adds this
+  repository's gates. Rationale and rejected alternatives: ADR-0033.
+- **Listing offset.** The descriptions of
+  `sanctum:workflow-improvement-planner-agent` (63 words to 24) and
+  `abstract:skill-improver` (38 to 16) are cut, which pays for the three
+  new listing entries under the word ceiling.
+- **Superpowers replication package.** `benchmarks/superpowers_replication/`
+  recomputes the rhiever/superpowers-benchmark results from its own
+  `scores.csv` with clustered bootstrap intervals, exact sign tests and
+  Holm correction. Only one model's drop clears noise before correction,
+  and none after it. `benchmarks/live_ab/PREREG.md` preregisters a
+  non-inferiority run of this release against 1.10.6.
+- **`abstract:scaffolding-audit`.** A meta skill and a read-only scanner,
+  `plugins/abstract/scripts/scaffolding_audit.py`, that report per skill
+  the always-on description words, the local facts it carries, its
+  pressure prose with line numbers, and its inbound references, then
+  give a `rewrite`, `fold`, `unrouted` or `keep` verdict. Its benchmark
+  module states the evidence bar a skills on/off benchmark must clear,
+  with the Superpowers replication as the worked example. The sanctum
+  `pr-agent` description was cut from 123 words to 28 to pay for it, and
+  the listing ceiling falls from 7,661 to 7,588 words.
+- **Pressure-prose gate and repo defaults.** `scripts/check_scaffolding_drift.py`
+  runs at pre-commit and fails when a shipped skill gains forced-process
+  phrasing over `scripts/scaffolding_pressure_baseline.json`. The
+  baseline is empty, so no skill may carry any. The path-scoped rule
+  `.claude/rules/skill-frontier-fit.md` loads when Claude edits a skill,
+  agent or command and points at the audit and the benchmark bar.
+  `bounded-autonomy.md`, the change-control and research-methodology
+  project skills, and the `plugin-developer` agent now name both.
+- **Pressure prose rewritten.** The audit first reported 71 hits in 19
+  skills. 52 were the name "Iron Law", which validators, hooks and tests
+  use for the test-first rule, so the scanner now matches an all-caps
+  decree instead of the name, and a bare STOP label no longer counts.
+  The rest were rewritten: escalation-governance's decree and STOP
+  headings, scope-guard's MANDATORY steps, and eight quoted phrases set
+  in code. Warning-sign lists in six files lost their "Red Flags"
+  titles.
+- **Hook decision baseline.** `tests/hook_decisions/` replays every hook
+  with a deny path under default, enforce and headless settings and pins
+  each decision.
+- **Entry points for code only tests reached:**
+  - conjure `python3 -m scripts.war_room` (`panel`, `consult`, `tally`,
+    `suggest`, `assess`), and the attune war-room docs now call it.
+    `assess` computes the Reversibility Score and its mode, which the
+    playbook described only in prose;
+  - egregore `manifest.py`, `notify.py` and `conventions.py` CLIs;
+  - tome `triz --depth`, `ideation` and `research_planner` CLIs;
+  - sanctum `python -m sanctum.validators` and `make validate-structure`;
+  - imbue `scripts/iron_law_audit.sh`, which finds the merge base and
+    runs `iron_law.py --git-log` for `/justify`.
+- **sanctum: the task ledger tracks completion.** `TaskCompleted` and a
+  `TaskUpdate` to `completed` or `deleted` close a task, and the Stop
+  hook names tasks a turn left open, once per distinct set.
+- **No AI footer on forge posts.** imbue's `vow_no_ai_attribution.py` now
+  also denies a "Generated by Claude Code" footer, a claude.ai/code
+  link or another AI attribution line on PR/MR comments, reviews,
+  replies and bodies posted through `gh`, `glab`, or a GitHub or GitLab
+  MCP tool. It denies whatever the shadow mode, because a post cannot
+  be unsent. A body read from a file is not checked.
+
+### Changed
+
+- **Exit codes (breaking for scripts that read them).** phantom exits 1
+  for every stop reason except `completed`, so a run that is stuck, over
+  budget or out of iterations no longer reads as a success. attune's
+  `validate_project.py` exits 3 for warnings and 2 for a critical failure,
+  with or without `--strict`, so 1 always means it crashed. egregore's
+  `conventions.py` exits 2 when it is given no files, and its JSON has
+  `files_checked`.
+- **Dependency refresh, December 2026.** All 21 `uv.lock` files moved to
+  the newest releases their declared ranges allow. No range changed.
+  ruff 0.17.8 lints and formats the tree as before. The `mypy<2` and
+  `tree-sitter-language-pack<1.17` pins stay, for the reasons in their
+  comments. A `pip-audit` of every locked version finds advisories only
+  on the Python 3.9 and 3.10 branches, where each fix needs a newer
+  Python: filelock, pytest and anyio, plus requests and urllib3 through
+  conjure's `full` extra.
+- **Performance review, December 2026.** 25 hot spots fixed across
+  hooks, gates and plugin libraries, each covered by a test. Outputs are
+  unchanged unless a line below says so.
+  - Commit and CI gates: bandit scans only staged files. The activation
+    router walks BM25 postings. The scaffolding drift and capabilities
+    sync checks drop the work whose result they never used. The
+    capabilities check matches names literally: a documented `he.per`
+    no longer matches `helper`. The slop
+    scorer skips vocabulary regexes a document cannot match: 7.9 s on
+    `plugins/` against 20.9 s.
+  - `scripts/plugin_runner.sh` runs plugin gates in parallel when
+    `PLUGIN_JOBS` is set (default 1) and stops a plugin after
+    `PLUGIN_TIMEOUT_S` (default 1800).
+  - Hooks: memory-palace resumes its transcript scan where it ended and
+    caches the parsed keyword index (2.66 s to 0.06 s per process). The
+    scope guard reuses the branch diff while the tree matches HEAD.
+    abstract skips the Stop insight lenses when no log changed.
+  - gauntlet: per-file deletes in a build use an index, community
+    cohesion takes one pass over the edges, and file collection prunes
+    excluded directories (4.15 s to 0.08 s). A build stores its flows
+    once.
+  - memory-palace: link prediction scores only pairs two hops apart
+    (4.44 s to 0.16 s at 2,000 entities). Pairs with equal scores now
+    come out in node insertion order. Entity upserts find their old
+    search row through the index, and session queries stop loading
+    records once the page is full.
+  - egregore keeps the newest 1,000 entries of the manifest history log.
+- **Make target semantics (breaking for scripts that call them).**
+  phantom `check` now runs lint, typecheck and test, and the display
+  probe it used to run is `check-env`, which exits 1 when a tool is
+  missing. conserve `validate-skills` runs abstract's plugin validator.
+  conjure and memory-palace `fix` are the shared `format`. imbue `ci` is
+  `check-all`, and spec-kit `ci` adds `type-check`. memory-palace
+  `precommit` and `install-hooks` tested for a `.git` the plugin
+  directory never has, and skipped. They now run, and `precommit` runs
+  every hook across the repository, the fixers included.
+- **`make clean` keeps the plugin's `.venv`.** Every Python plugin now
+  shares one `clean`, confined to the plugin directory. Use
+  `make distclean` to remove the virtualenv as well.
+- **The slop gate scores more.** Inflected forms of the tier1 power words
+  and of "leverage" now count, and the `phrases:` section of `en.yaml`
+  reaches the gate and `--audit`. The `plugins/` ceiling in
+  `slop-check.yml` is now 0.
+- **minister and memory-palace find leyline through the vendored
+  `sibling_plugin_dir`.** A leyline directory with no `.claude-plugin`
+  manifest is no longer taken for an install.
+- **conserve's PreCompact archive reads errors from tool output.** Tool
+  results arrive as a list of text items, and errors were taken only from
+  assistant text, where few appear. Decisions still come from assistant
+  text only.
+- **Oversized skill modules are split.** Each lands under 500 lines:
+  - abstract hook-authoring gains `hook-version-notes.md`,
+    `performance-tuning.md` and `scope-patterns.md`, and its
+    implementation patterns live once, in `common-patterns.md`.
+  - subagent-testing gains `test-records-and-automation.md`.
+  - conjure delegation-core gains `observed-failures.md`, so each provider
+    skill loads about 300 fewer lines.
+  - conserve context-optimization gains `agent-teams.md`.
+  - imbue proof-of-work drops `iron-law-enforcement.md` under 500 lines,
+    merging its cargo-cult table into `anti-cargo-cult.md`.
+  - sanctum pr-review splits into one module per phase.
+  - scribe slop-detector gains `research-markers.md`,
+    `punctuation-patterns.md` and `shape-patterns.md`.
+- **Repeated code now lives once**, with unchanged output:
+  - the three root plugin runners share `scripts/plugin_runner.sh`;
+  - pensive's nine Rust line detectors share one scan loop;
+  - parseltongue's async analyzers share one parse preamble and import
+    their siblings rather than taking them as callables;
+  - leyline's quota status is table-driven;
+  - conjure's Delphi and standard war-room runs share one finalization
+    step.
+  - imbue's vow hooks share `emit_vow` and `session_file_name`.
+- **egregore splits two of its scripts.** The night-run git helpers move to
+  `scripts/worktree_git.py` and the handoff bypass reader to
+  `scripts/argv_bypass.py`. `gate-audit` lists both, so each run starts
+  two more read agents.
+- **gauntlet and tome public names.** gauntlet `incremental.validate_ref`,
+  `ml.features.word_set` and `graph.bare_name`, and tome
+  `channels.http.https_only_opener`, lost their leading underscore because
+  other modules import them. gauntlet `constants` gains `MIN_DIFFICULTY`
+  and `MAX_DIFFICULTY`.
+- **tome counts five research channels**, the open web included, in its
+  README, manifest, agents and the book.
+- **Long functions split into named steps.** egregore's night-run
+  `run_task` and `run_item`, four imbue gate functions, and 36 of the 37
+  functions over 50 lines in pensive, parseltongue and minister, among
+  them the rust_review analyzers, the harden CLI, the parseltongue CLI and
+  the minister DORA and project-tracker commands. For pensive,
+  parseltongue and minister the output of each split function was compared
+  before and after and matched. The rest rely on their existing suites.
+- **Two abstract skill modules fall under 500 lines**, and the eval
+  playbook names only skills that exist. conserve's context-optimization
+  states each MECW fact once.
+- **Network side effects are opt-in.** abstract posts to GitHub only with
+  `ABSTRACT_GITHUB_POSTING=1` and injects skill advice only with
+  `ABSTRACT_SKILL_ADVICE=1`. egregore alerts send only with
+  `EGREGORE_ALERTS_SEND=1`.
+- **Injected text speaks on a signal.** The imbue scope banner announces a
+  threshold once per session instead of every prompt. conserve context
+  bands announce once per crossing. Session-start text: imbue 992 to 617
+  characters, conserve 951 to 726, sanctum 926 to 466, and nothing on a
+  quiet branch. The sanctum Stop hook prints one line in place of a
+  22-line checklist, and only when code changed with no test run after.
+- **memory-palace.** The research interceptor reads `data/staging`,
+  serves reviewed captures only, and is quiet on a miss. The research
+  queue writes under the plugin's user data directory rather than into
+  other repositories. The capture-index drain gate reads installed
+  palaces as well as the checkout, reports without blocking, and blocks
+  with `--strict`.
+- **Pressure prose retired.** MANDATORY, NON-NEGOTIABLE and Iron Law
+  pressure framing, rationalization tables and acknowledgment rituals are
+  replaced by the reason or the gate. Superpowers skills are optional
+  everywhere ("if superpowers is installed").
+- **Bandit runs as two profiles with five skips, down from twelve.**
+  `[tool.bandit]` in `pyproject.toml` scans production code and enforces
+  B101, B103, B108, B110, B112, B310 and B608. `bandit-tests.toml` scans
+  `tests/` and also skips B101 (pytest's assert) and B108 (fake `/tmp`
+  paths in payloads). The five left are B105 (matches "token", which here
+  means an LLM token), B311 (seeded or non-security randomness), and
+  B404, B603 and B607, which fire on any subprocess use. pre-commit, `make
+  lint` and `security.yml` run both profiles, and the plugin tables that
+  skipped B101 no longer do.
+- **Generic skills hold only repo facts.** For example
+  `leyline:progressive-loading` went from 17,388 words to 730 and
+  `leyline:evaluation-framework` from 10,800 to 5,378. The always-on
+  skill listing is 7,588 words, down from 7,699.
+- **MiniMax default model.** conjure's MiniMax delegation now defaults to
+  MiniMax-M4, matching the expert and large-context models. M3.1-Flash
+  stays the fast-response model. A default delegation costs more per
+  token as a result.
+
+### Removed
+
+- **Make targets that could not do what their help said (breaking).**
+  `memory-profile` (tome, conserve, conjure, memory-palace, leyline) ran
+  memory_profiler over code with no `@profile` marks.
+  abstract's `check-changelog` and `update-changelog` printed a pointer
+  and exited 0. pensive's `demo-fpf-review` and `test-fpf-review`,
+  sanctum's `demo-rename`, `demo-resume`, `demo-pr`, `test-rename` and
+  `test-resume`, and scry's `test-coverage` named commands or Python
+  that do not exist. memory-palace's `clean-queue` cleaned a directory
+  the capture hook no longer writes.
+- **abstract deprecated shims (breaking).** `abstract.estimate_tokens` and
+  the four `abstract.utils` frontmatter wrappers (`extract_frontmatter`,
+  `parse_frontmatter_fields`, `validate_skill_frontmatter`,
+  `parse_yaml_frontmatter`) were announced for removal in 1.11.0 and are
+  now gone. Use `abstract.tokens.estimate_text_tokens` and
+  `abstract.frontmatter.FrontmatterProcessor`.
+- **tome and phantom names announced for removal in 1.11.0
+  (breaking).** From tome, `synthesis.ranker.group_by_theme` (use
+  `group_by_channel`). From phantom,
+  `cost.estimate_screenshot_tokens`, `ScreenshotTracker.hash_history`
+  with its `max_history` argument, `StuckPolicy(recovery_action=...)`,
+  and `loop.ClientSetup`, `IterationConfig` and `IterationContext`. A
+  root test now fails once a plugin's version is at or past the release
+  named in one of its deprecation warnings.
+- **conjure `DEFAULT_LIMITS`.** It repeated `GEMINI_QUOTA_CONFIG`; read
+  the config, or a tracker's `limits`, instead.
+- **Code only tests reached**, in abstract (`optimize_suggestions`,
+  `identify_optimization_opportunities`, `compare_versions`),
+  parseltongue (the DDD pattern mixin and the coverage-gap and
+  test-structure analyzers), sanctum (the command validator's
+  skill-reference checks) and spec-kit (the category invalidators).
+  Five more removed in the same pass are wired in instead (see Added).
+  These stay removed because something shipped already does the work.
+  The monitor hook records before and after scores that
+  `ImprovementMemory` classifies, which covers `compare_versions`.
+  abstract `scripts/skill_graph.py` classifies dangling skill references
+  in commands and agents. `test-guide` lists the same untested functions
+  as the coverage-gap analyzer. The DDD mixin and the spec-kit cache have
+  no caller and no document that promises them.
+- **pensive api, math and architecture analyzers stay out of
+  `review_prepass.py`.** Each was run on planted defects and on clean
+  files from this branch. math found one of four planted numeric defects
+  (float equality, not `np.linalg.inv`, `math.log` of a ratio or division
+  by `len`) and named no line. architecture missed `pickle.loads` and SQL
+  built by concatenation, and reported "should use polymorphism" on all
+  three clean Python scripts. api returned nothing on Python, with six
+  undocumented public functions and an unvalidated request handler in
+  front of it, and nothing on Rust. On TypeScript it flagged unguarded
+  `fetch` calls and exported functions with no comment before them, and
+  little else that generalizes: input validation is checked only for
+  parameters named `userData`, `email`, `query` or `userId`, and breaking
+  changes only where a comment announces one. Two regexes a reviewing
+  model already covers do not justify restoring about 650 lines.
+- pensive review analyzers, their workflow framework and the `psutil`
+  dependency, none of which any command ran.
+- abstract `wrapper_base`, memory-palace `counter_reinforcement`, conserve
+  `growth_analyzer` and `growth_controller`, egregore `parallel` and
+  `stage_parallel`, and tome `retrieval.semantic`, `graph.palace_adapter`
+  and `metrics.impact`, each with no importer outside its tests.
+- `.github/workflows/tome-integration.yml`, whose tests went with the
+  removed tome modules.
+- 45 skill modules restating general practice, with no reference outside
+  their own skill.
+- 72 public methods across 13 plugins that only their own tests called,
+  with the tests, constants and imports nothing else used. The
+  largest cuts are abstract's `skills_eval` scoring and token reports,
+  parseltongue's pattern-matching improvement and GoF mixins, pensive's
+  Rust security report, and memory-palace's journey, temporal and
+  PageRank renderer views. The memory-palace review-chamber API stays,
+  because `/review-room` documents its search and stats.
+- memory-palace's `keyword_index` and `query_templates` copies of the
+  stop-word set, which now import the one `content_features` defines.
+- The parseltongue and conserve `tests/README.md` files, which named test
+  files that do not exist.
+
+### Fixed
+
+- **Pull request review, December 2026.** 81 findings. Each behavior fix
+  landed behind a test that failed first.
+  - Ctrl-C stops a plugin suite when `timeout` does not relay SIGINT, as
+    on the ubuntu-26.04 runner. `plugin_timeout` passes it on as TERM.
+  - imbue's attribution vow checks the text a command would post. Reads,
+    and the command that removes a footer, pass. `gh -R`, `gh pr new`,
+    GraphQL mutations and GitLab posts are checked.
+  - leyline's `noqa_guard` refuses a suppression moved onto a new line
+    beside its old one, and nested `watch` no longer outlasts the commit
+    hooks' timeout.
+  - conserve denies seven more ways to delete the whole home directory,
+    `~/**` and `~/proj/../..` among them.
+  - `/self-improve` grades a change `recurred` when its Bash failure grew
+    into a retry loop, counts only commands that commit, and says so when
+    its review agents returned nothing.
+  - egregore replaces a recorded pid that another program now holds, reads
+    a process's full command line where `ps` cut it at the terminal width,
+    refuses `bash -eo pipefail -c` and `git switch --discard-changes` in
+    a night run, reports an implementer that never ran as BLOCKED, and
+    keeps every change from parallel `manifest.py` calls.
+  - sanctum's test tools list a source file that does not parse, generate
+    calls that run for keyword-only and async functions, and no longer
+    invent a pass or a failure. One torn log line costs only itself.
+  - memory-palace scores each note by the words it matches, so an
+    unrelated note cannot remove a hit, and reindexes a note marked
+    reviewed in place.
+  - attune's version fetcher and imbue's package guard use the configured
+    HTTPS proxy.
+  - The CI report includes bandit findings in test code.
+  - The decision replay covers `slop_scan_before_post.py`, and every
+    recorded hook must block on some payload or be named with a reason.
+- **`/abstract:make-dogfood` asks for targets only for commands a plugin
+  ships.** It read every `/word` in a README as a command, so Claude Code
+  builtins, other plugins' commands and `/tmp` paths each produced a
+  `demo-` and `test-` target request, and `/oracle:setup` was parsed as a
+  command named `oracle`. A command now counts when `commands/<name>.md`
+  exists and any namespace on it is the plugin's own. The 37 false
+  requests are gone, and the namespaced commands they hid now show.
+  imbue gains live `demo-justify` and `test-justify`, attune gains
+  `demo-validate` and `test-validate`, and scribe's `demo-doc-polish` runs
+  the slop audit instead of echoing.
+- **Dead slash commands removed from READMEs.** pensive listed
+  `/fpf-review` and `/cleanup`, and scribe and three sanctum commands
+  pointed at `/slop-scan`, all removed by the consolidation in 3938e309d
+  and 81c31ad80. `test_doc_slash_commands_exist.py` now reads plugin
+  READMEs and command-table rows, which is how they went unnoticed, and
+  counts shipped workflows as commands.
+- **The plugin runner's coverage check no longer reads the clock.** It
+  compared the `.coverage` mtime against a marker made before `make test`,
+  and a wall clock that steps backward (WSL2 resyncs with its host,
+  measured at 2.9 s in 20 s) ordered them either way: it rejected spec-kit
+  data a run had just written, and in a root test accepted data a run never
+  wrote. The runner now deletes `.coverage` before each run and requires it
+  afterward. The runner's coverage tests also passed only under
+  `uv run pytest`, because the fake plugin found `coverage` on a PATH that
+  `uv run` set. They now put the test interpreter's `bin` on PATH
+  themselves.
+- **conjure `delegation_setup.py` runs by path.** The documented
+  `python3 scripts/delegation_setup.py` and the `delegate-setup` make
+  targets failed with `No module named 'scripts'` outside the plugin venv,
+  whose editable install had hidden it. The script now puts the plugin root
+  on `sys.path` before its package imports.
+- **Test review, December 2026.** Every suite now runs with zero
+  warnings, and four root tests guard what the review found.
+  - conjure's tests overwrote the developer's
+    `~/.claude/hooks/delegation/provider-state.json` on every run. The
+    ledger's default path was `Path.home()` frozen at import, before the
+    HOME fixture ran. It is read when a ledger is built, and a root test
+    rejects a module-level home path in shipped code.
+  - tome's metrics doc cited three memory-palace lines that had moved.
+    Only tome's suite runs that check. The memory-palace change that
+    moved them stayed green.
+  - leyline's usage logger called the deprecated `datetime.utcnow()`.
+    Stored stamps keep their shape.
+  - conjure's war-room tests mocked a synchronous `Process.kill` as
+    async, and one replaced `wait_for` with a stand-in that hid a failed
+    call from the test. imbue's class-scoped fixtures were instance
+    methods, which pytest 10 removes. Five test files left files open.
+  - Ten plugin suites accepted unregistered markers. All now run with
+    `--strict-markers`.
+  - archetypes' `make test` printed "No test needed" over 31 tests. It
+    runs them, and a root test dry-runs every plugin's test target.
+  - `tests/integration/test_all_plugin_examples.py` held no tests. It is
+    `scripts/check_plugin_examples.py`. The root config no longer passes
+    `--disable-warnings`.
+- **Skill review, December 2026.** The skill metrics pipeline reported
+  numbers that did not come from real use.
+  - sanctum: `/update-plugins` Phase 2 globbed the root of the log store
+    and read a `metrics` key. The logger writes
+    `<plugin>/<skill>/<date>.jsonl` with `continual_metrics`, and every
+    list came back empty. It now reads the real layout, computes the gap
+    from the outcomes, and skips test and dogfood sessions.
+  - abstract: a one-shot script rebuilt `.history.json` from the logs
+    without the fixture runs written before Discussion #654, which held
+    `abstract:skill-auditor` at a 0.80 gap. The 317 fixture entries
+    moved from the logs to `logs.synthetic-archive/`. The script was
+    run and removed. Commit `74ba4b7cf` holds it for other stores.
+  - memory-palace: `/skill-logs` is removed. No code implemented it,
+    `/pensive:skill-history` now covers its listing, and its cleanup
+    would have deleted logs the setup hook keeps on purpose. sanctum's
+    `/fix-workflow` records changed skills with
+    `record_skill_improvement.py` instead of a `/skill-logs add` that
+    never existed.
+  - Docs named nine slash commands that do not exist. Each now names a
+    real one, and a root test fails on the next.
+  - pensive: `/skill-review` and `/skill-history` documented options
+    no code implemented. `scripts/skill_review.py` and
+    `scripts/skill_history.py` now back every one. The docs use the
+    ADR-0006 gap and say that duration and outcome describe the Skill
+    call that loads `SKILL.md`.
+- **Shell review, December 2026.** 17 findings across 41 shell scripts
+  and the workflow run blocks, each fixed with a test that failed first.
+  - Ctrl-C stops `make test` and the run-plugin-tests hook again. The
+    per-plugin timeout added in the performance review had moved each
+    suite out of the terminal's process group. Parallel jobs now end
+    with the runner and remove their work directory, and a suite that
+    times out reports at the limit.
+  - egregore: a session that starts with active work records its pid in
+    `.egregore/pid`. The watchdog treats an interactive
+    `/egregore:summon` as running and recognizes a native-install
+    session, which `ps` names by version.
+  - Setup hooks: conserve creates a missing state directory and drops a
+    dead audit-log rotation that wrote through a fixed name in `/tmp`.
+    memory-palace counts its garden past an unreadable subdirectory.
+  - leyline: choosing "Cancel workflow" stops the auth prompts, and a
+    failed discussions query drops its cached category ids.
+  - phantom keeps a detached container's display up when no task is
+    given. conjure's `status.sh` reports gemini credentials from
+    `GEMINI_API_KEY` and `~/.gemini/oauth_creds.json`.
+  - Release scripts: `clawhub-cron.sh` logs to `.clawhub-sync.log` in
+    the repo by default. `--retry-failed` rotates slugs that
+    fail again. `awesome-submit.sh` reuses a fork kept under its old name
+    and exits non-zero when a target has no usable fork. The capabilities
+    check names the right direction when a kind has no registrations.
+  - CI: the plugin-tests discover job reads its step output through env,
+    and a test keeps computed values out of every run block.
+- **Math review, December 2026.** 19 scoring and arithmetic defects,
+  each pinned by a `test_math_review_2026_12.py` in the plugin it
+  touches.
+  - memory-palace: a full keyword match no longer scores below the
+    keyword match alone. The prompt-injection check scans the whole
+    input instead of returning a truncated copy. Session date filters
+    compare instants rather than ISO strings. Naive timestamps, future
+    tended dates, never-used entries and negative cosine scores are each
+    handled. Tied full keyword matches rank by query score. A scoreless
+    review entry gets its room's default importance in every sort, and
+    duplicate synapses keep the strongest link.
+  - gauntlet: no parser emits `TESTED_BY`, so every node scored as
+    untested. A resolved call from a test node now counts as coverage,
+    and a name-guess link does not. Flow depth
+    uses the traced depth, and a file's `CONTAINS` edges no longer count
+    against community cohesion.
+  - abstract: an untimed failing skill scored priority 0 because a
+    missing success rate read as 100%. The friction graduation score is
+    now a sum, with tiers above 1 gated on 3+ occurrences across 2+
+    sessions, so more evidence never lowers a tier. A zero trend reads
+    "flat", and an issue with no readable rate is skipped with a
+    warning.
+  - conjure counts the per-file token overhead once. leyline leaves
+    `glm-5.3-flash` unpriced. `fix_coverage_threshold.py` rounds a
+    fractional threshold up instead of truncating it.
+- **Makefile review, December 2026.** 44 findings across the root,
+  the shared includes and 23 plugin Makefiles, each pinned by a test in
+  `tests/test_makefile_review_2026_12.py`.
+  - Gates that passed by rewriting the tree: pensive `ci` and
+    `quality-check` ran `ruff format`, and conserve and conjure
+    `validate-all` ran the fixing pre-commit hooks. They check instead.
+  - Gates that could not fail: abstract `check` (`--report` swallowed
+    `--scan`), leyline `demo-formatting`, the spec-kit frontmatter
+    checks, minister's issue-command tests and conjure `delegate-test`
+    when the service list crashed.
+  - Plugin recipes call `$(UV)` rather than bare `uv` or `pip`, and a
+    test over every plugin Makefile keeps it that way.
+  - gauntlet's lint, type and security gates cover `scripts/` and
+    `hooks/`, and spec-kit type-checks `scripts/`.
+  - The root `<plugin>-<target> TARGET=path` form resolves the path
+    before the sub-make changes directory.
+  - `benchmark` is one recipe in python.mk in place of eight copies.
+    `CLEAN_EXTRA` from the environment no longer reaches `rm`.
+- **Bug review, December 2026.** Each fix below was found with a
+  reproduction and landed behind a test that failed first.
+  - leyline's PostToolUse sanitizer no longer backtracks quadratically
+    on a long `height:0` style value. A crafted 544 KB output had
+    outrun the hook's 3 s timeout and reached the model unsanitized.
+  - leyline's `noqa_guard` refuses only suppressions an edit adds. A
+    code change on an already suppressed line passes. Moving a
+    directive, or placing a second marker in front of one, is refused.
+  - memory-palace reads `Z` timestamps, the format its garden skill
+    documents, on Python 3.9.
+  - hookify's git block rules see past global options such as
+    `git -C repo`, and `git clean --force` is blocked. The four prompt
+    rules match regardless of case. `require-spec-before-code` matches
+    the absolute paths the harness sends, and `warn-large-commits`
+    sees an archive anywhere in a `git add`.
+  - conserve's `permission_request` denies the home directory and
+    redirects of curl output to system paths, not `~/proj/build` or
+    `2>/dev/null`, which now reach the dialog.
+  - imbue's read budget counts reads with an empty quoted argument or
+    `2>&1`, which had crashed the vow or skipped the count.
+  - The post hook reads `gh issue create -F` body files and leaves
+    indented code fences unscanned.
+  - Pre-commit gates: `slop_score` keeps a path with a space whole,
+    `check_noqa` reads comments by token, the link check follows
+    GitHub's anchors, link titles and fence nesting, and the
+    prose-wrap and exit-criteria gates close a fence only on a
+    matching one. The per-file-ignores audit reads ruff's legacy
+    table too.
+  - Five more fence parsers close a fence only on a matching marker:
+    scribe's STE checks, sanctum's consolidation planner, abstract's
+    section count and validator, and imbue's wrap validator, which had
+    stopped checking prose after the first code block.
+  - scribe types quoted transcript text into VHS tapes safely. VHS has
+    no escapes, and a quote had ended the string: every Grep summary
+    made an invalid tape, and quoted tool output could add keystrokes
+    to the recording. Control characters become spaces, and a carriage
+    return no longer ends the directive. Tool results sent as content
+    blocks replay as text. `scribe.tape_generator.escape_vhs` is
+    removed. `vhs_literals` returns the quoted literals to type.
+  - egregore no longer parks a red test that prints "rate limit" as a
+    usage limit, and a `---` inside a handoff value no longer drops
+    the tasks after it. Three more frontmatter readers close only on a
+    delimiter line: `fix_descriptions`, imbue's validator and
+    abstract's `validate_plugin`.
+  - phantom reports a `max_tokens` or refusal stop instead of
+    `completed`, and its CLI exits 1. oracle answers 400 for a feature
+    too large for a float.
+  - imbue's package guard reads more installer options and accepts
+    real packages near a popular name. Its scope ramp matches risky
+    path words by prefix: `migrations` and `deployment` count,
+    `skill-authoring` does not. Its attribution vow reads trailers printed by a
+    command substitution inside `-m`.
+  - memory-palace indexes non-string tags, and attune reads a ranged
+    `requires-python`. sanctum keeps an unreadable deferred ledger
+    rather than overwriting it. Eight hooks in conserve, gauntlet,
+    memory-palace and pensive exit cleanly on a JSON payload that is
+    not an object, where they had exited 1 with a traceback.
+- **`self_improve.py` files a shell failure under the command that set
+  its status.** A sequence exits with its last statement's status, but
+  failures were filed under the first, so `rg ...; ls missing` was
+  reported as an `rg` failure. An `&&` chain is now named by every link.
+- **leyline's commit guard** sees `git commit` behind `setsid`, `flock`
+  (including its lock-file operand, `--wait` and bundled short options),
+  `ionice`, `stdbuf`, `watch` and `busybox`.
+- **Malformed input no longer crashes hooks** in conserve, memory-palace,
+  tome and egregore. A corrupt budget or usage file is set aside and
+  replaced, and a non-feed arXiv reply is reported.
+- **gauntlet** reads search text as literals in FTS and LIKE queries,
+  deletes a file's search rows with its nodes, and no longer passes a
+  vocabulary dump as an open-ended answer.
+- **imbue's footer check** also reads the message a forge merge writes.
+- **pensive PY04** reports `os.system`, `os.popen` and non-literal shell
+  flags.
+- **Root `scripts/`**: the supply-chain scan reads site-packages and
+  normalizes package names per PEP 503, and the root `conftest.py`
+  matches ignored directories by path part.
+- **gauntlet blast radius** scored its flow factor as 0 every time,
+  because nothing stored the traced flows. `graph_build.py` stores them,
+  and a flows query leaves them alone.
+- **Durations measured on the wall clock** in abstract, conjure and
+  sanctum use `time.perf_counter()`. A clock step during a run had
+  produced negative execution times.
+- **memory-palace degraded mode**: the autonomy store stub lacked
+  `record_decision`, so the fallback path raised where the real store
+  would record.
+- **abstract `validate_plugin`** dropped every leading `.` and `/` from
+  a manifest path with `lstrip("./")`, so `./.extra/my-skill` was reported
+  missing. Only a leading `./` is dropped now.
+- **abstract `skill_validator`** reports frontmatter that is a YAML list or
+  scalar as an error instead of crashing.
+- **abstract's skill execution logger** truncated tool output before
+  redacting it, so a token cut at the limit reached the log as an
+  unmatched prefix. It now redacts first, over a bounded margin, and stops
+  a full margin short of a clipped buffer's end.
+- **abstract `LEARNINGS.md`** lists improvement suggestions in first-seen
+  order rather than hash order, so regenerating it no longer reshuffles
+  them.
+- **sanctum `tasks_manager`** reported a broken abstract install as a
+  missing one and silently disabled task management. Only a missing
+  `abstract` module takes the fallback now.
+- **gauntlet's extractor agent** passed `--output .gauntlet/knowledge.json`
+  to a flag that takes the directory, so the knowledge base landed at
+  `.gauntlet/knowledge.json/knowledge.json`, where nothing reads it.
+- **conserve's context scanner** crashed on a `package.json` whose top
+  level was not an object or whose versions were not strings.
+- **spec-kit's `cached()`** keyed a call on `repr()` of its arguments. An
+  argument with the default object repr carries its address, so the same
+  call missed the cache in every new process. It now raises `TypeError`
+  and names `data_arg` as the fix (#1307).
+- **Eight skills listed their When NOT To Use items twice.** Each now
+  names a case once, and a root test fails on a repeat.
+- **Docs that ran scripts the wrong way.** abstract's `create-skill` passed
+  `skill_analyzer.py` a `--validate` flag it does not have, and minister's
+  `create-issue` called `tracker.py add` with flags it rejects. The
+  skill-observability and sanctum superpowers guides ran test files that
+  do not exist. Two demos in `docs/examples` described projects that were
+  never in the repository, and are removed.
+- **cartograph's diagram skills** ended with nothing when the Mermaid Chart
+  connector was not connected. They now show the Mermaid source and say
+  the connector was unavailable.
+- **parseltongue's testing guide** listed a test file's assertion types in
+  hash order, so the same file gave a different list on each run, and a
+  file that failed to parse returned a set, which JSON cannot hold.
+- **attune's war-room reversibility module** ran `scripts.war_room` without
+  the `CONJURE` guard, which executes the project's own `scripts` package
+  when run from the project directory.
+- **Docs that named things that do not exist**: memory-palace's
+  `palace_manager.py search` and `--process-queue`, oracle's venv path and
+  automatic daemon start, cartograph's explorer example and pensive's
+  architecture-review test file.
+- memory-palace `index prune-orphans` refused to clean rows for captures
+  the queue pruned before `forget_stored` was wired in. It now accepts an
+  orphan set when every orphan is an auto-capture older than the oldest
+  live one.
+- conserve context warnings counted subagent tool calls against the
+  parent's bands. A subagent payload carries the parent's `session_id`
+  and transcript, so its calls spent the parent's warnings. Calls with an
+  `agent_id` no longer measure or advance the bands.
+- attune war-room docs gave the lowest Reversibility Score as 0.04. Five
+  dimensions scored at least 1 give 0.20.
+- parseltongue `check-compat` reported Python 3.0 for code the running
+  interpreter could not parse. It now reports a floor above the running
+  version and reads PEP 695 syntax as 3.12.
+- memory-palace cached-knowledge context escaped neither nested role tags
+  nor its own delimiter, so captured text could close the wrapper early.
+- egregore manifest saves dropped every key the dataclasses did not
+  model, including the run mode, and `next` disagreed with the Stop hook
+  about remaining work.
+- conjure war-room GLM seats read a dash-leading prompt as a flag.
+- sanctum test-updates scripts generated files that did not import, and
+  the quality checker scored an uncollectable suite as clean.
+- Every `urlopen` call is replaced by `http.client`, which clears bandit
+  B310 without a suppression: imbue's package guard, the oracle and
+  gauntlet daemon clients, attune's version fetcher, and the pinned-version
+  and ruff-version checks. None follows a redirect, so a 3xx reads as a
+  failed lookup, which each caller already handled. The daemon clients
+  now also treat a malformed HTTP reply as an outage instead of raising.
+- Production asserts that narrowed types (abstract config, gauntlet
+  problem bank, citation verifier, memory-palace index codec, tome
+  ideation weights) became explicit errors, so they hold under
+  `python -O`. memory-palace's graph wiring reports a failed link
+  prediction instead of passing silently. SQL that was assembled at run
+  time in gauntlet and memory-palace is now constant, with `json_each(?)`
+  standing in for a `?` per item.
+- memory-palace `+recall` matched nothing because no unit was ever
+  recorded. The session-handoff skill named a staging path relative to the
+  project, and the Stop hook reads one under the plugin's data root. The
+  skill now stages through `memory_palace_cli.py handoff stage`, which
+  writes where the hook reads and refuses an invalid unit with exit 1.
+- conjure war-room `convene()` sealed a placeholder string as the native
+  seats' answers and reported it as the decision. It now takes a
+  `native_responder`, and `convene()` and `convene_delphi()` refuse to run
+  without one.
+- parseltongue `analyze-async` listed async functions and nothing else.
+  It now merges all eight async detectors, and `/check-async` documents
+  that output in place of six flags and two tools that never existed.
+- tome no longer declares memory-palace, which it stopped importing.
+- egregore's orchestrator states its loop contract and the incident behind
+  the one-line rule, in place of a rationalization list and an output
+  "gate".
+
 ## [1.10.6] - 2026-12-11
 
 ### Added

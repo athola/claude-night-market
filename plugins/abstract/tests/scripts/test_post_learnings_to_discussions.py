@@ -22,11 +22,9 @@ import post_learnings_to_discussions as mod
 from discussion_enrichment import parse_enriched_issues, parse_perf_summary
 from post_learnings_to_discussions import (
     DiscussionConfig,
-    LearningSummary,
     PostedRecord,
     check_existing_discussion,
     create_discussion,
-    format_discussion_body,
     get_repo_node_id,
     has_substantive_findings,
     parse_learnings_md,
@@ -186,147 +184,6 @@ class TestParseLearningsMd:
         assert summary.skills_analyzed == 3
         assert summary.total_executions == 10
         assert summary.high_impact_issues == []
-
-
-class TestFormatDiscussionBody:
-    """Feature: Format parsed learnings into a Discussion post
-
-    As a collective intelligence system
-    I want to format learnings as readable markdown
-    So that the community can review and react to them
-    """
-
-    @pytest.mark.unit
-    def test_includes_summary_stats(self) -> None:
-        """Scenario: Include summary statistics
-        Given a parsed learning summary with stats
-        When I format it as a discussion body
-        Then the stats section is present with correct values
-        """
-        summary = LearningSummary(
-            analysis_period="Last 30 days",
-            skills_analyzed=15,
-            total_executions=342,
-            last_updated="2026-02-21",
-        )
-        body = format_discussion_body(summary)
-
-        assert "## Summary Stats" in body
-        assert "Skills Analyzed**: 15" in body
-        assert "Total Executions**: 342" in body
-
-    @pytest.mark.unit
-    def test_includes_high_impact_issues(self) -> None:
-        """Scenario: Include top issues section
-        Given a summary with high-impact issues
-        When I format it as a discussion body
-        Then the issues are listed with severity and metrics
-        """
-        summary = LearningSummary(
-            high_impact_issues=[
-                {
-                    "skill": "test:skill",
-                    "severity": "high",
-                    "metric": "40% success",
-                    "type": "high_failure_rate",
-                }
-            ],
-        )
-        body = format_discussion_body(summary)
-
-        assert "## Top Issues" in body
-        assert "test:skill" in body
-        assert "[high]" in body
-
-    @pytest.mark.unit
-    def test_includes_reaction_instructions(self) -> None:
-        """Scenario: Include reaction instructions for voting
-        Given any learning summary
-        When I format it as a discussion body
-        Then voting instructions name the reaction promotion counts
-        """
-        summary = LearningSummary(skills_analyzed=1, total_executions=5)
-        body = format_discussion_body(summary)
-
-        assert "\U0001f44d" in body
-        assert "\U0001f525" not in body
-        assert "3+ reactions" in body
-
-    @pytest.mark.unit
-    def test_omits_empty_sections(self) -> None:
-        """Scenario: Omit sections with no data
-        Given a summary with no slow skills or low-rated skills
-        When I format it as a discussion body
-        Then those sections are not present
-        """
-        summary = LearningSummary(
-            skills_analyzed=5,
-            total_executions=20,
-        )
-        body = format_discussion_body(summary)
-
-        assert "## Slow Execution" not in body
-        assert "## Low-Rated Skills" not in body
-
-    @pytest.mark.unit
-    def test_content_hash_prevents_identical_repost(self) -> None:
-        """Scenario: Identical content produces same hash
-        Given two summaries with identical data
-        When I format them as discussion bodies
-        Then their content hashes are identical
-        """
-        summary1 = LearningSummary(
-            skills_analyzed=1,
-            total_executions=20,
-            high_impact_issues=[
-                {
-                    "skill": "x:y",
-                    "severity": "high",
-                    "metric": "40%",
-                    "type": "failure",
-                },
-            ],
-        )
-        summary2 = LearningSummary(
-            skills_analyzed=1,
-            total_executions=20,
-            high_impact_issues=[
-                {
-                    "skill": "x:y",
-                    "severity": "high",
-                    "metric": "40%",
-                    "type": "failure",
-                },
-            ],
-        )
-        body1 = format_discussion_body(summary1)
-        body2 = format_discussion_body(summary2)
-
-        hash1 = hashlib.sha256(body1.encode()).hexdigest()[:12]
-        hash2 = hashlib.sha256(body2.encode()).hexdigest()[:12]
-        assert hash1 == hash2, "Identical content should have same hash"
-
-    @pytest.mark.unit
-    def test_different_content_produces_different_hash(self) -> None:
-        """Scenario: Different content produces different hash
-        Given two summaries with different data
-        When I format them
-        Then their content hashes differ
-        """
-        summary1 = LearningSummary(
-            skills_analyzed=1,
-            total_executions=20,
-        )
-        summary2 = LearningSummary(
-            skills_analyzed=5,
-            total_executions=100,
-        )
-        body1 = format_discussion_body(summary1)
-        body2 = format_discussion_body(summary2)
-
-        hash1 = hashlib.sha256(body1.encode()).hexdigest()[:12]
-        hash2 = hashlib.sha256(body2.encode()).hexdigest()[:12]
-        assert hash1 != hash2, "Different content should have different hash"
 
 
 class TestDiscussionConfig:

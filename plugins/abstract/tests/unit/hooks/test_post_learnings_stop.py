@@ -56,6 +56,8 @@ def pipeline_calls(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> list[str]
     """
     calls: list[str] = []
     monkeypatch.setenv("CLAUDE_HOME", str(tmp_path / ".claude"))
+    # Posting is opt-in; these tests exercise the opted-in pipeline.
+    monkeypatch.setenv("ABSTRACT_GITHUB_POSTING", "1")
     skills_dir = tmp_path / ".claude" / "skills"
     skills_dir.mkdir(parents=True)
     (skills_dir / "LEARNINGS.md").write_text("**Skills Analyzed**: 5\n")
@@ -294,6 +296,49 @@ def lens_env(
     return seen
 
 
+class TestPostingIsOptIn:
+    """Without ABSTRACT_GITHUB_POSTING=1 the Stop hook makes no network call."""
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize("value", [None, "0", "true", ""])
+    def test_unset_or_other_value_skips_promote_and_post(
+        self,
+        value: str | None,
+        pipeline_calls: list[str],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """Given: learnings with content and the flag unset or not "1"
+        When: main() runs
+        Then: neither auto-promote nor post-learnings is called
+        """
+        if value is None:
+            monkeypatch.delenv("ABSTRACT_GITHUB_POSTING", raising=False)
+        else:
+            monkeypatch.setenv("ABSTRACT_GITHUB_POSTING", value)
+        monkeypatch.setattr("sys.stdin", io.StringIO(""))
+
+        _mod.main()
+
+        assert pipeline_calls == []
+
+    @pytest.mark.unit
+    def test_lenses_still_ingest_and_snapshot_without_posting(
+        self, lens_env: dict, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Given: findings exist and the flag is unset
+        When: main() runs
+        Then: nothing is posted, but findings reach the palace and the
+        snapshot is saved, so the local half of the engine keeps working
+        """
+        monkeypatch.delenv("ABSTRACT_GITHUB_POSTING", raising=False)
+
+        _mod.main()
+
+        assert lens_env["posted"] == []
+        assert lens_env["ingested"] == [["f1"]]
+        assert len(lens_env["registry"].saved) == 1
+
+
 class TestInsightLenses:
     """The insight-engine stage runs only with budget left, and records state."""
 
@@ -395,3 +440,50 @@ class TestASkippedStageGoesFirstNextTime:
         monkeypatch.setattr(_mod, "_START", _mod.time.monotonic())
         _mod.main()
         assert pipeline_calls == ["promote", "post"]
+
+
+class TestLensesRunOncePerChange:
+    """Stop fires every turn. The lenses read the skill logs and nothing else,
+    so with no new log they would refile the findings already filed.
+    """
+
+    @staticmethod
+    def _log(tmp_path: Path, name: str) -> None:
+        log = tmp_path / ".claude" / "skills" / "logs" / "abstract" / "auditor"
+        log.mkdir(parents=True, exist_ok=True)
+        (log / name).write_text('{"outcome": "success"}\n')
+
+    @pytest.mark.unit
+    def test_unchanged_logs_skip_the_second_pass(
+        self, lens_env: dict, tmp_path: Path
+    ) -> None:
+        self._log(tmp_path, "2026-12-20.jsonl")
+        _mod.main()
+        _mod.main()
+        assert lens_env["ingested"] == [["f1"]]
+        assert len(lens_env["registry"].saved) == 1
+
+    @pytest.mark.unit
+    def test_a_new_log_runs_the_lenses_again(
+        self, lens_env: dict, tmp_path: Path
+    ) -> None:
+        self._log(tmp_path, "2026-12-20.jsonl")
+        _mod.main()
+        self._log(tmp_path, "2026-12-21.jsonl")
+        _mod.main()
+        assert lens_env["ingested"] == [["f1"], ["f1"]]
+
+    @pytest.mark.unit
+    def test_a_failed_pass_is_retried_next_stop(
+        self, lens_env: dict, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        self._log(tmp_path, "2026-12-20.jsonl")
+
+        def broken(ctx: object, weight_filter: str) -> list:
+            raise RuntimeError("lens crashed")
+
+        monkeypatch.setattr(_mod, "run_analysis", broken)
+        _mod.main()
+        monkeypatch.setattr(_mod, "run_analysis", lambda ctx, weight_filter: ["f1"])
+        _mod.main()
+        assert lens_env["ingested"] == [["f1"]]

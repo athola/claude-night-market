@@ -33,6 +33,7 @@ The model:
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
 __all__ = [
     "RAMP_FACTOR",
@@ -63,13 +64,42 @@ RUNG_CAP = 200
 _RUNG_DIVISOR_BY_TIER = {"GREEN": 1, "YELLOW": 1, "RED": 2, "CRITICAL": 4}
 _EXPLANATION_TIERS = frozenset({"RED", "CRITICAL"})
 
-_HIGH_STAKES_RE = re.compile(
-    r"(auth|login|password|credential|secret|token|crypto|"
-    r"migrat|payment|billing|invoice|charge|"
-    r"infra|terraform|k8s|kubernetes|deploy|"
-    r"security|permission|access[_-]?control)",
-    re.IGNORECASE,
+# A path word counts when it starts with one of these stems, so
+# authenticate, migrator and deployer count. Matching on whole words
+# keeps a stem from firing mid-word (discharge is not charge), and the
+# exclusions cover the common words that share a stem but not a risk.
+_HIGH_STAKES_STEMS = (
+    "auth",
+    "oauth",
+    "login",
+    "logout",
+    "password",
+    "passwd",
+    "credential",
+    "secret",
+    "token",
+    "crypt",
+    "encrypt",
+    "decrypt",
+    "migrat",
+    "payment",
+    "billing",
+    "invoice",
+    "charge",
+    "infra",
+    "terraform",
+    "k8s",
+    "kubernetes",
+    "deploy",
+    "security",
+    "permission",
+    "accesscontrol",
 )
+_NOT_HIGH_STAKES = frozenset(
+    {"author", "authors", "authored", "authoring", "authorship", "infrared"}
+)
+_PATH_SEPARATORS = re.compile(r"[/\\_.\-\s]+")
+_CAMEL_BOUNDARY = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
 
 
 def added_lines(tool_name: str, tool_input: dict) -> int:
@@ -100,8 +130,23 @@ def _count_lines(text: str) -> int:
 
 
 def is_high_stakes(file_path: str) -> bool:
-    """Return True when the path matches a high-blast-radius area."""
-    return bool(_HIGH_STAKES_RE.search(file_path or ""))
+    """Return True when a path component names a high-blast-radius area.
+
+    The path is read relative to the working directory when it lies
+    under it, so the name of the checkout itself does not count.
+    """
+    path = Path(file_path or "")
+    try:
+        path = path.resolve().relative_to(Path.cwd().resolve())
+    except (OSError, ValueError):
+        pass
+    words = _PATH_SEPARATORS.split(_CAMEL_BOUNDARY.sub("_", str(path)).lower())
+    if any(a + b == "accesscontrol" for a, b in zip(words, words[1:])):
+        return True
+    return any(
+        word.startswith(_HIGH_STAKES_STEMS) and word not in _NOT_HIGH_STAKES
+        for word in words
+    )
 
 
 def stakes_for(file_path: str, explicit: str | None = None) -> str:

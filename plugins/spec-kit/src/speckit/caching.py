@@ -7,6 +7,7 @@ import hashlib
 import inspect
 import json
 import logging
+import re
 import time
 import warnings
 from collections.abc import Callable
@@ -16,6 +17,7 @@ from typing import Any, TypeVar
 
 from speckit._vendored_leyline_atomic_file import write_atomic
 
+_ADDRESS_IN_REPR = re.compile(r" at 0x[0-9a-fA-F]+>")
 F = TypeVar("F", bound=Callable[..., Any])
 
 
@@ -60,8 +62,8 @@ class SpecKitCache:
     def _get_cache_path(self, key: str) -> Path:
         """Get file path for cached data.
 
-        The category (the part before the first ``:``) survives into the
-        filename so ``invalidate_prefix`` can glob it; the rest is hashed,
+        The category (the part before the first ``:``) stays readable in
+        the filename. The rest is hashed,
         because mapping every non-alphanumeric character to ``_`` made
         ``spec_parsing:plan`` and ``spec.parsing_plan`` the same file.
         """
@@ -167,8 +169,8 @@ class SpecKitCache:
             )
 
     def invalidate(self, key: str | None = None, data: Any = None) -> None:
-        """Invalidate cache entries."""
-        if key:
+        """Invalidate one entry, or every entry when ``key`` is None."""
+        if key is not None:
             cache_key = self._get_cache_key(key, data)
 
             # Remove from memory cache
@@ -186,41 +188,6 @@ class SpecKitCache:
             # Remove all cache files
             for cache_file in self.cache_dir.glob("*.json"):
                 cache_file.unlink(missing_ok=True)
-
-    def invalidate_prefix(self, prefix: str) -> None:
-        """Invalidate all cache entries whose key starts with prefix."""
-        stale_keys = [k for k in self._memory_cache if k.startswith(prefix)]
-        for k in stale_keys:
-            del self._memory_cache[k]
-            self._cache_timestamps.pop(k, None)
-
-        # On disk only the category component of a key is readable, so a
-        # prefix is matched by its category. A finer prefix clears the
-        # whole category's files and leaves the memory cache exact. A
-        # prefix with no ":" may end mid-category ("spec" for "specs:x"),
-        # so it globs open-ended rather than requiring the "_" separator.
-        if ":" in prefix:
-            category = prefix.split(":", 1)[0]
-            safe_category = "".join(c if c.isalnum() else "_" for c in category)
-            pattern = f"{safe_category}{_CATEGORY_SEP}{_DIGEST_GLOB}.json"
-        else:
-            safe_prefix = "".join(c if c.isalnum() else "_" for c in prefix)
-            pattern = f"{safe_prefix}*.json"
-        for cache_file in self.cache_dir.glob(pattern):
-            cache_file.unlink(missing_ok=True)
-
-    def get_cache_stats(self) -> dict[str, Any]:
-        """Get cache statistics."""
-        cache_files = list(self.cache_dir.glob("*.json"))
-        total_size = sum(f.stat().st_size for f in cache_files)
-
-        return {
-            "memory_cache_size": len(self._memory_cache),
-            "file_cache_count": len(cache_files),
-            "file_cache_size_bytes": total_size,
-            "file_cache_size_mb": round(total_size / 1024 / 1024, 2),
-            "cache_directory": str(self.cache_dir),
-        }
 
 
 # Global cache instance
@@ -263,6 +230,11 @@ def cached(
         # object of a wrapped function does not, and rebuilding it on every
         # call cost most of a cache hit.
         params = list(inspect.signature(func).parameters)
+        if data_arg and data_arg not in params:
+            raise ValueError(
+                f"data_arg {data_arg!r} is not a parameter of {func.__name__}"
+                f" (parameters: {params})"
+            )
 
         @wraps(func)
         def wrapper(*args: Any, **kwargs: Any) -> Any:
@@ -282,13 +254,21 @@ def cached(
             if not data_arg:
                 if args or kwargs:
                     cache_data = repr((args, sorted(kwargs.items())))
+                    # The default object repr embeds id(), which differs in
+                    # every process, so the entry could never be hit again.
+                    if _ADDRESS_IN_REPR.search(cache_data):
+                        raise TypeError(
+                            f"{func.__name__}: an argument has no stable repr,"
+                            " so the default cache key would differ per"
+                            " process. Pass data_arg= naming a stable"
+                            " argument, or give the type a __repr__."
+                        )
             elif data_arg in kwargs:
                 cache_data = kwargs[data_arg]
             else:
-                if data_arg in params:
-                    arg_index = params.index(data_arg)
-                    if arg_index < len(args):
-                        cache_data = args[arg_index]
+                arg_index = params.index(data_arg)
+                if arg_index < len(args):
+                    cache_data = args[arg_index]
 
             # Try to get from cache
             cached_result = cache.get(cache_key, cache_data, ttl, default=_MISSING)
@@ -332,9 +312,3 @@ class CacheManager:
         cls._require_category(category)
         ttl = cls.CACHE_CATEGORIES[category]
         return cached(ttl=ttl, key=key, key_prefix=category)
-
-    @classmethod
-    def invalidate_category(cls, category: str) -> None:
-        """Invalidate all cache entries for a category."""
-        cls._require_category(category)
-        get_cache().invalidate_prefix(f"{category}:")

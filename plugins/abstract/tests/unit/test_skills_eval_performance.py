@@ -254,233 +254,6 @@ class TestBenchmarkAllTools:
 
 
 # ---------------------------------------------------------------------------
-# Tests: identify_bottlenecks
-# ---------------------------------------------------------------------------
-
-
-class TestIdentifyBottlenecks:
-    """Feature: identify_bottlenecks flags slow tools."""
-
-    @pytest.fixture
-    def benchmark_with_slow_tool(self) -> dict:
-        return {
-            "summary": {"average_execution_time": 0.01},
-            "tools": [
-                {"name": "fast-tool", "execution_time": 0.001},
-                {"name": "slow-tool", "execution_time": 1.0},
-            ],
-        }
-
-    @pytest.fixture
-    def benchmark_all_fast(self) -> dict:
-        return {
-            "summary": {"average_execution_time": 0.001},
-            "tools": [
-                {"name": "fast-a", "execution_time": 0.001},
-                {"name": "fast-b", "execution_time": 0.001},
-            ],
-        }
-
-    @pytest.mark.unit
-    def test_slow_tool_is_bottleneck(
-        self, empty_analyzer: ToolPerformanceAnalyzer, benchmark_with_slow_tool: dict
-    ) -> None:
-        """Scenario: Tool exceeding SLOW_THRESHOLD is identified as bottleneck."""
-        bottlenecks = empty_analyzer.identify_bottlenecks(benchmark_with_slow_tool)
-        names = [b["tool"] for b in bottlenecks]
-        assert "slow-tool" in names
-
-    @pytest.mark.unit
-    def test_fast_tool_not_bottleneck(
-        self, empty_analyzer: ToolPerformanceAnalyzer, benchmark_with_slow_tool: dict
-    ) -> None:
-        """Scenario: Fast tool below threshold is not a bottleneck."""
-        bottlenecks = empty_analyzer.identify_bottlenecks(benchmark_with_slow_tool)
-        names = [b["tool"] for b in bottlenecks]
-        # 0.001 is under both SLOW_THRESHOLD and twice the 0.01 average.
-        assert "fast-tool" not in names
-
-    @pytest.mark.unit
-    def test_empty_tools_returns_empty(
-        self, empty_analyzer: ToolPerformanceAnalyzer
-    ) -> None:
-        """Scenario: Empty tools list returns empty bottlenecks."""
-        result = empty_analyzer.identify_bottlenecks(
-            {"summary": {"average_execution_time": 0}, "tools": []}
-        )
-        assert result == []
-
-    @pytest.mark.unit
-    def test_bottleneck_has_reason_field(
-        self, empty_analyzer: ToolPerformanceAnalyzer, benchmark_with_slow_tool: dict
-    ) -> None:
-        """Scenario: Bottleneck dict contains 'reason' field."""
-        bottlenecks = empty_analyzer.identify_bottlenecks(benchmark_with_slow_tool)
-        for b in bottlenecks:
-            assert "reason" in b
-            assert "execution_time" in b
-
-    @pytest.mark.unit
-    def test_tool_exceeding_double_average_is_bottleneck(
-        self, empty_analyzer: ToolPerformanceAnalyzer
-    ) -> None:
-        """Scenario: Tool taking 2x average time is identified as bottleneck."""
-        results = {
-            "summary": {"average_execution_time": 0.02},
-            "tools": [
-                {"name": "tool-a", "execution_time": 0.001},
-                {"name": "tool-b", "execution_time": 0.1},  # > 2x avg
-            ],
-        }
-        bottlenecks = empty_analyzer.identify_bottlenecks(results)
-        names = [b["tool"] for b in bottlenecks]
-        assert "tool-b" in names
-
-
-# ---------------------------------------------------------------------------
-# Tests: suggest_optimizations
-# ---------------------------------------------------------------------------
-
-
-class TestSuggestOptimizations:
-    """Feature: suggest_optimizations recommends improvements for slow tools."""
-
-    @pytest.mark.unit
-    def test_very_slow_tool_gets_critical_suggestion(
-        self, empty_analyzer: ToolPerformanceAnalyzer
-    ) -> None:
-        """Scenario: Tool above VERY_SLOW_THRESHOLD gets 'critical' suggestion."""
-        results = {"tools": [{"name": "slow", "execution_time": 1.0}]}
-        suggestions = empty_analyzer.suggest_optimizations(results)
-        assert len(suggestions) == 1
-        assert suggestions[0]["type"] == "critical"
-
-    @pytest.mark.unit
-    def test_moderately_slow_tool_gets_moderate_suggestion(
-        self, empty_analyzer: ToolPerformanceAnalyzer
-    ) -> None:
-        """Scenario: Tool above SLOW_THRESHOLD but below VERY_SLOW gets 'moderate'."""
-        results = {"tools": [{"name": "moderate", "execution_time": 0.1}]}
-        suggestions = empty_analyzer.suggest_optimizations(results)
-        assert len(suggestions) == 1
-        assert suggestions[0]["type"] == "moderate"
-
-    @pytest.mark.unit
-    def test_fast_tool_gets_no_suggestion(
-        self, empty_analyzer: ToolPerformanceAnalyzer
-    ) -> None:
-        """Scenario: Tool below SLOW_THRESHOLD gets no optimization suggestion."""
-        results = {"tools": [{"name": "fast", "execution_time": 0.001}]}
-        suggestions = empty_analyzer.suggest_optimizations(results)
-        assert suggestions == []
-
-    @pytest.mark.unit
-    def test_empty_tools_returns_empty(
-        self, empty_analyzer: ToolPerformanceAnalyzer
-    ) -> None:
-        """Scenario: Empty tools list returns empty suggestions."""
-        suggestions = empty_analyzer.suggest_optimizations({"tools": []})
-        assert suggestions == []
-
-    @pytest.mark.unit
-    def test_suggestion_contains_tool_and_suggestion_fields(
-        self, empty_analyzer: ToolPerformanceAnalyzer
-    ) -> None:
-        """Scenario: Suggestion dict contains 'tool' and 'suggestion' fields."""
-        results = {"tools": [{"name": "slow-tool", "execution_time": 1.0}]}
-        suggestions = empty_analyzer.suggest_optimizations(results)
-        assert "tool" in suggestions[0]
-        assert "suggestion" in suggestions[0]
-
-
-# ---------------------------------------------------------------------------
-# Tests: compare_benchmarks
-# ---------------------------------------------------------------------------
-
-
-class TestCompareBenchmarks:
-    """Feature: compare_benchmarks identifies performance changes."""
-
-    @pytest.fixture
-    def baseline(self) -> dict:
-        return {
-            "tools": [
-                {"name": "tool-a", "execution_time": 0.1},
-                {"name": "tool-b", "execution_time": 0.5},
-            ]
-        }
-
-    @pytest.mark.unit
-    def test_regression_detected(
-        self, empty_analyzer: ToolPerformanceAnalyzer, baseline: dict
-    ) -> None:
-        """Scenario: Tool that got slower is listed in regressions."""
-        current = {
-            "tools": [
-                {"name": "tool-a", "execution_time": 0.3},  # regression
-                {"name": "tool-b", "execution_time": 0.5},
-            ]
-        }
-        result = empty_analyzer.compare_benchmarks(baseline, current)
-        names = [r["tool"] for r in result["regressions"]]
-        assert "tool-a" in names
-
-    @pytest.mark.unit
-    def test_improvement_detected(
-        self, empty_analyzer: ToolPerformanceAnalyzer, baseline: dict
-    ) -> None:
-        """Scenario: Tool that got faster is listed in improvements."""
-        current = {
-            "tools": [
-                {"name": "tool-a", "execution_time": 0.1},
-                {"name": "tool-b", "execution_time": 0.1},  # improvement
-            ]
-        }
-        result = empty_analyzer.compare_benchmarks(baseline, current)
-        names = [i["tool"] for i in result["improvements"]]
-        assert "tool-b" in names
-
-    @pytest.mark.unit
-    def test_no_change_not_reported(
-        self, empty_analyzer: ToolPerformanceAnalyzer, baseline: dict
-    ) -> None:
-        """Scenario: Tool with no significant change is not in changes."""
-        current = {
-            "tools": [
-                {"name": "tool-a", "execution_time": 0.1},
-                {"name": "tool-b", "execution_time": 0.5},
-            ]
-        }
-        result = empty_analyzer.compare_benchmarks(baseline, current)
-        assert result["changes"] == []
-
-    @pytest.mark.unit
-    def test_new_tool_not_in_changes(
-        self, empty_analyzer: ToolPerformanceAnalyzer, baseline: dict
-    ) -> None:
-        """Scenario: New tool without baseline is not included in changes."""
-        current = {
-            "tools": [
-                {"name": "tool-a", "execution_time": 0.1},
-                {"name": "tool-new", "execution_time": 0.2},  # not in baseline
-            ]
-        }
-        result = empty_analyzer.compare_benchmarks(baseline, current)
-        names = [c["tool"] for c in result["changes"]]
-        assert "tool-new" not in names
-
-    @pytest.mark.unit
-    def test_compare_returns_all_keys(
-        self, empty_analyzer: ToolPerformanceAnalyzer, baseline: dict
-    ) -> None:
-        """Scenario: compare_benchmarks has changes, improvements, regressions."""
-        result = empty_analyzer.compare_benchmarks(baseline, baseline)
-        assert "changes" in result
-        assert "improvements" in result
-        assert "regressions" in result
-
-
-# ---------------------------------------------------------------------------
 # Tests: generate_report
 # ---------------------------------------------------------------------------
 
@@ -559,72 +332,6 @@ class TestGenerateReport:
 
 
 # ---------------------------------------------------------------------------
-# Tests: calculate_performance_scores
-# ---------------------------------------------------------------------------
-
-
-class TestCalculatePerformanceScores:
-    """Feature: calculate_performance_scores returns per-tool scores."""
-
-    @pytest.mark.unit
-    def test_empty_tools_returns_empty_dict(
-        self, empty_analyzer: ToolPerformanceAnalyzer
-    ) -> None:
-        """Scenario: Empty tools list returns empty scores dict."""
-        result = empty_analyzer.calculate_performance_scores({"tools": []})
-        assert result == {}
-
-    @pytest.mark.unit
-    def test_fast_tool_has_high_speed_score(
-        self, empty_analyzer: ToolPerformanceAnalyzer
-    ) -> None:
-        """Scenario: Fast tool (near-instant) has speed_score near 100."""
-        results = {"tools": [{"name": "fast", "execution_time": 0.0, "success": True}]}
-        scores = empty_analyzer.calculate_performance_scores(results)
-        assert scores["fast"]["speed_score"] == 100.0
-
-    @pytest.mark.unit
-    def test_successful_tool_has_full_memory_score(
-        self, empty_analyzer: ToolPerformanceAnalyzer
-    ) -> None:
-        """Scenario: Successful tool has memory_score=100."""
-        results = {"tools": [{"name": "t", "execution_time": 0.0, "success": True}]}
-        scores = empty_analyzer.calculate_performance_scores(results)
-        assert scores["t"]["memory_score"] == 100
-
-    @pytest.mark.unit
-    def test_failed_tool_has_reduced_memory_score(
-        self, empty_analyzer: ToolPerformanceAnalyzer
-    ) -> None:
-        """Scenario: Failed tool has memory_score=50."""
-        results = {"tools": [{"name": "t", "execution_time": 0.0, "success": False}]}
-        scores = empty_analyzer.calculate_performance_scores(results)
-        assert scores["t"]["memory_score"] == 50
-
-    @pytest.mark.unit
-    def test_scores_have_all_keys(
-        self, empty_analyzer: ToolPerformanceAnalyzer
-    ) -> None:
-        """Scenario: Each score dict has speed_score, memory_score, overall_score."""
-        results = {"tools": [{"name": "t", "execution_time": 0.1, "success": True}]}
-        scores = empty_analyzer.calculate_performance_scores(results)
-        assert "speed_score" in scores["t"]
-        assert "memory_score" in scores["t"]
-        assert "overall_score" in scores["t"]
-
-    @pytest.mark.unit
-    def test_scores_capped_at_max(
-        self, empty_analyzer: ToolPerformanceAnalyzer
-    ) -> None:
-        """Scenario: All scores are capped at MAX_SCORE (100)."""
-        results = {"tools": [{"name": "t", "execution_time": 0.0, "success": True}]}
-        scores = empty_analyzer.calculate_performance_scores(results)
-        assert scores["t"]["speed_score"] <= 100
-        assert scores["t"]["memory_score"] <= 100
-        assert scores["t"]["overall_score"] <= 100
-
-
-# ---------------------------------------------------------------------------
 # Tests: export_results
 # ---------------------------------------------------------------------------
 
@@ -658,47 +365,6 @@ class TestExportResults:
         empty_analyzer.export_results(results, export_path)
         data = json.loads(export_path.read_text())
         assert data["total_tools"] == 2
-
-
-# ---------------------------------------------------------------------------
-# Tests: detect_regressions
-# ---------------------------------------------------------------------------
-
-
-class TestDetectRegressions:
-    """Feature: detect_regressions wraps compare_benchmarks changes."""
-
-    @pytest.mark.unit
-    def test_returns_list_of_changes(
-        self, empty_analyzer: ToolPerformanceAnalyzer
-    ) -> None:
-        """Scenario: detect_regressions returns list of significant changes."""
-        baseline = {"tools": [{"name": "tool", "execution_time": 0.1}]}
-        current = {"tools": [{"name": "tool", "execution_time": 0.5}]}
-        regressions = empty_analyzer.detect_regressions(baseline, current)
-        assert isinstance(regressions, list)
-        assert len(regressions) == 1
-
-    @pytest.mark.unit
-    def test_no_changes_returns_empty_list(
-        self, empty_analyzer: ToolPerformanceAnalyzer
-    ) -> None:
-        """Scenario: No significant changes returns empty list."""
-        baseline = {"tools": [{"name": "tool", "execution_time": 0.1}]}
-        current = {"tools": [{"name": "tool", "execution_time": 0.1}]}
-        regressions = empty_analyzer.detect_regressions(baseline, current)
-        assert regressions == []
-
-    @pytest.mark.unit
-    def test_improvement_also_returned(
-        self, empty_analyzer: ToolPerformanceAnalyzer
-    ) -> None:
-        """Scenario: Improvements are also returned in detect_regressions output."""
-        baseline = {"tools": [{"name": "tool", "execution_time": 0.5}]}
-        current = {"tools": [{"name": "tool", "execution_time": 0.1}]}
-        regressions = empty_analyzer.detect_regressions(baseline, current)
-        # Returns all changes including improvements
-        assert len(regressions) == 1
 
 
 # ---------------------------------------------------------------------------
@@ -744,3 +410,22 @@ class TestToolsWithTheSameName:
 
         by_path = {Path(t["path"]).parent.name: t["exit_code"] for t in report["tools"]}
         assert by_path == {"a": 0, "b": 3}
+
+
+class TestMonotonicTiming:
+    """Feature: execution time survives wall-clock adjustments."""
+
+    @pytest.mark.unit
+    def test_execution_time_ignores_wall_clock_step_back(
+        self, skills_dir: Path
+    ) -> None:
+        """Scenario: the system clock steps back mid-run.
+
+        Given the wall clock jumps backwards while a tool runs
+        When its performance is measured
+        Then the execution time is still non-negative
+        """
+        analyzer = ToolPerformanceAnalyzer(skills_dir)
+        with patch("time.time", side_effect=[1000.0, 997.0]):
+            metrics = analyzer.measure_tool_performance("my-tool")
+        assert metrics["execution_time"] >= 0

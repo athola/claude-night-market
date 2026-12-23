@@ -71,6 +71,19 @@ def _no_ambient_session_id(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
 
 
+@pytest.fixture(autouse=True)
+def _private_state_dir(
+    monkeypatch: pytest.MonkeyPatch, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    """Give each test its own hook state directory.
+
+    The band state the hooks keep would otherwise land in the shared
+    per-user temp directory and carry one test's announced band into the
+    next. A test that sets CONSERVE_STATE_DIR itself still wins.
+    """
+    monkeypatch.setenv("CONSERVE_STATE_DIR", str(tmp_path_factory.mktemp("state")))
+
+
 @pytest.fixture
 def conservation_plugin_root():
     """Return the conservation plugin root directory."""
@@ -255,24 +268,6 @@ def sample_performance_metrics():
         "response_time_seconds": 1.2,
         "context_compression_ratio": 0.85,
         "tool_calls_per_minute": 3.2,
-    }
-
-
-@pytest.fixture
-def sample_growth_analysis():
-    """Sample resource growth analysis results."""
-    return {
-        "analysis_period": "7_days",
-        "baseline_tokens": 1000,
-        "current_tokens": 2500,
-        "growth_percentage": 150.0,
-        "growth_trend": "increasing",
-        "peak_usage_hour": "14:00",
-        "efficiency_score": 0.75,
-        "recommendations": [
-            "Consider context optimization techniques",
-            "Monitor token usage during peak hours",
-        ],
     }
 
 
@@ -468,8 +463,12 @@ def create_mock_context_analysis(
 # =============================================================================
 
 
-def _load_context_warning_module():
-    """Load the context_warning module from hooks directory."""
+def _load_context_warning_module(monkeypatch):
+    """Load the context_warning module from hooks directory.
+
+    The registration in ``sys.modules`` ends with the test, so a test file
+    that imported ``context_warning`` keeps patching its own copy.
+    """
     hooks_path = Path(__file__).resolve().parent.parent / "hooks"
     module_path = hooks_path / "context_warning.py"
 
@@ -477,20 +476,20 @@ def _load_context_warning_module():
     if spec is None or spec.loader is None:
         raise RuntimeError("Failed to load context_warning module spec")
     context_warning = importlib.util.module_from_spec(spec)
-    sys.modules["context_warning"] = context_warning
+    monkeypatch.setitem(sys.modules, "context_warning", context_warning)
     spec.loader.exec_module(context_warning)
     return context_warning
 
 
 @pytest.fixture
-def context_warning_module():
+def context_warning_module(monkeypatch):
     """Import the context_warning module and return a dict of key components.
 
     Returns:
         Dictionary containing threshold constants, classes, and functions.
 
     """
-    context_warning = _load_context_warning_module()
+    context_warning = _load_context_warning_module(monkeypatch)
     return {
         "WARNING_THRESHOLD": context_warning.WARNING_THRESHOLD,
         "CRITICAL_THRESHOLD": context_warning.CRITICAL_THRESHOLD,
@@ -502,14 +501,14 @@ def context_warning_module():
 
 
 @pytest.fixture
-def context_warning_full_module():
+def context_warning_full_module(monkeypatch):
     """Import the full context_warning module.
 
     Returns:
         The complete module object for tests that need direct access.
 
     """
-    return _load_context_warning_module()
+    return _load_context_warning_module(monkeypatch)
 
 
 @pytest.fixture

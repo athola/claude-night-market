@@ -83,12 +83,12 @@ The Command-Skill Matrix defines which skills are required for each speckit comm
 1. `spec-writing` - For any specification work
 2. `task-planning` - For any planning work
 
-### Medium Priority (Load After Primary)
+### Medium Priority (Load After Primary, if superpowers is installed)
 3. `superpowers:brainstorming` - For ideation phases
 4. `superpowers:writing-plans` - For detailed planning
 5. `superpowers:executing-plans` - For implementation
 
-### Low Priority (Load On-Demand)
+### Low Priority (Load On-Demand, if superpowers is installed)
 6. `superpowers:systematic-debugging` - When errors occur
 7. `superpowers:verification-before-completion` - For final checks
 

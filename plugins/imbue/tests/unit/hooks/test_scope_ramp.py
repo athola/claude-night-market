@@ -96,10 +96,50 @@ class TestHighStakes:
     @pytest.mark.unit
     @pytest.mark.parametrize(
         "path",
-        ["src/utils/format.py", "README.md", "tests/test_util.py"],
+        [
+            "src/utils/format.py",
+            "README.md",
+            "tests/test_util.py",
+            "plugins/abstract/skills/skill-authoring/SKILL.md",
+            "src/discharge_summary.py",
+            "docs/infrared.md",
+            "docs/authors.md",
+            "src/authorship.py",
+        ],
     )
     def test_ordinary_paths_are_low_stakes(self, sr, path):
         assert sr.is_high_stakes(path) is False
+
+    @pytest.mark.unit
+    def test_the_checkout_location_does_not_make_every_file_high_stakes(
+        self, sr, tmp_path, monkeypatch
+    ):
+        """An oauth-* or security-* clone directory is not the file's own stakes."""
+        root = tmp_path / "oauth-client"
+        root.mkdir()
+        monkeypatch.chdir(root)
+        assert sr.is_high_stakes(str(root / "src" / "format.py")) is False
+        assert sr.is_high_stakes(str(root / "src" / "auth" / "session.py")) is True
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize(
+        "path",
+        [
+            "src/access_control.py",
+            "lib/AccessControl/rules.ts",
+            "k8s/app.yaml",
+            "src/authenticate.py",
+            "src/authorizer.py",
+            "db/migrator.py",
+            "ops/deployer.py",
+            "ssh/authorized_keys",
+            "src/encryption.py",
+            "src/oauth2.py",
+            "src/passwordless.py",
+        ],
+    )
+    def test_compound_and_short_names_still_flag(self, sr, path):
+        assert sr.is_high_stakes(path) is True
 
 
 class TestAssessRamp:

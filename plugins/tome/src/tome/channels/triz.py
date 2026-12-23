@@ -977,13 +977,26 @@ def suggest_inventive_principles(
     return results
 
 
-def analyze(topic: str, domain: str) -> dict[str, Any]:
+_PRINCIPLE_DEPTHS = frozenset({"deep", "maximum"})
+
+
+def analyze(topic: str, domain: str, depth: str | None = None) -> dict[str, Any]:
     """Run the skill's per-candidate steps over the ranked contradictions.
 
     The triz skill and agent apply these steps to each candidate; one call
     returns all of them, so a session with a shell needs no Python of its
-    own to follow the workflow.
+    own to follow the workflow, and the agent, which has no shell, reads
+    them from the JSON its caller passes in.
+
+    With ``depth``, the report adds the adjacent ``fields`` for that depth
+    and gives each candidate the cross-domain ``queries`` to run. At deep
+    and maximum each candidate also carries ``principles``: the inventive
+    principles for its contradiction, with an application hint each.
+
+    Raises:
+        ValueError: If ``depth`` is given and is not a named depth.
     """
+    fields = get_adjacent_fields(domain, depth) if depth is not None else None
     candidates = []
     for contradiction in formulate_contradictions(topic, domain):
         candidate: dict[str, Any] = {
@@ -996,19 +1009,33 @@ def analyze(topic: str, domain: str) -> dict[str, Any]:
             candidate["near_resolutions"] = near_resolutions(topic)
         if candidate["physical"]:
             candidate["separation"] = separation_strategies(contradiction)
+        if fields is not None:
+            candidate["queries"] = build_cross_domain_search_queries(
+                topic, fields, contradiction
+            )
+        if depth in _PRINCIPLE_DEPTHS:
+            candidate["principles"] = suggest_inventive_principles(
+                contradiction["improving"], contradiction["worsening"]
+            )
         candidates.append(candidate)
-    return {"topic": topic, "domain": domain, "candidates": candidates}
+    report: dict[str, Any] = {"topic": topic, "domain": domain}
+    if fields is not None:
+        report["depth"] = depth
+        report["fields"] = fields
+    report["candidates"] = candidates
+    return report
 
 
 def main(argv: list[str] | None = None) -> int:
-    """``python -m tome.channels.triz analyze --topic T [--domain D]``."""
+    """``python -m tome.channels.triz analyze --topic T [--domain D] [--depth X]``."""
     parser = argparse.ArgumentParser(prog="python -m tome.channels.triz")
     sub = parser.add_subparsers(dest="command", required=True)
     run = sub.add_parser("analyze", help="contradictions with every TRIZ step")
     run.add_argument("--topic", required=True)
     run.add_argument("--domain", default="general")
+    run.add_argument("--depth", choices=sorted(_VALID_DEPTHS))
     args = parser.parse_args(argv)
-    print(json.dumps(analyze(args.topic, args.domain), indent=2))
+    print(json.dumps(analyze(args.topic, args.domain, args.depth), indent=2))
     return 0
 
 

@@ -19,7 +19,7 @@ The fix-pr workflow consists of 6 sequential steps. Each step builds on the prev
 | **[5](steps/5-validate.md)** | [Validate](steps/5-validate.md) | Test and verify fixes | Already validated |
 | **[6](steps/6-complete.md)** | [Complete](steps/6-complete.md) | **Reply to & resolve threads** | **⛔ NEVER SKIP** |
 
-> **⚠️ Step 6 is MANDATORY.** The workflow is incomplete until all review threads are replied to and resolved. See [Mandatory Exit Gate](../../commands/fix-pr.md#mandatory-exit-gate).
+> **Step 6 is required.** The workflow is incomplete until all review threads are replied to and resolved. See [Exit gate](../../commands/fix-pr.md#exit-gate).
 
 ## Workflow Diagram
 
@@ -115,7 +115,7 @@ Ensure all fixes are correct and quality gates pass.
 
 Resolve threads, create issues, and post summary.
 
-**MANDATORY for PR authors receiving review comments.**
+**For PR authors**: reviewers read an unresolved thread as unanswered.
 
 **Sub-Modules:**
 | Sub-Step | Module | Purpose |
@@ -135,7 +135,7 @@ Resolve threads, create issues, and post summary.
 
 ### Thread Resolution (Step 6.3)
 
-**MANDATORY** - You MUST reply to and resolve each review thread:
+Reply to and resolve each review thread:
 
 ```bash
 # Reply to thread

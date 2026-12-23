@@ -192,23 +192,10 @@ class ContinualEvaluator:
         return metrics
 
 
-def sanitize_output(output: str, max_length: int = 5000) -> str:
-    """Sanitize and truncate tool output for logging.
-
-    Args:
-        output: Raw tool output
-        max_length: Maximum output length to store
-
-    Returns:
-        Sanitized and truncated output
-
-    """
-    # Truncate BEFORE regex matching to prevent ReDoS on large inputs
-    if len(output) > max_length:
-        output = output[:max_length] + f"\n... (truncated from {len(output)} chars)"
-
-    # Redact potential secrets using pattern matching (safe: input is bounded above)
-    sensitive_patterns = [
+# Secret shapes redacted from logged tool output, compiled once per process.
+_SENSITIVE_PATTERNS = [
+    (re.compile(pattern), replacement)
+    for pattern, replacement in (
         # API keys
         (
             r"(?i)(api[_-]?key|apikey)\s*[:=]\s*['\"]?([A-Za-z0-9_\-]{20,})['\"]?",
@@ -243,11 +230,44 @@ def sanitize_output(output: str, max_length: int = 5000) -> str:
             r"['\"]?([A-Za-z0-9+/]{32,}={0,2})['\"]?",
             r"\1=<REDACTED>",
         ),
-    ]
+    )
+]
 
-    for pattern, replacement in sensitive_patterns:
-        output = re.sub(pattern, replacement, output)
+# Characters read past the cut before redacting. A secret that starts just
+# before ``max_length`` must be whole when the patterns run, or its first
+# characters survive the cut unmatched.
+_REDACTION_MARGIN = 512
 
+
+def sanitize_output(output: str, max_length: int = 5000) -> str:
+    """Sanitize and truncate tool output for logging.
+
+    Args:
+        output: Raw tool output
+        max_length: Maximum output length to store
+
+    Returns:
+        Sanitized and truncated output
+
+    """
+    original_length = len(output)
+    # Bound the regex input to prevent ReDoS on large inputs, with a margin
+    # so a secret straddling the cut is still matched whole.
+    buffer_length = max_length + _REDACTION_MARGIN
+    output = output[:buffer_length]
+
+    for pattern, replacement in _SENSITIVE_PATTERNS:
+        output = pattern.sub(replacement, output)
+
+    if original_length > max_length:
+        cut = max_length
+        if original_length > buffer_length:
+            # The slice may have clipped a secret at the buffer edge, too
+            # short for any pattern to match. That fragment is a suffix of
+            # the redacted buffer, and redaction shrinkage can move it
+            # inside ``max_length``, so stop a full margin before the end.
+            cut = max(0, min(max_length, len(output) - _REDACTION_MARGIN))
+        output = output[:cut] + f"\n... (truncated from {original_length} chars)"
     return output
 
 

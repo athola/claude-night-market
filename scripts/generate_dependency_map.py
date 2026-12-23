@@ -141,13 +141,31 @@ def scan_declared_deps(plugin_dir: Path, all_plugins: list) -> list:
 
 
 def _imported_top_levels(tree: ast.AST) -> list[str]:
-    """Top-level package named by each absolute import in *tree*."""
+    """Top-level package named by each absolute import in *tree*.
+
+    ``import_module("pkg.mod")`` with a string literal counts too: a module
+    that puts a sibling on ``sys.path`` at runtime has to load it that way,
+    and no import statement names it. A computed name is not guessed.
+    """
     names = []
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             names.extend(alias.name.split(".")[0] for alias in node.names)
         elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
             names.append(node.module.split(".")[0])
+        elif isinstance(node, ast.Call) and node.args:
+            func = node.func
+            called = (
+                func.id if isinstance(func, ast.Name) else getattr(func, "attr", "")
+            )
+            target = node.args[0]
+            if (
+                called == "import_module"
+                and isinstance(target, ast.Constant)
+                and isinstance(target.value, str)
+                and not target.value.startswith(".")
+            ):
+                names.append(target.value.split(".")[0])
     return names
 
 

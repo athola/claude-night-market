@@ -6,7 +6,7 @@
 
 ---
 
-## Mandatory Pre-Check Script
+## Pre-check script
 
 Run this BEFORE anything else in Step 6. The script exits with code 1 if any threads are unresolved or if reviews are still PENDING (not yet submitted).
 
@@ -20,7 +20,7 @@ OWNER=$(echo "$REPO_FULL" | cut -d'/' -f1)
 REPO=$(echo "$REPO_FULL" | cut -d'/' -f2)
 PR_NUM=$(gh pr view --json number -q .number)
 
-echo "=== MANDATORY THREAD RESOLUTION CHECK ==="
+echo "=== THREAD RESOLUTION CHECK ==="
 echo "PR: $OWNER/$REPO #$PR_NUM"
 
 # STEP 0: Check for PENDING reviews (reviews not yet submitted)
@@ -98,7 +98,7 @@ if [[ "$UNRESOLVED_COUNT" -gt 0 ]]; then
   echo "  4. Re-run this pre-check to verify"
   echo ""
   echo "DO NOT POST REGULAR PR COMMENTS - They don't resolve threads!"
-  echo "DO NOT SKIP THIS STEP - It is MANDATORY for PR authors"
+  echo "Gate 1 fails until every thread is replied to and resolved"
   echo ""
   exit 1
 else

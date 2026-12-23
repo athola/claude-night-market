@@ -13,11 +13,6 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from shared.config import get_config, should_process_path
-from shared.deduplication import get_content_hash, is_known, needs_update
-from shared.graph_entity import try_register_graph_entity
-from shared.safety_checks import is_safe_content
-
 if TYPE_CHECKING:
     from typing import Any
 
@@ -29,13 +24,9 @@ _SRC_DIR = str(_PLUGIN_ROOT / "src")
 if _SRC_DIR not in sys.path:
     sys.path.insert(0, _SRC_DIR)
 
-# _PLUGIN_ROOT is version scoped: hooks run from cache/<marketplace>/
-# <plugin>/<version>/, so user data written under it is invisible to
-# the next release (issue #661). _DATA_ROOT is the version-independent
-# root, and equals _PLUGIN_ROOT in a source checkout.
-from memory_palace.paths import persistent_root
-
-_DATA_ROOT = persistent_root(_PLUGIN_ROOT)
+# The hook's dependencies (YAML config, safety checks, deduplication,
+# the knowledge graph) are imported inside main, after the fast paths:
+# most Reads are source files, and importing them cost each one ~40 ms.
 
 
 def _try_register_graph_entity(
@@ -45,6 +36,8 @@ def _try_register_graph_entity(
     entity_type: str,
 ) -> None:
     """Register through the shared helper under this hook's label."""
+    from shared.graph_entity import try_register_graph_entity
+
     try_register_graph_entity(
         palaces_dir, entity_id, name, entity_type, source="local_doc_processor"
     )
@@ -56,6 +49,8 @@ def main() -> None:  # noqa: PLR0912, PLR0915 - hook entry point with many valid
         payload: dict[str, Any] = json.load(sys.stdin)
     except json.JSONDecodeError as e:
         logging.warning("local_doc_processor: Failed to parse payload: %s", e)
+        sys.exit(0)
+    if not isinstance(payload, dict):
         sys.exit(0)
 
     tool_name = payload.get("tool_name", "")
@@ -81,6 +76,10 @@ def main() -> None:  # noqa: PLR0912, PLR0915 - hook entry point with many valid
     # document's, so comparing it reported an unchanged doc as changed.
     if tool_input.get("offset") or tool_input.get("limit"):
         sys.exit(0)
+
+    from shared.config import get_config, should_process_path
+    from shared.deduplication import get_content_hash, is_known, needs_update
+    from shared.safety_checks import is_safe_content
 
     config = get_config()
     if not config.get("enabled", True):
@@ -146,7 +145,13 @@ def main() -> None:  # noqa: PLR0912, PLR0915 - hook entry point with many valid
         context_parts.append(msg)
 
         # Register in knowledge graph (non-blocking)
-        palaces_dir = _DATA_ROOT / "data" / "palaces"
+        # _PLUGIN_ROOT is version scoped: hooks run from cache/<marketplace>/
+        # <plugin>/<version>/, so user data written under it is invisible
+        # to the next release (issue #661). persistent_root is the
+        # version-independent root, and equals _PLUGIN_ROOT in a checkout.
+        from memory_palace.paths import persistent_root
+
+        palaces_dir = persistent_root(_PLUGIN_ROOT) / "data" / "palaces"
         entity_id = "doc_" + content_hash[:16]
         _try_register_graph_entity(
             palaces_dir=palaces_dir,

@@ -37,6 +37,12 @@ def _seed(home: Path, accuracies: list[int], skill: str = SKILL) -> None:
     )
 
 
+@pytest.fixture(autouse=True)
+def _skill_advice_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Opt in to the verdict line; the default-off test unsets it."""
+    monkeypatch.setenv("ABSTRACT_SKILL_ADVICE", "1")
+
+
 def _run_main(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture,
@@ -328,6 +334,28 @@ class TestWhatTheSessionSees:
         }
 
     @pytest.mark.unit
+    def test_unstable_verdict_stays_out_of_context_without_opt_in(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys
+    ) -> None:
+        """GIVEN a degrading skill and ABSTRACT_SKILL_ADVICE unset
+        WHEN the monitor runs
+        THEN stdout is empty, the line goes to stderr, and the skill is
+        still flagged in the queue for /abstract:improve-skills
+        """
+        _seed(tmp_path, DEGRADING)
+        monkeypatch.delenv("ABSTRACT_SKILL_ADVICE")
+
+        code, out, err = _run_main(
+            monkeypatch, capsys, tmp_path, _skill_payload(), debug=False
+        )
+
+        assert code == 0
+        assert out == ""
+        assert f"Skill {SKILL} is degrading" in err
+        queue = json.loads((tmp_path / "skills" / "improvement-queue.json").read_text())
+        assert SKILL in json.dumps(queue)
+
+    @pytest.mark.unit
     def test_debug_flag_prints_the_full_report(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys
     ) -> None:
@@ -358,6 +386,7 @@ def test_a_triggered_improvement_reaches_the_session(
     THEN the one context line the session sees names what to run
     """
     monkeypatch.delenv("HOMEOSTATIC_MONITOR_DEBUG", raising=False)
+    monkeypatch.setenv("ABSTRACT_SKILL_ADVICE", "1")
     output = hm._build_output(SKILL, 0.6, "critical", 0, None, **extra)
 
     hm._emit(output)

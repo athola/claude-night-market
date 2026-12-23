@@ -34,6 +34,7 @@ if str(SRC_DIR) not in sys.path:
 import contextlib
 
 from memory_palace.paths import persistent_root
+from shared.text_utils import SECRET_PATTERN
 
 DATA_ROOT = persistent_root(PLUGIN_ROOT)
 
@@ -47,7 +48,7 @@ try:
     )
 
     _HAS_SESSION_HISTORY = True
-except (ImportError, ModuleNotFoundError) as _import_err:
+except ImportError as _import_err:
     logging.getLogger(__name__).debug(
         "session_lifecycle: memory_palace.session_history not available: %s",
         _import_err,
@@ -316,6 +317,222 @@ def _derive_key_decisions(units: list[SessionUnit]) -> list[str]:
     return [u.state for u in units if u.type == "decision"]
 
 
+#: Tools whose ``file_path`` input is a file the session changed.
+_EDIT_TOOLS = frozenset({"Edit", "Write", "MultiEdit", "NotebookEdit"})
+_SUMMARY_CHARS = 200
+
+
+def _first_prompt(content: object) -> str:
+    """Return typed prompt text, or "" for harness-injected content."""
+    if isinstance(content, list):
+        content = " ".join(
+            str(block.get("text", ""))
+            for block in content
+            if isinstance(block, dict) and block.get("type") == "text"
+        )
+    if not isinstance(content, str):
+        return ""
+    text = content.strip()
+    return "" if text.startswith("<") else text
+
+
+def _record_tool_uses(
+    content: list,
+    tools: dict[str, None],
+    skills: dict[str, None],
+    files: dict[str, None],
+) -> int:
+    """Add one assistant message's tool calls to the sets; return how many."""
+    count = 0
+    for block in content:
+        if not isinstance(block, dict) or block.get("type") != "tool_use":
+            continue
+        name = block.get("name")
+        if not isinstance(name, str):
+            continue
+        count += 1
+        tools[name] = None
+        tool_input = block.get("input") or {}
+        if not isinstance(tool_input, dict):
+            continue
+        if name == "Skill" and isinstance(tool_input.get("skill"), str):
+            skills[tool_input["skill"]] = None
+        path = tool_input.get("file_path") or tool_input.get("notebook_path")
+        if name in _EDIT_TOOLS and isinstance(path, str):
+            files[path] = None
+    return count
+
+
+_SCAN_CACHE_DIR = DATA_ROOT / "data" / "state" / "transcript_scans"
+# A scan is resumable for as long as its session might still stop again.
+_SCAN_CACHE_MAX_AGE_S = 14 * 24 * 3600
+
+
+def _parse_record(line: str) -> dict | None:
+    """One transcript line as a user or assistant record, else None."""
+    # Only user and assistant records carry facts. The substring test
+    # skips the rest without parsing a long transcript.
+    if '"user"' not in line and '"assistant"' not in line:
+        return None
+    try:
+        record = json.loads(line)
+    except ValueError:
+        return None
+    return record if isinstance(record, dict) else None
+
+
+def _empty_scan() -> dict:
+    return {
+        "offset": 0,
+        "tools": {},
+        "skills": {},
+        "files": {},
+        "tool_uses": 0,
+        "first_ts": "",
+        "last_ts": "",
+        "summary": "",
+    }
+
+
+# The ordered-set fields of a scan: dicts in memory, lists on disk.
+_SCAN_SETS = ("tools", "skills", "files")
+
+
+def _fold_line(scan: dict, line: str) -> None:
+    """Add what one transcript line records to *scan*, in place."""
+    record = _parse_record(line)
+    if record is None:
+        return
+    stamp = record.get("timestamp")
+    if isinstance(stamp, str) and stamp:
+        scan["first_ts"] = scan["first_ts"] or stamp
+        scan["last_ts"] = stamp
+    content = (record.get("message") or {}).get("content")
+    kind = record.get("type")
+    if (
+        kind == "user"
+        and not scan["summary"]
+        and not record.get("isMeta")
+        and not record.get("isCompactSummary")
+    ):
+        # Redacted like the research queue: the record outlives the
+        # session on disk.
+        scan["summary"] = SECRET_PATTERN.sub("[redacted]", _first_prompt(content))[
+            :_SUMMARY_CHARS
+        ]
+    if kind != "assistant" or not isinstance(content, list):
+        return
+    scan["tool_uses"] += _record_tool_uses(
+        content, scan["tools"], scan["skills"], scan["files"]
+    )
+
+
+def _scan_cache_path(transcript_path: str) -> Path:
+    digest = hashlib.sha256(transcript_path.encode("utf-8")).hexdigest()[:32]
+    return _SCAN_CACHE_DIR / f"{digest}.json"
+
+
+def _load_scan(cache: Path, identity: list[int], size: int) -> dict:
+    """Return the saved scan of this same file, or an empty one.
+
+    A transcript only grows. A different inode, or a file shorter than
+    the saved offset, means it was replaced, so the scan starts over.
+    """
+    try:
+        saved = json.loads(cache.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return _empty_scan()
+    if (
+        not isinstance(saved, dict)
+        or saved.get("identity") != identity
+        or not isinstance(saved.get("offset"), int)
+        or saved["offset"] > size
+        or set(_empty_scan()) - set(saved)
+    ):
+        return _empty_scan()
+    for key in _SCAN_SETS:
+        saved[key] = dict.fromkeys(saved[key])
+    return saved
+
+
+def _save_scan(cache: Path, scan: dict, identity: list[int]) -> None:
+    """Best effort: a scan that cannot be saved is redone next Stop."""
+    try:
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        tmp = cache.with_suffix(".tmp")
+        on_disk = {**scan, **{key: list(scan[key]) for key in _SCAN_SETS}}
+        tmp.write_text(json.dumps({**on_disk, "identity": identity}), encoding="utf-8")
+        os.replace(tmp, cache)
+        cutoff = time.time() - _SCAN_CACHE_MAX_AGE_S
+        for old in cache.parent.glob("*.json"):
+            if old.stat().st_mtime < cutoff:
+                old.unlink()
+    except OSError as exc:
+        logging.debug("session_lifecycle: transcript scan not saved: %s", exc)
+
+
+def _transcript_facts(transcript_path: str) -> dict:
+    """Read what the session did from its transcript.
+
+    The Stop payload carries ``session_id``, ``transcript_path``, ``cwd``
+    and ``stop_hook_active``: none of the ``stats``, ``tools_used``,
+    ``files_modified`` or ``transcript_summary`` fields this hook was
+    written to read. So all 246 recorded sessions were empty. The
+    transcript holds the facts, and is the only source of them.
+
+    Stop fires every turn, so the scan resumes from the byte offset the
+    last one reached and reads only the lines appended since. A final
+    line without its newline may still be being written: it is counted
+    in the answer but not in the saved scan.
+
+    Returns an empty dict for a transcript that cannot be read.
+    """
+    cache = _scan_cache_path(transcript_path)
+    try:
+        with open(transcript_path, "rb") as handle:
+            stat = os.fstat(handle.fileno())
+            identity = [stat.st_dev, stat.st_ino]
+            scan = _load_scan(cache, identity, stat.st_size)
+            handle.seek(scan["offset"])
+            partial = b""
+            for raw in handle:
+                if not raw.endswith(b"\n"):
+                    partial = raw
+                    break
+                scan["offset"] += len(raw)
+                _fold_line(scan, raw.decode("utf-8", errors="replace"))
+    except OSError:
+        return {}
+    _save_scan(cache, scan, identity)
+    if partial:
+        scan = {**scan, **{key: dict(scan[key]) for key in _SCAN_SETS}}
+        _fold_line(scan, partial.decode("utf-8", errors="replace"))
+    return {
+        "tools_used": list(scan["tools"]),
+        "skills_used": list(scan["skills"]),
+        "files_modified": list(scan["files"]),
+        "tool_use_count": scan["tool_uses"],
+        "started_at": scan["first_ts"],
+        "last_at": scan["last_ts"],
+        "summary": scan["summary"],
+    }
+
+
+def _duration_seconds(started_at: str, ended_at: str) -> float:
+    """Seconds between two ISO stamps, 0.0 when either does not parse."""
+    try:
+        start = datetime.fromisoformat(started_at.replace("Z", "+00:00"))
+        end = datetime.fromisoformat(ended_at.replace("Z", "+00:00"))
+    except ValueError:
+        return 0.0
+    # A naive stamp is UTC. Subtracting a naive from an aware datetime raises.
+    if start.tzinfo is None:
+        start = start.replace(tzinfo=timezone.utc)
+    if end.tzinfo is None:
+        end = end.replace(tzinfo=timezone.utc)
+    return max((end - start).total_seconds(), 0.0)
+
+
 def _build_record(payload: dict) -> SessionRecord:
     """Construct a SessionRecord from a Stop hook payload.
 
@@ -330,15 +547,20 @@ def _build_record(payload: dict) -> SessionRecord:
     Fields absent from the payload receive sensible defaults.
     """
     stats: dict = payload.get("stats") or {}
+    facts = _transcript_facts(str(payload.get("transcript_path") or ""))
 
     session_id: str = str(payload.get("session_id") or _derive_session_id(payload))
     started_at: str = str(
-        payload.get("started_at") or datetime.now(timezone.utc).isoformat()
+        payload.get("started_at")
+        or facts.get("started_at")
+        or datetime.now(timezone.utc).isoformat()
     )
     ended_at: str = datetime.now(timezone.utc).isoformat()
 
     duration_ms = _safe_float(stats.get("duration_ms", 0))
     duration_seconds = duration_ms / 1000.0
+    if not duration_seconds and facts.get("started_at") and facts.get("last_at"):
+        duration_seconds = _duration_seconds(facts["started_at"], facts["last_at"])
 
     # Derive outcome from stop_reason
     stop_reason: str = str(payload.get("stop_reason", "") or "")
@@ -356,9 +578,16 @@ def _build_record(payload: dict) -> SessionRecord:
         min(context_tokens / context_limit, 1.0) if context_limit > 0 else 0.0
     )
 
-    tools_used: list[str] = list(payload.get("tools_used") or [])
-    files_modified: list[str] = list(payload.get("files_modified") or [])
-    summary: str = str(payload.get("transcript_summary") or "")
+    tools_used: list[str] = list(
+        payload.get("tools_used") or facts.get("tools_used") or []
+    )
+    files_modified: list[str] = list(
+        payload.get("files_modified") or facts.get("files_modified") or []
+    )
+    summary: str = str(payload.get("transcript_summary") or facts.get("summary") or "")
+    tool_use_count = int(_safe_float(stats.get("tool_uses", 0))) or int(
+        facts.get("tool_use_count", 0)
+    )
 
     return SessionRecord(
         session_id=session_id,
@@ -367,7 +596,7 @@ def _build_record(payload: dict) -> SessionRecord:
         duration_seconds=duration_seconds,
         summary=summary,
         topics=[],
-        skills_used=[],
+        skills_used=list(facts.get("skills_used") or []),
         tools_used=tools_used,
         files_modified=files_modified,
         key_decisions=[],
@@ -378,7 +607,7 @@ def _build_record(payload: dict) -> SessionRecord:
         tags=[],
         metadata={
             "stop_reason": stop_reason,
-            "tool_use_count": int(_safe_float(stats.get("tool_uses", 0))),
+            "tool_use_count": tool_use_count,
         },
     )
 
@@ -398,6 +627,8 @@ def main() -> None:
     except json.JSONDecodeError as exc:
         logger.warning("session_lifecycle: Failed to parse Stop payload: %s", exc)
         sys.exit(0)
+    if not isinstance(payload, dict):
+        sys.exit(0)
 
     # Only process Stop events (empty hook_event_name means Claude Code
     # invoked the hook directly for the Stop event without setting the field)
@@ -407,8 +638,10 @@ def main() -> None:
     if hook_event and hook_event != "Stop":
         sys.exit(0)
 
+    tools_used: list[str] = []
     try:
         record = _build_record(payload)
+        tools_used = list(record.tools_used)
         mgr = SessionHistoryManager(data_dir=DATA_ROOT / "data")
         # Stop fires repeatedly and record_session overwrites by session_id,
         # so units must be merged forward or the next turn erases them.
@@ -443,7 +676,8 @@ def main() -> None:
     _try_record_journey_completion(
         palaces_dir=DATA_ROOT / "data" / "palaces",
         session_id=str(payload.get("session_id", "")),
-        tools_used=list(payload.get("tools_used") or []),
+        # From the record: the Stop payload never carries a tool list.
+        tools_used=tools_used,
     )
 
     sys.exit(0)

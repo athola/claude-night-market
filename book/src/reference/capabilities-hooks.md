@@ -486,11 +486,25 @@ Records skill execution completion and metrics.
 
 ## Conserve Hooks
 
+### `checkout_guard.py`
+**Type**: PreToolUse
+**Matcher**: `Edit|Write|MultiEdit|Bash`
+
+Adds one note when an edit, or a Bash command's leading `cd`, works in a
+different git checkout from the one the session started in, such as a
+worktree. Commands, skills and rules load from the session's checkout.
+The note says to read the target tree's own files. Once per foreign
+checkout per session. A Bash read of a missing
+`plugins/<p>/skills/<x>/` path gets the skill directories that exist
+there, which catches a skill renamed in the tree being edited. It never
+blocks and does not call git.
+
 ### `context_warning.py`
 **Type**: PreToolUse
-**Matcher**: `.*`
+**Matcher**: `Write|Edit|Bash|Skill|Agent|Task`
 
-Monitors context utilization and alerts at thresholds.
+Monitors context utilization and alerts at thresholds,
+once per session each time usage rises into a higher band.
 At EMERGENCY (80%+), directs Claude to delegate via
 `Skill(conserve:clear-context)`
 and a continuation agent rather than wrapping up.
@@ -527,9 +541,11 @@ after compaction.
 ### `tool_output_summarizer.py`
 **Type**: PostToolUse
 
-Monitors tool output sizes and warns about bloat.
-Helps maintain context efficiency by flagging
-oversized tool results.
+Warns once per band when accumulated tool output
+crosses 80% and then 100% of its 100KB threshold.
+Archives a single Bash or Grep result of 25,000+ chars
+that Claude Code did not already save.
+`scripts/context_retrieve.py` fetches it after `/clear`.
 
 ### `setup.sh`
 **Type**: Setup
@@ -567,7 +583,10 @@ them to the session ledger for later processing.
 ### `post_implementation_policy.py`
 **Type**: SessionStart
 
-Enforces documentation/test update requirements.
+Names the branch's changed-line count, and that no test file changed, when
+the branch is past 500 lines or untested. Points at
+`Skill(imbue:proof-of-work)` with a three-item checklist. Prints nothing on
+a fresh, small and tested, or unreadable branch, and for review agents.
 
 ### `session_complete_notify.py`
 **Type**: Stop, UserPromptSubmit
@@ -587,16 +606,21 @@ Injects security warnings as visible context when risky patterns detected.
 Context-aware: distinguishes actual code from documentation examples.
 
 ### `task_created_tracker.py`
-**Type**: TaskCreated
+**Type**: PostToolUse, TaskCreated, TaskCompleted
+**Matcher**: `TaskCreate|TaskUpdate`
 
-Tracks task creation for workflow completeness
-monitoring.
+Records each task's creation and completion in
+`.claude/state/tasks_<session>.jsonl`. A `TaskUpdate` to `completed` or
+`deleted` closes a task. `verify_workflow_complete.py` reads the ledger.
 
 ### `verify_workflow_complete.py`
 **Type**: Stop
 
-Shows the post-implementation checklist at the end of a turn that edited
-files. Turns that only read or answer show nothing.
+Prints one line when a turn edited code and ran no test command after the
+last edit. Turns that only read, only edit prose, or test their edits show
+nothing. When a turn ends with tasks still open in the ledger and made no
+task tool call, it names them, once per distinct set of open tasks. It
+never blocks.
 
 ---
 
@@ -805,8 +829,9 @@ session end.
 **Type**: PreToolUse
 
 Surfaces blast radius context when creating pull
-requests. Runs graph analysis to show affected
-components and risk scores.
+requests. Runs graph analysis and, when the overall
+risk is medium or high, shows the affected components
+and risk scores. A low-risk PR adds no context.
 
 ---
 

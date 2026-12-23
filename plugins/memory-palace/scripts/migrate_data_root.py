@@ -56,7 +56,6 @@ from memory_palace._vendored_leyline_sibling_plugins import (  # noqa: E402 - ne
 )
 from memory_palace.paths import persistent_root  # noqa: E402 - needs sys.path above
 
-DEFAULT_PLUGINS_DIR = Path.home() / ".claude" / "plugins"
 DEFAULT_PLUGIN = "memory-palace"
 
 #: Carried alongside ``data/``: the capture index sits under ``hooks/``
@@ -262,12 +261,15 @@ def apply_plan(plan: Plan) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     """Report the plan, and apply it only when asked."""
+    # Read at call time, not import: a module constant keeps the home that
+    # was current at import, after a caller or test has moved HOME.
+    default_plugins_dir = Path.home() / ".claude" / "plugins"
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
         "--plugins-dir",
         type=Path,
-        default=DEFAULT_PLUGINS_DIR,
-        help=f"Claude Code plugins directory (default: {DEFAULT_PLUGINS_DIR})",
+        default=default_plugins_dir,
+        help=f"Claude Code plugins directory (default: {default_plugins_dir})",
     )
     parser.add_argument(
         "--plugin",

@@ -402,55 +402,6 @@ class TestInvalidate:
         assert cache.get("kept_b") == 2
         assert len(list(cache.cache_dir.glob("*.json"))) == 2
 
-    @pytest.mark.parametrize(
-        ("key", "prefix"),
-        [("spec_parsing:plan", "spec_pars"), ("specs:x", "spec")],
-    )
-    def test_invalidate_prefix_shorter_than_category_drops_disk_entry(
-        self, tmp_path: Path, key: str, prefix: str
-    ) -> None:
-        """
-        GIVEN an entry whose category extends past the prefix
-        WHEN invalidate_prefix() is called with that shorter prefix
-        THEN get() misses instead of reloading the stale file from disk
-        """
-        cache = SpecKitCache(cache_dir=tmp_path / "cache")
-        cache.set(key, "OLD")
-
-        cache.invalidate_prefix(prefix)
-
-        assert cache.get(key) is None
-
-
-# ============================================================================
-# SpecKitCache.get_cache_stats
-# ============================================================================
-
-
-class TestGetCacheStats:
-    """Tests for cache statistics reporting."""
-
-    def test_empty_cache_stats(self, tmp_path: Path) -> None:
-        """Should return zeroed stats for an empty cache."""
-        cache = SpecKitCache(cache_dir=tmp_path / "cache")
-        stats = cache.get_cache_stats()
-        assert stats["memory_cache_size"] == 0
-        assert stats["file_cache_count"] == 0
-        assert stats["file_cache_size_bytes"] == 0
-        assert stats["file_cache_size_mb"] == 0.0
-        assert stats["cache_directory"] == str(tmp_path / "cache")
-
-    def test_populated_cache_stats(self, tmp_path: Path) -> None:
-        """Should accurately report counts and sizes after storing values."""
-        cache = SpecKitCache(cache_dir=tmp_path / "cache")
-        cache.set("a", {"data": "alpha"})
-        cache.set("b", {"data": "bravo"})
-        stats = cache.get_cache_stats()
-        assert stats["memory_cache_size"] == 2
-        assert stats["file_cache_count"] == 2
-        assert stats["file_cache_size_bytes"] > 0
-        assert isinstance(stats["file_cache_size_mb"], float)
-
 
 # ============================================================================
 # get_cache singleton
@@ -667,23 +618,6 @@ class TestCachedDecorator:
         finally:
             speckit.caching._cache_instance = original
 
-    def test_data_arg_not_found_in_args(self, tmp_path: Path) -> None:
-        """Should work without error when data_arg is not in args or kwargs."""
-        original = speckit.caching._cache_instance
-        try:
-            cache = SpecKitCache(cache_dir=tmp_path / "cache")
-            speckit.caching._cache_instance = cache
-
-            @cached(data_arg="nonexistent_param")
-            def func(x: int) -> int:
-                return x + 1
-
-            # data_arg "nonexistent_param" not in co_varnames or kwargs
-            # Should still work, just without data-specific keying
-            assert func(10) == 11
-        finally:
-            speckit.caching._cache_instance = original
-
 
 # ============================================================================
 # CacheManager
@@ -757,11 +691,6 @@ class TestCacheManager:
         with pytest.raises(ValueError, match="unknown_category"):
             CacheManager.cache_result("unknown_category")
 
-    def test_invalidate_unknown_category_raises(self) -> None:
-        """A typo in a category name raises instead of invalidating nothing."""
-        with pytest.raises(ValueError, match="spec_parsng"):
-            CacheManager.invalidate_category("spec_parsng")
-
     def test_cache_result_with_custom_key(self, tmp_path: Path) -> None:
         """Should pass custom key through to the decorator."""
         original = speckit.caching._cache_instance
@@ -775,46 +704,6 @@ class TestCacheManager:
 
             plan()
             assert cache.get("plan_generation:my.plan") == "planned"
-        finally:
-            speckit.caching._cache_instance = original
-
-    def test_invalidate_category_clears_only_that_category(
-        self, tmp_path: Path
-    ) -> None:
-        """Invalidating spec_parsing removes only spec_parsing entries."""
-        original = speckit.caching._cache_instance
-        try:
-            cache = SpecKitCache(cache_dir=tmp_path / "cache")
-            speckit.caching._cache_instance = cache
-            cache.set("spec_parsing:key_a", "spec_value")
-            cache.set("task_analysis:key_b", "task_value")
-            CacheManager.invalidate_category("spec_parsing")
-            assert cache.get("spec_parsing:key_a") is None
-            assert cache.get("task_analysis:key_b") == "task_value"
-        finally:
-            speckit.caching._cache_instance = original
-
-    def test_invalidate_category_reaches_entries_keyed_by_function_name(
-        self, tmp_path: Path
-    ) -> None:
-        """cache_result without a key still puts the entry under its category."""
-        original = speckit.caching._cache_instance
-        try:
-            cache = SpecKitCache(cache_dir=tmp_path / "cache")
-            speckit.caching._cache_instance = cache
-            calls: list[int] = []
-
-            @CacheManager.cache_result("spec_parsing")
-            def parse() -> str:
-                calls.append(1)
-                return "parsed"
-
-            parse()
-            parse()
-            assert len(calls) == 1
-            CacheManager.invalidate_category("spec_parsing")
-            parse()
-            assert len(calls) == 2
         finally:
             speckit.caching._cache_instance = original
 
@@ -922,3 +811,67 @@ def test_get_treats_non_utf8_cache_file_as_miss_and_removes_it(tmp_path) -> None
     path.write_bytes(b"\xff\xfe not utf8")
     assert cache.get("k", default="miss") == "miss"
     assert not path.exists()
+
+
+def test_cached_rejects_a_data_arg_that_names_no_parameter() -> None:
+    """A misspelled data_arg used to key every call alike and return the
+    first call's result for all of them.
+    """
+    with pytest.raises(ValueError, match="pth"):
+
+        @cached(ttl=60, data_arg="pth")
+        def upper(path: str) -> str:
+            return path.upper()
+
+
+def test_invalidate_with_an_empty_key_clears_only_that_key(tmp_path) -> None:
+    """An empty-string key is a key, not a request to clear everything."""
+    cache = SpecKitCache(cache_dir=tmp_path)
+    cache.set("", 0)
+    cache.set("k", 1)
+    cache.invalidate("")
+    assert cache.get("k") == 1
+
+
+class TestCachedDefaultKeyStability:
+    """The default key must mean the same call in every process (#1307)."""
+
+    def test_argument_whose_repr_carries_an_address_is_refused(
+        self, tmp_path: Path
+    ) -> None:
+        """Given an argument with the default object repr, the call raises.
+
+        That repr embeds ``id()``, so an equal call in another process gets a
+        different key and misses the cache without any error.
+        """
+        original = speckit.caching._cache_instance
+        try:
+            speckit.caching._cache_instance = SpecKitCache(cache_dir=tmp_path / "c")
+
+            class Opaque:
+                pass
+
+            @cached()
+            def func(thing: object) -> str:
+                return "value"
+
+            with pytest.raises(TypeError, match="data_arg"):
+                func(Opaque())
+        finally:
+            speckit.caching._cache_instance = original
+
+    def test_plain_values_still_key_on_the_call(self, tmp_path: Path) -> None:
+        """Given arguments with stable reprs, distinct calls stay distinct."""
+        original = speckit.caching._cache_instance
+        try:
+            speckit.caching._cache_instance = SpecKitCache(cache_dir=tmp_path / "c")
+
+            @cached()
+            def func(name: str, *, n: int = 0) -> str:
+                return f"{name}-{n}"
+
+            assert func("a", n=1) == "a-1"
+            assert func("b", n=1) == "b-1"
+            assert func("a", n=1) == "a-1"
+        finally:
+            speckit.caching._cache_instance = original

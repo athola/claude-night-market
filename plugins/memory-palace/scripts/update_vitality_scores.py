@@ -35,9 +35,12 @@ def _persist_queue(queue: dict[str, Any], queue_path: Path) -> None:
     queue_path.write_text(json.dumps(queue, indent=2) + "\n", encoding="utf-8")
 
 
-def _parse_mark(last_recomputed: str | None) -> dt.datetime | None:
+def _parse_mark(last_recomputed: str | dt.datetime | None) -> dt.datetime | None:
     if not last_recomputed:
         return None
+    if isinstance(last_recomputed, dt.datetime):
+        last = last_recomputed
+        return last if last.tzinfo else last.replace(tzinfo=dt.timezone.utc)
     try:
         last = dt.datetime.fromisoformat(str(last_recomputed).replace("Z", "+00:00"))
     except ValueError:
@@ -109,9 +112,12 @@ def decay_entries(
         state = payload.get("state", "")
         last_accessed = payload.get("last_accessed")
         if state == "probation" and last_accessed:
-            last_dt = dt.datetime.fromisoformat(last_accessed.replace("Z", "+00:00"))
+            last_dt = _parse_mark(last_accessed)
             overdue_days = 14
-            if (dt.datetime.now(dt.timezone.utc) - last_dt).days >= overdue_days:
+            if (
+                last_dt is not None
+                and (dt.datetime.now(dt.timezone.utc) - last_dt).days >= overdue_days
+            ):
                 queue["probation_overdue"].append(entry_id)
 
     metadata = data.setdefault("metadata", {})

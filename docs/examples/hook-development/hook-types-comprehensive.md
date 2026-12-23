@@ -316,7 +316,7 @@ for appropriate use cases
 
 ## Related Modules
 
-- **sdk-callbacks.md**: Full SDK implementation patterns
-- **security-patterns.md**: Security best practices for hooks
+- **common-patterns.md**: Full SDK implementation patterns
+- **security-essentials.md**: Security best practices for hooks
 - **performance-guidelines.md**: Detailed optimization techniques
 - **testing-hooks.md**: Thorough testing strategies

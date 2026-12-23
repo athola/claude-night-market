@@ -19,13 +19,13 @@ authentication, storage, and testing patterns.
 | Skill | Description | When to Use |
 |-------|-------------|-------------|
 | `service-registry` | Service discovery, rate limiting and quotas, telemetry | Managing external tool connections, consuming rate-limited APIs, logging tool usage |
-| `error-patterns` | Standardized error handling patterns | Production-grade error recovery |
+| `error-patterns` | Error classification at external-service boundaries | Recovering from a failed API or delegated call |
 | `damage-control` | Recovery protocols for broken agent state | Crash recovery, context overflow, merge conflicts |
 | `content-sanitization` | Sanitization for external content | Loading Issues, PRs, Discussions, or WebFetch results |
 | `markdown-formatting` | Line wrapping and style conventions | Generating or editing markdown prose |
 | `authentication-patterns` | Auth flow patterns | Handling API keys and OAuth |
 | `evaluation-framework` | Decision thresholds and utility-guided action selection | Building evaluation criteria or gating agent dispatch |
-| `progressive-loading` | Dynamic content loading | Lazy loading strategies |
+| `progressive-loading` | Module-loading contract and its validators | Wiring modules into a skill |
 | `risk-classification` | Inline 4-tier risk classification for agent tasks | Risk-based task routing with war-room escalation |
 | `stewardship` | Cross-cutting stewardship principles with five virtues (Care, Curiosity, Humility, Diligence, Foresight) | Working with project health, codebase improvement, or virtue-aligned development |
 | `testing-quality-standards` | Test quality guidelines and pytest configuration | Ensuring high-quality tests and standardized test configuration |
@@ -74,10 +74,10 @@ dependencies:
 Skill(leyline:error-patterns)
 
 # Provides:
-# - Structured error types
-# - Recovery strategies
-# - Logging standards
-# - User-friendly messages
+# - Four categories for external-service failures
+# - HTTP status and provider error mappings
+# - Recovery per category, with bounded retries
+# - Internal exceptions propagate rather than fall back
 ```
 
 ### Authentication Pattern

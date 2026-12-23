@@ -81,6 +81,8 @@ class SkillNode:
     # Raw SKILL.md text, read once by _discover_skills so that reference
     # extraction does not re-read every file (three reads per skill before).
     text: str = ""
+    # Parsed frontmatter, kept so the audit does not reparse it per check.
+    frontmatter: dict[str, Any] = field(default_factory=dict, compare=False)
 
     def __str__(self) -> str:
         """Return the canonical 'plugin:name' identifier."""
@@ -176,7 +178,11 @@ def _parse_frontmatter(text: str) -> dict[str, Any]:
     if _yaml is None:
         return {}
     try:
-        data = _yaml.safe_load(m.group(1))
+        # libyaml's loader when built in: same safe subset, several times faster.
+        if hasattr(_yaml, "CSafeLoader"):
+            data = _yaml.load(m.group(1), Loader=_yaml.CSafeLoader)
+        else:
+            data = _yaml.safe_load(m.group(1))
     except _yaml.YAMLError as exc:
         print(
             f"skill_graph: malformed YAML frontmatter ({exc})",
@@ -234,9 +240,21 @@ def _resolve_dep_to_skill_ref(
     return None
 
 
-def _fm_refs_from_text(text: str, default_plugin: str) -> set[tuple[str, str]]:
-    """Extract frontmatter dep refs from already-read SKILL.md text."""
-    fm = _parse_frontmatter(text)
+def _fm_refs(fm: dict[str, Any], default_plugin: str) -> set[tuple[str, str]]:
+    """Extract skill references declared in frontmatter dep arrays.
+
+    Two fields contribute, with different bare-name semantics:
+
+    - `dependencies:` -- bare names resolve to same-plugin sibling skills
+      (the canonical hub-loads-sibling pattern).
+    - `modules:` -- bare names refer to local module file basenames in
+      the skill's own ``modules/`` directory and are NOT skill refs.
+      Only fully-qualified ``plugin:name`` entries in this field
+      contribute edges.
+
+    File-path entries (e.g. ``modules/usage.md``) are filtered out
+    everywhere.
+    """
     refs: set[tuple[str, str]] = set()
     for field_name, allow_bare in _FRONTMATTER_DEP_FIELDS:
         items = fm.get(field_name) or []
@@ -273,6 +291,7 @@ def _discover_skills(plugins_root: Path) -> list[SkillNode]:
                 description=description,
                 role=role,
                 text=text,
+                frontmatter=fm,
             )
         )
     return nodes
@@ -302,7 +321,7 @@ def build_graph(plugins_root: Path) -> SkillGraph:
         # Inline Skill() refs, from the text _discover_skills already read.
         inline_refs = _refs_from_text(node.text)
         # Frontmatter declarative deps. Bare names resolve to same-plugin.
-        fm_refs = _fm_refs_from_text(node.text, default_plugin=node.plugin)
+        fm_refs = _fm_refs(node.frontmatter, default_plugin=node.plugin)
         # Merge: inline refs may have None plugin (unqualified, ignored
         # below). Frontmatter refs always have a concrete plugin.
         all_refs: set[tuple[str | None, str]] = set(inline_refs)
@@ -314,18 +333,21 @@ def build_graph(plugins_root: Path) -> SkillGraph:
     return graph
 
 
-def rank_hubs(graph: SkillGraph, top_n: int = 10) -> list[tuple[str, int]]:
-    """Return top-N skills by inbound reference count, descending."""
-    counts = [(key, len(srcs)) for key, srcs in graph.inbound.items()]
+def _rank(adjacency: dict[str, set[str]], top_n: int) -> list[tuple[str, int]]:
+    """Return top-N keys by neighbour count, descending, ties by key."""
+    counts = [(key, len(neighbours)) for key, neighbours in adjacency.items()]
     counts.sort(key=lambda x: (-x[1], x[0]))
     return counts[:top_n]
+
+
+def rank_hubs(graph: SkillGraph, top_n: int = 10) -> list[tuple[str, int]]:
+    """Return top-N skills by inbound reference count, descending."""
+    return _rank(graph.inbound, top_n)
 
 
 def rank_orchestrators(graph: SkillGraph, top_n: int = 10) -> list[tuple[str, int]]:
     """Return top-N skills by outbound reference count, descending."""
-    counts = [(key, len(dsts)) for key, dsts in graph.outbound.items()]
-    counts.sort(key=lambda x: (-x[1], x[0]))
-    return counts[:top_n]
+    return _rank(graph.outbound, top_n)
 
 
 def detect_isolates(graph: SkillGraph) -> list[str]:
@@ -377,6 +399,11 @@ MIN_UTILITY_CONSUMERS = 2
 UTILITY_GRACE_DAYS = 30
 
 
+# --follow walks the whole history for one path; a pre-commit run must
+# not wait on it indefinitely.
+GIT_TIMEOUT_S = 30
+
+
 def _git_added_at(skill_md: Path) -> datetime | None:
     """When git first saw ``skill_md``, or None when git cannot say.
 
@@ -399,9 +426,13 @@ def _git_added_at(skill_md: Path) -> datetime | None:
             capture_output=True,
             text=True,
             check=False,
+            timeout=GIT_TIMEOUT_S,
         )
     except FileNotFoundError:
         sys.stderr.write("skill_graph: git unavailable; skill ages are unknown\n")
+        return None
+    except subprocess.TimeoutExpired:
+        sys.stderr.write(f"skill_graph: git log timed out for {skill_md}\n")
         return None
     if log.returncode != 0:
         sys.stderr.write(f"skill_graph: git log failed: {log.stderr.strip()}\n")
@@ -444,19 +475,21 @@ def detect_unearned_utilities(
             _PARADIGM_PREFIX
         ):
             continue
-        if "fold_back_exception" in _parse_frontmatter(node.text):
+        if "fold_back_exception" in node.frontmatter:
+            continue
+        # Count consumers before dating: git log --follow is the costly
+        # step, and a skill with enough consumers passes at any age.
+        mention = re.compile(rf"(?<![\w-]){re.escape(key)}(?![\w-])")
+        consumers = len(graph.inbound.get(key, ())) + sum(
+            1 for text in prose if mention.search(text)
+        )
+        if consumers >= MIN_UTILITY_CONSUMERS:
             continue
         added = added_at(node.path)
         if added is None:
             undated += 1
             continue
-        if (now - added).days < UTILITY_GRACE_DAYS:
-            continue
-        mention = re.compile(rf"(?<![\w-]){re.escape(key)}(?![\w-])")
-        consumers = len(graph.inbound.get(key, ())) + sum(
-            1 for text in prose if mention.search(text)
-        )
-        if consumers < MIN_UTILITY_CONSUMERS:
+        if (now - added).days >= UTILITY_GRACE_DAYS:
             unearned.append(key)
     if undated:
         sys.stderr.write(
@@ -583,6 +616,15 @@ def generate_report(plugins_root: Path, top_n: int = 10) -> dict:
     }
 
 
+def _append_section(lines: list[str], header: str, items: list[str]) -> None:
+    """Append a blank line, ``header`` and indented ``items``, if any."""
+    if not items:
+        return
+    lines.append("")
+    lines.append(header)
+    lines.extend(f"  {item}" for item in items)
+
+
 def _format_text_report(report: dict) -> str:
     """Render a JSON-shaped report as a human-readable text block."""
     lines: list[str] = []
@@ -610,39 +652,33 @@ def _format_text_report(report: dict) -> str:
     lines.append("Top orchestrators (outbound references):")
     for o in report["orchestrators"]:
         lines.append(f"  {o['skill']:50s} -> {o['outbound']}")
-    if report["isolates"]:
-        lines.append("")
-        lines.append(f"Isolates -- no entry path ({len(report['isolates'])}):")
-        for i in report["isolates"]:
-            lines.append(f"  {i}")
-    if report["uncalled_libraries"]:
-        lines.append("")
-        lines.append(
-            f"Uncalled libraries -- role: library, zero inbound "
-            f"({len(report['uncalled_libraries'])}):"
-        )
-        for u in report["uncalled_libraries"]:
-            lines.append(f"  {u}")
-    if report["unearned_utilities"]:
-        lines.append("")
-        lines.append(
-            f"Utility skills short of {MIN_UTILITY_CONSUMERS} consumers after "
-            f"{UTILITY_GRACE_DAYS} days ({len(report['unearned_utilities'])}):"
-        )
-        for u in report["unearned_utilities"]:
-            lines.append(f"  {u}")
+    isolates = report["isolates"]
+    _append_section(lines, f"Isolates -- no entry path ({len(isolates)}):", isolates)
+    uncalled = report["uncalled_libraries"]
+    _append_section(
+        lines,
+        f"Uncalled libraries -- role: library, zero inbound ({len(uncalled)}):",
+        uncalled,
+    )
+    unearned = report["unearned_utilities"]
+    _append_section(
+        lines,
+        f"Utility skills short of {MIN_UTILITY_CONSUMERS} consumers after "
+        f"{UTILITY_GRACE_DAYS} days ({len(unearned)}):",
+        unearned,
+    )
     bugs = report["dangling_refs"]["bugs"]
-    if bugs:
-        lines.append("")
-        lines.append(f"Dangling references -- BUGS ({len(bugs)}):")
-        for d in bugs:
-            lines.append(f"  {d['source']} -> {d['target']}")
+    _append_section(
+        lines,
+        f"Dangling references -- BUGS ({len(bugs)}):",
+        [f"{d['source']} -> {d['target']}" for d in bugs],
+    )
     ext = report["dangling_refs"]["external"]
-    if ext:
-        lines.append("")
-        lines.append(f"Dangling references -- external plugins ({len(ext)}):")
-        for d in ext:
-            lines.append(f"  {d['source']} -> {d['target']}")
+    _append_section(
+        lines,
+        f"Dangling references -- external plugins ({len(ext)}):",
+        [f"{d['source']} -> {d['target']}" for d in ext],
+    )
     return "\n".join(lines)
 
 

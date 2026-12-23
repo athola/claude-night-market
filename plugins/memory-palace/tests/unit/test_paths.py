@@ -34,6 +34,14 @@ from memory_palace.paths import (
 )
 
 
+def _plugin(path: Path, *, src: bool = True) -> Path:
+    """Make ``path`` a plugin directory: a manifest dir, and ``src`` if asked."""
+    (path / ".claude-plugin").mkdir(parents=True, exist_ok=True)
+    if src:
+        (path / "src").mkdir(exist_ok=True)
+    return path
+
+
 @pytest.fixture(autouse=True)
 def _no_host_data_dir(monkeypatch: pytest.MonkeyPatch) -> None:
     """Clear the host's data variable so derivation is what gets tested.
@@ -338,9 +346,8 @@ class TestSharedResolverIsActuallyUsed:
         ``plugins/cache/<marketplace>/<name>/<version>/src``.
         """
         marketplace = tmp_path / "plugins" / "cache" / "claude-night-market"
-        (marketplace / "leyline" / "1.9.18" / "src").mkdir(parents=True)
-        plugin_root = marketplace / "memory-palace" / "1.9.18"
-        plugin_root.mkdir(parents=True)
+        _plugin(marketplace / "leyline" / "1.9.18")
+        plugin_root = _plugin(marketplace / "memory-palace" / "1.9.18", src=False)
 
         assert _leyline_src(plugin_root) == (marketplace / "leyline" / "1.9.18" / "src")
 
@@ -352,9 +359,8 @@ class TestSharedResolverIsActuallyUsed:
         """
         marketplace = tmp_path / "plugins" / "cache" / "claude-night-market"
         for version in ("1.9.9", "1.9.17"):
-            (marketplace / "leyline" / version / "src").mkdir(parents=True)
-        plugin_root = marketplace / "memory-palace" / "1.9.17"
-        plugin_root.mkdir(parents=True)
+            _plugin(marketplace / "leyline" / version)
+        plugin_root = _plugin(marketplace / "memory-palace" / "1.9.17", src=False)
 
         assert _leyline_src(plugin_root) == (marketplace / "leyline" / "1.9.17" / "src")
 
@@ -367,9 +373,8 @@ class TestSharedResolverIsActuallyUsed:
         """
         marketplace = tmp_path / "plugins" / "cache" / "claude-night-market"
         for version in ("1.10.0", "1.10.1-rc1"):
-            (marketplace / "leyline" / version / "src").mkdir(parents=True)
-        plugin_root = marketplace / "memory-palace" / "1.10.0"
-        plugin_root.mkdir(parents=True)
+            _plugin(marketplace / "leyline" / version)
+        plugin_root = _plugin(marketplace / "memory-palace" / "1.10.0", src=False)
 
         assert _leyline_src(plugin_root) == (
             marketplace / "leyline" / "1.10.1-rc1" / "src"
@@ -382,8 +387,7 @@ class TestSharedResolverIsActuallyUsed:
         WHEN the source is located
         THEN None is returned, so no non-existent path joins sys.path.
         """
-        plugin_root = tmp_path / "plugins" / "memory-palace"
-        plugin_root.mkdir(parents=True)
+        plugin_root = _plugin(tmp_path / "plugins" / "memory-palace", src=False)
 
         assert _leyline_src(plugin_root) is None
 
@@ -409,3 +413,20 @@ class TestSharedResolverIsActuallyUsed:
             / "data"
             / "memory-palace-claude-night-market"
         )
+
+    def test_a_leftover_directory_without_a_manifest_is_skipped(
+        self, tmp_path: Path
+    ) -> None:
+        """GIVEN a real leyline 1.9.17 and a stray 1.99.0 holding only src.
+
+        WHEN the source is located
+        THEN the installed plugin wins: a directory with no
+        ``.claude-plugin`` manifest is not an install, however high its
+        version reads.
+        """
+        marketplace = tmp_path / "plugins" / "cache" / "claude-night-market"
+        _plugin(marketplace / "leyline" / "1.9.17")
+        (marketplace / "leyline" / "1.99.0" / "src").mkdir(parents=True)
+        plugin_root = _plugin(marketplace / "memory-palace" / "1.9.17", src=False)
+
+        assert _leyline_src(plugin_root) == (marketplace / "leyline" / "1.9.17" / "src")

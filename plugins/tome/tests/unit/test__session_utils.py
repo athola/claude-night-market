@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -105,3 +106,34 @@ class TestLoadActiveSession:
         (sessions_dir / "s1.json").write_text(json.dumps(data))
         result = load_active_session(sessions_dir)
         assert result == ("unknown", 1)
+
+
+def _write(path: Path, data: object, mtime: int) -> None:
+    path.write_text(json.dumps(data), encoding="utf-8")
+    os.utime(path, (mtime, mtime))
+
+
+@pytest.mark.unit
+def test_an_older_active_session_behind_a_newer_completed_one_is_found(
+    tmp_path: Path,
+) -> None:
+    _write(tmp_path / "old.json", {"status": "active", "topic": "older"}, 1000)
+    _write(tmp_path / "new.json", {"status": "complete", "topic": "newer"}, 2000)
+    assert load_active_session(tmp_path) == ("older", 0)
+
+
+@pytest.mark.unit
+def test_a_corrupt_newest_file_does_not_hide_an_active_session(
+    tmp_path: Path,
+) -> None:
+    _write(tmp_path / "old.json", {"status": "active", "topic": "older"}, 1000)
+    (tmp_path / "new.json").write_text("{broken", encoding="utf-8")
+    os.utime(tmp_path / "new.json", (2000, 2000))
+    assert load_active_session(tmp_path) == ("older", 0)
+
+
+@pytest.mark.unit
+def test_the_newest_active_session_wins(tmp_path: Path) -> None:
+    _write(tmp_path / "a.json", {"status": "active", "topic": "a"}, 1000)
+    _write(tmp_path / "b.json", {"status": "active", "topic": "b"}, 2000)
+    assert load_active_session(tmp_path) == ("b", 0)

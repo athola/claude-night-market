@@ -640,6 +640,24 @@ class TestValidateSkills:
         )
 
     @pytest.mark.unit
+    def test_a_dash_run_in_a_value_does_not_hide_later_fields(
+        self, tmp_path: Path
+    ) -> None:
+        """A --- inside a description leaves the name after it visible."""
+        pd = _make_plugin(
+            tmp_path, {"name": "my-plugin", "skills": ["./skills/my-skill"]}
+        )
+        sd = pd / "skills" / "my-skill"
+        sd.mkdir(parents=True)
+        (sd / "SKILL.md").write_text(
+            "---\ndescription: before --- after\nname: my-skill\n---\n\n# Content\n"
+        )
+        v = PluginValidator(pd)
+        v._validate_plugin_json_exists()
+        v._validate_skills()
+        assert not any("missing 'name'" in i for i in v.issues["warnings"])
+
+    @pytest.mark.unit
     def test_skill_missing_name_adds_warning(self, tmp_path: Path) -> None:
         """Skill without name in frontmatter adds a warning."""
         pd = _make_plugin(
@@ -969,3 +987,39 @@ def test_validator_never_shells_out_to_check_workflow_syntax(
     validator.validate()
     joined = " ".join(validator.issues["critical"] + validator.issues["warnings"])
     assert "workflow" not in joined.lower()
+
+
+class TestDotPrefixedPaths:
+    """Only a leading ``./`` is dropped from a plugin.json path.
+
+    ``str.lstrip("./")`` strips a character set, so ``./.extra/x`` lost the
+    dot of ``.extra`` and the validator looked for ``extra/x``.
+    """
+
+    def test_skill_in_dot_directory_is_found(self, tmp_path: Path) -> None:
+        """Scenario: a skill path under a dot directory resolves as written."""
+        plugin = _make_plugin(tmp_path, {"name": "myplugin", "skills": []})
+        skill = plugin / ".extra" / "my-skill"
+        skill.mkdir(parents=True)
+        (skill / "SKILL.md").write_text("---\nname: my-skill\n---\nbody\n")
+        validator = _make_validator(
+            plugin, {"name": "myplugin", "skills": ["./.extra/my-skill"]}
+        )
+
+        validator._validate_paths()
+
+        assert not any("not found" in c for c in validator.issues["critical"])
+
+    def test_hooks_file_in_dot_directory_is_found(self, tmp_path: Path) -> None:
+        """Scenario: a hooks path under a dot directory resolves as written."""
+        plugin = _make_plugin(tmp_path, {"name": "myplugin"})
+        hooks = plugin / ".config" / "hooks.json"
+        hooks.parent.mkdir()
+        hooks.write_text("{}")
+        validator = _make_validator(
+            plugin, {"name": "myplugin", "hooks": "./.config/hooks.json"}
+        )
+
+        validator._validate_paths()
+
+        assert not any("not found" in c for c in validator.issues["critical"])

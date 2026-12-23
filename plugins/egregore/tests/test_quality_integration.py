@@ -9,7 +9,6 @@ from conventions import (
     calculate_verdict,
     check_conventions,
     conventions_for_step,
-    filter_steps,
     load_codex,
 )
 from manifest import Manifest
@@ -73,19 +72,6 @@ class TestFullQualityFlow:
         findings = check_conventions([clean_file], grep_convs)
         verdict = calculate_verdict(findings)
         assert verdict.status == "pass"
-
-    def test_quality_config_skip_works(self) -> None:
-        """Work item can skip quality steps."""
-        all_steps = [
-            "code-review",
-            "unbloat",
-            "code-refinement",
-            "update-tests",
-            "update-docs",
-        ]
-        config = {"skip": ["unbloat", "code-refinement"]}
-        steps = filter_steps(all_steps, config)
-        assert steps == ["code-review", "update-tests", "update-docs"]
 
     def test_manifest_quality_config_roundtrip(self, tmp_path: Path) -> None:
         """Quality config survives manifest save/load cycle."""

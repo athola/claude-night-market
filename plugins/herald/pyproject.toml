@@ -7,7 +7,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "herald-dev"
-version = "1.10.6"
+version = "1.11.0"
 description = "Standalone notification system for Claude Code plugins"
 authors = [
     {name = "Alex Thola", email = "alexthola@gmail.com"}
@@ -61,7 +61,7 @@ disallow_untyped_defs = true
 minversion = "8.0"
 testpaths = ["tests"]
 pythonpath = ["scripts"]
-addopts = "-v --cov=scripts --cov=hooks --cov-report=term-missing"
+addopts = "-v --strict-markers --cov=scripts --cov=hooks --cov-report=term-missing"
 markers = [
     "unit: Unit tests",
 ]

@@ -31,7 +31,7 @@ def _run(command: AbstractCLI, work: Callable[[], Any]) -> CLIResult:
     """
     try:
         return CLIResult(success=True, data=work())
-    except (FileNotFoundError, OSError, ValueError) as exc:
+    except (OSError, ValueError) as exc:
         return CLIResult(success=False, error=str(exc))
     except Exception:
         logging.getLogger(__name__).exception(

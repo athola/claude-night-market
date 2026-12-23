@@ -22,7 +22,9 @@ import context_scanner as cs  # noqa: E402 - sys.path extended above to reach sc
 from context_scanner.import_graph import (  # noqa: E402 - sys.path extended above
     _resolve_relative_python,
 )
+from context_scanner.models import EnvVarInfo, ScanResult, SchemaModel  # noqa: E402 - sys.path extended above
 from context_scanner.renderers import render_section  # noqa: E402 - sys.path extended above
+from context_scanner.renderers.wiki import classify_topics  # noqa: E402 - sys.path extended above
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -369,6 +371,28 @@ class TestNodeDetector:
         """Absence is reported as None rather than an empty ecosystem row."""
         result = cs.detect_node(tmp_path)
         assert result is None
+
+    def test_non_object_package_json_returns_none(self, tmp_path: Path) -> None:
+        """A manifest whose top level is not an object is not a Node project."""
+        (tmp_path / "package.json").write_text("[1, 2]")
+        assert cs.detect_node(tmp_path) is None
+
+    def test_malformed_dependency_entries_are_skipped(self, tmp_path: Path) -> None:
+        """Wrong-typed maps and versions are dropped, the rest is still read."""
+        (tmp_path / "package.json").write_text(
+            json.dumps(
+                {
+                    "dependencies": {"express": "^4.0.0", "bad": 3},
+                    "devDependencies": ["typescript"],
+                    "main": 7,
+                    "bin": {"cli": "bin/cli.js", "odd": None},
+                }
+            )
+        )
+        result = cs.detect_node(tmp_path)
+        assert result is not None
+        assert [d.name for d in result.dependencies] == ["express"]
+        assert [e.path for e in result.entry_points] == ["bin/cli.js"]
 
 
 class TestRustDetector:
@@ -1709,3 +1733,29 @@ class TestScanDirectoryStructure:
         (tmp_path / "src" / "main.py").write_text("x = 1\n")
         result = cs._scan_directory_structure(tmp_path)
         assert result.ecosystems == []
+
+
+class TestClassifyTopicsDedups:
+    """Each topic lists every file once, sorted, however often it was seen."""
+
+    def test_repeated_files_appear_once_per_topic(self) -> None:
+        """Duplicated schemas, env vars and hot files collapse to one entry."""
+        result = ScanResult(
+            project_name="demo",
+            total_files=3,
+            hot_files=["src/auth/login.py", "src/auth/login.py", "src/db/models.py"],
+            env_vars=[
+                EnvVarInfo(name="A", file="settings.py"),
+                EnvVarInfo(name="B", file="settings.py"),
+            ],
+            schemas=[
+                SchemaModel(name="User", file="src/db/models.py"),
+                SchemaModel(name="Team", file="src/db/models.py"),
+            ],
+        )
+        topics = classify_topics(result)
+        assert topics["auth"] == ["src/auth/login.py"]
+        assert topics["config"] == ["settings.py"]
+        assert topics["database"] == ["src/db/models.py"]
+        for files in topics.values():
+            assert files == sorted(set(files))

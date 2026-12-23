@@ -91,7 +91,7 @@ class MemoryPalaceManager:
                 return data
         except FileNotFoundError:
             return {}
-        except (json.JSONDecodeError, PermissionError, OSError) as e:
+        except (json.JSONDecodeError, OSError) as e:
             sys.stderr.write(
                 f"palace_manager: failed to load config {self.config_path}: {e}\n"
             )

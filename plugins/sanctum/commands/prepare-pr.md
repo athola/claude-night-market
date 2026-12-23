@@ -286,7 +286,8 @@ The command orchestrates these commands/skills in sequence:
 6. **Quality Gates** - Format, lint, test commands
 
 ### Phase 2: Code Review
-7. **superpowers:receiving-code-review** - Automated review
+7. **Code review** - `superpowers:receiving-code-review` if superpowers is
+   installed, otherwise `/sanctum:pr-review --local`
 
 ### Phase 3: Synthesis
 8. **sanctum:pr-prep** - PR template generation
@@ -390,6 +391,6 @@ Solution: Check file permissions, provide alternative path
 
 ## See Also
 
-- `/slop-scan` - Direct AI slop detection (scribe plugin)
+- `Skill(scribe:slop-detector)` - Direct AI slop detection (scribe plugin)
 - `/doc-polish` - Interactive documentation cleanup (scribe plugin)
 - `/pr-review` - Review existing PRs with documentation quality checks

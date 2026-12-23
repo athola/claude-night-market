@@ -23,8 +23,8 @@ Analyze a codebase and produce `.gauntlet/knowledge.json`.
 1. Discover source files via Glob (skip tests, configs, generated)
 2. Run AST extraction:
    ```bash
-   python3 plugins/gauntlet/scripts/extractor.py <target-dir> \
-     --output .gauntlet/knowledge.json
+   python3 ${CLAUDE_PLUGIN_ROOT}/scripts/extractor.py <target-dir> \
+     --output .gauntlet
    ```
 3. Enrich entries: read source files and enhance detail with
    business logic, data flow, and architectural context

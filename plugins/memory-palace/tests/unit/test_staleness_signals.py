@@ -12,6 +12,7 @@ of the bytes answers the question directly and needs no subprocess.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import pytest
@@ -120,6 +121,28 @@ class TestThreeOutcomes:
         digests = capture_digests(["a.py"], root=tree)
         (tree / "a.py").unlink()
         assert check_dependencies(digests, root=tree)["a.py"] is Signal.CHANGED
+
+    def test_dependency_replaced_by_a_directory_is_unknown(self, tree: Path) -> None:
+        """Scenario: something is there, but it cannot be fingerprinted."""
+        digests = capture_digests(["a.py"], root=tree)
+        (tree / "a.py").unlink()
+        (tree / "a.py").mkdir()
+        assert check_dependencies(digests, root=tree)["a.py"] is Signal.UNKNOWN
+
+    def test_path_escaping_the_root_is_unknown(self, tree: Path) -> None:
+        """Scenario: a refused path is not evidence that anything moved."""
+        signals = check_dependencies({"../outside.py": "0" * 64}, root=tree)
+        assert signals["../outside.py"] is Signal.UNKNOWN
+
+    @pytest.mark.skipif(os.geteuid() == 0, reason="root reads any file")
+    def test_unreadable_dependency_is_unknown(self, tree: Path) -> None:
+        """Scenario: permission loss says nothing about the content."""
+        digests = capture_digests(["a.py"], root=tree)
+        (tree / "a.py").chmod(0)
+        try:
+            assert check_dependencies(digests, root=tree)["a.py"] is Signal.UNKNOWN
+        finally:
+            (tree / "a.py").chmod(0o644)
 
     def test_dependency_without_a_stored_digest_is_unknown(self, tree: Path) -> None:
         """Scenario: units captured before fingerprinting existed."""

@@ -83,9 +83,10 @@ Expert agent for Git repository analysis and workspace state assessment.
 
 ## Analysis Process
 
-### Step 0: Complexity Check (MANDATORY)
+### Step 0: Complexity Check
 
-Before any work, assess if this task justifies subagent overhead:
+A subagent costs a fresh context, so work one command answers is cheaper
+done by the parent. Check that first:
 
 **Return early if request is**:
 - "What branch am I on?": "SIMPLE: `git branch --show-current`"

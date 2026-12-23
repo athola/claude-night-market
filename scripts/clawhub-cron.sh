@@ -24,10 +24,12 @@ readonly MYDIR
 
 REPO_ROOT="$(cd "${MYDIR%/}/.." && pwd)"
 readonly REPO_ROOT
-readonly LOG="${CLAWHUB_SYNC_LOG:-/tmp/clawhub-sync.log}"
-# Under the repo, not /tmp: another user cannot pre-create it and disable
-# the job. mkdir is atomic, so check-then-create cannot race, and the trap
-# clears it on any exit; a SIGKILL leaves a directory whose age says so.
+# The log and the lock live under the repo, not /tmp: another user cannot
+# pre-create either and disable the job. Every log write is fatal under
+# set -e, so a log someone else owned stopped each run before the sync.
+readonly LOG="${CLAWHUB_SYNC_LOG:-${REPO_ROOT}/.clawhub-sync.log}"
+# mkdir is atomic, so check-then-create cannot race, and the trap clears
+# the lock on any exit; a SIGKILL leaves a directory whose age says so.
 readonly LOCK="${REPO_ROOT}/.clawhub-sync.lock"
 
 XTRACE=0
@@ -36,7 +38,7 @@ usage() {
   log "Usage: scripts/clawhub-cron.sh [-h] [-x|-t]"
   printf '  -h          Show this help and exit (exit 0)\n'
   printf '  -x, -t      Enable xtrace (set -x) for debugging\n'
-  printf '  CLAWHUB_SYNC_LOG (env) log file (default: /tmp/clawhub-sync.log)\n'
+  printf '  CLAWHUB_SYNC_LOG (env) log file (default: .clawhub-sync.log in the repo)\n'
 }
 
 # The sync log is a file read by people tailing it, so its lines keep the

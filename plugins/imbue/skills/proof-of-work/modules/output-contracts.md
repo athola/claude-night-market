@@ -157,16 +157,10 @@ The contract validator checks these rules in order:
 
 ## Retry Protocol
 
-When validation fails:
-
-1. Validator produces a specific failure message listing
-   every missing element.
-2. Failure message is prepended to a retry prompt that
-   includes the original task.
-3. Agent retries with the specific feedback.
-4. Retry count is tracked against `retry_budget`.
-5. If budget exhausted, failure is escalated to the
-   parent with the validation detail.
+A failed validation is retried with the validator's
+feedback, up to `retry_budget`, then escalated to the
+parent. The prompt templates and the escalation report
+are in [retry-protocol.md](retry-protocol.md).
 
 ## Integration Points
 

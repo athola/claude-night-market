@@ -193,13 +193,12 @@ Uses the same evaluation framework:
 
 ### With knowledge-locator
 
-Extends search to include review-chamber:
+The palace search does not read project palaces. Read a chamber with
+`review-room export` and search its markdown:
 
 ```bash
-python scripts/palace_manager.py search "authentication" \
-  --palace project-name \
-  --room review-chamber \
-  --type semantic
+python scripts/memory_palace_cli.py review-room export \
+  --palace <project-palace-id> --room decisions | grep -i authentication
 ```
 
 ## Evaluation Rubric
@@ -267,5 +266,5 @@ python scripts/palace_manager.py search "authentication" \
       `palace_location`, and at least one `tag`
 - [ ] Bidirectional links added between the new entry and any related
       existing palace rooms after capture
-- [ ] `palace_manager.py search "<topic>"` returns the captured entry
-      when queried by its tags or content after storage
+- [ ] `memory_palace_cli.py review-room export --palace <id>` prints
+      the captured entry after storage

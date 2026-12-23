@@ -244,13 +244,13 @@ _CHILD_PROC_CHAINS = frozenset(
 )
 
 
+_ALWAYS_SHELL_CHAINS = frozenset({"os.system", "os.popen"})
+
+
 def _detect_PY04(call: ast.Call, ctx: _Context) -> None:
     """Child-process call with shell-mode flag. CWE-78."""
     chain = _attr_chain(call.func)
     if chain not in _CHILD_PROC_CHAINS:
-        return
-    shell_kw = _kw_value(call, "shell")
-    if shell_kw is None or not _is_constant_true(shell_kw):
         return
     # A constant command string has nothing to inject; only a built one
     # (f-string, concatenation, a variable) is the CWE-78 case.
@@ -259,14 +259,31 @@ def _detect_PY04(call: ast.Call, ctx: _Context) -> None:
         and isinstance(call.args[0], ast.Constant)
         and isinstance(call.args[0].value, str)
     )
+    severity: Severity
+    if chain in _ALWAYS_SHELL_CHAINS:
+        # These take no shell keyword: the shell is always on.
+        severity = "LOW" if constant else "HIGH"
+        signal = f"{chain}(...) runs its command through a shell"
+    else:
+        shell_kw = _kw_value(call, "shell")
+        if shell_kw is None or _is_constant_false(shell_kw):
+            return
+        if _is_constant_true(shell_kw):
+            severity = "LOW" if constant else "HIGH"
+            signal = f"{chain}(..., shell-mode flag set true)"
+        else:
+            # shell=flag is on whenever flag is truthy; the scanner cannot
+            # tell which, so it reports the call below HIGH.
+            severity = "LOW" if constant else "MEDIUM"
+            signal = f"{chain}(..., shell-mode flag set from a non-literal)"
     ctx.add(
         FindingSpec(
             node=call,
             id_="PY04",
-            severity="LOW" if constant else "HIGH",
+            severity=severity,
             cwe="CWE-78",
             ssdf="PW.5.1",
-            signal=f"{chain}(..., shell-mode flag set true)",
+            signal=signal,
             proposal=(
                 "Pass an argv list and remove the shell-mode keyword. If the "
                 "shell is genuinely required, validate the command with "

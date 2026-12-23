@@ -76,7 +76,7 @@ class TestPhase2SkillPerformanceAnalysis:
             "skill": "test-plugin:my-skill",
             "outcome": "failure",
             "timestamp": "2099-01-01T00:00:00",
-            "metrics": {"stability_gap": 0.5},
+            "continual_metrics": {"stability_gap": 0.5},
         }
         (log_dir / "test.jsonl").write_text(json.dumps(log_entry) + "\n")
 
@@ -127,13 +127,19 @@ class TestPhase2SkillPerformanceAnalysis:
         log_dir = tmp_path / "logs"
         log_dir.mkdir()
 
-        entry = {
-            "skill": "test-plugin:wobbly",
-            "outcome": "success",
-            "timestamp": "2099-01-01T00:00:00",
-            "metrics": {"stability_gap": 0.6},
-        }
-        (log_dir / "test.jsonl").write_text(json.dumps(entry) + "\n")
+        lines = [
+            json.dumps(
+                {
+                    "skill": "test-plugin:wobbly",
+                    "outcome": outcome,
+                    "timestamp": f"2099-01-01T00:00:0{n}",
+                }
+            )
+            for n, outcome in enumerate(
+                ["failure", "success", "failure", "failure", "success"]
+            )
+        ]
+        (log_dir / "test.jsonl").write_text("\n".join(lines) + "\n")
 
         analyzer = PerformanceAnalyzer(log_dir=log_dir)
         result = analyzer.analyze_plugin("test-plugin", days=365000)

@@ -114,7 +114,7 @@ _SYNTHETIC_SESSION_PREFIXES: tuple[str, ...] = (
 )
 
 
-def _is_synthetic_session(entry: dict[str, Any]) -> bool:
+def is_synthetic_session(entry: dict[str, Any]) -> bool:
     """Return True if a log entry is from a synthetic harness.
 
     Filters out test runs and dogfood data so production aggregation
@@ -126,6 +126,43 @@ def _is_synthetic_session(entry: dict[str, Any]) -> bool:
     if not session_id:
         return False
     return any(session_id.startswith(p) for p in _SYNTHETIC_SESSION_PREFIXES)
+
+
+def _read_log_file(
+    log_file: Path, cutoff: datetime, include_synthetic: bool
+) -> list[dict[str, Any]]:
+    """Return the entries in one JSONL log written at or after ``cutoff``.
+
+    A malformed line is skipped, not the whole file. An unreadable file
+    is reported and contributes nothing.
+    """
+    entries: list[dict[str, Any]] = []
+    try:
+        with open(log_file) as f:
+            for line in f:
+                if not line.strip():
+                    continue
+                try:
+                    entry = json.loads(line)
+                    entry_time = datetime.fromisoformat(entry["timestamp"])
+                    if entry_time.tzinfo is None:
+                        entry_time = entry_time.replace(tzinfo=timezone.utc)
+                    if entry_time < cutoff:
+                        continue
+                    if not include_synthetic and is_synthetic_session(entry):
+                        continue
+                    entries.append(entry)
+                except (
+                    json.JSONDecodeError,
+                    KeyError,
+                    ValueError,
+                    TypeError,
+                    AttributeError,
+                ):
+                    continue
+    except OSError as e:
+        print(f"Warning: Could not read {log_file}: {e}")
+    return entries
 
 
 def load_log_entries(
@@ -161,39 +198,10 @@ def load_log_entries(
             # the window is the 0-execution case the health lens reports.
             entries_by_skill.setdefault(skill_key, [])
 
-            # Load all JSONL files in skill directory
             for log_file in skill_dir.glob("*.jsonl"):
-                try:
-                    with open(log_file) as f:
-                        for line in f:
-                            if not line.strip():
-                                continue
-
-                            try:
-                                entry = json.loads(line)
-                                # Filter by date
-                                entry_time = datetime.fromisoformat(entry["timestamp"])
-                                if entry_time.tzinfo is None:
-                                    entry_time = entry_time.replace(tzinfo=timezone.utc)
-                                if entry_time < cutoff:
-                                    continue
-                                if not include_synthetic and _is_synthetic_session(
-                                    entry
-                                ):
-                                    continue
-                                entries_by_skill[skill_key].append(entry)
-                            except (
-                                json.JSONDecodeError,
-                                KeyError,
-                                ValueError,
-                                TypeError,
-                                AttributeError,
-                            ):
-                                # Skip individual bad entries, not the whole file
-                                continue
-                except OSError as e:
-                    print(f"Warning: Could not read {log_file}: {e}")
-                    continue
+                entries_by_skill[skill_key].extend(
+                    _read_log_file(log_file, cutoff, include_synthetic)
+                )
 
     return dict(entries_by_skill)
 
@@ -260,15 +268,8 @@ def calculate_skill_metrics(
     for ev in evaluations:
         friction_points.extend(ev.get("friction_points", []))
 
-    # Count friction frequency
-    friction_counts: dict[str, int] = defaultdict(int)
-    for point in friction_points:
-        friction_counts[point] += 1
-
     # Top 5 most common friction points
-    common_friction = sorted(friction_counts.items(), key=lambda x: x[1], reverse=True)[
-        :5
-    ]
+    common_friction = Counter(friction_points).most_common(5)
 
     # Improvement suggestions (aggregate)
     suggestions: list[str] = []
@@ -295,7 +296,8 @@ def calculate_skill_metrics(
         success_rate=success_rate,
         avg_rating=avg_rating,
         common_friction=[f for f, _ in common_friction],
-        improvement_suggestions=list(set(suggestions)),  # Unique suggestions
+        # Unique, in first-seen order so the report is stable across runs.
+        improvement_suggestions=list(dict.fromkeys(suggestions)),
         recent_errors=recent_errors,
     )
 
@@ -710,78 +712,98 @@ def extract_pinned_section(content: str) -> str:
     return section[:end]
 
 
-def _format_hyperagents_section() -> list[str]:  # noqa: PLR0912 - report section requires many conditional formatting branches
+_MAX_TREND_SKILLS = 20
+
+
+def _trend_label(trend: float) -> str:
+    """Name a PerformanceTracker trend: positive improves, negative degrades."""
+    if trend > 0:
+        return "improving"
+    if trend < 0:
+        return "degrading"
+    return "flat"
+
+
+def _format_performance_trends() -> list[str]:
+    """Format per-skill trends from PerformanceTracker, or nothing."""
+    if not _HAS_PERFORMANCE_TRACKER:
+        return []
+    lines: list[str] = []
+    try:
+        tracker_file = get_learnings_path().parent / "performance_history.json"
+        if not tracker_file.exists():
+            return []
+        tracker = PerformanceTracker(tracker_file)
+        if not tracker.history:
+            return []
+        lines.extend(["", "## Performance Trends (Hyperagents)", ""])
+        seen: set[str] = set()
+        for entry in tracker.history:
+            ref = entry.get("skill_ref")
+            if not ref or ref in seen:
+                continue
+            seen.add(ref)
+            trend = tracker.get_improvement_trend(ref)
+            if trend is not None:
+                direction = _trend_label(trend)
+                lines.append(f"- `{ref}`: {direction} (trend: {trend:+.3f})")
+            if len(seen) >= _MAX_TREND_SKILLS:
+                break
+        lines.append("")
+    except (OSError, KeyError) as e:
+        sys.stderr.write(
+            f"aggregate_skill_logs: PerformanceTracker section skipped: {e}\n"
+        )
+    return lines
+
+
+def _format_meta_insights() -> list[str]:
+    """Format strategy effectiveness from ImprovementMemory, or nothing."""
+    if not _HAS_IMPROVEMENT_MEMORY:
+        return []
+    lines: list[str] = []
+    try:
+        mem_file = get_learnings_path().parent / "improvement_memory.json"
+        if not mem_file.exists():
+            return []
+        mem = ImprovementMemory(mem_file)
+        effective = mem.get_effective_strategies()
+        failed = mem.get_failed_strategies()
+        if not (effective or failed):
+            return []
+        lines.extend(["## Meta-Insights (Hyperagents)", ""])
+        total = len(effective) + len(failed)
+        rate = len(effective) / total if total else 0
+        lines.append(
+            f"Improvement effectiveness: {rate:.0%} ({len(effective)}/{total})"
+        )
+        lines.append("")
+        if effective:
+            best = effective[0]
+            lines.append(
+                f"Best strategy: {best.get('change_summary', 'N/A')}"
+                f" (+{best.get('improvement', 0):.3f})"
+            )
+        if failed:
+            worst = failed[0]
+            lines.append(
+                f"Avoid: {worst.get('change_summary', 'N/A')}"
+                f" ({worst.get('improvement', 0):+.3f})"
+            )
+        lines.append("")
+    except (OSError, KeyError) as e:
+        sys.stderr.write(
+            f"aggregate_skill_logs: ImprovementMemory section skipped: {e}\n"
+        )
+    return lines
+
+
+def _format_hyperagents_section() -> list[str]:
     """Format Hyperagents performance trends and meta-insights.
 
     Best-effort: returns empty list if modules unavailable.
     """
-    lines: list[str] = []
-    _max_trend_skills = 20
-
-    # Performance trends from PerformanceTracker
-    if _HAS_PERFORMANCE_TRACKER:
-        try:
-            tracker_file = get_learnings_path().parent / "performance_history.json"
-            if tracker_file.exists():
-                tracker = PerformanceTracker(tracker_file)
-                if tracker.history:
-                    lines.extend(["", "## Performance Trends (Hyperagents)", ""])
-                    seen: set[str] = set()
-                    for entry in tracker.history:
-                        ref = entry.get("skill_ref")
-                        if not ref or ref in seen:
-                            continue
-                        seen.add(ref)
-                        trend = tracker.get_improvement_trend(ref)
-                        if trend is not None:
-                            direction = "improving" if trend > 0 else "degrading"
-                            lines.append(
-                                f"- `{ref}`: {direction} (trend: {trend:+.3f})"
-                            )
-                        if len(seen) >= _max_trend_skills:
-                            break
-                    lines.append("")
-        except (OSError, KeyError) as e:
-            sys.stderr.write(
-                f"aggregate_skill_logs: PerformanceTracker section skipped: {e}\n"
-            )
-
-    # Meta-insights from ImprovementMemory
-    if _HAS_IMPROVEMENT_MEMORY:
-        try:
-            mem_file = get_learnings_path().parent / "improvement_memory.json"
-            if mem_file.exists():
-                mem = ImprovementMemory(mem_file)
-                effective = mem.get_effective_strategies()
-                failed = mem.get_failed_strategies()
-                if effective or failed:
-                    lines.extend(["## Meta-Insights (Hyperagents)", ""])
-                    total = len(effective) + len(failed)
-                    rate = len(effective) / total if total else 0
-                    lines.append(
-                        f"Improvement effectiveness: {rate:.0%}"
-                        f" ({len(effective)}/{total})"
-                    )
-                    lines.append("")
-                    if effective:
-                        best = effective[0]
-                        lines.append(
-                            f"Best strategy: {best.get('change_summary', 'N/A')}"
-                            f" (+{best.get('improvement', 0):.3f})"
-                        )
-                    if failed:
-                        worst = failed[0]
-                        lines.append(
-                            f"Avoid: {worst.get('change_summary', 'N/A')}"
-                            f" ({worst.get('improvement', 0):+.3f})"
-                        )
-                    lines.append("")
-        except (OSError, KeyError) as e:
-            sys.stderr.write(
-                f"aggregate_skill_logs: ImprovementMemory section skipped: {e}\n"
-            )
-
-    return lines
+    return _format_performance_trends() + _format_meta_insights()
 
 
 def generate_learnings_md(result: AggregationResult, existing_pinned: str = "") -> str:

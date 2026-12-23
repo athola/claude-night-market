@@ -46,6 +46,7 @@ from shared.vow_utils import (  # noqa: E402 - hook script must inject sys.path 
     session_id_from,
     shadow_mode_active,
     unlock_fd,
+    vow_output,
 )
 
 # One definition, shared with the other read-budget hook, so the reset
@@ -192,12 +193,19 @@ def _split_command(command: str) -> list[list[list[str]]] | None:
             segments.append([[]])
         elif shell_word == "|":
             segments[-1].append([])
-        elif shell_word[0] in "<>":
+        elif shell_word.startswith(("<", ">")):
             target = shell_words[index + 1] if index + 1 < len(shell_words) else ""
-            if shell_word[0] == ">" and target != "/dev/null":
+            duplicates_fd = shell_word.endswith("&") and (
+                target.isdigit() or target == "-"
+            )
+            if (
+                shell_word.startswith(">")
+                and target != "/dev/null"
+                and not duplicates_fd
+            ):
                 return None
             index += 1
-        elif shell_word[0] in "()":
+        elif shell_word.startswith(("(", ")")):
             return None
         else:
             segments[-1][-1].append(shell_word)
@@ -272,7 +280,7 @@ def _read_state(fd: int) -> tuple[float, bool, list[str]]:
         count = float(state.get("count", 0))
         escape_used = state.get("escape_used") is True
         seen = [key for key in state.get("seen", []) if isinstance(key, str)]
-    except (json.JSONDecodeError, ValueError, TypeError, AttributeError):
+    except (ValueError, TypeError, AttributeError):
         return 0.0, False, []
     try:
         if (time.time() - os.fstat(fd).st_mtime) > _COUNTER_TTL_SECONDS:
@@ -303,7 +311,7 @@ _Settle = Callable[[float, bool, "list[str]"], "tuple[float, bool, list[str]]"]
 
 def _atomic_increment(
     path: Path, weight: float = 1.0, settle: _Settle | None = None
-) -> float:  # noqa: PLR0912 - POSIX flock requires explicit branch per errno value; cannot reduce without losing error granularity
+) -> float:
     """Atomically read-modify-write the counter at *path*.
 
     Returns the new count, *weight* higher than before. *settle*, when
@@ -421,6 +429,74 @@ def _is_read_tool(tool_name: str) -> bool:
     return tool_name in _READ_TOOLS
 
 
+def _budget_reason(verdict: _Verdict, repeat_note: str, *, shadow: bool) -> str:
+    """Return the message for a call past the budget, denied or warned."""
+    new_count = verdict.reads
+    targeted_spent = new_count > 2 * _BUDGET
+    short_read = (
+        "To read the file you are about to edit, pass offset "
+        f"and a limit under {_SHORT_READ_LINES}."
+    )
+    escape = (
+        "Targeted reads are spent too. A successful Write or Edit "
+        "resets the count. Until then, work from what is in context. "
+        "The user can also set VOW_SHADOW_MODE=1."
+        if targeted_spent and not verdict.escape_left
+        else (
+            f"One short read is left in this phase. {short_read}"
+            if targeted_spent
+            else short_read
+        )
+    )
+    return (
+        f"Bounded discovery vow: {new_count:g} reads in this discovery phase. "
+        f"Budget is {_BUDGET} for open exploration. "
+        f"Consider starting implementation. {escape}"
+        + (f" {repeat_note}" if repeat_note else "")
+        + (" Shadow mode active — will block once VOW_SHADOW_MODE=0." if shadow else "")
+    )
+
+
+def _report(verdict: _Verdict, tool_name: str, *, shadow: bool) -> None:
+    """Print the hook output and stderr line for a judged call, if any.
+
+    The budget warning carries the repeat note. With no warning to carry
+    it, the note stands alone, past the budget included.
+    """
+    repeat_note = ""
+    if verdict.repeated:
+        repeat_note = (
+            f"This {tool_name} call repeats an earlier identical call in this "
+            "discovery phase. Reuse the earlier result. Re-run only if it is "
+            "no longer in context or the target changed outside Edit/Write."
+        )
+
+    reported = verdict.denied or (shadow and verdict.reads > _BUDGET)
+    if verdict.escape_granted:
+        escape_note = (
+            "Bounded discovery vow: this short read is the one allowed past "
+            "twice the budget. Edit next. A successful Write or Edit resets "
+            "the count, and reads are denied until then."
+        )
+        print(json.dumps(vow_output(enforce=False, reason=escape_note)))
+        print("[vow-bounded-reads] WARN: escape read granted", file=sys.stderr)
+    elif repeat_note and not reported:
+        print(json.dumps(vow_output(enforce=False, reason=repeat_note)))
+        print("[vow-bounded-reads] WARN: repeated call", file=sys.stderr)
+    elif reported:
+        reason = _budget_reason(verdict, repeat_note, shadow=shadow)
+        # Issue #580: Claude Code 2.1.178 rejects top-level
+        # additionalContext / decision keys with "(root): Invalid
+        # input", so the output nests under hookSpecificOutput.
+        print(json.dumps(vow_output(enforce=not shadow, reason=reason)))
+        decision = "warn" if shadow else "block"
+        print(
+            f"[vow-bounded-reads] {decision.upper()}: "
+            f"{verdict.reads:g} reads (budget {_BUDGET})",
+            file=sys.stderr,
+        )
+
+
 def main() -> None:
     """Entry point for the PreToolUse hook."""
     try:
@@ -458,106 +534,7 @@ def main() -> None:
         _atomic_increment(counter_file, weight, settle)
         # A failed read-modify-write never ran settle: allow, say nothing.
         verdict = verdicts[0] if verdicts else _Verdict(0.0, False, False, False, False)
-        new_count = verdict.reads
-        targeted_spent = new_count > 2 * _BUDGET
-
-        repeat_note = ""
-        if verdict.repeated:
-            repeat_note = (
-                f"This {tool_name} call repeats an earlier identical call in this "
-                "discovery phase. Reuse the earlier result. Re-run only if it is "
-                "no longer in context or the target changed outside Edit/Write."
-            )
-
-        # The budget warning carries the repeat note. With no warning to
-        # carry it, the note stands alone, past the budget included.
-        reported = verdict.denied or (shadow and new_count > _BUDGET)
-        if verdict.escape_granted:
-            print(
-                json.dumps(
-                    {
-                        "hookSpecificOutput": {
-                            "hookEventName": "PreToolUse",
-                            "additionalContext": (
-                                "Bounded discovery vow: this short read is the one "
-                                "allowed past twice the budget. Edit next. A "
-                                "successful Write or Edit resets the count, and "
-                                "reads are denied until then."
-                            ),
-                        }
-                    }
-                )
-            )
-            print("[vow-bounded-reads] WARN: escape read granted", file=sys.stderr)
-        elif repeat_note and not reported:
-            print(
-                json.dumps(
-                    {
-                        "hookSpecificOutput": {
-                            "hookEventName": "PreToolUse",
-                            "additionalContext": repeat_note,
-                        }
-                    }
-                )
-            )
-            print("[vow-bounded-reads] WARN: repeated call", file=sys.stderr)
-        elif reported:
-            decision = "warn" if shadow else "block"
-            short_read = (
-                "To read the file you are about to edit, pass offset "
-                f"and a limit under {_SHORT_READ_LINES}."
-            )
-            escape = (
-                "Targeted reads are spent too. A successful Write or Edit "
-                "resets the count. Until then, work from what is in context. "
-                "The user can also set VOW_SHADOW_MODE=1."
-                if targeted_spent and not verdict.escape_left
-                else (
-                    f"One short read is left in this phase. {short_read}"
-                    if targeted_spent
-                    else short_read
-                )
-            )
-            reason = (
-                f"Bounded discovery vow: {new_count:g} reads in this discovery phase. "
-                f"Budget is {_BUDGET} for open exploration. "
-                f"Consider starting implementation. {escape}"
-                + (f" {repeat_note}" if repeat_note else "")
-                + (
-                    " Shadow mode active — will block once VOW_SHADOW_MODE=0."
-                    if shadow
-                    else ""
-                )
-            )
-            # Issue #580: Claude Code 2.1.178 rejects top-level
-            # additionalContext / decision keys with "(root): Invalid
-            # input". The valid PreToolUse output nests under
-            # hookSpecificOutput with hookEventName, matching the sibling
-            # tdd_bdd_gate and vow_no_emoji_commits hooks. Shadow mode
-            # injects advisory text via additionalContext (no permission
-            # change). Block mode denies the tool call.
-            if shadow:
-                output: dict[str, dict[str, str]] = {
-                    "hookSpecificOutput": {
-                        "hookEventName": "PreToolUse",
-                        "additionalContext": reason,
-                    }
-                }
-            else:
-                output = {
-                    "hookSpecificOutput": {
-                        "hookEventName": "PreToolUse",
-                        "permissionDecision": "deny",
-                        "permissionDecisionReason": reason,
-                    }
-                }
-            print(json.dumps(output))
-            print(
-                f"[vow-bounded-reads] {decision.upper()}: "
-                f"{new_count:g} reads (budget {_BUDGET})",
-                file=sys.stderr,
-            )
-
+        _report(verdict, tool_name, shadow=shadow)
         sys.exit(0)
 
     except Exception as exc:  # hook must not crash the agent under any circumstance

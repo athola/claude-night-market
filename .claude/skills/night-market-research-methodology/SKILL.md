@@ -48,6 +48,12 @@ satisfies the spec as written. It cannot prove the spec says what you
 meant, and it proves nothing if the check cannot fail. Validate the
 spec separately from the code, and mutation-test the check itself.
 
+A claim that skills help or hurt task success has its own bar, in
+`plugins/abstract/skills/scaffolding-audit/modules/benchmark-evidence.md`:
+paired tasks, repository-clustered intervals, a multiple-comparison
+correction, and non-inferiority for "no harm". The Superpowers
+replication in `benchmarks/superpowers_replication/` is the worked case.
+
 ## Idea lifecycle
 
 An idea moves through four gates in order. Skipping a gate is how

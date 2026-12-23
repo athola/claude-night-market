@@ -27,7 +27,7 @@ def test_no_pr_review_doc_passes_gh_an_event_flag() -> None:
 
 
 def test_the_review_event_maps_to_a_real_gh_flag() -> None:
-    phases = (PHASES / "review-workflow-phases-1-4.md").read_text()
+    phases = (PHASES / "review-workflow-phases-2-4.md").read_text()
     events = set(re.findall(r'EVENT="([^"]+)"', phases))
     assert events == {"--comment", "--request-changes", "--approve"}
 

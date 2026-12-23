@@ -69,7 +69,13 @@ def _run_watchdog(tmp_path: Path, cooldown_until: str, tz: str) -> str:
         (egregore_dir / "pid").write_text(str(pid))
         subprocess.run(
             ["bash", str(WATCHDOG)],
-            env={**os.environ, "EGREGORE_DIR": str(egregore_dir), "TZ": tz},
+            env={
+                **os.environ,
+                "EGREGORE_DIR": str(egregore_dir),
+                "TZ": tz,
+                # live_session's copy of sleep stands in for the CLI.
+                "PATH": f"{tmp_path / 'session-bin'}{os.pathsep}{os.environ['PATH']}",
+            },
             check=True,
             cwd=tmp_path,
         )
@@ -226,3 +232,75 @@ def test_a_session_behind_an_interpreter_shim_is_taken_for_a_live_session(
     assert "Relaunching" not in (log.read_text() if log.exists() else "")
     assert (egregore_dir / "pid").exists()
     assert not (tmp_path / "launched").exists()
+
+
+def _tick_with_session(tmp_path: Path, argv: list[str]) -> tuple[str, str]:
+    """Record a process started from ``argv`` as the session, run one tick.
+
+    Returns the session pid and the watchdog log. The relaunch is
+    backgrounded, so a marker the launcher writes can land after the tick
+    returns; the log and the pidfile are written before it does.
+    """
+    egregore_dir = tmp_path / ".egregore"
+    egregore_dir.mkdir()
+    (egregore_dir / "manifest.json").write_text(
+        json.dumps({"work_items": [{"status": "active"}]})
+    )
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    launcher = fake_bin / "claude"
+    launcher.write_text("#!/bin/sh\n")
+    launcher.chmod(0o755)
+    session = subprocess.Popen(argv, start_new_session=True)
+    try:
+        (egregore_dir / "pid").write_text(str(session.pid))
+        subprocess.run(
+            ["bash", str(WATCHDOG)],
+            env={
+                **os.environ,
+                "EGREGORE_DIR": str(egregore_dir),
+                "PATH": f"{fake_bin}{os.pathsep}{os.environ['PATH']}",
+            },
+            cwd=tmp_path,
+            check=True,
+        )
+    finally:
+        os.killpg(session.pid, signal.SIGKILL)
+        session.wait()
+    log = egregore_dir / "watchdog.log"
+    return str(session.pid), log.read_text() if log.exists() else ""
+
+
+def test_a_native_install_session_is_taken_for_a_live_session(
+    tmp_path: Path,
+) -> None:
+    """The native installer runs ``~/.local/share/claude/versions/X.Y.Z``.
+
+    ps names that process after its version, so neither the command name
+    nor a ``/claude `` substring identified it, and the watchdog deleted a
+    live session's pidfile and launched a second one.
+    """
+    binary = tmp_path / "share" / "claude" / "versions" / "2.1.346"
+    binary.parent.mkdir(parents=True)
+    binary.write_text("#!/bin/sh\nsleep 60\n")
+    binary.chmod(0o755)
+
+    pid, log = _tick_with_session(tmp_path, [str(binary)])
+
+    assert "Relaunching" not in log
+    assert (tmp_path / ".egregore" / "pid").read_text() == pid
+
+
+def test_claude_named_later_in_the_arguments_is_not_a_session(
+    tmp_path: Path,
+) -> None:
+    """Only the program and its script operand identify claude.
+
+    A reused pid whose command line merely mentions a claude path in a
+    later argument was taken for a live session, so nothing relaunched.
+    """
+    _, log = _tick_with_session(
+        tmp_path, ["sh", "-c", "sleep 60; : /opt/claude x", "ignored"]
+    )
+
+    assert "Relaunching" in log

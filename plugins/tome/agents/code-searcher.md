@@ -125,7 +125,7 @@ existing implementations of the given topic on GitHub.
 }
 ```
 
-Envelope rules, identical across all four channel agents:
+Envelope rules, identical across all channel agents:
 
 - `errors` entries are objects, never bare strings.
   `kind` is `rate_limit` or `source_error`. A rate limit

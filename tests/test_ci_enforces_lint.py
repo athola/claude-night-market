@@ -158,7 +158,7 @@ def _uv_run_invocations(script: str) -> list[list[str]]:
 
     Returns one token list per ``uv run`` invocation, starting at the token
     after ``run``. Lines that shell out to ``make`` are excluded: the
-    Makefile prepends ``.uv-tools`` to PATH and carries its own contract.
+    Makefile carries its own contract.
     """
     calls: list[list[str]] = []
     for line in script.splitlines():

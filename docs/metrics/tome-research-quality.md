@@ -33,7 +33,7 @@ external metrics.
 | Metric | Formula / source | Status |
 |--------|------------------|--------|
 | nDCG@k, MRR, recall@k | standard IR, vs. a labeled gold set | new (harness) |
-| Adjusted relevance | `compute_relevance_score` (relevance + authority + recency) | exists (`ranker.py:134`) |
+| Adjusted relevance | `compute_relevance_score` (relevance + authority + recency) | exists (`ranker.py:137`) |
 | Triangulation-weighted relevance | fold dormant `compute_triangulation_bonus` into the rank | wire-up (`ranker.py:30`) |
 | Query-embedding cosine | `EmbeddingIndex` cosine(finding, query) | wire-up (memory-palace) |
 | Faithfulness (optional) | RAGAS-style claim grounding | new, optional, labeled |
@@ -70,7 +70,7 @@ is useless. Every creativity metric is therefore paired with relevance.
 | TRIZ bridge count | cross-domain analogies found | exists (triz channel) |
 | Corpus novelty | mean embedding distance of new findings from the prior-session corpus | new (needs cross-session storage) |
 | Reference atypicality | z-scored reference co-occurrence (Uzzi 2013) | new (needs references) |
-| Link-prediction surprise | `predict_links` (Adamic-Adar) edges bridging distant communities | wire-up (`graph_analyzer.py:201`) |
+| Link-prediction surprise | `predict_links` (Adamic-Adar) edges bridging distant communities | wire-up (`graph_analyzer.py:213`) |
 
 **Guardrail.** Score novelty only jointly with relevance (a bandit
 exploit/explore split), and apply an exploration-saturation stop so
@@ -101,10 +101,10 @@ mandatory.
 
 | Metric | Formula / source | Status |
 |--------|------------------|--------|
-| Graph centrality | `pagerank` / `betweenness_centrality` | wire-up (`graph_analyzer.py:97`) |
+| Graph centrality | `pagerank` / `betweenness_centrality` | wire-up (`graph_analyzer.py:108`) |
 | Citation count | from `metadata` (Semantic Scholar / OpenAlex) | exists |
 | Disruption (CD) index | Funk and Owen-Smith 2017, **field- and cohort-normalized, fixed window** | new (guarded) |
-| Bridge / keystone finding | `find_bridges` / `find_keystones` | wire-up (`graph_analyzer.py:150`) |
+| Bridge / keystone finding | `find_bridges` / `find_keystones` | wire-up (`graph_analyzer.py:162`) |
 | Cross-session reuse rate | times a finding is re-imported across sessions | new (needs cross-session storage) |
 | Decay-adjusted importance | `decay_model` half-life weighting | wire-up (`decay_model.py`) |
 

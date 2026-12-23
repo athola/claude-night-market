@@ -18,6 +18,8 @@ readonly MYDIR
 
 # shellcheck source=scripts/logging.sh
 . "${MYDIR%/}/logging.sh"
+# shellcheck source=scripts/plugin_runner.sh
+. "${MYDIR%/}/plugin_runner.sh"
 
 PROJECT_ROOT="$(cd "${MYDIR%/}/.." && pwd)"
 readonly PROJECT_ROOT
@@ -53,36 +55,23 @@ usage() {
   printf '  PLUGIN...   Test the named plugins under plugins/\n'
 }
 
-depcheck() {
-  local missing="" utility
-  for utility in ${REQUIRED_DEPENDENCIES}; do
-    command -v "${utility}" >/dev/null 2>&1 ||
-      missing="${missing:+"${missing} "}${utility}"
-  done
-  case "${missing}" in
-    "") return 0 ;;
-  esac
-  log 5 "Required utilities not found: ${missing}"
-  return 1
-}
-
 # Checks the .coverage that `make test` wrote in the plugin directory against
 # the threshold, once for the whole run. An empty threshold means none is set.
-# Only a .coverage newer than the marker, made just before `make test`,
-# counts. A missing or older one means the recipe stopped measuring, and
-# reading data left by an earlier run would pass it anyway. The report runs
-# in the plugin's own environment, which installed coverage through pytest-cov.
+# The caller deletes .coverage before `make test`, so a file present now was
+# written by this run. A missing one means the recipe stopped measuring.
+# Existence, not an mtime comparison against a marker: the wall clock can step
+# backward between two writes (WSL2 resyncs with its host), which judged fresh
+# data stale and stale data fresh. The report runs in the plugin's own
+# environment, which installed coverage through pytest-cov.
 enforce_coverage_threshold() {
-  local plugin_dir="${1}" fail_under="${2}" marker="${3}"
+  local plugin_dir="${1}" fail_under="${2}"
   case "${fail_under}" in
     "") return 0 ;;
   esac
-  case "$(find "${plugin_dir}/.coverage" -prune -newer "${marker}" 2>/dev/null)" in
-    "")
-      log 5 "Coverage check: no ${plugin_dir}/.coverage written by this run"
-      return 1
-      ;;
-  esac
+  if [ ! -f "${plugin_dir}/.coverage" ]; then
+    log 5 "Coverage check: no ${plugin_dir}/.coverage written by this run"
+    return 1
+  fi
   log "Coverage check: coverage report --fail-under=${fail_under}"
   (cd "${plugin_dir}" && "${WITHOUT_GIT_ENV}" uv run coverage report --fail-under="${fail_under}")
 }
@@ -148,11 +137,11 @@ run_plugin_tests() {
       # Run using Makefile - capture output, show on failure.
       # Redirect stdout first, then point stderr at it: `2>&1 > file`
       # reads left to right and would leave stderr on the terminal.
-      local coverage_marker
-      coverage_marker=$(mktemp "/tmp/coverage_marker_${plugin_name}_XXXXXX")
-      _TEMP_FILES+=("${coverage_marker}")
-      if (cd "${plugin_dir}" && "${WITHOUT_GIT_ENV}" make test --quiet >"${temp_output}" 2>&1) &&
-        enforce_coverage_threshold "${plugin_dir}" "${fail_under}" "${coverage_marker}" >>"${temp_output}" 2>&1; then
+      rm -f "${plugin_dir}/.coverage"
+      local rc=0
+      (cd "${plugin_dir}" && plugin_timeout "${WITHOUT_GIT_ENV}" make test --quiet >"${temp_output}" 2>&1) || rc=$?
+      if [ "${rc}" -eq 0 ] &&
+        enforce_coverage_threshold "${plugin_dir}" "${fail_under}" >>"${temp_output}" 2>&1; then
         log "  ✓ Tests passed"
         PASSED_PLUGINS+=("${plugin_name}")
         rm -f "${temp_output}"
@@ -165,10 +154,15 @@ run_plugin_tests() {
         # of what broke.
         log "Output of the failing run:"
         cat "${temp_output}"
-        log "Re-running with verbose output:"
-        touch "${coverage_marker}"
-        (cd "${plugin_dir}" && "${WITHOUT_GIT_ENV}" make test 2>&1) &&
-          enforce_coverage_threshold "${plugin_dir}" "${fail_under}" "${coverage_marker}" 2>&1
+        if timed_out "${rc}"; then
+          # A re-run would hang for the same limit again.
+          log "  Suite timed out after ${PLUGIN_TIMEOUT_S:-1800}s; not re-running"
+        else
+          log "Re-running with verbose output:"
+          rm -f "${plugin_dir}/.coverage"
+          (cd "${plugin_dir}" && plugin_timeout "${WITHOUT_GIT_ENV}" make test 2>&1) &&
+            enforce_coverage_threshold "${plugin_dir}" "${fail_under}" 2>&1
+        fi
         FAILED_PLUGINS+=("${plugin_name}")
         rm -f "${temp_output}"
         return 1
@@ -181,7 +175,9 @@ run_plugin_tests() {
     if grep -q "pytest" "${plugin_dir}/pyproject.toml" 2>/dev/null; then
       # Run using uv/pytest - capture output, show on failure.
       # Redirect stdout before stderr; see the Makefile branch above.
-      if (cd "${plugin_dir}" && "${WITHOUT_GIT_ENV}" uv run python -m pytest tests/ --tb=short --quiet ${cov_flag[@]+"${cov_flag[@]}"} >"${temp_output}" 2>&1); then
+      local rc=0
+      (cd "${plugin_dir}" && plugin_timeout "${WITHOUT_GIT_ENV}" uv run python -m pytest tests/ --tb=short --quiet ${cov_flag[@]+"${cov_flag[@]}"} >"${temp_output}" 2>&1) || rc=$?
+      if [ "${rc}" -eq 0 ]; then
         log "  ✓ Tests passed"
         PASSED_PLUGINS+=("${plugin_name}")
         rm -f "${temp_output}"
@@ -192,8 +188,12 @@ run_plugin_tests() {
         # the re-run, so an intermittent failure leaves evidence.
         log "Output of the failing run:"
         cat "${temp_output}"
-        log "Re-running with verbose output:"
-        (cd "${plugin_dir}" && "${WITHOUT_GIT_ENV}" uv run python -m pytest tests/ --tb=short ${cov_flag[@]+"${cov_flag[@]}"} 2>&1)
+        if timed_out "${rc}"; then
+          log "  Suite timed out after ${PLUGIN_TIMEOUT_S:-1800}s; not re-running"
+        else
+          log "Re-running with verbose output:"
+          (cd "${plugin_dir}" && plugin_timeout "${WITHOUT_GIT_ENV}" uv run python -m pytest tests/ --tb=short ${cov_flag[@]+"${cov_flag[@]}"} 2>&1)
+        fi
         FAILED_PLUGINS+=("${plugin_name}")
         rm -f "${temp_output}"
         return 1
@@ -216,31 +216,18 @@ run_plugin_tests() {
   return 1
 }
 
-# A plugin is what carries a manifest, not whatever happens to sit in plugins/.
-# The bare plugins/*/ glob also matched the gitignored plugins/__pycache__ left
-# behind by a root-level pytest run, and the loop dutifully announced
-# "Testing __pycache__...".
-is_plugin_dir() {
-  local dir="${1}"
-  [ -f "${dir}/.claude-plugin/plugin.json" ] || [ -f "${dir}/openpackage.yml" ]
-}
-
 # Runs from PROJECT_ROOT (main enters it in a subshell), so every plugin
 # path below is relative to the repository root.
 run_selected() {
   trap _cleanup_temp EXIT
 
-  local plugin_dir plugin_name changed_files changed_plugins
+  local changed_files
   case "${1:-}" in
     "" | --all)
       # Run all plugin tests
       banner "Running All Plugin Tests"
 
-      for plugin_dir in plugins/*/; do
-        if [ -d "${plugin_dir}" ] && is_plugin_dir "${plugin_dir}"; then
-          run_plugin_tests "${plugin_dir}" || true
-        fi
-      done
+      run_each_plugin run_plugin_tests
       ;;
     --changed)
       # Run tests for plugins with staged changes
@@ -256,58 +243,17 @@ run_selected() {
           ;;
       esac
 
-      # Extract unique plugin directories
-      changed_plugins=$(printf '%s\n' "${changed_files}" | { grep "^plugins/" || :; } | cut -d/ -f1-2 | sort -u)
-
-      case "${changed_plugins}" in
-        "")
-          log "No plugin changes detected"
-          exit 0
-          ;;
-      esac
-
-      # Run tests for each changed plugin
-      while IFS= read -r plugin_dir; do
-        if [ -d "${plugin_dir}" ]; then
-          run_plugin_tests "${plugin_dir}" || true
-        fi
-      done <<<"${changed_plugins}"
+      run_changed_plugins run_plugin_tests "${changed_files}"
       ;;
     *)
       # Run tests for specified plugins
       banner "Running Tests for Specified Plugins"
 
-      for plugin_name in "$@"; do
-        plugin_dir="plugins/${plugin_name}"
-        if [ -d "${plugin_dir}" ]; then
-          run_plugin_tests "${plugin_dir}" || true
-        else
-          log "✗ Plugin not found: ${plugin_name}"
-          FAILED_PLUGINS+=("${plugin_name}")
-        fi
-      done
+      run_named_plugins run_plugin_tests "$@"
       ;;
   esac
 
-  # Summary
-  banner "Test Summary"
-
-  if [ ${#PASSED_PLUGINS[@]} -gt 0 ]; then
-    log "✓ Passed (${#PASSED_PLUGINS[@]}): ${PASSED_PLUGINS[*]}"
-  fi
-
-  if [ ${#SKIPPED_PLUGINS[@]} -gt 0 ]; then
-    log "⊘ Skipped (${#SKIPPED_PLUGINS[@]}): ${SKIPPED_PLUGINS[*]}"
-  fi
-
-  if [ ${#FAILED_PLUGINS[@]} -gt 0 ]; then
-    log "✗ Failed (${#FAILED_PLUGINS[@]}): ${FAILED_PLUGINS[*]}"
-    log "ERROR: Some tests failed!"
-    exit 1
-  fi
-
-  log "All tests passed!"
-  exit 0
+  report_summary "Test Summary" "ERROR: Some tests failed!" "All tests passed!"
 }
 
 main() {
@@ -329,7 +275,7 @@ main() {
     1) set -x ;;
   esac
 
-  depcheck || exit 1
+  depcheck "${REQUIRED_DEPENDENCIES}" || exit 1
   # The subshell scopes the cd; its exit status is the script's.
   (cd "${PROJECT_ROOT}" && run_selected "$@")
 }

@@ -295,71 +295,6 @@ class TestExistingFilesCheck:
 
 
 @pytest.mark.unit
-class TestProjectInfo:
-    """Verify project information gathering."""
-
-    def test_get_project_info_returns_all_fields(self, python_project):
-        """Given a Python project, when getting info, then returns all project fields."""
-        # Given
-        detector = ProjectDetector(python_project)
-
-        # When
-        info = detector.get_project_info()
-
-        # Then
-        assert "path" in info
-        assert "language" in info
-        assert "git_initialized" in info
-        assert "existing_files" in info
-
-    def test_get_project_info_path_is_string(self, python_project):
-        """Given a project, when getting info, then path is returned as string."""
-        # Given
-        detector = ProjectDetector(python_project)
-
-        # When
-        info = detector.get_project_info()
-
-        # Then
-        assert isinstance(info["path"], str)
-        assert info["path"] == str(python_project)
-
-    def test_get_project_info_language_detected(self, rust_project):
-        """Given a Rust project, when getting info, then language is correctly detected."""
-        # Given
-        detector = ProjectDetector(rust_project)
-
-        # When
-        info = detector.get_project_info()
-
-        # Then
-        assert info["language"] == "rust"
-
-    def test_get_project_info_git_status(self, git_project):
-        """Given a git project, when getting info, then git status is correct."""
-        # Given
-        detector = ProjectDetector(git_project)
-
-        # When
-        info = detector.get_project_info()
-
-        # Then
-        assert info["git_initialized"] is True
-
-    def test_get_project_info_existing_files_dict(self, python_project):
-        """Given a project, when getting info, then existing_files is a dictionary."""
-        # Given
-        detector = ProjectDetector(python_project)
-
-        # When
-        info = detector.get_project_info()
-
-        # Then
-        assert isinstance(info["existing_files"], dict)
-        assert len(info["existing_files"]) > 0
-
-
-@pytest.mark.unit
 class TestMissingConfigurations:
     """Test missing configuration detection behavior."""
 
@@ -458,12 +393,11 @@ class TestProjectDetectorBehavior:
 
         # When
         detector = ProjectDetector(project_dir)
-        info = detector.get_project_info()
         missing = detector.get_missing_configurations("python")
 
         # Then
-        assert info["language"] == "python"
-        assert info["git_initialized"] is False
+        assert detector.detect_language() == "python"
+        assert detector.check_git_initialized() is False
         assert len(missing) > 0
         assert ".gitignore" in missing
 

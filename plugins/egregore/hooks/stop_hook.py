@@ -76,7 +76,7 @@ def load_state(state_path: Path) -> dict:
     """Read stall state, treating anything unreadable as no state."""
     try:
         state = json.loads(state_path.read_text())
-    except (json.JSONDecodeError, OSError, ValueError):
+    except (OSError, ValueError):
         return {}
     return state if isinstance(state, dict) else {}
 

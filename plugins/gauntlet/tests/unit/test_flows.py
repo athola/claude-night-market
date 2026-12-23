@@ -192,6 +192,22 @@ class TestTraceFlows:
         assert len(flows) >= 1
         assert flows[0]["file_count"] >= 3
 
+    @pytest.mark.unit
+    def test_a_shallow_trace_leaves_stored_flows_unchanged(
+        self, store: GraphStore
+    ) -> None:
+        """
+        Scenario: Tracing reads the graph and writes nothing
+        Given flows stored at full depth
+        When I trace again at a shallow depth
+        Then the deepest node still reports the flow it belongs to
+        """
+        _add_chain(store, ["a.py::start", "b.py::middle", "c.py::next", "d.py::end"])
+        store.store_flows(trace_flows(store, max_depth=15))
+        trace_flows(store, max_depth=1)
+        stored = store.get_flows_containing("d.py::end")
+        assert [f["entry_point"] for f in stored] == ["a.py::start"]
+
 
 class TestComputeCriticality:
     """
@@ -221,7 +237,7 @@ class TestComputeCriticality:
             )
             store.upsert_node(n)
             nodes.append(n)
-        score = compute_criticality(nodes, store)
+        score = compute_criticality(nodes, store, max_depth=1)
         assert score > 0.0
 
     @pytest.mark.unit
@@ -232,7 +248,7 @@ class TestComputeCriticality:
         When I compute criticality
         Then the score is 0.0
         """
-        score = compute_criticality([], store)
+        score = compute_criticality([], store, max_depth=0)
         assert score == 0.0
 
     @pytest.mark.unit
@@ -249,7 +265,7 @@ class TestComputeCriticality:
             )
             store.upsert_node(n)
             nodes.append(n)
-        score = compute_criticality(nodes, store)
+        score = compute_criticality(nodes, store, max_depth=1)
         assert score <= 1.0
 
 

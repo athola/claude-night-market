@@ -305,7 +305,42 @@ class TestMLEnhancedScoring:
         ch = _challenge("explain_why", ref)
         short = "The cache is written by readers"
         padded = short + " " + " ".join(f"word{n}" for n in range(120))
-        assert evaluate_answer(ch, padded) == evaluate_answer(ch, short)
+        assert evaluate_answer(ch, short) == "partial"
+        assert evaluate_answer(ch, padded) != "pass"
+
+    @pytest.mark.unit
+    def test_a_vocabulary_dump_containing_every_reference_word_fails(self):
+        """Recall alone passed any answer that listed enough words."""
+        ref = (
+            "The cache is invalidated on write because readers must never "
+            "observe stale config values after reload"
+        )
+        ch = _challenge("explain_why", ref)
+        dump = ref + " " + " ".join(f"term{n}" for n in range(300))
+        with patch("gauntlet.scoring.score_answer_quality", return_value=None):
+            assert evaluate_answer(ch, dump) == "fail"
+
+    @pytest.mark.unit
+    def test_an_honest_long_answer_still_passes(self):
+        """Elaboration around the right idea is not padding."""
+        ref = (
+            "The cache is invalidated on write because readers must never "
+            "observe stale config values after reload"
+        )
+        ch = _challenge("explain_why", ref)
+        honest = (
+            "On every write the cache is invalidated. The reason is that "
+            "readers must never observe stale config values after a reload: "
+            "if a reader served the old entry, a feature flag flipped off "
+            "would stay on until the process restarted, and operators would "
+            "see the dashboard disagree with the file they just edited. "
+            "Invalidating on write costs one extra miss per change, which is "
+            "cheap because config changes are rare compared with reads, and "
+            "it keeps the rule simple enough that nobody has to reason about "
+            "TTLs or version counters when they add a new setting."
+        )
+        with patch("gauntlet.scoring.score_answer_quality", return_value=None):
+            assert evaluate_answer(ch, honest) == "pass"
 
     @pytest.mark.unit
     def test_dependency_map_unchanged(self):

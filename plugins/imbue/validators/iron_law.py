@@ -36,14 +36,22 @@ Contract:
 
     exit code:
       0 = pass, 1 = violation, 2 = inconclusive
+
+    git mode:
+      ``git log --reverse --no-renames --format='%x1e%H %ct' --name-only
+      <base>..HEAD | iron_law.py --git-log`` reads the commit list from
+      git log output, so the audit runs on a real branch without
+      hand-written JSON. ``<base>`` is the branch the work forked from:
+      ``main`` or ``master``, whichever the repository uses. The validator itself starts no process.
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import sys
-from typing import Any
+from typing import Any, NoReturn
 
 _TEST_DIR_NAMES = {"tests", "test"}
 
@@ -89,124 +97,142 @@ def impl_to_test_paths(impl_path: str) -> list[str]:
     return list(dict.fromkeys(candidates))
 
 
-def analyze_commit_order(commits: list[dict[str, Any]]) -> dict[str, Any]:
-    """Analyse commit ordering for Iron Law compliance.
+_VIOLATION_ADVICE = (
+    "Iron Law: write a failing test BEFORE the implementation. "
+    "If the impl-before-test pattern was deliberate (refactor "
+    "without behaviour change), document it in the commit "
+    "message and re-run the audit."
+)
+_INCONCLUSIVE_ADVICE = (
+    "One or more implementations have no matching test in the "
+    "audited commit range.  Either add tests, exclude the "
+    "files (config, generated code), or extend the audit "
+    "range to include the test commits."
+)
 
-    *commits* is a list of {"sha", "ts", "files"} dicts.  Order is
-    chronological by ``ts``.  Returns a verdict dict.
+
+def _first_touches(
+    commits: list[dict[str, Any]],
+) -> tuple[dict[str, tuple[str, int]], dict[str, int]]:
+    """Return each file's first-touch (sha, ts) and its commit position.
+
+    Order is chronological by ``ts``, and the sort is stable, so commits
+    sharing a ``ts`` keep the order given.
     """
     # Sort defensively in case caller passed unordered commits.
     commits = sorted(commits, key=lambda c: c.get("ts", 0))
-    # First-touch records: file -> (sha, ts).
     first_touch: dict[str, tuple[str, int]] = {}
-    for c in commits:
+    position: dict[str, int] = {}
+    for index, c in enumerate(commits):
         sha = str(c.get("sha", ""))
         ts = int(c.get("ts", 0))
         for f in c.get("files", []):
             first_touch.setdefault(f, (sha, ts))
+            position.setdefault(f, index)
+    return first_touch, position
 
+
+def _evidence(
+    impl: str,
+    impl_touch: tuple[str, int],
+    test: str | None,
+    test_touch: tuple[str, int] | None,
+    reason: str,
+) -> dict[str, Any]:
+    """Return one evidence row of the verdict contract."""
+    return {
+        "impl_file": impl,
+        "impl_commit": impl_touch[0],
+        "impl_ts": impl_touch[1],
+        "test_file": test,
+        "test_commit": test_touch[0] if test_touch else None,
+        "test_ts": test_touch[1] if test_touch else None,
+        "reason": reason,
+    }
+
+
+def analyze_commit_order(commits: list[dict[str, Any]]) -> dict[str, Any]:
+    """Analyse commit ordering for Iron Law compliance.
+
+    *commits* is a list of {"sha", "ts", "files"} dicts.  Order is
+    chronological by ``ts``, and commits sharing a ``ts`` keep the order
+    given, so two commits made in the same second are still ordered.
+    Returns a verdict dict.
+    """
+    first_touch, position = _first_touches(commits)
     impl_files = [f for f in first_touch if not _is_test_path(f) and f.endswith(".py")]
-    if not impl_files:
-        return {"verdict": "pass", "evidence": [], "recommendation": ""}
 
     violations: list[dict[str, Any]] = []
     inconclusive: list[dict[str, Any]] = []
-
     for impl in impl_files:
         impl_sha, impl_ts = first_touch[impl]
         candidates = impl_to_test_paths(impl)
         matching_test = next((t for t in candidates if t in first_touch), None)
         if matching_test is None:
-            inconclusive.append(
-                {
-                    "impl_file": impl,
-                    "impl_commit": impl_sha,
-                    "impl_ts": impl_ts,
-                    "test_file": None,
-                    "test_commit": None,
-                    "test_ts": None,
-                    "reason": (
-                        f"no test file found for {impl} in range "
-                        f"(checked {len(candidates)} candidate paths)"
-                    ),
-                }
+            reason = (
+                f"no test file found for {impl} in range "
+                f"(checked {len(candidates)} candidate paths)"
             )
+            inconclusive.append(_evidence(impl, first_touch[impl], None, None, reason))
             continue
-        test_sha, test_ts = first_touch[matching_test]
-        if test_ts > impl_ts:
+        if position[matching_test] > position[impl]:
+            test_sha, test_ts = first_touch[matching_test]
+            reason = (
+                f"impl {impl} ({impl_sha[:8]}@{impl_ts}) committed "
+                f"before test {matching_test} ({test_sha[:8]}@{test_ts})"
+            )
             violations.append(
-                {
-                    "impl_file": impl,
-                    "impl_commit": impl_sha,
-                    "impl_ts": impl_ts,
-                    "test_file": matching_test,
-                    "test_commit": test_sha,
-                    "test_ts": test_ts,
-                    "reason": (
-                        f"impl {impl} ({impl_sha[:8]}@{impl_ts}) committed "
-                        f"before test {matching_test} ({test_sha[:8]}@{test_ts})"
-                    ),
-                }
+                _evidence(
+                    impl,
+                    first_touch[impl],
+                    matching_test,
+                    first_touch[matching_test],
+                    reason,
+                )
             )
 
     if violations:
         return {
             "verdict": "violation",
             "evidence": violations,
-            "recommendation": (
-                "Iron Law: write a failing test BEFORE the implementation. "
-                "If the impl-before-test pattern was deliberate (refactor "
-                "without behaviour change), document it in the commit "
-                "message and re-run the audit."
-            ),
+            "recommendation": _VIOLATION_ADVICE,
         }
     if inconclusive:
         return {
             "verdict": "inconclusive",
             "evidence": inconclusive,
-            "recommendation": (
-                "One or more implementations have no matching test in the "
-                "audited commit range.  Either add tests, exclude the "
-                "files (config, generated code), or extend the audit "
-                "range to include the test commits."
-            ),
+            "recommendation": _INCONCLUSIVE_ADVICE,
         }
     return {"verdict": "pass", "evidence": [], "recommendation": ""}
 
 
-def main() -> None:
-    """Entry point for stdin-driven validator invocation."""
-    try:
-        raw = sys.stdin.read()
-        payload = json.loads(raw) if raw.strip() else {}
-    except json.JSONDecodeError as exc:
-        print(
-            json.dumps(
-                {
-                    "verdict": "inconclusive",
-                    "evidence": [{"error": f"invalid JSON on stdin: {exc}"}],
-                    "recommendation": "Send a JSON object with 'commits'.",
-                }
-            )
-        )
-        sys.exit(2)
+_COMMIT_MARK = "\x1e"
 
-    commits = payload.get("commits")
-    if commits is None:
-        print(
-            json.dumps(
-                {
-                    "verdict": "inconclusive",
-                    "evidence": [{"error": "missing 'commits' key"}],
-                    "recommendation": (
-                        "Send a JSON object with 'commits': [{sha, ts, files}, ...]."
-                    ),
-                }
-            )
-        )
-        sys.exit(2)
+# The git log arguments whose output parse_git_log reads, before the range.
+GIT_LOG_ARGS = (
+    "log",
+    "--reverse",
+    "--no-renames",
+    "--format=%x1e%H %ct",
+    "--name-only",
+)
 
-    result = analyze_commit_order(list(commits))
+
+def parse_git_log(text: str) -> list[dict[str, Any]]:
+    """Return ``{sha, ts, files}`` records from ``git log`` output.
+
+    *text* is the output of ``git`` with :data:`GIT_LOG_ARGS` and a range.
+    ``ts`` is the committer time, the order the commits landed in.
+    """
+    commits: list[dict[str, Any]] = []
+    for block in text.split(_COMMIT_MARK)[1:]:
+        lines = [line for line in block.splitlines() if line.strip()]
+        sha, ts = lines[0].split()
+        commits.append({"sha": sha, "ts": int(ts), "files": lines[1:]})
+    return commits
+
+
+def _finish(result: dict[str, Any]) -> NoReturn:
     print(json.dumps(result))
     if result["verdict"] == "pass":
         sys.exit(0)
@@ -215,5 +241,66 @@ def main() -> None:
     sys.exit(2)
 
 
+def _inconclusive(error: str, recommendation: str) -> NoReturn:
+    """Report input the audit cannot judge, and exit 2."""
+    _finish(
+        {
+            "verdict": "inconclusive",
+            "evidence": [{"error": error}],
+            "recommendation": recommendation,
+        }
+    )
+
+
+def main(argv: list[str] | None = None) -> None:
+    """Entry point: ``--git-log`` reads git log output, otherwise JSON.
+
+    *argv* defaults to no arguments, so a caller importing the module
+    gets the stdin contract whatever ``sys.argv`` holds.
+    """
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "--git-log",
+        action="store_true",
+        help="read git log output (see GIT_LOG_ARGS) on stdin instead of JSON",
+    )
+    args = parser.parse_args([] if argv is None else argv)
+    if args.git_log:
+        try:
+            commits = parse_git_log(sys.stdin.read())
+        except (ValueError, IndexError) as exc:
+            _inconclusive(
+                f"unreadable git log output: {exc}",
+                "Pipe git log --reverse --no-renames "
+                "--format='%x1e%H %ct' --name-only <range>.",
+            )
+        if not commits:
+            # git writes a bad range to stderr and nothing to stdout, so
+            # empty input is a failed log, not a clean branch.
+            _inconclusive(
+                "no commits on stdin",
+                "Check the range: the base branch may not exist, or "
+                "the branch has no commits of its own.",
+            )
+        _finish(analyze_commit_order(commits))
+
+    try:
+        raw = sys.stdin.read()
+        payload = json.loads(raw) if raw.strip() else {}
+    except json.JSONDecodeError as exc:
+        _inconclusive(
+            f"invalid JSON on stdin: {exc}", "Send a JSON object with 'commits'."
+        )
+
+    listed = payload.get("commits")
+    if listed is None:
+        _inconclusive(
+            "missing 'commits' key",
+            "Send a JSON object with 'commits': [{sha, ts, files}, ...].",
+        )
+
+    _finish(analyze_commit_order(list(listed)))
+
+
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:])

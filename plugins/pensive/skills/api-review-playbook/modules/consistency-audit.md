@@ -30,7 +30,7 @@ rg -n "^(pub )?struct|enum|type" src
 rg -n "path.*=.*\"" src | grep -o '"[^"]*"' | sort
 ```
 
-### Red Flags
+### Warning Signs
 - Mixed naming conventions in same module
 - Inconsistent verb prefixes (get vs fetch vs retrieve)
 - Language idiom violations
@@ -113,7 +113,7 @@ rg -n "func .* \(.*error\)$" .
 rg -n "func .* \*\w+," .
 ```
 
-### Red Flags
+### Warning Signs
 - Mixed error handling strategies
 - Inconsistent null/empty semantics
 - Varying pagination approaches

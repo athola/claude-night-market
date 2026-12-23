@@ -22,6 +22,7 @@ import json
 import logging
 import re
 import sys
+import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -37,6 +38,11 @@ from shared.deduplication import (
     is_known,
     needs_update,
     update_index,
+)
+from shared.fetch_checks import (
+    detect_failed_fetch_status,
+    detect_null_capture,
+    detect_unconverted_binary,
 )
 from shared.frontmatter import render_frontmatter
 from shared.graph_entity import try_register_graph_entity
@@ -157,12 +163,6 @@ def _try_register_graph_entity(
     )
 
 
-# The title shape rules are in the corpus package because the index
-# promoter needs the same ruling to repair titles this hook stored
-# before the rules were right (#624).
-_looks_like_title = looks_like_title
-
-
 def extract_title_from_content(content: str, url: str) -> str:
     """Extract a reasonable title from content or URL.
 
@@ -185,7 +185,7 @@ def extract_title_from_content(content: str, url: str) -> str:
             candidate = line
         else:
             continue
-        if _looks_like_title(candidate):
+        if looks_like_title(candidate):
             return candidate
 
     # Fall back to URL-based title
@@ -214,159 +214,6 @@ def extract_content_from_webfetch(
                 content = result.get("content", "")
 
     return content, url
-
-
-# WebFetch reports transport failures as content text, e.g.
-# "The server returned HTTP 429 Too Many Requests." Anchoring on this
-# exact phrase keeps the detector precise: an article that merely
-# mentions "404" or "HTTP 500" in prose is not a failed fetch.
-_FETCH_STATUS_RE = re.compile(r"server returned HTTP\s+(\d{3})")
-
-
-def detect_failed_fetch_status(
-    tool_response: dict[str, Any] | str,
-    content: str,
-) -> int | None:
-    """Return the HTTP status of a non-2xx fetch, or None if it looks OK.
-
-    Storing an error body (HTTP 404/429/5xx page) as a seedling knowledge
-    note pollutes the index (issue #547). The caller drops any response we
-    can positively identify as non-2xx. A return of None means "no failure
-    detected", not "verified 2xx": a present body without the failure
-    signature is treated as a successful fetch, matching prior behavior.
-    """
-    if isinstance(tool_response, dict):
-        for key in ("status_code", "status", "http_status"):
-            val = tool_response.get(key)
-            if isinstance(val, bool):
-                continue
-            if isinstance(val, int) and not 200 <= val < 300:
-                return val
-    match = _FETCH_STATUS_RE.search(content or "")
-    if match:
-        code = int(match.group(1))
-        if 100 <= code < 600 and not 200 <= code < 300:
-            return code
-    return None
-
-
-# WebFetch emits this exact notice when a URL bounces to a different
-# host: what follows is the notice itself, not the page. Anchoring on
-# the literal marker keeps this as precise as _FETCH_STATUS_RE.
-_REDIRECT_NOTICE = "REDIRECT DETECTED"
-
-
-def detect_null_capture(
-    tool_response: dict[str, Any] | str,
-    content: str,
-) -> str | None:
-    """Return why a 2xx response carried no content, or None if it did.
-
-    Sibling of :func:`detect_failed_fetch_status`, which covers non-2xx
-    responses. This covers fetches that succeeded but returned nothing
-    usable: a redirect notice, or a structured result set with zero
-    entries. Such captures were promoted on domain and cluster signals
-    alone, scoring above much of the real corpus (issue #649).
-
-    Only structural signals are used. The prose body is written by the
-    model summarizing the page, so phrases like "no stories found" are
-    not reliable: a capture can carry a full result table and still note
-    that one subset is absent. Two heuristics built on that prose were
-    tried against the live corpus and both deleted real research, which
-    is why nothing here reads the summary text.
-    """
-    if _REDIRECT_NOTICE in (content or ""):
-        return "redirect-notice"
-
-    if isinstance(tool_response, dict):
-        for key in ("results", "hits"):
-            val = tool_response.get(key)
-            if isinstance(val, list) and not val:
-                return "empty-results"
-        total = tool_response.get("nbHits")
-        if isinstance(total, int) and not isinstance(total, bool) and total == 0:
-            return "empty-results"
-
-    return None
-
-
-# WebFetch appends this when it saves a payload it could not decode.
-# It is emitted by the tool, not written by the model, which puts it in
-# the same class as _REDIRECT_NOTICE rather than in the class of prose.
-_BINARY_MARKER_RE = re.compile(
-    r"\[Binary content \(\s*([^,()]+?)\s*,\s*([\d.]+)\s*([KMG]?B)\s*\)",
-    re.IGNORECASE,
-)
-
-_UNIT_BYTES = {"B": 1, "KB": 1024, "MB": 1024**2, "GB": 1024**3}
-
-# Below this share of the source, the response carries a note about the
-# document rather than the document. The two captures in issue #661 sat
-# at 0.3% and 0.5%; a PDF that genuinely converts lands two orders of
-# magnitude above that, because text is a large fraction of a text PDF
-# even after fonts and images are counted. The gap is wide enough that
-# the exact cut does not have to be argued.
-_CONVERTED_TEXT_RATIO = 0.02
-
-
-def _binary_source_bytes(
-    tool_response: dict[str, Any] | str,
-    content: str,
-) -> int | None:
-    """Return the source size when the response says it was binary.
-
-    Reads the tool's own marker first, then the declared MIME type and
-    content length. Returns None when neither is present or the size
-    cannot be parsed: an unmeasurable response is left alone, because
-    the cost of a wrong rejection here is deleted research.
-    """
-    match = _BINARY_MARKER_RE.search(content or "")
-    if match:
-        size, unit = match.group(2), match.group(3).upper()
-        try:
-            return int(float(size) * _UNIT_BYTES[unit])
-        except (ValueError, KeyError):
-            return None
-
-    if not isinstance(tool_response, dict):
-        return None
-    mime = tool_response.get("content_type") or tool_response.get("mime_type")
-    if not isinstance(mime, str) or mime.startswith("text/"):
-        return None
-    length = tool_response.get("content_length")
-    if isinstance(length, bool) or not isinstance(length, int):
-        return None
-    return length
-
-
-def detect_unconverted_binary(
-    tool_response: dict[str, Any] | str,
-    content: str,
-) -> str | None:
-    """Return a reason when a binary payload never became text.
-
-    Third sibling of :func:`detect_failed_fetch_status` and
-    :func:`detect_null_capture`. Those cover non-2xx responses (#547)
-    and 2xx responses carrying nothing (#649). This covers the 2xx
-    response whose body is non-empty and is *about* the document rather
-    than being it: WebFetch could not decode a PDF, so the model wrote a
-    short note saying so and the note was stored as research (#661).
-
-    Only structural signals are read, for the reason
-    :func:`detect_null_capture` records: two heuristics built on the
-    prose were tried against the live corpus and both deleted real
-    research. Nothing here matches a sentence. The inputs are the
-    marker the tool emits, the MIME type the response declares, and the
-    length of the extracted text against the size of the source.
-
-    A converted PDF trips the marker too, which is why size decides.
-    """
-    source_bytes = _binary_source_bytes(tool_response, content)
-    if not source_bytes:
-        return None
-    if len(content or "") >= source_bytes * _CONVERTED_TEXT_RATIO:
-        return None
-    return "unconverted-binary"
 
 
 def _websearch_hits(search_results: list[Any]) -> list[dict[str, Any]]:
@@ -419,9 +266,45 @@ def extract_results_from_websearch(
 # fetch may still be acted on, a March one will not.
 QUEUE_KEEP = 400
 
-# Below this the backlog is not worth mentioning. Above it, saying so
-# once per capture is worth the line.
-QUEUE_NOTICE_THRESHOLD = 500
+# Below this the backlog is not worth mentioning. It must sit under
+# QUEUE_KEEP: prune_queue holds the backlog at QUEUE_KEEP, and a
+# threshold of 500 over a keep of 400 meant the notice could never fire
+# while 400 of 400 captures sat pending_review and were pruned unread.
+QUEUE_NOTICE_THRESHOLD = QUEUE_KEEP // 2
+
+# The session this hook call belongs to, read from the payload. Empty
+# when a caller (a test, a script) supplies none.
+_SESSION: dict[str, str] = {"id": ""}
+
+# Session markers older than this are removed when a new one is written.
+_NOTICE_MARKER_TTL_SECONDS = 7 * 24 * 3600
+
+
+def capture_notice_due(session_id: str) -> bool:
+    """Say whether this session has yet to hear about a capture.
+
+    The capture notice was printed after every fetch: 389 notices, 70K
+    characters, carrying nothing the session acted on. A session now
+    hears it once, with the backlog count when there is one. Without a
+    session id there is no way to tell calls apart, so it is always due.
+    """
+    token = re.sub(r"[^A-Za-z0-9_-]", "", session_id)[:64]
+    if not token:
+        return True
+    markers = DATA_ROOT / "data" / "state" / "capture-notice"
+    marker = markers / token
+    if marker.exists():
+        return False
+    try:
+        markers.mkdir(parents=True, exist_ok=True)
+        cutoff = time.time() - _NOTICE_MARKER_TTL_SECONDS
+        for old in markers.iterdir():
+            if old.stat().st_mtime < cutoff:
+                old.unlink()
+        marker.touch()
+    except OSError as exc:
+        logger.warning("web_research_handler: notice marker not written: %s", exc)
+    return True
 
 
 def prune_queue(directory: Path, keep: int = QUEUE_KEEP) -> int:
@@ -455,7 +338,7 @@ def prune_queue(directory: Path, keep: int = QUEUE_KEEP) -> int:
         removed.add(_stored_at(stale))
     try:
         forget_stored(removed)
-    except (OSError, TimeoutError) as exc:
+    except OSError as exc:
         logger.warning("web_research_handler: index not pruned: %s", exc)
     return len(removed)
 
@@ -497,6 +380,13 @@ def capture_notice(url: str, filename: str, length: int, backlog: int) -> str:
     return "\n".join(lines)
 
 
+def _session_capture_notice(url: str, filename: str, length: int) -> list[str]:
+    """Return the capture notice when this session has not had one yet."""
+    if not capture_notice_due(_SESSION["id"]):
+        return []
+    return [capture_notice(url, filename, length, queue_backlog(QUEUE_DIR))]
+
+
 def _store_to_queue(  # noqa: PLR0913 - one queue entry carries this many fields
     filename: str,
     content: str,
@@ -536,7 +426,7 @@ def _store_to_queue(  # noqa: PLR0913 - one queue entry carries this many fields
 
         return str(queue_path)
 
-    except (PermissionError, OSError) as e:
+    except OSError as e:
         logger.error("web_research_handler: Failed to store content (I/O): %s", e)
         return None
     except Exception as e:
@@ -878,9 +768,8 @@ def _handle_webfetch(
         )
         if stored_path:
             prune_queue(QUEUE_DIR)
-            backlog = queue_backlog(QUEUE_DIR)
-            context_parts.append(
-                capture_notice(url, Path(stored_path).name, len(content), backlog),
+            context_parts.extend(
+                _session_capture_notice(url, Path(stored_path).name, len(content))
             )
         else:
             context_parts.append(
@@ -976,16 +865,17 @@ def _handle_websearch(
             stored_path = store_websearch_results(query, results)
             if stored_path:
                 prune_queue(QUEUE_DIR)
-                backlog = queue_backlog(QUEUE_DIR)
-                notice = capture_notice(
-                    f"search: {query}", Path(stored_path).name, 0, backlog
-                )
-                context_parts.append(
-                    notice.replace(
-                        ", 0 chars",
-                        f", {len(new_urls)} new and {len(known_urls)} known sources",
-                    ),
-                )
+                if capture_notice_due(_SESSION["id"]):
+                    backlog = queue_backlog(QUEUE_DIR)
+                    notice = capture_notice(
+                        f"search: {query}", Path(stored_path).name, 0, backlog
+                    )
+                    context_parts.append(
+                        notice.replace(
+                            ", 0 chars",
+                            f", {len(new_urls)} new and {len(known_urls)} known sources",
+                        ),
+                    )
             else:
                 context_parts.append(
                     f"Memory Palace: WebSearch found {len(new_urls)} new sources "
@@ -1032,6 +922,8 @@ def _read_payload() -> tuple[str, dict[str, Any], Any]:
     tool_input = payload.get("tool_input", {})
     if not isinstance(tool_name, str) or not isinstance(tool_input, dict):
         sys.exit(0)
+    session_id = payload.get("session_id", "")
+    _SESSION["id"] = session_id if isinstance(session_id, str) else ""
     return tool_name, tool_input, payload.get("tool_response", {})
 
 

@@ -53,13 +53,38 @@ The orchestrator invokes this skill with:
 
 When mode is "self-review":
 
-1. Get changed files: `git diff --name-only main...HEAD`
-2. Load conventions from `conventions/codex.yml`
-3. Filter conventions to those mapped to the current step
-4. Run convention checks via `conventions.py`
-5. Invoke mapped skills on the changed files
-6. Collect all findings
-7. Calculate verdict
+1. Run the convention checks for the step from the project
+   root, with `<base>` set to the default branch:
+
+   ```bash
+   git diff --name-only --diff-filter=d <base>...HEAD \
+     | python3 "${CLAUDE_PLUGIN_ROOT}/scripts/conventions.py" \
+         --step code-review -
+   ```
+
+   It loads `conventions/codex.yml`, keeps the conventions
+   mapped to the step, and prints the findings and verdict as
+   JSON, with `files_checked` as the count it was given. Exit 0
+   is pass or pass-with-warnings, 1 is fix-required, 2 is a
+   codex or input error (a missing PyYAML included), which is
+   never a pass.
+
+   Exit 2 with "no files to check" has two causes. Run this to
+   tell them apart:
+
+   ```bash
+   git diff --name-only --diff-filter=D <base>...HEAD
+   ```
+
+   If it exits 0 and lists files, the branch only deletes
+   files. No convention reads a deleted file, so record "pass"
+   with `why` set to "deletions only, 0 files checked" and
+   continue. If it exits nonzero, `<base>` is wrong: correct it
+   and rerun step 1. If it exits 0 and lists nothing, the
+   branch has no changes, which is not a pass.
+2. Invoke mapped skills on the changed files
+3. Collect all findings
+4. Calculate verdict
 
 ### Auto-Fix Loop
 
@@ -120,7 +145,7 @@ recurring patterns across those harnesses:
 | Pattern | What it does | Source |
 |---------|--------------|--------|
 | Verifier gate as completion judge | Bind "done" to tests, lints, or result hashes the agent cannot fake | Aider, snarktank/ralph, gaasher |
-| Completion promise + max-iterations cap | String-matching "done" is insufficient; pair it with an iteration ceiling and manual abort | anthropics ralph-wiggum |
+| Completion promise and max-iterations cap | String-matching "done" is insufficient; pair it with an iteration ceiling and manual abort | anthropics ralph-wiggum |
 | Evidence gates the agent does not control | Credential scan, test-execution validation, phase-log parsing enforced by hooks or CI | KbWen/agentic-os |
 | Keep-if-better / revert-if-worse ledger | Score each change, revert regressions, log to an append-only ledger for review | gaasher/Agent-Loop-Skills |
 | Legibility anchor | A persisted current-state or repo-map file that lets a human re-enter the loop | Aider repo map, agentic-os |
@@ -139,8 +164,8 @@ human as the final judge.
 When mode is "pr-review":
 
 1. Fetch PR diff: `gh pr diff <number> --name-only`
-2. Load conventions and filter to code-review step
-3. Run convention checks on changed files
+2. Pipe that list into `conventions.py --step code-review -`
+3. Read the findings from its JSON output
 4. Invoke `pensive:unified-review` on the diff
 5. Collect all findings
 
@@ -190,7 +215,9 @@ accordingly before running checks.
 
 ## Exit Criteria
 
-- [ ] All applicable convention checks executed
+- [ ] `conventions.py --step <step>` ran and its exit code and
+      JSON verdict are recorded, with `files_checked` above 0, or
+      the deletion list that explains "no files to check"
 - [ ] All mapped skills invoked
 - [ ] Verdict calculated and recorded in manifest
 - [ ] For PR-review: GitHub review posted

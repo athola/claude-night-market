@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Scan lockfiles for known compromised package versions and malicious artifacts.
+"""Scan uv.lock files for known compromised versions, and the tree for artifacts.
 
-Uses the blocklist from plugins/leyline/skills/supply-chain-advisory/known-bad-versions.json
-to detect compromised dependencies across all lockfiles in the repository.
+Uses the blocklist from plugins/leyline/skills/supply-chain-advisory/known-bad-versions.json.
+Only uv.lock is parsed: the blocklist names PyPI packages.
 """
 
 from __future__ import annotations
@@ -49,6 +49,23 @@ def _skipped(path: Path, root: Path) -> bool:
     )
 
 
+def _normalized(name: str) -> str:
+    """Return the PEP 503 form, so ``Foo_Bar`` and ``foo-bar`` are one package."""
+    return re.sub(r"[-_.]+", "-", name).lower()
+
+
+def _artifact_skipped(path: Path, root: Path) -> bool:
+    """Skip only directories that never hold installed code.
+
+    Unlike the lockfile scan, ``.venv`` is searched: a compromised
+    package drops its artifact into ``site-packages``.
+    """
+    return any(
+        p in (".git", "node_modules", "__pycache__")
+        for p in path.relative_to(root).parts
+    )
+
+
 def scan_lockfiles(root: Path, blocklist: dict) -> list[str]:
     """Check all uv.lock files for known compromised versions."""
     findings = []
@@ -59,7 +76,7 @@ def scan_lockfiles(root: Path, blocklist: dict) -> list[str]:
         # the same block, and a `{ name = ... }` dependency entry is not
         # at the start of a line, so it never counts as the package.
         locked = {
-            (name, version)
+            (_normalized(name), version)
             for block in _PACKAGE_HEADER.split(lockfile.read_text())
             for name in _NAME_LINE.findall(block)
             for version in _VERSION_LINE.findall(block)
@@ -67,7 +84,7 @@ def scan_lockfiles(root: Path, blocklist: dict) -> list[str]:
         for pkg, entries in blocklist.items():
             for entry in entries:
                 for ver in entry["versions"]:
-                    if (pkg, ver) in locked:
+                    if (_normalized(pkg), ver) in locked:
                         findings.append(
                             f"  CRITICAL: {lockfile}: {pkg}=={ver} "
                             f"({entry['severity']}) - {entry['description'][:80]}"
@@ -83,9 +100,11 @@ def scan_artifacts(root: Path, blocklist: dict) -> list[str]:
             indicators.update(entry.get("indicators", []))
 
     findings = []
-    for ind in indicators:
+    # An indicator with a space is a description ("modified
+    # proxy_server.py"), not a file name, and rglob would read it as one.
+    for ind in sorted(i for i in indicators if not any(c.isspace() for c in i)):
         for match in root.rglob(ind):
-            if _skipped(match, root):
+            if _artifact_skipped(match, root):
                 continue
             findings.append(f"  CRITICAL: Found malicious artifact: {match}")
     return findings

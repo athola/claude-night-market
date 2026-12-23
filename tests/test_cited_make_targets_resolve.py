@@ -70,10 +70,10 @@ ALLOWLIST = {
     "ps",
     # session-to-post shows a VHS tape recording someone's app build.
     "play",
-    # 5-validate.md quotes an [E2] evidence line from a past run in a
-    # plugin that does define memory-profile, as an example of what
-    # proof-of-work evidence looks like. Seven plugins define it; sanctum
-    # is not one, and the line is a quotation rather than an instruction.
+    # 5-validate.md quotes an [E2] evidence line from a past run of
+    # memory-profile, as an example of what proof-of-work evidence looks
+    # like. No plugin defines the target now; the line is a quotation of
+    # that run rather than an instruction.
     "memory-profile",
 }
 

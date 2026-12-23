@@ -21,7 +21,6 @@ from abstract.skills_eval.compliance import (
     ComplianceReport,
     TriggerIsolationResult,
     check_trigger_isolation,
-    detect_enforcement_level,
 )
 
 # ---------------------------------------------------------------------------
@@ -260,81 +259,6 @@ class TestCheckTriggerIsolation:
         assert result.has_triggers is True
         assert result.has_use_when is True
         assert result.has_not_use_when is True
-
-
-# ---------------------------------------------------------------------------
-# Tests: detect_enforcement_level
-# ---------------------------------------------------------------------------
-
-
-class TestDetectEnforcementLevel:
-    """Feature: detect_enforcement_level classifies enforcement language."""
-
-    @pytest.mark.unit
-    def test_empty_description_returns_none(self) -> None:
-        """Scenario: Empty description returns 'none'."""
-        assert detect_enforcement_level("") == "none"
-
-    @pytest.mark.unit
-    def test_none_description_returns_none(self) -> None:
-        """Scenario: None description returns 'none'."""
-        assert detect_enforcement_level(cast(Any, None)) == "none"
-
-    @pytest.mark.unit
-    def test_you_must_returns_maximum(self) -> None:
-        """Scenario: 'YOU MUST' phrase returns 'maximum' enforcement."""
-        assert detect_enforcement_level("YOU MUST do this.") == "maximum"
-
-    @pytest.mark.unit
-    def test_non_negotiable_returns_maximum(self) -> None:
-        """Scenario: 'NON-NEGOTIABLE' phrase returns 'maximum' enforcement."""
-        assert detect_enforcement_level("This is NON-NEGOTIABLE.") == "maximum"
-
-    @pytest.mark.unit
-    def test_never_skip_returns_maximum(self) -> None:
-        """Scenario: 'NEVER skip' returns 'maximum' enforcement."""
-        assert detect_enforcement_level("NEVER skip this step.") == "maximum"
-
-    @pytest.mark.unit
-    def test_use_before_returns_high(self) -> None:
-        """Scenario: 'Use ... BEFORE' returns 'high' enforcement."""
-        assert detect_enforcement_level("Use this BEFORE running tests.") == "high"
-
-    @pytest.mark.unit
-    def test_check_even_if_returns_high(self) -> None:
-        """Scenario: 'Check even if' returns 'high' enforcement."""
-        assert detect_enforcement_level("Check even if it seems fine.") == "high"
-
-    @pytest.mark.unit
-    def test_use_when_returns_medium(self) -> None:
-        """Scenario: 'Use when' returns 'medium' enforcement."""
-        assert detect_enforcement_level("Use when you need help.") == "medium"
-
-    @pytest.mark.unit
-    def test_consider_when_returns_medium(self) -> None:
-        """Scenario: 'Consider ... when' returns 'medium' enforcement."""
-        assert detect_enforcement_level("Consider using this when needed.") == "medium"
-
-    @pytest.mark.unit
-    def test_available_for_returns_low(self) -> None:
-        """Scenario: 'Available for' returns 'low' enforcement."""
-        assert detect_enforcement_level("Available for general use.") == "low"
-
-    @pytest.mark.unit
-    def test_consult_when_returns_low(self) -> None:
-        """Scenario: 'Consult when' returns 'low' enforcement."""
-        assert detect_enforcement_level("Consult when in doubt.") == "low"
-
-    @pytest.mark.unit
-    def test_no_patterns_returns_none(self) -> None:
-        """Scenario: Description with no matching patterns returns 'none'."""
-        assert detect_enforcement_level("Just a plain description.") == "none"
-
-    @pytest.mark.unit
-    def test_maximum_takes_precedence(self) -> None:
-        """Scenario: Maximum-level pattern detected even in mixed description."""
-        desc = "Use when needed. YOU MUST also check this. Available for all."
-        assert detect_enforcement_level(desc) == "maximum"
 
 
 # ---------------------------------------------------------------------------

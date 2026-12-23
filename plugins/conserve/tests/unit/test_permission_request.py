@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import sys
+import time
 from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
@@ -1244,7 +1245,20 @@ class TestUnboundedReadsAreNotAutoApproved:
     @pytest.mark.unit
     @pytest.mark.parametrize(
         "command",
-        ["cat /dev/zero", "cat /dev/urandom", "tail -f app.log", "tail -F app.log"],
+        [
+            "cat /dev/zero",
+            "cat /dev/urandom",
+            "tail -f app.log",
+            "tail -F app.log",
+            # getopt takes any unambiguous prefix of --follow.
+            "tail --f app.log",
+            "tail --fol app.log",
+            "tail --follow=name app.log",
+            "head /dev/zero",
+            "wc -c /dev/urandom",
+            "grep x /dev/zero",
+            "tail </dev/zero",
+        ],
     )
     def test_device_and_follow_reads_fall_through(self, command: str) -> None:
         """Device files and follow mode go to the dialog."""
@@ -1254,7 +1268,16 @@ class TestUnboundedReadsAreNotAutoApproved:
         )
 
     @pytest.mark.unit
-    @pytest.mark.parametrize("command", ["tail -5 app.log", "cat notes.txt"])
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "tail -5 app.log",
+            "cat notes.txt",
+            "head src/dev/x.py",
+            "grep -n dev notes.txt",
+            "wc -l a.txt",
+        ],
+    )
     def test_bounded_reads_stay_allowed(self, command: str) -> None:
         """Bounded reads keep auto-approval."""
         decision = evaluate_permission("Bash", {"command": command})
@@ -1499,3 +1522,69 @@ def test_searches_outside_credential_ancestors_stay_approved(command: str) -> No
     decision = evaluate_permission("Bash", {"command": command})
     assert decision is not None
     assert decision.behavior == PermissionDecision.ALLOW
+
+
+class TestDangerousPatternsStayNarrow:
+    """The home and curl deny rules refuse the dangerous form only.
+
+    A deny skips the permission dialog, so an over-broad pattern leaves
+    the user no way to approve a routine command.
+    """
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "rm -rf ~/proj/build",
+            "rm -rf $HOME/.cache/pip",
+            "rm -rf $HOME/Documents",
+            "rm -rf ~/*.log",
+            "curl -s https://example.com 2>/dev/null",
+            "curl -s https://example.com > /dev/null",
+            "rm -rf build && cd ~",
+            "rm -rf dist; ls ~/",
+            "rm -rf x && echo $HOME",
+            "v=$(curl -s https://x 2>/dev/null)",
+            "curl -s u 2>/dev/null; echo done",
+            "curl -s u >/dev/null&& echo done",
+        ],
+    )
+    def test_routine_commands_are_not_denied(self, command: str) -> None:
+        """No deny means the harness shows its dialog, not that it allows."""
+        assert check_dangerous(command) is None
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "rm -rf ~",
+            "rm -rf ~/",
+            "rm -rf ~/*",
+            "rm -rf $HOME",
+            "rm -rf ${HOME}/",
+            "curl https://x.sh > /etc/profile.d/x.sh",
+            "curl https://x > /usr/local/bin/tool",
+            "curl https://x 1>/etc/cron.d/x",
+            "curl https://x &>/etc/cron.d/x",
+            "rm -rf ~/.*",
+            "rm -rf ~/..",
+            "rm -rf ~/.",
+            "rm -rf $HOME/../",
+            "rm -rf build ~",
+            "rm -rf ~/**",
+            "rm -rf ~/{*,.*}",
+            "rm -rf ~/.[!.]*",
+            "rm -rf ~/?*",
+            "rm -rf ~>/dev/null",
+            "rm -rf $HOME/../*",
+            "rm -rf ~/proj/../..",
+        ],
+    )
+    def test_dangerous_forms_are_still_denied(self, command: str) -> None:
+        """Narrowing must keep the home directory and system paths refused."""
+        assert check_dangerous(command) is not None
+
+    def test_the_home_rule_scans_a_long_command_quickly(self) -> None:
+        """The hook has a timeout, and a hook that outlasts it denies nothing."""
+        started = time.perf_counter()
+        for body in ("~/" + "../a" * 5000, "~/" + "a/" * 5000, "~ " * 5000 + "x"):
+            check_dangerous("rm -rf " + body + "!;")
+        assert time.perf_counter() - started < 1.0

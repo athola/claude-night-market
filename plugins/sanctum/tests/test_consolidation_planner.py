@@ -131,6 +131,21 @@ def test_extract_chunks_splits_by_h2(tmp_path):
     assert "Decisions" in headers
 
 
+def test_extract_chunks_ignores_headers_inside_nested_or_tilde_fences(tmp_path):
+    """A ``` line inside a longer fence, or a ~~~ fence, keeps its headers as code."""
+    cp = _load_script()
+    body = "Some finding content. " + ("words " * 60) + "\n"
+    f = tmp_path / "doc.md"
+    f.write_text(
+        "## Findings\n\n" + body + "\n"
+        "````markdown\n```\n## FencedOuter\n\n" + body + "````\n\n"
+        "~~~\n## FencedTilde\n\n" + body + "~~~\n\n"
+        "## Decisions\n\n" + body
+    )
+    headers = [c.header for c in cp.extract_chunks(str(f))]
+    assert headers == ["Findings", "Decisions"]
+
+
 def test_extract_chunks_returns_empty_for_missing_file():
     cp = _load_script()
     assert cp.extract_chunks("/nonexistent/sanctum-test.md") == []
@@ -331,7 +346,7 @@ def test_scan_for_candidates_picks_up_allcaps_report(tmp_path):
 # ---------------------- main CLI ----------------------
 
 
-def test_main_scan_human_output(tmp_path, monkeypatch):
+def test_main_scan_human_output(tmp_path, monkeypatch, capsys):
     cp = _load_script()
     monkeypatch.setattr(
         sys,
@@ -345,6 +360,8 @@ def test_main_scan_human_output(tmp_path, monkeypatch):
     )
     rc = cp.main()
     assert rc == 0
+    # An empty scan says so instead of printing nothing.
+    assert "No consolidation candidates" in capsys.readouterr().out
 
 
 def test_main_scan_json_output(tmp_path, monkeypatch, capsys):

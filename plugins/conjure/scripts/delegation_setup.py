@@ -24,6 +24,13 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+# Run by path (`python scripts/delegation_setup.py`, as the skill and the
+# Makefile do), Python puts scripts/ on sys.path, not the plugin root that the
+# package imports below resolve against.
+_PLUGIN_ROOT = str(Path(__file__).resolve().parent.parent)
+if _PLUGIN_ROOT not in sys.path:
+    sys.path.insert(0, _PLUGIN_ROOT)
+
 from scripts.delegation_executor import Delegator
 from scripts.delegation_services import (
     VERIFIED_BINARIES,

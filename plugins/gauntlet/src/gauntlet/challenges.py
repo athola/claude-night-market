@@ -61,6 +61,27 @@ def _scope(entry: KnowledgeEntry) -> list[str]:
 # ---------------------------------------------------------------------------
 
 
+def _from_entry(
+    entry: KnowledgeEntry,
+    challenge_type: ChallengeType,
+    prompt: str,
+    hint: str,
+    answer: str | None = None,
+) -> Challenge:
+    """Build an open-answer challenge on *entry*; the answer defaults to its detail."""
+    return Challenge(
+        id=_make_id(),
+        type=challenge_type,
+        knowledge_entry_id=entry.id,
+        difficulty=entry.difficulty,
+        prompt=prompt,
+        context=entry.detail,
+        answer=entry.detail if answer is None else answer,
+        hints=[hint],
+        scope_files=_scope(entry),
+    )
+
+
 def _generate_multiple_choice(entry: KnowledgeEntry) -> Challenge:
     """Generate a multiple-choice challenge."""
     correct = entry.detail[:120].rstrip()
@@ -94,91 +115,56 @@ def _generate_multiple_choice(entry: KnowledgeEntry) -> Challenge:
 
 def _generate_explain_why(entry: KnowledgeEntry) -> Challenge:
     """Generate an explain-why challenge."""
-    return Challenge(
-        id=_make_id(),
-        type=ChallengeType.EXPLAIN_WHY,
-        knowledge_entry_id=entry.id,
-        difficulty=entry.difficulty,
-        prompt=(
-            f"Explain why '{entry.concept}' in {entry.module} works the way it does."
-        ),
-        context=entry.detail,
-        answer=entry.detail,
-        hints=[f"Consider the role of {entry.module}"],
-        scope_files=_scope(entry),
+    return _from_entry(
+        entry,
+        ChallengeType.EXPLAIN_WHY,
+        f"Explain why '{entry.concept}' in {entry.module} works the way it does.",
+        f"Consider the role of {entry.module}",
     )
 
 
 def _generate_trace(entry: KnowledgeEntry) -> Challenge:
     """Generate a data-flow trace challenge."""
-    return Challenge(
-        id=_make_id(),
-        type=ChallengeType.TRACE,
-        knowledge_entry_id=entry.id,
-        difficulty=entry.difficulty,
-        prompt=(
-            f"Trace the data flow for '{entry.concept}' in {entry.module}. "
-            "Describe what happens step by step."
-        ),
-        context=entry.detail,
-        answer=entry.detail,
-        hints=[f"Start from the entry point in {entry.module}"],
-        scope_files=_scope(entry),
+    return _from_entry(
+        entry,
+        ChallengeType.TRACE,
+        f"Trace the data flow for '{entry.concept}' in {entry.module}. "
+        "Describe what happens step by step.",
+        f"Start from the entry point in {entry.module}",
     )
 
 
 def _generate_spot_bug(entry: KnowledgeEntry) -> Challenge:
     """Generate a spot-the-bug challenge."""
-    return Challenge(
-        id=_make_id(),
-        type=ChallengeType.SPOT_BUG,
-        knowledge_entry_id=entry.id,
-        difficulty=entry.difficulty,
-        prompt=(
-            f"What could go wrong if the rule '{entry.concept}' in "
-            f"{entry.module} is violated?"
-        ),
-        context=entry.detail,
-        answer=entry.detail,
-        hints=[f"Think about invariants maintained by {entry.module}"],
-        scope_files=_scope(entry),
+    return _from_entry(
+        entry,
+        ChallengeType.SPOT_BUG,
+        f"What could go wrong if the rule '{entry.concept}' in "
+        f"{entry.module} is violated?",
+        f"Think about invariants maintained by {entry.module}",
     )
 
 
 def _generate_dependency_map(entry: KnowledgeEntry) -> Challenge:
     """Generate a dependency-map challenge."""
-    answer = ", ".join(entry.related_files) if entry.related_files else entry.module
-    return Challenge(
-        id=_make_id(),
-        type=ChallengeType.DEPENDENCY_MAP,
-        knowledge_entry_id=entry.id,
-        difficulty=entry.difficulty,
-        prompt=(
-            f"Which modules or files are affected by '{entry.concept}' "
-            f"in {entry.module}? List them separated by commas."
-        ),
-        context=entry.detail,
-        answer=answer,
-        hints=[f"Consider what imports from {entry.module}"],
-        scope_files=_scope(entry),
+    return _from_entry(
+        entry,
+        ChallengeType.DEPENDENCY_MAP,
+        f"Which modules or files are affected by '{entry.concept}' "
+        f"in {entry.module}? List them separated by commas.",
+        f"Consider what imports from {entry.module}",
+        answer=", ".join(entry.related_files) if entry.related_files else entry.module,
     )
 
 
 def _generate_code_completion(entry: KnowledgeEntry) -> Challenge:
     """Generate a code-completion challenge."""
-    return Challenge(
-        id=_make_id(),
-        type=ChallengeType.CODE_COMPLETION,
-        knowledge_entry_id=entry.id,
-        difficulty=entry.difficulty,
-        prompt=(
-            f"Complete the key logic that implements '{entry.concept}' "
-            f"in {entry.module}. Describe or write the critical code."
-        ),
-        context=entry.detail,
-        answer=entry.detail,
-        hints=[f"The implementation lives in {entry.module}"],
-        scope_files=_scope(entry),
+    return _from_entry(
+        entry,
+        ChallengeType.CODE_COMPLETION,
+        f"Complete the key logic that implements '{entry.concept}' "
+        f"in {entry.module}. Describe or write the critical code.",
+        f"The implementation lives in {entry.module}",
     )
 
 
@@ -274,7 +260,7 @@ def get_variation_provider() -> VariationProvider | None:
 def anthropic_variation_provider(
     prompt_template: str, problem: BankProblem
 ) -> str | None:
-    """Default provider: invoke the Anthropic SDK to generate a variation.
+    """Invoke the Anthropic SDK to generate a variation (the default provider).
 
     Lazy-imports `anthropic` so this module can be imported on a Python
     interpreter that lacks the SDK (e.g. the precommit hook running on

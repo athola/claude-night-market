@@ -339,3 +339,61 @@ def test_dry_run_names_every_plugin_package(tmp_path: Path) -> None:
     out = result.stdout + result.stderr
     assert "night-market-abstract" in out
     assert "night-market-sanctum" in out
+
+
+def test_retrying_failures_reaches_past_the_ones_that_keep_failing(
+    tmp_path: Path,
+) -> None:
+    """--retry-failed always took the head of the failed list.
+
+    A slug that failed again kept its place, so two permanently broken
+    skills at the front meant every later failure was never retried.
+    """
+    repo = _sandbox(tmp_path)
+    _skills(repo, 3)
+    failing = _shims(tmp_path, npx="exit 1")
+    _run(repo, "clawhub-batch-publish.sh", failing, "--batch-size", "3")
+
+    partial = tmp_path / "partial"
+    partial.mkdir()
+    (partial / "npx").write_text(
+        '#!/bin/sh\ncase "$*" in *skill-2*) exit 0 ;; esac\nexit 1\n'
+    )
+    (partial / "npx").chmod(0o755)
+    for _ in range(2):
+        _run(
+            repo,
+            "clawhub-batch-publish.sh",
+            partial,
+            "--retry-failed",
+            "--batch-size",
+            "2",
+        )
+
+    progress = json.loads((repo / ".egregore" / "clawhub-progress.json").read_text())
+    assert progress["published"] == ["skill-2"]
+    assert sorted(progress["failed"]) == ["skill-0", "skill-1"]
+
+
+def test_cron_logs_under_the_repo_by_default(tmp_path: Path) -> None:
+    """The default log sat in /tmp, where another user could create it.
+
+    Every write to it is fatal under set -e, so a file someone else owned
+    stopped each hourly run before the sync started: the attack the lock
+    was moved into the repo to prevent.
+    """
+    repo = _sandbox(tmp_path)
+    (repo / "scripts" / "clawhub-submit.sh").write_text("exit 1\n")
+    shims = _shims(tmp_path, crontab="exit 0")
+    env = {k: v for k, v in os.environ.items() if k != "CLAWHUB_SYNC_LOG"}
+    result = subprocess.run(
+        ["/bin/bash", str(repo / "scripts" / "clawhub-cron.sh")],
+        cwd=repo,
+        env={**env, "PATH": f"{shims}:{env['PATH']}", "HOME": str(tmp_path)},
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert "clawhub-cron run" in (repo / ".clawhub-sync.log").read_text()

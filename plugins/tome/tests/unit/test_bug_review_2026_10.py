@@ -61,7 +61,7 @@ class _Opener:
 def test_transport_reports_http_protocol_errors_as_no_response(
     monkeypatch, error
 ) -> None:
-    monkeypatch.setattr(tome_http, "_https_only_opener", lambda: _Opener(error))
+    monkeypatch.setattr(tome_http, "https_only_opener", lambda: _Opener(error))
 
     reply = tome_http.urllib_transport("https://example.org/", {})
 

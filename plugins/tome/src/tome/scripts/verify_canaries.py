@@ -37,7 +37,7 @@ from dataclasses import dataclass
 from urllib.parse import urlparse
 
 from tome.channels.canary import CANARY_TARGETS, describe_canary_target
-from tome.channels.http import _https_only_opener
+from tome.channels.http import https_only_opener
 
 __all__ = [
     "CHANNEL_ERROR",
@@ -155,7 +155,7 @@ def exit_code_for(results: list[str]) -> int:
     return 1 if any(r in _DEFECTS for r in results) else 0
 
 
-_OPENER = _https_only_opener()
+_OPENER = https_only_opener()
 
 
 def _fetch(url: str) -> tuple[int, str]:

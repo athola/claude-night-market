@@ -8,6 +8,7 @@ and PyYAML lazily.
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -26,6 +27,12 @@ def _read_yaml(path: Path) -> Any:
         return safe_load(path.read_text())
     except YAMLError as exc:
         raise ValueError(str(exc)) from exc
+
+
+def get_gauntlet_dir() -> Path | None:
+    """Return the .gauntlet directory for the current working directory."""
+    candidate = Path(os.getcwd()) / ".gauntlet"
+    return candidate if candidate.is_dir() else None
 
 
 def load_config(gauntlet_dir: Path) -> dict[str, Any] | None:

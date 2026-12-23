@@ -101,7 +101,10 @@ can immediately load the relevant guidance:
 | evidence-backed-claims | unverified-claim, missing-bench, unsafe-without-safety |
 | document-economy | missing-thesis, sentence-weight-low, ambient-repetition |
 | vocabulary-patterns | tier1-density, tier2-cluster, phrase-pattern |
-| structural-patterns | em-dash-overuse, bullet-bloat, paragraph-symmetry |
+| research-markers | tier4-cooccurrence, copula-avoidance |
+| structural-patterns | negative-parallelism, consequence-tail |
+| punctuation-patterns | em-dash-overuse, semicolon-splice |
+| shape-patterns | bullet-bloat, paragraph-symmetry |
 
 ### severity
 

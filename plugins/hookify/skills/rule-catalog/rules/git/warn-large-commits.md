@@ -9,7 +9,7 @@ conditions:
     pattern: git add
   - field: command
     operator: regex_match
-    pattern: \.(zip|tar|gz|mp4|avi|mov)$
+    pattern: \.(zip|tar|gz|mp4|avi|mov)(?=[\s;&|'"`)]|$)
 ---
 
 **Large binary file detected in git add!**
@@ -20,7 +20,7 @@ You're adding a large binary file (.zip, .tar, .mp4, etc.)
 - Bloats repository size permanently
 - Slows down clones
 - Binary files can't be diffed
-- Wastes team bandwidth
+- Costs every reviewer time to read
 
 **Better alternatives:**
 ```bash

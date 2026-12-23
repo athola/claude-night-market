@@ -9,7 +9,6 @@ from conventions import (
     Finding,
     calculate_verdict,
     conventions_for_step,
-    filter_steps,
 )
 
 # ── Step routing tests ──────────────────────────────────
@@ -144,79 +143,6 @@ class TestCalculateVerdict:
         assert d["step"] == "code-review"
         assert d["chose"] == "pass"
         assert "why" in d
-
-
-# ── Quality config filtering tests ──────────────────────
-
-
-class TestFilterSteps:
-    """Feature: Per-work-item quality configuration
-
-    As the egregore orchestrator
-    I want to skip or select quality steps per work item
-    So that the pipeline is configurable
-    """
-
-    ALL_STEPS = [
-        "code-review",
-        "unbloat",
-        "code-refinement",
-        "update-tests",
-        "update-docs",
-    ]
-
-    def test_empty_config_runs_all_steps(self) -> None:
-        """Scenario: No quality_config means all steps
-        Given an empty quality config
-        When filtering steps
-        Then all 5 steps are returned
-        """
-        result = filter_steps(self.ALL_STEPS, {})
-        assert result == self.ALL_STEPS
-
-    def test_skip_removes_specified_steps(self) -> None:
-        """Scenario: skip list removes steps
-        Given quality_config with skip: ["unbloat"]
-        When filtering steps
-        Then unbloat is excluded
-        """
-        config = {"skip": ["unbloat"]}
-        result = filter_steps(self.ALL_STEPS, config)
-        assert "unbloat" not in result
-        assert len(result) == 4
-
-    def test_only_keeps_specified_steps(self) -> None:
-        """Scenario: only list selects steps
-        Given quality_config with only: ["code-review"]
-        When filtering steps
-        Then only code-review runs
-        """
-        config = {"only": ["code-review", "update-docs"]}
-        result = filter_steps(self.ALL_STEPS, config)
-        assert result == ["code-review", "update-docs"]
-
-    def test_only_takes_precedence_over_skip(self) -> None:
-        """Scenario: only overrides skip
-        Given both only and skip in config
-        When filtering
-        Then only is used, skip is ignored
-        """
-        config = {
-            "only": ["code-review"],
-            "skip": ["code-review"],
-        }
-        result = filter_steps(self.ALL_STEPS, config)
-        assert result == ["code-review"]
-
-    def test_preserves_step_order(self) -> None:
-        """Scenario: filtered steps maintain pipeline order
-        Given quality_config with only in arbitrary order
-        When filtering
-        Then steps are in pipeline order
-        """
-        config = {"only": ["update-docs", "code-review"]}
-        result = filter_steps(self.ALL_STEPS, config)
-        assert result == ["code-review", "update-docs"]
 
 
 # ── Helpers ─────────────────────────────────────────────

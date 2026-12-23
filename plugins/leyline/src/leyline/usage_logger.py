@@ -19,7 +19,7 @@ import json
 import logging
 import time
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -27,6 +27,16 @@ from leyline.atomic_file import read_json_object, write_atomic
 from leyline.plugin_data import claude_home
 
 _log = logging.getLogger(__name__)
+
+
+def _utc_now_naive() -> datetime:
+    """Current UTC as a naive datetime, the shape stored entries use.
+
+    ``datetime.utcnow`` returns the same value and is deprecated.
+    Dropping the tzinfo keeps new stamps identical to old ones and keeps
+    the cutoff comparable with entries parsed from disk.
+    """
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 @dataclass
@@ -96,9 +106,17 @@ _PRICE_BOUNDS: tuple[tuple[str, float, float], ...] = (
 )
 
 
+# Models a shorter prefix row would otherwise match. glm-5.3-flash lists
+# 0.15 in and 0.50 out but no cached price, so its floor is unknown; the
+# glm-5.3 row would bound it at 0.26 to 4.40, above its own list price.
+_UNPRICED_PREFIXES: tuple[str, ...] = ("glm-5.3-flash",)
+
+
 def price_bounds(model: str) -> tuple[float, float] | None:
     """Return (cheapest, dearest) USD per 1M tokens for *model*, or None."""
     lowered = model.lower()
+    if lowered.startswith(_UNPRICED_PREFIXES):
+        return None
     for prefix, low, high in sorted(_PRICE_BOUNDS, key=lambda row: -len(row[0])):
         if lowered.startswith(prefix):
             return low, high
@@ -228,7 +246,7 @@ class UsageLogger:
         timing out while it is in use.
         """
         entry = LogEntry(
-            timestamp=datetime.utcnow().isoformat() + "Z",
+            timestamp=_utc_now_naive().isoformat() + "Z",
             session_id=self.session_id,
             service=self.service,
             operation=event.operation,
@@ -251,7 +269,7 @@ class UsageLogger:
         if not self.log_file.exists():
             return []
 
-        cutoff = datetime.utcnow() - timedelta(hours=hours)
+        cutoff = _utc_now_naive() - timedelta(hours=hours)
         operations = []
 
         for line in self.log_file.read_text().splitlines():
@@ -262,7 +280,7 @@ class UsageLogger:
                 entry_time = datetime.fromisoformat(entry["timestamp"].rstrip("Z"))
                 if entry_time >= cutoff:
                     operations.append(entry)
-            except (json.JSONDecodeError, KeyError, ValueError):
+            except (KeyError, ValueError):
                 continue
 
         return operations

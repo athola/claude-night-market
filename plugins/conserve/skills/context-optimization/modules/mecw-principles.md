@@ -72,22 +72,11 @@ This module covers the theoretical foundations of Maximum Effective Context Wind
 
 ### The Physics of Context Pressure
 
-```python
-def calculate_context_pressure(current_tokens, max_tokens):
-    """
-    Context pressure increases non-linearly as usage approaches limits.
-    """
-    usage_ratio = current_tokens / max_tokens
-
-    if usage_ratio < 0.3:
-        return "LOW"  # Plenty of headroom
-    elif usage_ratio < 0.5:
-        return "MODERATE"  # Within MECW limits
-    elif usage_ratio < 0.7:
-        return "HIGH"  # Exceeding MECW, risk zone
-    else:
-        return "CRITICAL"  # Severe hallucination risk
-```
+Context pressure rises non-linearly as usage approaches the limit.
+`leyline.calculate_context_pressure` (Quick Reference above) maps the
+bands in this table to `LOW`, `MODERATE`, `HIGH` and `CRITICAL`, with
+the thresholds in `leyline.mecw.MECW_THRESHOLDS`. Exactly 50% still
+counts as `MODERATE` and is compliant.
 
 ## Hallucination Prevention
 
@@ -202,7 +191,9 @@ conversation context. Previously the threshold was 100K.
 This means large tool outputs (file reads, grep results,
 web fetches) consume less context window space. Factor
 this into MECW calculations: tool-heavy workflows now
-have better context longevity than before.
+have better context longevity than before. Subagent-heavy
+workflows gain most, since each agent's tool results take
+less parent context when aggregated.
 
 ### Compaction Image Preservation (2.1.70+)
 
@@ -405,25 +396,11 @@ hooks benefit most from this fix.
 # 4. Unload or defer plugins not needed for current task
 ```
 
-```python
-class MECWMonitor:
-    """max_context defaults to 1M, the window of every current model."""
-
-    def __init__(self, max_context=1_000_000):
-        self.max_context = max_context
-        self.mecw_threshold = max_context * 0.5
-
-    def check_compliance(self, current_tokens):
-        if current_tokens > self.mecw_threshold:
-            return {
-                "compliant": False,
-                "overage": current_tokens - self.mecw_threshold,
-                "action": "immediate_optimization_required",
-            }
-        return {"compliant": True}
-```
-
 ### Compression Techniques
+
+These shrink content inside a task. To pick a whole-context move
+(`/clear` and `/catchup`, a continuation agent, archiving, or
+delegation), see `compression-strategies.md`.
 
 1. **Code Summarization**: Replace full code with signatures and descriptions
 2. **Content Chunking**: Process in MECW-compliant segments

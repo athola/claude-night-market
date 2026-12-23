@@ -20,8 +20,10 @@ Exit codes:
 
 from __future__ import annotations
 
+import io
 import re
 import sys
+import tokenize
 from pathlib import Path
 
 _PATTERNS: list[tuple[re.Pattern[str], str]] = [
@@ -75,14 +77,56 @@ def _match_is_in_string(line: str, match_start: int) -> bool:
     return in_single or in_double
 
 
+def _first_unjustified(text: str) -> str | None:
+    """Return the label of the first unjustified suppression in *text*."""
+    for pattern, label in _PATTERNS:
+        if pattern.search(text):
+            return None if _is_justified(text, label) else label
+    return None
+
+
+def _comments(text: str) -> list[tuple[int, str]] | None:
+    """Return ``(line, comment)`` for each comment, or None if untokenizable.
+
+    A COMMENT token is never inside a string or docstring, which a scan of
+    the raw lines can only guess at.
+    """
+    try:
+        tokens = list(tokenize.generate_tokens(io.StringIO(text).readline))
+    except (tokenize.TokenError, IndentationError, SyntaxError):
+        return None
+    return [
+        (tok.start[0], tok.string) for tok in tokens if tok.type == tokenize.COMMENT
+    ]
+
+
 def check_file(path: Path) -> list[str]:
     """Return suppression descriptions found in a file."""
-    hits: list[str] = []
     try:
         text = path.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError):
-        return hits
+        return []
 
+    comments = _comments(text)
+    if comments is None:
+        return _check_lines(path, text)
+    lines = text.splitlines()
+    hits: list[str] = []
+    for i, comment in comments:
+        label = _first_unjustified(comment)
+        if label is not None:
+            hits.append(f"  {path}:{i} ({label}): {lines[i - 1].strip()[:80]}")
+    return hits
+
+
+def _check_lines(path: Path, text: str) -> list[str]:
+    """Scan raw lines, for a file the tokenizer cannot read.
+
+    Triple-quote state is guessed from quote counts, so a lone triple
+    quote inside an ordinary string can hide later lines. Only reached
+    when the file does not tokenize.
+    """
+    hits: list[str] = []
     # Track multi-line string state (triple-quoted docstrings)
     in_triple_double = False
     in_triple_single = False

@@ -10,6 +10,7 @@ Excludes virtual environments and build directories by default.
 """
 
 import argparse
+import os
 import re
 import sys
 from pathlib import Path
@@ -31,6 +32,19 @@ _TOML_VERSION_TABLES = frozenset(
 )
 
 
+# Manifests matched in any directory, and the ones matched only directly
+# inside a .claude-plugin directory. __init__.py is matched everywhere and
+# kept only when it declares __version__.
+_ANY_DIR_MANIFESTS = frozenset(
+    {"pyproject.toml", "Cargo.toml", "package.json", "openpackage.yml"}
+)
+_PLUGIN_MANIFESTS = _ANY_DIR_MANIFESTS | {
+    "plugin.json",
+    "metadata.json",
+    "marketplace.json",
+}
+
+
 def find_version_files(root: Path, include_cache: bool = False) -> list[Path]:
     """Find all version files, excluding venvs and build dirs unless explicitly asked.
 
@@ -44,37 +58,24 @@ def find_version_files(root: Path, include_cache: bool = False) -> list[Path]:
         Sorted list of paths to version files
 
     """
+    skip = SCAFFOLD_EXCLUDES if include_cache else SCAFFOLD_EXCLUDES | CACHE_EXCLUDES
     version_files = []
-
-    # Patterns to match
-    patterns = [
-        "**/pyproject.toml",
-        "**/Cargo.toml",
-        "**/package.json",
-        "**/.claude-plugin/plugin.json",
-        "**/.claude-plugin/metadata.json",
-        "**/.claude-plugin/marketplace.json",
-        "**/__init__.py",
-        "**/openpackage.yml",
-    ]
-
-    # Shared exclusion set from update_plugins_modules.constants
-    excludes = CACHE_EXCLUDES
-
-    for pattern in patterns:
-        for file in root.rglob(pattern):
-            # Only the parts below root are matched: a checkout under a
-            # directory named build/ or worktrees/ must still find its files.
-            rel_parts = file.relative_to(root).parts
-            # Scaffolding is never this repo's version, whatever the flags say.
-            if any(part in SCAFFOLD_EXCLUDES for part in rel_parts):
+    # One walk that prunes excluded directories: matching by pattern and
+    # filtering afterwards walked every venv and node_modules eight times.
+    # Only the parts below root are pruned, so a checkout under a directory
+    # named build/ or worktrees/ still finds its files.
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in dirnames if d not in skip]
+        here = Path(dirpath)
+        wanted = (
+            _PLUGIN_MANIFESTS if here.name == ".claude-plugin" else _ANY_DIR_MANIFESTS
+        )
+        for name in filenames:
+            if name not in wanted and name != "__init__.py":
                 continue
-            # Skip exclusions unless --include-cache is specified
-            if not include_cache:
-                if any(exclude in rel_parts for exclude in excludes):
-                    continue
+            file = here / name
             # Only include __init__.py files that contain __version__
-            if file.name == "__init__.py":
+            if name == "__init__.py":
                 try:
                     if "__version__" not in file.read_text(encoding="utf-8"):
                         continue

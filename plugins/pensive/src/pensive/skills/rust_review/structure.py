@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from ..rust_review_data import (
     CONST_GENERIC_STRUCT_RE,
@@ -17,6 +17,9 @@ from ..rust_review_data import (
     TRAIT_METHOD_RE,
 )
 from .line_cache import LineCacheMixin
+
+if TYPE_CHECKING:
+    import re
 
 __all__ = ["StructureMixin"]
 
@@ -52,12 +55,9 @@ class StructureMixin(LineCacheMixin):
             if macro_match:
                 macro_name = macro_match.group(1)
                 custom_macros.append({"line": i + 1, "name": macro_name})
-
-                has_docs = any(
-                    DOC_COMMENT_RE.search(lines[j]) for j in range(max(0, i - 5), i)
-                )
-
-                if "unsafe" in macro_name.lower() and not has_docs:
+                if "unsafe" in macro_name.lower() and not _has_doc_comment_before(
+                    lines, i
+                ):
                     problematic_patterns.append(
                         {
                             "line": i + 1,
@@ -68,18 +68,9 @@ class StructureMixin(LineCacheMixin):
                     )
 
             if "macro_rules!" in line:
-                for j in range(i, min(len(lines), i + 20)):
-                    if "return" in lines[j] and not lines[j].strip().startswith("//"):
-                        problematic_patterns.append(
-                            {
-                                "line": j + 1,
-                                "type": "hidden_control_flow",
-                                "description": (
-                                    "Macro contains hidden return statement"
-                                ),
-                            }
-                        )
-                        break
+                hidden_return = _hidden_return_issue(lines, i)
+                if hidden_return is not None:
+                    problematic_patterns.append(hidden_return)
 
         return {
             "custom_macros": custom_macros,
@@ -103,7 +94,6 @@ class StructureMixin(LineCacheMixin):
         """
         content = context.get_file_content(file_path)
         trait_definitions: list[dict[str, Any]] = []
-        implementations: list[dict[str, Any]] = []
         object_safety_issues: list[dict[str, Any]] = []
         missing_methods: list[str] = []
 
@@ -122,43 +112,14 @@ class StructureMixin(LineCacheMixin):
                 method_match = TRAIT_METHOD_RE.search(line)
                 if method_match:
                     trait_methods.append(method_match.group(1))
-
-                    if GENERIC_METHOD_RE.search(line):
-                        object_safety_issues.append(
-                            {
-                                "line": i + 1,
-                                "trait": current_trait,
-                                "issue": "Generic method - not object-safe",
-                            }
-                        )
-
-                    if (
-                        STATIC_METHOD_RE.search(line)
-                        and "->" in line
-                        and "self" not in line
-                    ):
-                        object_safety_issues.append(
-                            {
-                                "line": i + 1,
-                                "trait": current_trait,
-                                "issue": "Static method - not object-safe",
-                            }
-                        )
+                    object_safety_issues.extend(
+                        _object_safety_issues(line, i + 1, current_trait)
+                    )
 
             if current_trait and line.strip() == "}":
                 current_trait = None
 
-            impl_match = IMPL_FOR_RE.search(line)
-            if impl_match:
-                trait_name, type_name = impl_match.groups()
-                implementations.append(
-                    {
-                        "line": i + 1,
-                        "trait": trait_name,
-                        "type": type_name,
-                    }
-                )
-
+        implementations = _trait_impls(lines)
         return {
             "trait_definitions": trait_definitions,
             "implementations": implementations,
@@ -187,65 +148,26 @@ class StructureMixin(LineCacheMixin):
 
         lines = self._get_lines(content)
         current_struct = None
-
         for i, line in enumerate(lines):
             struct_match = CONST_GENERIC_STRUCT_RE.search(line)
             if struct_match:
-                struct_name = struct_match.group(1)
-                const_param = struct_match.group(2)
-                current_struct = struct_name
-                const_generic_structs.append(
-                    {
-                        "line": i + 1,
-                        "name": struct_name,
-                        "const_param": const_param,
-                    }
+                current_struct = struct_match.group(1)
+                struct_entry, unconstrained = _const_generic_struct(
+                    lines, i, struct_match
                 )
-
-                # A const generic is in scope for its struct's body, not an
-                # arbitrary 10-line window. Scan until the struct's braces
-                # close so a const used late in a large struct is not falsely
-                # flagged as unconstrained.
-                is_used = False
-                depth = 0
-                body_started = False
-                for j in range(i, len(lines)):
-                    if j != i and const_param in lines[j]:
-                        is_used = True
-                        break
-                    for ch in lines[j]:
-                        if ch == "{":
-                            depth += 1
-                            body_started = True
-                        elif ch == "}":
-                            depth -= 1
-                    if body_started and depth <= 0:
-                        break
-                if not is_used:
-                    unconstrained_usage.append(
-                        {
-                            "line": i + 1,
-                            "struct": struct_name,
-                            "issue": (f"Const generic {const_param} unconstrained"),
-                        }
-                    )
-
+                const_generic_structs.append(struct_entry)
+                if unconstrained is not None:
+                    unconstrained_usage.append(unconstrained)
             if CONST_MAX_RE.search(line):
                 bounded_generics.append(
-                    {
-                        "line": i + 1,
-                        "description": "Const generic with bounds",
-                    }
+                    {"line": i + 1, "description": "Const generic with bounds"}
                 )
-
             if "PhantomData" in line and current_struct:
                 unconstrained_usage.append(
                     {
                         "line": i + 1,
                         "struct": current_struct,
-                        "issue": (
-                            "PhantomData usage - may indicate unconstrained type"
-                        ),
+                        "issue": "PhantomData usage - may indicate unconstrained type",
                     }
                 )
 
@@ -254,3 +176,106 @@ class StructureMixin(LineCacheMixin):
             "bounded_generics": bounded_generics,
             "unconstrained_usage": unconstrained_usage,
         }
+
+
+def _has_doc_comment_before(lines: list[str], index: int) -> bool:
+    """Return True when any of the five lines above ``index`` is a doc comment."""
+    return any(DOC_COMMENT_RE.search(lines[j]) for j in range(max(0, index - 5), index))
+
+
+def _hidden_return_issue(lines: list[str], index: int) -> dict[str, Any] | None:
+    """Return a finding for the first uncommented ``return`` in a macro.
+
+    Scans the 20 lines starting at the ``macro_rules!`` line at ``index``.
+    """
+    for j in range(index, min(len(lines), index + 20)):
+        if "return" in lines[j] and not lines[j].strip().startswith("//"):
+            return {
+                "line": j + 1,
+                "type": "hidden_control_flow",
+                "description": ("Macro contains hidden return statement"),
+            }
+    return None
+
+
+def _object_safety_issues(line: str, line_num: int, trait: str) -> list[dict[str, Any]]:
+    """Return the object-safety findings for one trait method line.
+
+    A generic method and a static method returning a value without
+    ``self`` each make the trait unusable as ``dyn Trait``.
+    """
+    issues: list[dict[str, Any]] = []
+    if GENERIC_METHOD_RE.search(line):
+        issues.append(
+            {
+                "line": line_num,
+                "trait": trait,
+                "issue": "Generic method - not object-safe",
+            }
+        )
+    if STATIC_METHOD_RE.search(line) and "->" in line and "self" not in line:
+        issues.append(
+            {
+                "line": line_num,
+                "trait": trait,
+                "issue": "Static method - not object-safe",
+            }
+        )
+    return issues
+
+
+def _const_param_used_in_body(lines: list[str], index: int, const_param: str) -> bool:
+    """Return True when ``const_param`` appears inside its struct's body.
+
+    A const generic is in scope for its struct's body, not an arbitrary
+    10-line window. Scan from the declaration at ``index`` until the
+    struct's braces close, so a const used late in a large struct is not
+    falsely flagged as unconstrained.
+    """
+    depth = 0
+    body_started = False
+    for j in range(index, len(lines)):
+        if j != index and const_param in lines[j]:
+            return True
+        for ch in lines[j]:
+            if ch == "{":
+                depth += 1
+                body_started = True
+            elif ch == "}":
+                depth -= 1
+        if body_started and depth <= 0:
+            break
+    return False
+
+
+def _trait_impls(lines: list[str]) -> list[dict[str, Any]]:
+    """Return each ``impl Trait for Type`` line with its trait and type."""
+    implementations: list[dict[str, Any]] = []
+    for i, line in enumerate(lines):
+        impl_match = IMPL_FOR_RE.search(line)
+        if impl_match:
+            trait_name, type_name = impl_match.groups()
+            implementations.append(
+                {"line": i + 1, "trait": trait_name, "type": type_name}
+            )
+    return implementations
+
+
+def _const_generic_struct(
+    lines: list[str], index: int, struct_match: re.Match[str]
+) -> tuple[dict[str, Any], dict[str, Any] | None]:
+    """Describe a const-generic struct and flag its parameter if unused.
+
+    Returns the struct record, then an unconstrained-usage finding when
+    the const parameter never appears in the struct's body, else None.
+    """
+    struct_name = struct_match.group(1)
+    const_param = struct_match.group(2)
+    entry = {"line": index + 1, "name": struct_name, "const_param": const_param}
+    if _const_param_used_in_body(lines, index, const_param):
+        return entry, None
+    return entry, {
+        "line": index + 1,
+        "struct": struct_name,
+        "issue": (f"Const generic {const_param} unconstrained"),
+    }

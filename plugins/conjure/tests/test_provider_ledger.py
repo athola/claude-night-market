@@ -41,7 +41,7 @@ from scripts.provider_ledger import (
     ProviderRecord,
 )
 
-from scripts import delegation_setup, provider_ledger
+from scripts import delegation_setup
 
 
 @pytest.fixture
@@ -510,9 +510,6 @@ class TestTheAvailableFlagIsReachable:
         ]
         monkeypatch.setattr(delegation_setup, "probe_all", lambda _: probed)
         monkeypatch.setattr(delegation_setup, "Delegator", object)
-        monkeypatch.setattr(
-            provider_ledger, "DEFAULT_LEDGER_PATH", tmp_path / "state.json"
-        )
 
         code = delegation_setup.main(["--available"])
 
@@ -533,11 +530,33 @@ class TestTheAvailableFlagIsReachable:
         """
         monkeypatch.setattr(delegation_setup, "probe_all", lambda _: [])
         monkeypatch.setattr(delegation_setup, "Delegator", object)
-        monkeypatch.setattr(
-            provider_ledger, "DEFAULT_LEDGER_PATH", tmp_path / "state.json"
-        )
 
         code = delegation_setup.main(["--available"])
 
         assert code == 0
         assert "--doctor" in capsys.readouterr().out
+
+
+class TestDefaultPathFollowsHome:
+    """The default ledger path is read from HOME when a ledger is built.
+
+    It was a module constant, so it froze the home directory that was
+    current at import. pytest imports every test module before any
+    fixture runs, which put the constant under the developer's real home
+    even though the autouse fixture had redirected HOME: a test that
+    called ``main(["--all"])`` overwrote the developer's provider-state
+    cache with the test's probe results.
+    """
+
+    def test_a_home_set_after_import_is_the_one_used(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        """GIVEN HOME changes after provider_ledger was imported.
+
+        WHEN a ledger is built without a path
+        THEN it lives under the new HOME
+        """
+        monkeypatch.setenv("HOME", str(tmp_path))
+
+        expected = tmp_path / ".claude" / "hooks" / "delegation" / "provider-state.json"
+        assert ProviderLedger().path == expected

@@ -8,6 +8,7 @@ spells them out.
 
 from __future__ import annotations
 
+import dataclasses
 import re
 from pathlib import Path
 
@@ -106,3 +107,97 @@ def test_destructive_git_alternatives_pass_the_rule_itself() -> None:
     ]
     assert suggestions
     assert [s for s in suggestions if re.search(pattern, s)] == []
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "git -C repo reset --hard",
+        "git -C /abs/repo clean -fd",
+        "git --no-pager -c core.x=y checkout -- .",
+        "git --git-dir=.git --work-tree=. reset --hard",
+        "git clean --force -d",
+        "git clean -d --force",
+    ],
+)
+def test_destructive_git_rule_sees_past_global_options(command: str) -> None:
+    assert _bash_blocked(_engine(DESTRUCTIVE), command)
+
+
+@pytest.mark.parametrize(
+    "command",
+    ["git -C repo status", "git clean --force --dry-run", "git clean -n --force"],
+)
+def test_destructive_git_rule_global_options_keep_safe_commands(command: str) -> None:
+    assert not _bash_blocked(_engine(DESTRUCTIVE), command)
+
+
+def test_force_push_rule_sees_past_global_options() -> None:
+    engine = _engine("git/block-force-push.md")
+    assert _bash_blocked(engine, "git -C repo push --force origin main")
+    assert not _bash_blocked(engine, "git -C repo push origin main")
+
+
+def test_risky_git_warning_sees_past_global_options() -> None:
+    engine = _engine("git/warn-risky-git.md")
+    assert _bash_blocked(engine, "git -C repo rebase -i HEAD~3")
+    assert not _bash_blocked(engine, "git -C repo status")
+
+
+def test_destructive_git_example_sees_past_global_options() -> None:
+    example = (
+        Path(__file__).parent.parent / "examples" / "block-destructive-git.local.md"
+    )
+    rule = ConfigLoader(include_bundled=True).load_rule(example, "bundled")
+    assert _bash_blocked(RuleEngine([rule]), "git -C repo reset --hard")
+
+
+def _spec_rule_engine() -> RuleEngine:
+    rule = ConfigLoader(include_bundled=True).load_rule(
+        RULES / "workflow/require-spec-before-code.md", "bundled"
+    )
+    return RuleEngine([dataclasses.replace(rule, enabled=True)])
+
+
+def _edit_blocked(engine: RuleEngine, path: str) -> bool:
+    event = {"file_path": path, "new_text": "x = 1\n"}
+    return any(r.matched for r in engine.evaluate_event("file", event))
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["/home/u/proj/src/app.py", "src/app.py", "/w/proj/src/latest/feed.ts"],
+)
+def test_spec_rule_blocks_source_edits_by_absolute_path(path: str) -> None:
+    assert _edit_blocked(_spec_rule_engine(), path)
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/home/u/proj/src/tests/test_app.py",
+        "/home/u/proj/src/test_app.py",
+        "/home/u/proj/src/app_test.go",
+        "/home/u/proj/src/app.test.ts",
+        "/home/u/proj/docs/app.py",
+    ],
+)
+def test_spec_rule_leaves_tests_and_non_source_alone(path: str) -> None:
+    assert not _edit_blocked(_spec_rule_engine(), path)
+
+
+@pytest.mark.parametrize(
+    ("command", "warned"),
+    [
+        ("git add big.zip", True),
+        ("git add big.zip notes.txt", True),
+        ("git add big.zip && git commit -m x", True),
+        ("git add 'clip.mov'", True),
+        ("git add src/zipper.py", False),
+        ("git add notes.gzip.md", False),
+    ],
+)
+def test_large_commit_warning_sees_archives_mid_command(
+    command: str, warned: bool
+) -> None:
+    assert _bash_blocked(_engine("git/warn-large-commits.md"), command) is warned

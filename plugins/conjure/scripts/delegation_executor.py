@@ -415,7 +415,7 @@ class Delegator:
                 stdout=result.stdout,
                 stderr=result.stderr,
                 exit_code=result.returncode,
-                duration=time.time() - spec.start_time,
+                duration=time.perf_counter() - spec.start_time,
                 tokens_used=estimate_tokens(spec.files or [], spec.prompt),
                 service=spec.service_name,
             )
@@ -425,7 +425,7 @@ class Delegator:
                 stdout="",
                 stderr=f"Command timed out after {spec.timeout} seconds",
                 exit_code=124,
-                duration=time.time() - spec.start_time,
+                duration=time.perf_counter() - spec.start_time,
                 service=spec.service_name,
             )
         except FileNotFoundError as e:
@@ -434,7 +434,7 @@ class Delegator:
                 stdout="",
                 stderr=f"Command not found: {e}",
                 exit_code=127,
-                duration=time.time() - spec.start_time,
+                duration=time.perf_counter() - spec.start_time,
                 service=spec.service_name,
             )
         except Exception as e:
@@ -444,7 +444,7 @@ class Delegator:
                 stdout="",
                 stderr=str(e),
                 exit_code=1,
-                duration=time.time() - spec.start_time,
+                duration=time.perf_counter() - spec.start_time,
                 service=spec.service_name,
             )
 
@@ -457,7 +457,7 @@ class Delegator:
         timeout: int = 300,
     ) -> ExecutionResult:
         """Execute delegation command."""
-        start_time = time.time()
+        start_time = time.perf_counter()
         service = self.services[service_name]
         delivered = _delivered_prompt(service, prompt, files)
         command = self.build_command(
@@ -473,7 +473,7 @@ class Delegator:
                 stderr=f"{service_name}: environment overlay needs "
                 f"{', '.join(missing)}, which is not set",
                 exit_code=2,
-                duration=time.time() - start_time,
+                duration=time.perf_counter() - start_time,
                 service=service_name,
             )
         execution_result = self._launch_process(
@@ -555,44 +555,6 @@ class Delegator:
                 e,
             )
 
-    def _init_service_stats(self) -> dict[str, Any]:
-        """Initialize empty service statistics dictionary."""
-        return {"requests": 0, "successful": 0, "tokens_used": 0, "total_duration": 0}
-
-    def _update_service_stats(
-        self,
-        summary: dict[str, Any],
-        entry: dict[str, Any],
-    ) -> None:
-        """Update service statistics from a log entry."""
-        service = entry["service"]
-        if service not in summary["services"]:
-            summary["services"][service] = self._init_service_stats()
-
-        summary["services"][service]["requests"] += 1
-        if entry["success"]:
-            summary["services"][service]["successful"] += 1
-        # A timed-out or failed call logs null; `+= None` raised before the
-        # duration line, so that call's time was lost from the total.
-        summary["services"][service]["tokens_used"] += entry.get("tokens_used") or 0
-        summary["services"][service]["total_duration"] += entry.get("duration") or 0
-
-    def _calculate_rates(self, summary: dict[str, Any]) -> None:
-        """Calculate success rates and averages for summary."""
-        total = summary["total_requests"]
-        summary["success_rate"] = (
-            (summary["successful_requests"] / total) * 100 if total > 0 else 0
-        )
-
-        for service_data in summary["services"].values():
-            reqs = service_data["requests"]
-            service_data["success_rate"] = (
-                (service_data["successful"] / reqs) * 100 if reqs > 0 else 0
-            )
-            service_data["avg_duration"] = (
-                service_data["total_duration"] / reqs if reqs > 0 else 0
-            )
-
     def get_usage_summary(self, days: int = 7) -> dict[str, Any]:
         """Get usage summary for the last N days."""
         if not (self.usage_log.exists() or self.usage_backup.exists()):
@@ -617,14 +579,14 @@ class Delegator:
                         summary["total_requests"] += 1
                         if entry["success"]:
                             summary["successful_requests"] += 1
-                        self._update_service_stats(summary, entry)
+                        _update_service_stats(summary, entry)
 
                 except (ValueError, KeyError, TypeError):
                     # One damaged line (bad JSON, a timestamp that does not
                     # parse, a record that is not an object) is skipped.
                     continue
 
-            self._calculate_rates(summary)
+            _calculate_rates(summary)
 
         except OSError as e:
             logger.warning("Failed to analyze usage: %s", e)
@@ -815,6 +777,38 @@ class Delegator:
         rest = [n for n in candidates if n not in asserted and n not in preferred]
 
         return asserted + preferred + rest
+
+
+def _update_service_stats(summary: dict[str, Any], entry: dict[str, Any]) -> None:
+    """Add one usage-log entry to its service's running totals."""
+    stats = summary["services"].setdefault(
+        entry["service"],
+        {"requests": 0, "successful": 0, "tokens_used": 0, "total_duration": 0},
+    )
+    stats["requests"] += 1
+    if entry["success"]:
+        stats["successful"] += 1
+    # A timed-out or failed call logs null; `+= None` raised before the
+    # duration line, so that call's time was lost from the total.
+    stats["tokens_used"] += entry.get("tokens_used") or 0
+    stats["total_duration"] += entry.get("duration") or 0
+
+
+def _calculate_rates(summary: dict[str, Any]) -> None:
+    """Fill in success rates and average durations from the totals."""
+    total = summary["total_requests"]
+    summary["success_rate"] = (
+        (summary["successful_requests"] / total) * 100 if total > 0 else 0
+    )
+
+    for service_data in summary["services"].values():
+        reqs = service_data["requests"]
+        service_data["success_rate"] = (
+            (service_data["successful"] / reqs) * 100 if reqs > 0 else 0
+        )
+        service_data["avg_duration"] = (
+            service_data["total_duration"] / reqs if reqs > 0 else 0
+        )
 
 
 def _answered(result: ExecutionResult) -> bool:

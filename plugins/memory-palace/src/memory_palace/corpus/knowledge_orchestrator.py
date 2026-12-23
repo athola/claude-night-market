@@ -39,6 +39,10 @@ class QualityAssessment:
 # Recommendation thresholds
 RECOMMENDATION_DECAY_THRESHOLD = 0.5
 RECOMMENDATION_LOW_USAGE_THRESHOLD = 0.3
+# usage_score is a sigmoid that sits at 0.5 for an entry with no events,
+# so the threshold above only catches negative feedback. An entry with
+# no accesses or citations this many days after validation is low usage.
+RECOMMENDATION_UNUSED_DAYS = 30
 RECOMMENDATION_HIGH_USAGE_THRESHOLD = 0.8
 
 
@@ -152,8 +156,12 @@ class KnowledgeOrchestrator:
             status = "critical"
 
         # Generate recommendations
+        unused = usage_score_obj.access_count + usage_score_obj.citation_count == 0
         recommendations = self._generate_recommendations(
-            usage_score, decay_score, decay_state.status
+            usage_score,
+            decay_score,
+            decay_state.status,
+            unused_days=decay_state.days_since_validation if unused else None,
         )
 
         return QualityAssessment(
@@ -222,6 +230,7 @@ class KnowledgeOrchestrator:
         usage_score: float,
         decay_score: float,
         decay_status: str,
+        unused_days: int | None = None,
     ) -> list[str]:
         """Generate recommendations based on scores.
 
@@ -229,6 +238,8 @@ class KnowledgeOrchestrator:
             usage_score: Normalized usage score
             decay_score: Decay factor
             decay_status: Decay status string
+            unused_days: Days since validation for an entry with no
+                accesses or citations, None when it has been used
 
         Returns:
             List of recommendation strings
@@ -243,7 +254,10 @@ class KnowledgeOrchestrator:
             recommendations.append("Content may be outdated - verify currency")
 
         # Usage-based recommendations
-        if usage_score < RECOMMENDATION_LOW_USAGE_THRESHOLD:
+        never_used = (
+            unused_days is not None and unused_days >= RECOMMENDATION_UNUSED_DAYS
+        )
+        if usage_score < RECOMMENDATION_LOW_USAGE_THRESHOLD or never_used:
             recommendations.append("Consider promoting or archiving low-usage content")
         if usage_score > RECOMMENDATION_HIGH_USAGE_THRESHOLD:
             recommendations.append("High-value content - consider making evergreen")
@@ -407,34 +421,6 @@ class KnowledgeOrchestrator:
             "critical_count": critical_count,
             "average_usage_score": usage_score_sum / n if n else 0.0,
             "average_decay_score": decay_score_sum / n if n else 0.0,
-        }
-
-    def get_entry_history(self, entry_id: str) -> dict[str, Any]:
-        """Get full history for an entry.
-
-        Args:
-            entry_id: ID of the knowledge entry
-
-        Returns:
-            History dictionary with events and validations
-
-        """
-        events = self.usage_tracker.get_events(entry_id)
-        validation_date = self.decay_model.get_validation_date(entry_id)
-
-        return {
-            "usage_events": [
-                {
-                    "signal": e.signal.value,
-                    "timestamp": e.timestamp.isoformat(),
-                    "context": e.context,
-                }
-                for e in events
-            ],
-            "validation_dates": [validation_date.isoformat()]
-            if validation_date
-            else [],
-            "lineage": self.lineage_manager.export_lineage().get(entry_id),
         }
 
     def export_state(self) -> dict[str, Any]:

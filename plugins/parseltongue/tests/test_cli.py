@@ -5,6 +5,7 @@ Tests the command-line interface entry point.
 
 from __future__ import annotations
 
+import json
 import tempfile
 from pathlib import Path
 
@@ -51,6 +52,41 @@ class TestCLI:
         assert result == 0
         captured = capsys.readouterr()
         assert "async_functions" in captured.out
+
+    @pytest.mark.bdd
+    @pytest.mark.unit
+    def test_analyze_async_reports_blocking_calls_and_missing_awaits(
+        self, capsys, tmp_path
+    ) -> None:
+        """Given an async function that sleeps and drops an await.
+
+        WHEN analyze-async runs on it
+        THEN the blocking call and the missing await are both reported,
+        which is what /parseltongue:check-async promises its reader.
+        """
+        source = tmp_path / "sample.py"
+        source.write_text(
+            "import time\n"
+            "async def fetch():\n"
+            "    return 1\n"
+            "async def main():\n"
+            "    time.sleep(1)\n"
+            "    fetch()\n"
+        )
+
+        assert main(["analyze-async", str(source)]) == 0
+        report = json.loads(capsys.readouterr().out)
+
+        assert "time_sleep" in report["blocking_patterns"]
+        assert report["missing_awaits"]["main"]["line_number"] == 6
+        for section in (
+            "error_handling",
+            "timeout_analysis",
+            "resource_management",
+            "concurrency_patterns",
+            "race_conditions",
+        ):
+            assert section in report
 
     @pytest.mark.bdd
     @pytest.mark.unit
@@ -116,6 +152,29 @@ class TestCLI:
         assert result == 0
         captured = capsys.readouterr()
         assert "async_functions" in captured.out
+
+    @pytest.mark.bdd
+    @pytest.mark.unit
+    def test_directory_reports_each_file_and_fails_on_any_error(
+        self, tmp_path: Path, capsys
+    ) -> None:
+        """Given a directory holding one good and one unparseable file,
+        the report keys each file by relative path, flags the run as an
+        error, skips empty files, and exits 1.
+        """
+        (tmp_path / "good.py").write_text("async def foo(): await bar()\n")
+        (tmp_path / "pkg").mkdir()
+        (tmp_path / "pkg" / "bad.py").write_text("def broken(:\n")
+        (tmp_path / "empty.py").write_text("")
+
+        result = main(["analyze-async", str(tmp_path)])
+
+        assert result == 1
+        report = json.loads(capsys.readouterr().out)
+        assert sorted(report["files"]) == ["good.py", "pkg/bad.py"]
+        assert "error" in report["files"]["pkg/bad.py"]
+        assert "error" not in report["files"]["good.py"]
+        assert report["error"] == "one or more files failed to analyze"
 
     @pytest.mark.bdd
     @pytest.mark.unit

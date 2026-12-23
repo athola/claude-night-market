@@ -108,12 +108,44 @@ class TestTier1VocabularyPatterns:
         assert _findings(sentence, "tier1") == [word]
 
     @pytest.mark.unit
+    @pytest.mark.parametrize(
+        ("sentence", "category", "word"),
+        [
+            ("The team is delving into the logs.", "tier1", "delving"),
+            ("This fosters reuse across plugins.", "tier1", "fosters"),
+            ("Two caches underpinned the release.", "tier1", "underpinned"),
+            ("A new flag empowered every reviewer.", "tier1", "empowered"),
+            ("Leveraging the cache halves the run.", "tier2", "leveraging"),
+        ],
+    )
+    def test_an_inflected_form_is_scored(
+        self, sentence: str, category: str, word: str
+    ) -> None:
+        """The lists matched only the bare form, so "delving" passed."""
+        assert _findings(sentence, category) == [word]
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize(
+        "sentence",
+        [
+            "Run the installer with elevated privileges.",
+            "The lock file is unlocked on exit.",
+            "An optimized build strips debug symbols.",
+            "The parser forged no tokens.",
+        ],
+    )
+    def test_a_term_of_art_inflection_is_not_scored(self, sentence: str) -> None:
+        """Forms that are ordinary technical words stay out of the lists."""
+        assert _findings(sentence, "tier1") == []
+        assert _findings(sentence, "tier2") == []
+
+    @pytest.mark.unit
     def test_tier1_match_ignores_case(self) -> None:
         assert _findings("Tapestry is the wrong word here.", "tier1") == ["tapestry"]
 
     @pytest.mark.unit
     def test_tier1_word_inside_a_longer_word_is_not_scored(self) -> None:
-        assert _findings("The delved-for coins stayed buried.", "tier1") == []
+        assert _findings("Delveworth is a made-up name.", "tier1") == []
         assert _findings("Surrealm is a made-up name.", "tier1") == []
 
     @pytest.mark.unit
@@ -183,16 +215,19 @@ class TestPhrasePatterns:
 
 
 class TestStructuralPatterns:
-    """Feature: structural thresholds in structural-patterns.md hold when run.
+    """Feature: structural thresholds in the slop-detector modules hold when run.
 
-    The module ships shell snippets that count em dashes and bullet
-    lines. These tests execute those snippets on fixture files and pin
-    the signal tables beside them.
+    punctuation-patterns.md and shape-patterns.md ship shell snippets
+    that count em dashes and bullet lines. These tests execute those
+    snippets on fixture files and pin the signal tables beside them.
     """
 
     @staticmethod
     def _module() -> str:
-        return (MODULES / "structural-patterns.md").read_text(encoding="utf-8")
+        return "\n".join(
+            (MODULES / name).read_text(encoding="utf-8")
+            for name in ("punctuation-patterns.md", "shape-patterns.md")
+        )
 
     def _run_snippet(self, heading: str, text: str, tmp_path: Path, var: str) -> int:
         section = re.search(

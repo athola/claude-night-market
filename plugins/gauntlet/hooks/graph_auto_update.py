@@ -8,7 +8,6 @@ Opt-in via .gauntlet/config.json: {"auto_update": true}
 from __future__ import annotations
 
 import json
-import os
 import shutil
 import sys
 from pathlib import Path
@@ -18,6 +17,7 @@ _src_path = Path(__file__).parent.parent / "src"
 if str(_src_path) not in sys.path:
     sys.path.insert(0, str(_src_path))
 
+from _gauntlet_config import get_gauntlet_dir as _get_gauntlet_dir
 from _gauntlet_config import load_config
 from _graph_hook_common import (
     context,
@@ -29,14 +29,6 @@ from _graph_hook_common import (
 
 from gauntlet._vendored_leyline_shell_command import is_git_commit
 from gauntlet.build_lock import BUSY_EXIT_CODE, writer_busy
-
-
-def _get_gauntlet_dir() -> Path | None:
-    cwd = Path(os.getcwd())
-    candidate = cwd / ".gauntlet"
-    if candidate.is_dir():
-        return candidate
-    return None
 
 
 def _is_auto_update_enabled(gauntlet_dir: Path) -> bool:
@@ -149,6 +141,8 @@ if __name__ == "__main__":
     try:
         hook_input = json.loads(sys.stdin.read())
     except (json.JSONDecodeError, OSError):
+        hook_input = {}
+    if not isinstance(hook_input, dict):
         hook_input = {}
 
     output = main(hook_input)

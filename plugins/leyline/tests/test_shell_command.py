@@ -316,3 +316,77 @@ def test_git_commit_end_is_none_without_a_commit() -> None:
 def test_quoted_or_escaped_git_is_still_detected(command: str) -> None:
     """GIVEN a quoted ``git``, THEN the commit is detected like the bare form."""
     assert is_git_commit(command)
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "setsid git commit -m x",
+        "setsid -f git commit -m x",
+        "flock /tmp/l git commit -m x",
+        "flock -w 5 /tmp/l git commit -m x",
+        "ionice -c3 git commit -m x",
+        "ionice -c 3 -n 7 git commit -m x",
+        "stdbuf -oL git commit -m x",
+        "stdbuf -o L git commit -m x",
+        "busybox sh -c 'git commit -m x'",
+        "watch -n 5 git commit -m x",
+        "watch -d git commit -m x",
+        "flock /tmp/l -c 'git commit -m x'",
+        "flock -w 5 /tmp/l -c 'git commit -m x'",
+        "flock /tmp/l git commit -c x",
+        "flock --wait 5 /tmp/l -c 'git commit -m x'",
+        "flock -nw 5 /tmp/l -c 'git commit -m x'",
+        "flock --wait 5 /tmp/l git commit -m x",
+        "flock -nw 5 /tmp/l git commit -m x",
+        "flock --timeout=5 /tmp/l git commit -m x",
+        # getopt: the first value letter takes the rest of the bundle.
+        "flock -wE /tmp/l git commit -m x",
+        "flock -w5 /tmp/l git commit -m x",
+        "flock -nw5 /tmp/l -c 'git commit -m x'",
+        "flock /tmp/l git commit -m '-c'",
+        "watch -n 1 git commit -c x",
+        "watch 'git commit -m x'",
+        'watch -n1 "git commit -m x"',
+        "watch -x git commit -m x",
+        "busybox ash -c 'git commit -m x'",
+        "busybox hush -c 'git commit -m x'",
+    ],
+)
+def test_more_process_wrappers_are_seen_through(command: str) -> None:
+    """Each of these runs git commit, and a gate built on is_git_commit
+    treated a False here as "no commit".
+    """
+    assert is_git_commit(command)
+
+
+@pytest.mark.parametrize(
+    "command",
+    ["flock /tmp/l -c 'git log'", "watch 'git status'", "watch -n 2 ls"],
+)
+def test_wrapper_scripts_that_do_not_commit_stay_false(command: str) -> None:
+    assert not is_git_commit(command)
+
+
+@pytest.mark.parametrize("repeats", [50, 200, 5000])
+def test_nested_watch_is_read_in_linear_time(repeats: int) -> None:
+    """`watch`'s script and its arguments are the same words, read once."""
+    began = time.perf_counter()
+    assert not is_git_commit("watch " * repeats)
+    assert time.perf_counter() - began < 0.5
+
+
+@pytest.mark.parametrize("flag", ["-x", "-tx", "-xn1", "-n1 -x", "--exec", "--exe"])
+def test_watch_in_exec_mode_reads_its_arguments_as_words(flag: str) -> None:
+    """Exec mode runs argv with no shell, so a quoted word stays one word."""
+    assert is_git_commit(f"watch {flag} env A='a b' git commit -m x")
+
+
+def test_a_value_that_holds_an_x_is_not_exec_mode() -> None:
+    """In ``-nx`` the x is the interval's value, so the rest is a script."""
+    assert is_git_commit("watch -nx 'cd repo; git commit -m x'")
+
+
+def test_watch_under_other_wrappers_still_reaches_the_commit() -> None:
+    assert is_git_commit("sudo watch -n 5 nice git commit -m x")
+    assert is_git_commit("watch watch watch watch watch git commit -m x")

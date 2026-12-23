@@ -82,12 +82,33 @@ the code does.
 ### Exception: memory-palace (recorded 2026-10-28)
 
 `memory-palace` owns the knowledge graph analyzer, the embedding
-index and the capture index. Consumers: tome, which imports the
-embedding index for semantic retrieval (ADR-0018), and
-abstract, which stages insight captures through
-`hooks/shared/deduplication`. The same rules apply, and both
-plugin.json files declare the edge. `tests/test_plugin_dependency_manifest.py`
-pins every runtime edge, so an undeclared one fails there first.
+index and the capture index. Its one runtime consumer is abstract,
+which stages insight captures through `hooks/shared/deduplication`,
+and abstract's plugin.json declares the edge. tome imported the
+embedding index under ADR-0018 until its graph and retrieval modules
+were removed. Its export to memory-palace writes markdown for the
+knowledge-intake skill to read.
+`tests/test_plugin_dependency_manifest.py` pins every edge the
+generator can see: import statements, `import_module` with a string
+literal, and `sibling_plugin_dir` calls. An undeclared edge of those
+kinds fails there first. A module name computed at runtime is invisible
+to it.
+
+### Build-time edges (not covered by the rules above)
+
+Every other plugin's Makefile sets `ABSTRACT_DIR := ../abstract` and
+includes `config/make/common.mk` (or `base.mk` directly, as phantom
+does). That is a build-time edge to abstract from the other 22
+plugins. It is not declared in plugin.json, which records runtime
+edges only, and it does not need an import guard, because make fails
+loudly when the fragment is missing.
+
+One cycle follows and is accepted: abstract depends on memory-palace
+at runtime, and memory-palace includes abstract's make fragments at
+build time. One edge is a Python import and the other a make include.
+Neither install order nor import order can deadlock on it. To build a
+plugin outside this repository, give it its own Makefile or a vendored
+copy of the fragments.
 
 ## Architecture
 

@@ -8,13 +8,11 @@ Each test section documents its bucket:
 
 from __future__ import annotations
 
-import ast
 import json
 from unittest.mock import patch
 
 import pytest
 
-import abstract.wrapper_base as wb
 from abstract.config import AbstractConfig
 from abstract.skill_tools import analyze_skill
 from abstract.skills_eval.auditor import SkillsAuditor
@@ -22,51 +20,6 @@ from abstract.skills_eval.improvements import ImprovementSuggester
 from abstract.skills_eval.token_tracker import TokenUsageTracker
 from abstract.tasks_manager_base import TasksManager, TasksManagerConfig, TaskState
 from abstract.utils import load_config_with_defaults
-from abstract.wrapper_base import _unparse_annotation
-
-# ---------------------------------------------------------------------------
-# ABS-005: wrapper_base._unparse_annotation: narrow except (SyntaxError, ValueError)
-#            to except (ValueError, TypeError)
-# Bucket: behavioral change: TypeError not caught before fix (propagates),
-#         caught after fix (returns None).
-# ---------------------------------------------------------------------------
-
-
-def test_abs005_unparse_annotation_catches_type_error():
-    """_unparse_annotation returns None when ast.unparse raises TypeError."""
-    # Use a valid Name node so ast.parse succeeds, and mock overrides unparse behavior
-    node = ast.Name(id="x", ctx=ast.Load())
-    with patch("ast.unparse", side_effect=TypeError("bad node")):
-        result = _unparse_annotation(node)
-    assert result is None
-
-
-def test_abs005_unparse_annotation_still_catches_value_error():
-    """_unparse_annotation still returns None for ValueError from ast.unparse."""
-    node = ast.Name(id="x", ctx=ast.Load())
-    with patch("ast.unparse", side_effect=ValueError("bad node")):
-        result = _unparse_annotation(node)
-    assert result is None
-
-
-def test_abs005_unparse_annotation_returns_none_for_none_input():
-    """_unparse_annotation returns None when node is None (existing behavior)."""
-    assert _unparse_annotation(None) is None
-
-
-# ---------------------------------------------------------------------------
-# ABS-006: wrapper_base.SuperpowerWrapper: deprecated class deleted
-# Bucket: behavioral change: class present before deletion, absent after.
-# ---------------------------------------------------------------------------
-
-
-def test_abs006_superpower_wrapper_removed_from_module():
-    """SuperpowerWrapper no longer exists in abstract.wrapper_base."""
-    assert not hasattr(wb, "SuperpowerWrapper"), (
-        "SuperpowerWrapper is deprecated with 0 production consumers "
-        "and must be removed"
-    )
-
 
 # ---------------------------------------------------------------------------
 # ABS-017: skill_tools.analyze_skill: narrow except Exception to
@@ -327,23 +280,6 @@ def test_abs009_analyze_all_skills_called_once_across_efficiency_and_modularizat
     )
 
 
-def test_abs009_analyze_all_skills_called_once_across_all_three_methods(tmp_path):
-    """All three redundant callers of analyze_all_skills use at most one traversal."""
-    tracker = TokenUsageTracker(skills_dir=tmp_path)
-
-    with patch.object(
-        tracker, "analyze_all_skills", wraps=tracker.analyze_all_skills
-    ) as spy:
-        tracker.calculate_token_efficiency()
-        tracker.suggest_modularization()
-        tracker.identify_optimization_opportunities()
-
-    assert spy.call_count == 1, (
-        f"analyze_all_skills called {spy.call_count} times across three methods; "
-        "expected 1 after caching"
-    )
-
-
 # ---------------------------------------------------------------------------
 # ABS-012/013: auditor.py:114 and token_tracker.py:372
 #               len([comprehension]) → sum(1 for ... if ...)
@@ -404,20 +340,6 @@ def test_abs003_already_satisfied_analyze_skill_tokens_catches_os_error(tmp_path
 
     assert "error" in result
     assert result["total_tokens"] == 0
-
-
-def test_abs004_already_satisfied_optimize_suggestions_catches_os_error(tmp_path):
-    """optimize_suggestions returns error message (not raises) on OSError: already fixed."""
-    skill_dir = tmp_path / "test-skill"
-    skill_dir.mkdir()
-    (skill_dir / "SKILL.md").write_text("content", encoding="utf-8")
-
-    tracker = TokenUsageTracker(skills_dir=tmp_path)
-    with patch("builtins.open", side_effect=OSError("disk error")):
-        result = tracker.optimize_suggestions("test-skill")
-
-    assert isinstance(result, list)
-    assert any("Error" in s for s in result)
 
 
 def test_abs011_018_already_satisfied_audit_all_skills_delegates_to_audit_skills(

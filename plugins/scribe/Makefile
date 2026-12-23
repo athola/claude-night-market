@@ -2,7 +2,7 @@
 # Documentation quality tools: slop detection, style learning, doc generation
 
 .PHONY: help validate test test-coverage lint format clean demo count-slop status \
-	demo-cli-plugins demo-scribe-commands \
+	demo-cli-plugins demo-scribe-commands demo-doc-polish \
 	test-doc-generate test-doc-polish test-session-replay test-session-to-post \
 	test-style-learn test-voice-extract test-voice-generate test-voice-learn \
 	test-voice-review plugin-check debug-variables typecheck type-check
@@ -10,6 +10,10 @@
 # Include shared configuration for markdown-only plugins
 ABSTRACT_DIR := ../abstract
 include $(ABSTRACT_DIR)/config/make/markdown-only.mk
+
+# Python tests run through uv, overridable as in common.mk.
+UV ?= uv
+UV_RUN := $(UV) run
 
 # ---------- Help ----------
 help: ## Show this help message
@@ -38,21 +42,21 @@ validate: ## Validate plugin structure
 # scripts/ into this total.
 test: ## Run scribe tests
 	@echo "Running scribe tests..."
-	@uv run pytest tests/ -v --tb=short
+	@$(UV_RUN) pytest tests/ -v --tb=short
 
 test-coverage: ## Run tests with coverage measurement
 	@echo "Running scribe tests with coverage..."
-	@uv run pytest tests/ -v --tb=short \
+	@$(UV_RUN) pytest tests/ -v --tb=short \
 		--cov=src/scribe --cov-report=term-missing --cov-branch
 
 # ---------- Linting ----------
 lint: ## Ratchet plugin docs against the repo slop scorer (fails on regression)
 	@echo "Scoring plugin documentation for slop..."
-	@cd ../.. && uv run --with pyyaml python scripts/slop_score.py --threshold 3.0 --ratchet HEAD plugins/scribe/skills plugins/scribe/commands plugins/scribe/README.md
+	@cd ../.. && $(UV_RUN) --with pyyaml python scripts/slop_score.py --threshold 3.0 --ratchet HEAD plugins/scribe/skills plugins/scribe/commands plugins/scribe/README.md
 
 # ---------- Quality ----------
 typecheck type-check: ## Type-check src/scribe with mypy
-	@uv run python -m mypy src/scribe
+	@$(UV_RUN) python -m mypy src/scribe
 
 format: ## No formatting required for markdown files
 	@echo "No formatting required for markdown files"
@@ -98,7 +102,9 @@ count-slop: ## Count slop words in FILE
 # ---------- Demo/Dogfood Targets ----------
 # One demo per commands/*.md, so the list cannot drift from what ships.
 SCRIBE_COMMANDS := $(sort $(basename $(notdir $(wildcard commands/*.md))))
-SCRIBE_DEMOS := $(addprefix demo-,$(SCRIBE_COMMANDS))
+# doc-polish has a live recipe below, so the echo rule leaves it out.
+SCRIBE_LIVE_DEMOS := demo-doc-polish
+SCRIBE_DEMOS := $(filter-out $(SCRIBE_LIVE_DEMOS),$(addprefix demo-,$(SCRIBE_COMMANDS)))
 .PHONY: $(SCRIBE_DEMOS)
 
 $(SCRIBE_DEMOS): demo-%:
@@ -110,6 +116,15 @@ $(SCRIBE_DEMOS): demo-%:
 	@echo "This demonstrates $* usage."
 	@echo "Execute manually in Claude Code for full functionality."
 
+demo-doc-polish: ## Run the slop audit /doc-polish starts from, on this README (LIVE)
+	@echo "=== doc-polish Demo (LIVE) ==="
+	@echo "Command: /doc-polish"
+	@echo "Auditing plugins/scribe/README.md with the repo slop scorer..."
+	@echo ""
+	@cd ../.. && $(UV_RUN) --with pyyaml python scripts/slop_score.py --audit plugins/scribe/README.md
+	@echo ""
+	@echo "Use /scribe:doc-polish to rewrite what the audit found."
+
 demo-cli-plugins: ## Demo CLI invocation: plugins install scribe
 	@echo "=== cli-plugins Demo (informational) ==="
 	@echo ""
@@ -119,7 +134,7 @@ demo-cli-plugins: ## Demo CLI invocation: plugins install scribe
 	@echo "This demonstrates cli-plugins usage."
 	@echo "Execute manually in Claude Code for full functionality."
 
-demo-scribe-commands: $(SCRIBE_DEMOS) ## Run all scribe documented command demos
+demo-scribe-commands: $(SCRIBE_DEMOS) $(SCRIBE_LIVE_DEMOS) ## Run all scribe documented command demos
 	@echo ""
 	@echo "=== Scribe All Commands Demo Complete ==="
 
@@ -148,7 +163,7 @@ demo-scribe-commands: $(SCRIBE_DEMOS) ## Run all scribe documented command demos
 # `|| echo` mask in the first place.
 define run_test_subset
 @status=0; \
-	cd ../.. && uv run pytest plugins/scribe/tests/ -v -k "$(1)" \
+	cd ../.. && $(UV_RUN) pytest plugins/scribe/tests/ -v -k "$(1)" \
 		--tb=short --no-cov || status=$$?; \
 	if [ "$$status" -eq 5 ]; then \
 		echo "Not applicable: no scribe test matches '$(1)'"; \

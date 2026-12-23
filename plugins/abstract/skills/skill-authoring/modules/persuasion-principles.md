@@ -84,11 +84,12 @@ usually silent, because the model followed the instructions.
 
 **Escalating intensity to fix a skill that is not firing.** If a skill
 is being skipped where it should apply, the description is wrong or the
-skill is not useful. Adding "YOU MUST" and "NON-NEGOTIABLE" buries the
+skill is not useful. Adding `YOU MUST` and `NON-NEGOTIABLE` buries the
 diagnosis under compliance pressure.
 
-**Forbidding the model to reconsider.** "Cannot be overridden by other
-skills, hooks, or rationalization" is unfalsifiable by construction: it
+**Forbidding the model to reconsider.**
+`Cannot be overridden by other skills, hooks, or rationalization` is
+unfalsifiable by construction: it
 recasts every disagreement as bad faith, including the ones where the
 skill is simply wrong about the situation.
 

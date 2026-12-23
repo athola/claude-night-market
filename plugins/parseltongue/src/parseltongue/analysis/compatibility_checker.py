@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import re
+import sys
 from typing import Any
 
 
@@ -15,6 +16,15 @@ def _version_key(version: str) -> tuple[int, ...]:
         raise ValueError(
             f"invalid Python version {version!r}; expected a dotted number such as 3.9"
         ) from None
+
+
+def _running_version() -> str:
+    return f"{sys.version_info.major}.{sys.version_info.minor}"
+
+
+def _parse_floor() -> str:
+    """The release after this interpreter: the least a parse failure implies."""
+    return f"{sys.version_info.major}.{sys.version_info.minor + 1}"
 
 
 def _has_union_annotation(node: ast.AST) -> bool:
@@ -207,6 +217,34 @@ def _is_slots_dataclass(decorator: ast.expr) -> bool:
     )
 
 
+def _imports_future_annotations(tree: ast.Module) -> bool:
+    """Return True when the module has ``from __future__ import annotations``."""
+    return any(
+        isinstance(node, ast.ImportFrom)
+        and node.module == "__future__"
+        and any(alias.name == "annotations" for alias in node.names)
+        for node in tree.body
+    )
+
+
+def _baseline_feature(node: ast.AST) -> dict[str, str] | None:
+    """Return the pre-3.9 feature a node uses: walrus, f-string, async, hints.
+
+    These are recorded on every occurrence, not once, and raise no issue.
+    """
+    if isinstance(node, ast.NamedExpr):
+        return {"feature": "walrus_operator", "min_version": "3.8"}
+    if isinstance(node, ast.JoinedStr):
+        return {"feature": "fstrings", "min_version": "3.6"}
+    if isinstance(node, (ast.AsyncFunctionDef, ast.Await, ast.AsyncFor, ast.AsyncWith)):
+        return {"feature": "async_await", "min_version": "3.5"}
+    if isinstance(node, ast.AnnAssign) or (
+        isinstance(node, ast.FunctionDef) and node.returns is not None
+    ):
+        return {"feature": "type_hints", "min_version": "3.5"}
+    return None
+
+
 class CompatibilityChecker:
     """Check code compatibility across Python versions using AST analysis."""
 
@@ -218,41 +256,14 @@ class CompatibilityChecker:
         if target_versions is None or len(target_versions) == 0:
             target_versions = ["3.8", "3.9", "3.10", "3.11", "3.12"]
 
-        features_found: list[dict[str, str]] = []
-        issues: list[dict[str, str]] = []
-        recommendations: list[str] = []
-        min_version = "3.0"
-
         try:
             tree = ast.parse(code)
         except SyntaxError:
-            # Text patterns are the only reading of code that does not
-            # parse. On parsed code they would also match docstrings and
-            # comments, so there the tree is read instead.
-            self._check_regex_features(code, features_found, issues)
-            # Only the regex features are known. Without any, the code is
-            # broken on every interpreter we can check, so claim none.
-            if features_found:
-                min_version = max(
-                    (f["min_version"] for f in features_found), key=_version_key
-                )
-            return {
-                "minimum_version": min_version,
-                "features": features_found,
-                "issues": issues,
-                "recommendations": recommendations,
-                "compatible_versions": (
-                    [
-                        v
-                        for v in target_versions
-                        if _version_key(v) >= _version_key(min_version)
-                    ]
-                    if features_found
-                    else []
-                ),
-                "error": "Could not fully parse code",
-            }
+            return self._unparseable_report(code, target_versions)
 
+        features_found: list[dict[str, str]] = []
+        issues: list[dict[str, str]] = []
+        min_version = "3.0"
         self._check_ast_features(tree, features_found, issues)
 
         unique_features = self._deduplicate_features(features_found)
@@ -269,8 +280,7 @@ class CompatibilityChecker:
 
         features_by_version: dict[str, list[str]] = {}
         for f in unique_features:
-            ver = f["min_version"]
-            features_by_version.setdefault(ver, []).append(f["feature"])
+            features_by_version.setdefault(f["min_version"], []).append(f["feature"])
 
         return {
             "minimum_version": min_version,
@@ -279,6 +289,47 @@ class CompatibilityChecker:
             "issues": issues,
             "recommendations": recommendations,
             "compatible_versions": compatible,
+        }
+
+    def _unparseable_report(
+        self, code: str, target_versions: list[str]
+    ) -> dict[str, Any]:
+        """Report the features text patterns find in code that does not parse.
+
+        Text patterns are the only reading of code that does not parse. On
+        parsed code they would also match docstrings and comments, so there
+        the tree is read instead. Code this interpreter cannot parse is
+        either broken or written for a newer grammar, so the oldest version
+        is never the answer: the floor is the release after the running
+        interpreter.
+        """
+        features_found: list[dict[str, str]] = []
+        issues: list[dict[str, str]] = []
+        self._check_regex_features(code, features_found, issues)
+        floor = _parse_floor()
+        min_version = max(
+            [floor, *(f["min_version"] for f in features_found)],
+            key=_version_key,
+        )
+        return {
+            "minimum_version": min_version,
+            "parse_floor": floor,
+            "features": features_found,
+            "issues": issues,
+            "recommendations": [],
+            "compatible_versions": (
+                [
+                    v
+                    for v in target_versions
+                    if _version_key(v) >= _version_key(min_version)
+                ]
+                if features_found
+                else []
+            ),
+            "error": (
+                f"Could not parse code on Python {_running_version()}: "
+                "minimum_version is a floor, not a measurement"
+            ),
         }
 
     def _check_regex_features(
@@ -305,6 +356,13 @@ class CompatibilityChecker:
         if re.search(r"@dataclass\(.*slots\s*=\s*True", code):
             _report_once(features_found, issues, "dataclass_slots", "3.10")
 
+        # PEP 695 does not parse before 3.12, so on an older interpreter the
+        # text is the only place it shows.
+        if re.search(r"^\s*type\s+\w+\s*(\[[^\]]*\])?\s*=", code, re.MULTILINE):
+            _report_once(features_found, issues, "type_statement", "3.12")
+        if re.search(r"^\s*(async\s+def|def|class)\s+\w+\s*\[", code, re.MULTILINE):
+            _report_once(features_found, issues, "type_parameter_syntax", "3.12")
+
     def _check_ast_features(
         self,
         tree: ast.Module,
@@ -314,12 +372,7 @@ class CompatibilityChecker:
         """Check for version-specific features by walking the AST."""
         # With postponed evaluation an annotation is a string at runtime, so
         # `int | None` in one runs on any version that has the future import.
-        postponed = any(
-            isinstance(node, ast.ImportFrom)
-            and node.module == "__future__"
-            and any(alias.name == "annotations" for alias in node.names)
-            for node in tree.body
-        )
+        postponed = _imports_future_annotations(tree)
         if postponed:
             _report_once(
                 features_found,
@@ -347,21 +400,9 @@ class CompatibilityChecker:
                 _report_once(features_found, issues, feature_311, "3.11")
             if not postponed and _has_union_annotation(node):
                 _report_once(features_found, issues, "union_type_syntax", "3.10")
-            if isinstance(node, ast.NamedExpr):
-                features_found.append(
-                    {"feature": "walrus_operator", "min_version": "3.8"}
-                )
-            elif isinstance(node, ast.JoinedStr):
-                features_found.append({"feature": "fstrings", "min_version": "3.6"})
-            elif isinstance(
-                node,
-                (ast.AsyncFunctionDef, ast.Await, ast.AsyncFor, ast.AsyncWith),
-            ):
-                features_found.append({"feature": "async_await", "min_version": "3.5"})
-            elif isinstance(node, ast.AnnAssign) or (
-                isinstance(node, ast.FunctionDef) and node.returns is not None
-            ):
-                features_found.append({"feature": "type_hints", "min_version": "3.5"})
+            baseline = _baseline_feature(node)
+            if baseline is not None:
+                features_found.append(baseline)
 
     @staticmethod
     def _deduplicate_features(

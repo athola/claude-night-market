@@ -702,3 +702,22 @@ class TestSkillValidatorMain:
             assert exc_info.value.code == 2
         finally:
             os.chdir(original)
+
+
+class TestNonMappingFrontmatter:
+    """Frontmatter that parses to something other than a mapping."""
+
+    @pytest.mark.parametrize(
+        "yaml_body",
+        ["- name\n- description", "42"],
+        ids=["list", "scalar"],
+    )
+    def test_reports_error_instead_of_crashing(
+        self, tmp_path: Path, yaml_body: str
+    ) -> None:
+        """Scenario: a list or scalar frontmatter is an error, not a TypeError."""
+        skill = _make_skill(tmp_path, f"---\n{yaml_body}\n---\n# Body\n")
+
+        result = SkillValidator(skill).validate()
+
+        assert any("must be a YAML mapping" in e for e in result.errors)

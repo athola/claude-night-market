@@ -30,6 +30,7 @@ SECTION = "## Skills and Skill Indexes"
 REPOS = (
     "vincentkoc_awesome-openclaw",
     "alice_awesome-openclaw-vincentkoc",
+    "alice_awesome-openclaw",
 )
 README = f"# Awesome\n\n{SECTION}\n\n- other skill index\n\n## Plugins\n\n- a plugin\n"
 
@@ -38,6 +39,10 @@ printf '%s\\n' "$*" >> "{calls}"
 case "$1 $2" in
   "auth status") exit 0 ;;
   "api user") echo alice ;;
+  "api repos/alice/"*)
+    case "$2" in
+      "repos/alice/awesome-openclaw-vincentkoc") echo "{full_name}" ;;
+    esac ;;
   "api repos/"*) echo "{full_name}" ;;
   "pr list") exit 0 ;;
   "issue view") [ -n "{issue_state}" ] || exit 1; echo "{issue_state}" ;;
@@ -282,3 +287,52 @@ def test_a_dry_run_names_the_issue_check_without_making_it(tmp_path: Path) -> No
     assert result.returncode == 0, result.stdout + result.stderr
     assert "issue view" not in _calls(tmp_path)
     assert f"would check {TARGET}#42 is open" in result.stdout + result.stderr
+
+
+def _fork_only_under(tmp_path: Path, name: str) -> Path:
+    """Make alice's fork of the target answer only under ``name``."""
+    shim = tmp_path / "shims" / "gh"
+    shim.write_text(
+        shim.read_text().replace(
+            '"repos/alice/awesome-openclaw-vincentkoc")', f'"repos/alice/{name}")'
+        )
+    )
+    return shim
+
+
+def test_a_fork_kept_under_its_old_name_is_used(tmp_path: Path) -> None:
+    """GitHub holds one fork of an upstream per account.
+
+    The account's pre-#571 fork is named awesome-openclaw, so
+    `gh repo fork --fork-name` made nothing, the per-upstream name did not
+    resolve, and every run skipped the target with a warning and exit 0.
+    """
+    repo, remotes, env = _sandbox(tmp_path)
+    _fork_only_under(tmp_path, "awesome-openclaw")
+    result = _run(repo, env, "--issue", f"{TARGET}#42")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "repo fork" not in _calls(tmp_path)
+    assert "repo clone alice/awesome-openclaw " in _calls(tmp_path)
+    work = tmp_path / "pushed-legacy"
+    _git(
+        tmp_path,
+        "clone",
+        "-q",
+        "-b",
+        f"add-night-market-{VERSION}",
+        str(remotes / "alice_awesome-openclaw"),
+        str(work),
+    )
+    assert "night-market" in (work / "README.md").read_text()
+
+
+def test_a_target_without_a_usable_fork_fails_the_run(tmp_path: Path) -> None:
+    """A skipped submission is a failure the caller has to see."""
+    repo, _remotes, env = _sandbox(tmp_path)
+    shim = _fork_only_under(tmp_path, "none-of-these")
+    shim.write_text(
+        shim.read_text().replace('"repo view") echo name ;;', '"repo view") exit 1 ;;')
+    )
+    result = _run(repo, env, "--issue", f"{TARGET}#42")
+    assert result.returncode != 0
+    assert "Cannot access fork" in result.stdout + result.stderr

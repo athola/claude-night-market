@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """PostToolUse hook to monitor and warn about tool output bloat.
 
-This hook tracks cumulative tool output size and warns when approaching
-context pressure thresholds. It helps users proactively manage context
-before hitting Anthropic's limits.
+This hook tracks cumulative tool output size and warns when it crosses
+into a higher pressure band than it last announced for the session. It
+also archives a single large Bash or Grep result that Claude Code did not
+already save, so the original survives /clear (see context_retrieve.py).
 
 Environment variables:
 - CLAUDE_CONFIG_DIR, then CLAUDE_HOME: Claude configuration directory
@@ -17,6 +18,7 @@ import json
 import logging
 import os
 import random
+import re
 import shlex
 import sys
 import time
@@ -26,6 +28,7 @@ from typing import Any
 # D-05: shared resolver is at hooks/shared/session_file.py.
 sys.path.insert(0, str(Path(__file__).parent))
 from shared._vendored_leyline_atomic_file import write_atomic
+from shared.band_state import announce_on_rise
 from shared.session_file import (
     resolve_session_file,  # noqa: E402 - hook script must inject sys.path before importing sibling shared/ module
 )
@@ -245,7 +248,7 @@ def get_session_output_size(session_file: Path, max_bytes: int = 512_000) -> int
             start = max(0, size - max_bytes)
             f.seek(start)
             data = f.read().decode("utf-8", errors="replace")
-    except (OSError, PermissionError) as e:
+    except OSError as e:
         logger.warning("Could not read session file: %s", e)
         return 0
 
@@ -353,6 +356,65 @@ def _persisted_by_claude_code(hook_input: dict[str, Any]) -> bool:
     return isinstance(response, dict) and bool(response.get("persistedOutputPath"))
 
 
+def _already_on_disk(hook_input: dict[str, Any]) -> bool:
+    """Return True when the full output can be had again without an archive.
+
+    A Read result is the file it read, and the file is still there to read
+    after /clear. A Bash result past Claude Code's inline limit is saved
+    whole by Claude Code itself.
+    """
+    return hook_input.get("tool_name") == "Read" or _persisted_by_claude_code(
+        hook_input
+    )
+
+
+_SEVERITY_BAND = {"ok": 0, "warning": 1, "critical": 2}
+
+# A Bash command whose last statement prints one file: `cat FILE` or
+# `sed -n A,Bp FILE`. Anything after it (a pipe, a second file) is not a
+# plain dump, so the patterns are anchored at both ends.
+_CAT_ONE = re.compile(r"^cat\s+(?P<path>[^\s|;&<>*]+)$")
+_SED_RANGE = re.compile(
+    r"^sed\s+-n\s+'?(?P<start>\d+),(?P<end>\d+)p'?\s+(?P<path>[^\s|;&<>*]+)$"
+)
+# Ranges and outputs at or under these sizes are targeted reads, not dumps.
+_DUMP_RANGE_LINES = 60
+_DUMP_OUTPUT_LINES = 80
+
+
+def file_dump_hint(hook_input: dict[str, Any], output_text: str) -> str | None:
+    """Return a one-time pointer to Read when Bash dumped a whole file.
+
+    Session 9c69433b read files through ``sed -n 1,130p`` and ``cat`` and
+    used Read three times in 585 calls. Each dump stayed in the prefix that
+    every later turn re-read. The hint is given once per file per session.
+    """
+    session_id = hook_input.get("session_id")
+    if hook_input.get("tool_name") != "Bash" or not session_id:
+        return None
+    if output_text.count("\n") <= _DUMP_OUTPUT_LINES:
+        return None
+    command = str((hook_input.get("tool_input") or {}).get("command", ""))
+    last = re.split(r"&&|;", command)[-1].strip()
+    match = _CAT_ONE.match(last) or _SED_RANGE.match(last)
+    if not match:
+        return None
+    groups = match.groupdict()
+    if (
+        "start" in groups
+        and int(groups["end"]) - int(groups["start"]) <= _DUMP_RANGE_LINES
+    ):
+        return None
+    path = groups["path"]
+    if not announce_on_rise("file-dump", f"{session_id}:{path}", 1):
+        return None
+    return (
+        f"Shell dump of {path}. For later views of this file, Read with "
+        "offset and limit returns only the lines asked for, and Edit replaces "
+        "exact text without printing the file."
+    )
+
+
 def main() -> int:
     """Execute PostToolUse hook entry point."""
     # Read hook input from stdin
@@ -360,6 +422,8 @@ def main() -> int:
         hook_input = json.load(sys.stdin)
     except json.JSONDecodeError as exc:
         logger.warning("Invalid hook input JSON; treating as empty: %s", exc)
+        hook_input = {}
+    if not isinstance(hook_input, dict):
         hook_input = {}
 
     # Cursor runs Claude plugin hooks too, and writes long tool output to files
@@ -379,7 +443,10 @@ def main() -> int:
     # on demand (survives /clear and continuation-agent handoffs). The hook
     # leaves the result in context and adds only the handle.
     output_text = extract_tool_response_text(hook_input)
-    if should_archive(output_text) and not _persisted_by_claude_code(hook_input):
+    dump_hint = file_dump_hint(hook_input, output_text)
+    if dump_hint:
+        context_blocks.append(dump_hint)
+    if should_archive(output_text) and not _already_on_disk(hook_input):
         try:
             handle = archive_large_output(output_text)
             context_blocks.append(build_handle_note(output_text, handle))
@@ -396,11 +463,20 @@ def main() -> int:
             # ValueError, not an OSError, so the narrow catch missed it).
             logger.warning("CCR archive failed: %s", exc)
 
-    # Cumulative bloat warning across the whole session (unchanged behavior).
-    session_file = resolve_session_file(hook_input.get("transcript_path"))
+    # Cumulative bloat warning, once per upward crossing for the session.
+    # The measured tail stays above the threshold once it gets there, so an
+    # unconditional warning repeated on every later Bash, Read and Grep.
+    # A subagent's payload names the parent's transcript, so the bloat it
+    # would measure, and the band it would spend, are the parent's.
+    in_subagent = bool(hook_input.get("agent_id"))
+    session_file = (
+        None if in_subagent else resolve_session_file(hook_input.get("transcript_path"))
+    )
     if session_file:
         assessment = assess_output_bloat(session_file)
-        if assessment["severity"] != "ok":
+        if announce_on_rise(
+            "tool-output", str(session_file), _SEVERITY_BAND[assessment["severity"]]
+        ):
             context_blocks.append(
                 format_hook_output(assessment)["hookSpecificOutput"][
                     "additionalContext"

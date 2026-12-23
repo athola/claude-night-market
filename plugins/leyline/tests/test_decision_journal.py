@@ -7,6 +7,7 @@ entry append, supersession, idempotency) and the file-level apply helper
 
 from __future__ import annotations
 
+import contextlib
 import os
 import sys
 import re
@@ -16,6 +17,7 @@ from pathlib import Path
 
 import pytest
 
+import leyline.decision_journal as decision_journal_module
 from leyline.decision_journal import (
     append_entry,
     apply_append,
@@ -558,6 +560,11 @@ def test_directory_sync_is_skipped_on_windows(
         real_fsync(fd)
 
     monkeypatch.setattr(os, "fsync", _fsync)
+    # The journal lock has its own win32 branch, which needs msvcrt; this
+    # test is about the directory fsync, so the lock is held as a no-op.
+    monkeypatch.setattr(
+        decision_journal_module, "file_lock", lambda _path: contextlib.nullcontext()
+    )
     monkeypatch.setattr(sys, "platform", "win32")
     target = tmp_path / "journal.md"
 

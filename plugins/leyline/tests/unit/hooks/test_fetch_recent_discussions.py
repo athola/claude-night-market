@@ -602,6 +602,39 @@ class TestFetchRecentDiscussionsBudget:
         calls = (tmp_path / "fake-gh" / "calls.log").read_text().splitlines()
         assert calls == ["api graphql"]
 
+    @pytest.mark.unit
+    def test_a_failed_warm_query_drops_the_category_ids(
+        self, tmp_path: Path, isolated_cache: dict[str, str]
+    ) -> None:
+        """Scenario: cached category ids no longer answer
+        Given a categories cache from an earlier session
+        When the targeted query fails
+        Then the hook emits empty context and removes the cached ids, so
+        the next session resolves them again instead of repeating the
+        failing query until the 7-day cache expires.
+        """
+        github_checkout(tmp_path)
+        cache_dir = Path(isolated_cache["LEYLINE_CACHE_DIR"])
+        cache_dir.mkdir()
+        categories = cache_dir / "categories-owner__repo.txt"
+        categories.write_text("DIC_gone|DIC_insights\n")
+        env = shell_gh_env(tmp_path, isolated_cache, "exit 1")
+
+        result = subprocess.run(
+            ["bash", str(HOOK_SCRIPT)],
+            capture_output=True,
+            text=True,
+            cwd=str(tmp_path),
+            timeout=HOOK_TIMEOUT,
+            env=env,
+            check=False,
+        )
+
+        assert result.returncode == 0, result.stderr
+        context = json.loads(result.stdout)["hookSpecificOutput"]["additionalContext"]
+        assert context == ""
+        assert not categories.exists()
+
 
 class TestFetchRecentDiscussionsEmptyAnswer:
     """Feature: an answer carrying no data is a failed lookup, not a result."""

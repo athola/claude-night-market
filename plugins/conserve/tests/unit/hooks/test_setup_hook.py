@@ -222,3 +222,76 @@ def test_maintenance_trigger_is_read_without_jq(tmp_path: Path) -> None:
     result = _run("maintenance", tmp_path, path=str(shims))
     context = json.loads(result.stdout)["hookSpecificOutput"]["additionalContext"]
     assert "maintenance" in context.splitlines()[0]
+
+
+@pytest.mark.unit
+def test_a_state_path_in_a_directory_not_yet_created_is_created(
+    tmp_path: Path,
+) -> None:
+    """GNU `readlink -f` accepts a path whose parent is missing.
+
+    Given CONSERVE_SESSION_STATE_PATH under HOME in a directory that does
+    not exist yet
+    When the Setup hook runs
+    Then it creates the directory and the template, and exits 0 rather
+    than dying on the redirect under set -e.
+    """
+    home = tmp_path / "home"
+    target = home / "newdir" / "state.md"
+
+    result = _run("init", home, state_path=str(target))
+
+    assert result.returncode == 0, result.stderr
+    assert target.is_file()
+    json.loads(result.stdout)
+
+
+@pytest.mark.unit
+def test_maintenance_never_writes_through_a_planted_tmp_symlink(
+    tmp_path: Path,
+) -> None:
+    """Nothing produces the continuation audit log, so nothing rotates it.
+
+    Given a 1,200-line continuation-audit.log in the shared tmp dir and
+    its .tmp name symlinked to a file the user owns
+    When maintenance runs
+    Then the symlink target is untouched.
+    """
+    home = tmp_path / "home"
+    shared = tmp_path / "shared-tmp"
+    shared.mkdir()
+    (shared / "continuation-audit.log").write_text(
+        "".join(f"attacker-line {i}\n" for i in range(1200))
+    )
+    victim = tmp_path / "victim"
+    victim.write_text("keep me\n")
+    (shared / "continuation-audit.log.tmp").symlink_to(victim)
+
+    env_tmp = os.environ.get("CLAUDE_CODE_TMPDIR")
+    os.environ["CLAUDE_CODE_TMPDIR"] = str(shared)
+    try:
+        result = _run("maintenance", home)
+    finally:
+        if env_tmp is None:
+            os.environ.pop("CLAUDE_CODE_TMPDIR", None)
+        else:
+            os.environ["CLAUDE_CODE_TMPDIR"] = env_tmp
+
+    assert result.returncode == 0, result.stderr
+    assert victim.read_text() == "keep me\n"
+
+
+@pytest.mark.unit
+def test_a_state_path_with_no_directory_part_is_a_file(tmp_path: Path) -> None:
+    """A bare filename names a file in the working directory.
+
+    Given CONSERVE_SESSION_STATE_PATH with no slash in it
+    When the Setup hook runs from a project under HOME
+    Then it exits 0 and writes the template to that file.
+    """
+    home = tmp_path / "home"
+
+    result = _run("init", home, state_path="state.md")
+
+    assert result.returncode == 0, result.stderr
+    assert (home / "project" / "state.md").is_file()

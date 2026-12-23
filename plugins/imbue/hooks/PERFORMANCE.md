@@ -21,26 +21,24 @@ The scope-guard UserPromptSubmit hook has been optimized to minimize latency on 
 
 Scope metrics don't change frequently during active development, so caching provides massive speedups:
 
-```bash
-# Cache file location (unique per repository)
-CACHE_FILE="${TMPDIR:-/tmp}/scope-guard-cache-$(git rev-parse --show-toplevel | md5sum | cut -d' ' -f1).txt"
-CACHE_TTL="${SCOPE_GUARD_CACHE_TTL:-60}"  # seconds
+The cache file is `${XDG_CACHE_HOME:-~/.cache}/imbue/scope-guard-cache-<hash>.txt`,
+one per repository. A hit skips every git call: the hook reads the cached
+levels and message, applies the per-session announce check, and prints.
 
-# Check cache freshness
-if [ -f "$CACHE_FILE" ]; then
-    cache_age=$(($(date +%s) - $(stat -c %Y "$CACHE_FILE" 2>/dev/null || stat -f %m "$CACHE_FILE" 2>/dev/null || echo 0)))
-    if [ "$cache_age" -lt "$CACHE_TTL" ]; then
-        # Return cached result immediately
-        cat "$CACHE_FILE"
-        exit 0
-    fi
-fi
-```
+**Benefits** (measured 2026-12-14, Linux, this repository):
+- First prompt: about 700ms (cache miss, git operations)
+- Subsequent prompts within 60s: about 30ms (cache hit, including the
+  `jq` call that reads `session_id`)
 
-**Benefits:**
-- First prompt: 51ms (cache miss)
-- Subsequent prompts (within 60s): 12ms (cache hit)
-- **9.6x speedup** for typical development flow
+A miss with no uncommitted change reuses the branch diff, kept in
+`scope-guard-diff-<hash>.txt` under the merge base and HEAD it was taken
+from. That diff is most of a miss: a clean-tree miss took 0.21 s against
+0.9 s on this repository (2026-12-20). A dirty tree, or a moved
+merge base or HEAD, is diffed again.
+
+The 51ms and 12ms figures elsewhere in this document predate the
+announce check and the session lookup, and were measured on a smaller
+repository.
 
 **Configurable:**
 ```bash
@@ -118,14 +116,27 @@ Minute 1:15 - Fifth prompt: 51ms (cache expired, refresh)
 The cache automatically refreshes when:
 1. **Time expires** (60 seconds default)
 2. **Repository changes** (cache is per-repo based on path hash)
-3. **Manual clear**: `rm /tmp/scope-guard-cache-*`
+3. **Manual clear**: `rm ~/.cache/imbue/scope-guard-cache-*`
 
 ### Cache Location
 
-- **macOS/Linux:** `/tmp/scope-guard-cache-{hash}.txt`
-- **Custom TMPDIR:** `$TMPDIR/scope-guard-cache-{hash}.txt`
+- **Default:** `~/.cache/imbue/scope-guard-cache-{hash}.txt`
+- **Custom XDG_CACHE_HOME:** `$XDG_CACHE_HOME/imbue/scope-guard-cache-{hash}.txt`
 
 Each repository gets its own cache file based on the repository path hash.
+The cache holds the measurement (per-metric levels and the message), never
+whether a session was told, so a cache hit in one session does not silence
+another.
+
+### Announce Once Per Crossing
+
+The hook prints its banner when a metric crosses a threshold it had not
+crossed before in this session, or when the zone changes to yellow or red.
+Prompts with the same levels get empty context. The levels last announced
+are kept in `~/.cache/imbue/scope-guard-announced-{hash}.txt`, keyed by
+session id and repository, and are rewritten whenever the levels change, so
+dropping under a threshold and crossing it again announces again. A prompt
+with no `session_id` is announced every time.
 
 ## Configuration Options
 
@@ -190,7 +201,9 @@ import time
 hook = "plugins/imbue/hooks/user-prompt-submit.sh"
 
 # Clear cache
-subprocess.run(["rm", "-f", "/tmp/scope-guard-cache-*"], stderr=subprocess.DEVNULL)
+import glob, os
+for f in glob.glob(os.path.expanduser("~/.cache/imbue/scope-guard-cache-*")):
+    os.remove(f)
 
 # Benchmark cold cache
 times = []

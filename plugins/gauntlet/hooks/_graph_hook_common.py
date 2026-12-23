@@ -1,6 +1,6 @@
-"""Launch and report helpers the two graph hooks share.
+"""Launch and report helpers the gauntlet hooks share.
 
-Both hooks run on the first python3 on PATH, so this module imports the
+The hooks run on the first python3 on PATH, so this module imports the
 standard library only.
 """
 

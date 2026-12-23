@@ -381,7 +381,7 @@ def test_an_http_error_status_is_returned_with_its_body(
     error = urllib.error.HTTPError(
         "https://x", 429, "Too Many", {"Retry-After": "5"}, io.BytesIO(b"slow")
     )
-    monkeypatch.setattr(http, "_https_only_opener", lambda: _RaisingOpener(error))
+    monkeypatch.setattr(http, "https_only_opener", lambda: _RaisingOpener(error))
 
     reply = http.urllib_transport("https://x", {})
 
@@ -397,7 +397,7 @@ def test_an_http_error_body_over_the_cap_is_cut_and_its_status_kept(
     error = urllib.error.HTTPError(
         "https://x", 503, "Unavailable", {}, io.BytesIO(b"x" * 5000)
     )
-    monkeypatch.setattr(http, "_https_only_opener", lambda: _RaisingOpener(error))
+    monkeypatch.setattr(http, "https_only_opener", lambda: _RaisingOpener(error))
     monkeypatch.setattr(http, "MAX_BODY_BYTES", 1024)
 
     reply = http.urllib_transport("https://x", {})
@@ -516,7 +516,7 @@ def test_a_body_over_the_cap_is_refused_not_held_in_memory(
 ) -> None:
     """A source or redirect target can stream without end."""
     opener = types.SimpleNamespace(open=lambda request, timeout: _HugeReply(10**9))
-    monkeypatch.setattr(http, "_https_only_opener", lambda: opener)
+    monkeypatch.setattr(http, "https_only_opener", lambda: opener)
     monkeypatch.setattr(http, "MAX_BODY_BYTES", 1024)
 
     reply = http.urllib_transport("https://x", {})
@@ -529,7 +529,7 @@ def test_a_body_over_the_cap_is_refused_not_held_in_memory(
 def test_a_body_at_the_cap_is_read(monkeypatch: pytest.MonkeyPatch) -> None:
     """The cap itself is allowed; only more is refused."""
     opener = types.SimpleNamespace(open=lambda request, timeout: _HugeReply(1024))
-    monkeypatch.setattr(http, "_https_only_opener", lambda: opener)
+    monkeypatch.setattr(http, "https_only_opener", lambda: opener)
     monkeypatch.setattr(http, "MAX_BODY_BYTES", 1024)
 
     reply = http.urllib_transport("https://x", {})

@@ -99,10 +99,14 @@ jobs:
           printf 'discovered: %s\nselected: %s\n' "${all}" "${plugins}"
 
       - name: Fail if discovery found nothing
+        env:
+          # Through env, not ${{ }} in the script: the list is built from
+          # directory names, and an apostrophe in one would become code.
+          ALL: ${{ steps.list.outputs.all }}
         run: |
           # An empty discovery would report success by running no jobs. An
           # empty selection is legitimate: a PR touching no plugin suite.
-          count=$(printf '%s' '${{ steps.list.outputs.all }}' | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))')
+          count=$(printf '%s' "${ALL}" | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))')
           case "${count}" in
             0) printf 'no plugin test suites discovered\n' >&2; exit 1 ;;
             *) printf 'discovered %s plugin test suites\n' "${count}" ;;

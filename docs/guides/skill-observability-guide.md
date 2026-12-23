@@ -75,10 +75,13 @@ rates across all skills in a session.
 
 ### Stability Monitoring
 
-The stability gap for the top 10 most brittle skills can be calculated by
-processing `.history.json`.
-This analysis identifies candidates for refactoring by ranking them by their
-accuracy variance.
+`/pensive:skill-review --unstable-only` ranks skills by stability gap from
+the JSONL logs, skipping test and dogfood sessions.
+`.history.json` cannot make that cut, because it keeps no session ids.
+Fixture runs written before Discussion #654 are still in it and can flag a
+healthy skill. Commit `74ba4b7cf` added a one-shot script that rebuilds
+the history from the logs. It was run and then removed, and `git show`
+recovers it.
 
 ## Technical Constraints
 
@@ -90,10 +93,10 @@ Logs grow linearly. Implement a retention policy if a single skill exceeds
 
 ## Verification
 
-Test the hook loop by running `python3
-plugins/abstract/hooks/test_skill_observability_proof.py --test-full-loop`.
-A successful test creates a new log entry in the `~/.claude/skills/logs/`
-directory.
+Test the hook loop with the logger's suite:
+`cd plugins/abstract && uv run pytest tests/hooks/test_skill_execution_logger.py`.
+The tests feed real Skill payloads on stdin and write their logs under a
+temporary directory. `~/.claude/skills/logs/` stays untouched.
 
 ## Troubleshooting
 

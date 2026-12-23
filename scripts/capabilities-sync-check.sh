@@ -53,27 +53,28 @@ depcheck() {
 }
 
 # Writes "<name>\t<plugin>" lines for every skill, command and agent that a
-# plugin.json registers, one file per kind under WORK_DIR.
+# plugin.json registers, one file per kind under WORK_DIR. One jq call reads
+# every manifest, and one awk pass splits its output by kind.
 collect_registrations() {
-  local plugin_json plugin_name kind entry_path entry_name
-
-  for kind in skills commands agents; do
-    : >"${WORK_DIR}/${kind}"
-  done
+  local manifests=() plugin_json
 
   for plugin_json in "${PLUGINS_DIR}"/*/.claude-plugin/plugin.json; do
-    [ -f "${plugin_json}" ] || continue
-    plugin_name=$(jq -r '.name' "${plugin_json}")
-
-    # Skill entries are directories; commands and agents are .md files.
-    for kind in skills commands agents; do
-      while IFS= read -r entry_path; do
-        [ -z "${entry_path}" ] && continue
-        entry_name="${entry_path##*/}"
-        printf '%s\t%s\n' "${entry_name%.md}" "${plugin_name}" >>"${WORK_DIR}/${kind}"
-      done < <(jq -r --arg kind "${kind}" '.[$kind][]? // empty' "${plugin_json}")
-    done
+    [ -f "${plugin_json}" ] && manifests+=("${plugin_json}")
   done
+
+  # Skill entries are directories; commands and agents are .md files.
+  jq -r '.name as $plugin
+    | ("skills", "commands", "agents") as $kind
+    | .[$kind][]? // empty
+    | select(. != "")
+    | [$kind, (split("/") | last | sub("\\.md$"; "")), $plugin]
+    | @tsv' "${manifests[@]+"${manifests[@]}"}" </dev/null |
+    awk -F '\t' -v dir="${WORK_DIR}" '
+      BEGIN {
+        n = split("skills commands agents", kinds, " ")
+        for (i = 1; i <= n; i++) printf "" > (dir "/" kinds[i])
+      }
+      { print $2 "\t" $3 > (dir "/" $1) }'
 }
 
 # Prints the first-column names of the table under "### <heading>".
@@ -85,26 +86,31 @@ documented_names() {
 }
 
 # compare_kind LABEL REGISTERED_FILE DOCUMENTED_NAMES
+# One awk pass matches names literally in both directions and prints
+# "M<TAB>message" or "E<TAB>message" lines in registration and doc order.
+# The registrations are told apart by FILENAME: NR == FNR misreads an
+# empty registrations file, taking the documented names as registrations.
 compare_kind() {
-  local label="${1}" registered="${2}" documented="${3}" name plugin
+  local label="${1}" registered="${2}" documented="${3}" tag message
 
-  while IFS=$'\t' read -r name plugin; do
-    [ -z "${name}" ] && continue
-    # A here-string: grep -q exits at the first match, and under
-    # pipefail the writer's SIGPIPE would turn that match into a miss.
-    if ! grep -Fqx "${name}" <<<"${documented}"; then
-      MISSING_ENTRIES+=("${label}: ${name} (${plugin}) - registered but NOT in docs")
-      ERRORS=$((ERRORS + 1))
-    fi
-  done <"${registered}"
-
-  while IFS= read -r name; do
-    [ -z "${name}" ] && continue
-    if ! grep -q "^${name}	" "${registered}"; then
-      EXTRA_ENTRIES+=("${label}: ${name} - in docs but NOT registered in any plugin.json")
-      ERRORS=$((ERRORS + 1))
-    fi
-  done <<<"${documented}"
+  while IFS=$'\t' read -r tag message; do
+    case "${tag}" in
+      M) MISSING_ENTRIES+=("${message}") ;;
+      E) EXTRA_ENTRIES+=("${message}") ;;
+      *) continue ;;
+    esac
+    ERRORS=$((ERRORS + 1))
+  done < <(printf '%s\n' "${documented}" | awk -F '\t' -v label="${label}" '
+    FILENAME == ARGV[1] { if ($1 != "") { reg[$1] = 1; names[++count] = $1; owner[count] = $2 }; next }
+    $0 != "" { doc[$0] = 1; docs[++docs_count] = $0 }
+    END {
+      for (i = 1; i <= count; i++)
+        if (!(names[i] in doc))
+          print "M\t" label ": " names[i] " (" owner[i] ") - registered but NOT in docs"
+      for (i = 1; i <= docs_count; i++)
+        if (!(docs[i] in reg))
+          print "E\t" label ": " docs[i] " - in docs but NOT registered in any plugin.json"
+    }' "${registered}" -)
 }
 
 # print_entries HEADER [ENTRY...]: prints nothing when no entry is given.

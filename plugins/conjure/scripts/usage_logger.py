@@ -108,7 +108,7 @@ class GeminiUsageLogger:
                     ).total_seconds()
                     if elapsed < SESSION_TIMEOUT_SECONDS:
                         return str(session_data.get("session_id", "unknown"))
-            except (json.JSONDecodeError, ValueError, OSError) as e:
+            except (ValueError, OSError) as e:
                 logger.debug("Could not read session file: %s", e)
 
         # Create new session

@@ -1,14 +1,24 @@
 """Test suite for version_fetcher module.
 
 Following BDD principles with Given/When/Then structure.
+
+The network boundary is ``http.client.HTTPSConnection``. Tests replace it
+with ``FakeHTTPS``, so URL building, header assembly, status
+classification and JSON parsing all run for real.
 """
 
+from __future__ import annotations
+
+import http.client
 import json
-from unittest.mock import MagicMock, patch
-from urllib.error import URLError
+import socket
+import threading
+from dataclasses import dataclass, field
+from unittest.mock import patch
 
 import pytest
 
+import version_fetcher
 from version_fetcher import (
     fetch_github_action_version,
     fetch_npm_latest_version,
@@ -17,6 +27,111 @@ from version_fetcher import (
     get_latest_action_versions,
     get_tool_versions,
 )
+
+
+@dataclass
+class _Reply:
+    status: int = 200
+    reason: str = "OK"
+    body: bytes = b"{}"
+    closed: int = 0
+
+    def read(self) -> bytes:
+        return self.body
+
+    def __enter__(self) -> _Reply:
+        return self
+
+    def __exit__(self, *_exc: object) -> None:
+        self.closed += 1
+
+
+@dataclass
+class FakeHTTPS:
+    """Stand-in for ``http.client.HTTPSConnection`` that records traffic.
+
+    ``connect`` takes the place of the class. Each request is recorded as
+    a dict with host, tunnel, timeout, method, path and headers. ``host`` is
+    what the connection dials and ``tunnel`` what a proxy is asked for.
+    """
+
+    reply: _Reply = field(default_factory=_Reply)
+    error: BaseException | None = None
+    requests: list[dict] = field(default_factory=list)
+    opened: int = 0
+    connections_closed: int = 0
+
+    @property
+    def closed(self) -> int:
+        """Count what was closed: the reply once read, or a failed connection."""
+        return self.connections_closed + self.reply.closed
+
+    def respond(self, payload: object, status: int = 200, reason: str = "OK"):
+        """Answer every later request with ``payload`` as JSON."""
+        self.reply = _Reply(status, reason, json.dumps(payload).encode())
+
+    def connect(self, host: str, timeout: float | None = None) -> _FakeConn:
+        """Open a fake connection, as ``HTTPSConnection(host, timeout=)`` does."""
+        self.opened += 1
+        return _FakeConn(self, host, timeout)
+
+
+class _FakeConn:
+    sock = None
+    tunnel: str | None = None
+
+    def __init__(self, fake: FakeHTTPS, host: str, timeout: float | None):
+        self._fake = fake
+        self._host = host
+        self._timeout = timeout
+
+    def set_debuglevel(self, level):
+        del level
+
+    def set_tunnel(self, host, port=None, headers=None):
+        del port, headers
+        self.tunnel = host
+
+    def request(self, method, path, body=None, headers=None, **_kwargs):
+        self._fake.requests.append(
+            {
+                "host": self._host,
+                "tunnel": self.tunnel,
+                "timeout": self._timeout,
+                "method": method,
+                "path": path,
+                "headers": dict(headers or {}),
+            }
+        )
+        if self._fake.error is not None:
+            raise self._fake.error
+
+    def getresponse(self) -> _Reply:
+        return self._fake.reply
+
+    def close(self) -> None:
+        self._fake.connections_closed += 1
+
+
+@pytest.fixture
+def https(monkeypatch) -> FakeHTTPS:
+    """Replace the TLS connection class with a recording fake."""
+    fake = FakeHTTPS()
+
+    # A subclass, because urllib's HTTPSHandler reads defaults off the class.
+    class Connection(http.client.HTTPSConnection):
+        def __new__(cls, host, timeout=None, **_tls):
+            return fake.connect(host, timeout)
+
+    monkeypatch.setattr(version_fetcher.http.client, "HTTPSConnection", Connection)
+    return fake
+
+
+@pytest.fixture(autouse=True)
+def _no_ambient_proxy(monkeypatch):
+    """Drop the machine's own proxy settings, which would change the host dialed."""
+    for name in ("https_proxy", "HTTPS_PROXY", "no_proxy", "NO_PROXY", "all_proxy"):
+        monkeypatch.delenv(name, raising=False)
 
 
 @pytest.fixture(autouse=True)
@@ -40,14 +155,10 @@ def _cold_version_caches():
 class TestFetchGitHubActionVersion:
     """Test GitHub Action version fetching behavior."""
 
-    @patch("urllib.request.urlopen")
-    def test_fetch_github_action_version_returns_major_version(self, mock_urlopen):
+    def test_fetch_github_action_version_returns_major_version(self, https):
         """Given a GitHub action, when fetching version, then returns major version."""
         # Given
-        mock_response = MagicMock()
-        mock_response.read.return_value = json.dumps({"tag_name": "v4.1.2"}).encode()
-        mock_response.__enter__.return_value = mock_response
-        mock_urlopen.return_value = mock_response
+        https.respond({"tag_name": "v4.1.2"})
 
         # When
         version = fetch_github_action_version("actions/checkout")
@@ -55,14 +166,10 @@ class TestFetchGitHubActionVersion:
         # Then
         assert version == "v4"
 
-    @patch("urllib.request.urlopen")
-    def test_fetch_github_action_version_handles_simple_tag(self, mock_urlopen):
+    def test_fetch_github_action_version_handles_simple_tag(self, https):
         """Given a simple tag without dots, when fetching version, then returns tag as-is."""
         # Given
-        mock_response = MagicMock()
-        mock_response.read.return_value = json.dumps({"tag_name": "stable"}).encode()
-        mock_response.__enter__.return_value = mock_response
-        mock_urlopen.return_value = mock_response
+        https.respond({"tag_name": "stable"})
 
         # When
         version = fetch_github_action_version("dtolnay/rust-toolchain")
@@ -70,27 +177,87 @@ class TestFetchGitHubActionVersion:
         # Then
         assert version == "stable"
 
-    @patch("urllib.request.urlopen")
-    def test_fetch_github_action_version_returns_none_on_error(self, mock_urlopen):
+    def test_fetch_github_action_version_returns_none_on_error(self, https):
         """Given a network error, when fetching version, then returns None."""
         # Given
-
-        mock_urlopen.side_effect = URLError("Network error")
+        https.error = ConnectionRefusedError("Network error")
 
         # When
         version = fetch_github_action_version("actions/nonexistent")
 
         # Then
         assert version is None
+        assert https.closed == https.opened == 1
 
-    @patch("urllib.request.urlopen")
-    def test_fetch_github_action_version_caches_results(self, mock_urlopen):
+    def test_fetch_github_action_version_returns_none_on_timeout(self, https):
+        """Given the request times out, when fetching version, then returns None."""
+        # Given
+        https.error = TimeoutError("timed out")
+
+        # When / Then
+        assert fetch_github_action_version("actions/checkout") is None
+
+    def test_fetch_github_action_version_returns_none_on_protocol_error(self, https):
+        """Given a malformed HTTP answer, when fetching version, then returns None."""
+        # Given
+        https.error = http.client.RemoteDisconnected("closed without response")
+
+        # When / Then
+        assert fetch_github_action_version("actions/checkout") is None
+
+    @pytest.mark.parametrize(
+        ("status", "reason"),
+        [(404, "Not Found"), (403, "rate limit exceeded"), (503, "Unavailable")],
+    )
+    def test_fetch_github_action_version_returns_none_on_error_status(
+        self, https, capsys, status, reason
+    ):
+        """Given a 4xx or 5xx, when fetching version, then returns None and warns.
+
+        The body would parse as a release, so only the status check stops it.
+        """
+        # Given
+        https.respond({"tag_name": "v9.9.9"}, status=status, reason=reason)
+
+        # When
+        version = fetch_github_action_version("actions/checkout")
+
+        # Then
+        assert version is None
+        assert f"HTTP Error {status}: {reason}" in capsys.readouterr().out
+        assert https.closed == 1
+
+    def test_fetch_github_action_version_does_not_follow_redirect(self, https):
+        """Given a 301 for a renamed repo, when fetching version, then returns None.
+
+        The fetch makes one request and does not chase the Location.
+        """
+        # Given
+        https.respond(
+            {"url": "https://api.github.com/repositories/1"},
+            status=301,
+            reason="Moved Permanently",
+        )
+
+        # When
+        version = fetch_github_action_version("old-owner/repo")
+
+        # Then
+        assert version is None
+        assert len(https.requests) == 1
+
+    def test_fetch_github_action_version_returns_none_on_non_json(self, https):
+        """Given a 200 with a non-JSON body, when fetching version, then returns None."""
+        # Given
+        https.reply = _Reply(200, "OK", b"<html>maintenance</html>")
+
+        # When / Then
+        assert fetch_github_action_version("actions/checkout") is None
+
+    def test_fetch_github_action_version_caches_results(self, https):
         """Given multiple calls for same action, when fetching version, then uses cache."""
         # Given
-        mock_response = MagicMock()
-        mock_response.read.return_value = json.dumps({"tag_name": "v4.0.0"}).encode()
-        mock_response.__enter__.return_value = mock_response
-        mock_urlopen.return_value = mock_response
+        https.respond({"tag_name": "v4.0.0"})
 
         # Clear cache first
         fetch_github_action_version.cache_clear()
@@ -101,29 +268,92 @@ class TestFetchGitHubActionVersion:
 
         # Then
         assert version1 == version2
-        # Should only call urlopen once due to caching
-        assert mock_urlopen.call_count == 1
+        # Should only reach the network once due to caching
+        assert len(https.requests) == 1
 
-    @patch("urllib.request.urlopen")
-    def test_fetch_github_action_version_constructs_correct_url(self, mock_urlopen):
+    def test_fetch_github_action_version_constructs_correct_url(self, https):
         """Given an action name, when fetching version, then constructs correct API URL."""
         # Given
-        mock_response = MagicMock()
-        mock_response.read.return_value = json.dumps({"tag_name": "v2.0.0"}).encode()
-        mock_response.__enter__.return_value = mock_response
-        mock_urlopen.return_value = mock_response
+        https.respond({"tag_name": "v2.0.0"})
 
         # When
         fetch_github_action_version.cache_clear()
         fetch_github_action_version("owner/repo")
 
         # Then
-        call_args = mock_urlopen.call_args
-        request = call_args[0][0]
-        assert (
-            "https://api.github.com/repos/owner/repo/releases/latest"
-            in request.full_url
-        )
+        (sent,) = https.requests
+        assert sent["host"] == "api.github.com"
+        assert sent["method"] == "GET"
+        assert sent["path"] == "/repos/owner/repo/releases/latest"
+        assert sent["timeout"] == 5
+        assert https.closed == 1
+
+    def test_fetch_github_action_version_sends_accept_and_user_agent(self, https):
+        """Given a fetch, then the v3 Accept header and a User-Agent are sent.
+
+        GitHub's API rejects a request without a User-Agent, and
+        http.client adds none of its own.
+        """
+        # Given
+        https.respond({"tag_name": "v2.0.0"})
+
+        # When
+        fetch_github_action_version("owner/repo")
+
+        # Then
+        headers = https.requests[0]["headers"]
+        assert headers["Accept"] == "application/vnd.github.v3+json"
+        assert headers["User-Agent"].startswith("Python-urllib/")
+
+
+@pytest.mark.unit
+class TestProxy:
+    """The environment's proxy settings apply, as they do for pip and curl."""
+
+    def test_https_proxy_is_asked_for_a_tunnel(self, monkeypatch):
+        """Given HTTPS_PROXY, when fetching, then the proxy gets a CONNECT."""
+        # Given a proxy that records one request and refuses it
+        received: list[bytes] = []
+        listener = socket.create_server(("127.0.0.1", 0))
+        listener.settimeout(10)
+
+        def serve_once() -> None:
+            conn, _ = listener.accept()
+            with conn:
+                received.append(conn.recv(4096))
+                conn.sendall(b"HTTP/1.1 502 Bad Gateway\r\n\r\n")
+
+        proxy = threading.Thread(target=serve_once, daemon=True)
+        proxy.start()
+        port = listener.getsockname()[1]
+        monkeypatch.setenv("HTTPS_PROXY", f"http://127.0.0.1:{port}")
+
+        # When
+        version = fetch_pypi_latest_version("ruff")
+        proxy.join(timeout=2)
+        listener.close()
+
+        # Then
+        assert version is None
+        assert received
+        assert received[0].startswith(b"CONNECT pypi.org:443 ")
+
+    def test_a_host_in_no_proxy_is_dialed_directly(self, https, monkeypatch):
+        """Given NO_PROXY names the host, when fetching, then no tunnel is used."""
+        # Given
+        https.respond({"info": {"version": "1.0"}, "version": "2.0"})
+        monkeypatch.setenv("HTTPS_PROXY", "http://proxy.example:3128")
+        monkeypatch.setenv("NO_PROXY", "pypi.org")
+
+        # When
+        fetch_pypi_latest_version("ruff")
+        fetch_npm_latest_version("vite")
+
+        # Then
+        assert [(r["host"], r["tunnel"]) for r in https.requests] == [
+            ("pypi.org", None),
+            ("proxy.example:3128", "registry.npmjs.org"),
+        ]
 
 
 @pytest.mark.unit
@@ -211,27 +441,21 @@ class TestGetLatestActionVersions:
         for version in versions.values():
             assert version == "v5"
 
-    @patch("urllib.request.urlopen")
-    def test_get_latest_action_versions_refetches_when_cache_disabled(
-        self, mock_urlopen
-    ):
+    def test_get_latest_action_versions_refetches_when_cache_disabled(self, https):
         """Given a warm cache, use_cache=False goes back to the network."""
         # Given
-        mock_response = MagicMock()
-        mock_response.read.return_value = json.dumps({"tag_name": "v9.0.0"}).encode()
-        mock_response.__enter__.return_value = mock_response
-        mock_urlopen.return_value = mock_response
+        https.respond({"tag_name": "v9.0.0"})
         actions = len(get_default_action_versions())
 
         # When
         get_latest_action_versions()
         get_latest_action_versions()
-        calls_with_cache = mock_urlopen.call_count
+        calls_with_cache = len(https.requests)
         versions = get_latest_action_versions(use_cache=False)
 
         # Then
         assert calls_with_cache == actions
-        assert mock_urlopen.call_count == 2 * actions
+        assert len(https.requests) == 2 * actions
         assert set(versions.values()) == {"v9"}
 
 
@@ -239,16 +463,10 @@ class TestGetLatestActionVersions:
 class TestFetchPyPILatestVersion:
     """Test PyPI version fetching behavior."""
 
-    @patch("urllib.request.urlopen")
-    def test_fetch_pypi_latest_version_returns_version(self, mock_urlopen):
+    def test_fetch_pypi_latest_version_returns_version(self, https):
         """Given a PyPI package, when fetching version, then returns version string."""
         # Given
-        mock_response = MagicMock()
-        mock_response.read.return_value = json.dumps(
-            {"info": {"version": "1.2.3"}}
-        ).encode()
-        mock_response.__enter__.return_value = mock_response
-        mock_urlopen.return_value = mock_response
+        https.respond({"info": {"version": "1.2.3"}})
 
         # When
         version = fetch_pypi_latest_version("pytest")
@@ -256,12 +474,10 @@ class TestFetchPyPILatestVersion:
         # Then
         assert version == "1.2.3"
 
-    @patch("urllib.request.urlopen")
-    def test_fetch_pypi_latest_version_returns_none_on_error(self, mock_urlopen):
+    def test_fetch_pypi_latest_version_returns_none_on_error(self, https):
         """Given a network error, when fetching PyPI version, then returns None."""
         # Given
-
-        mock_urlopen.side_effect = URLError("Network error")
+        https.error = OSError("Network error")
 
         # When
         version = fetch_pypi_latest_version("nonexistent-package")
@@ -269,36 +485,43 @@ class TestFetchPyPILatestVersion:
         # Then
         assert version is None
 
-    @patch("urllib.request.urlopen")
-    def test_fetch_pypi_latest_version_constructs_correct_url(self, mock_urlopen):
+    @pytest.mark.parametrize("status", [301, 404, 500])
+    def test_fetch_pypi_latest_version_returns_none_on_non_2xx(self, https, status):
+        """Given a redirect, 4xx or 5xx, when fetching PyPI version, then returns None."""
+        # Given
+        https.respond({"info": {"version": "9.9.9"}}, status=status, reason="x")
+
+        # When / Then
+        assert fetch_pypi_latest_version("pytest") is None
+        assert https.closed == 1
+
+    def test_fetch_pypi_latest_version_returns_none_on_missing_field(self, https):
+        """Given a 200 without info.version, when fetching, then returns None."""
+        # Given
+        https.respond({"info": {}})
+
+        # When / Then
+        assert fetch_pypi_latest_version("pytest") is None
+
+    def test_fetch_pypi_latest_version_constructs_correct_url(self, https):
         """Given a package name, when fetching PyPI version, then constructs correct URL."""
         # Given
-        mock_response = MagicMock()
-        mock_response.read.return_value = json.dumps(
-            {"info": {"version": "1.0.0"}}
-        ).encode()
-        mock_response.__enter__.return_value = mock_response
-        mock_urlopen.return_value = mock_response
+        https.respond({"info": {"version": "1.0.0"}})
 
         # When
         fetch_pypi_latest_version.cache_clear()
         fetch_pypi_latest_version("mypackage")
 
         # Then
-        call_args = mock_urlopen.call_args
-        url = call_args[0][0]
-        assert "https://pypi.org/pypi/mypackage/json" in url
+        (sent,) = https.requests
+        assert (sent["host"], sent["path"]) == ("pypi.org", "/pypi/mypackage/json")
+        assert sent["timeout"] == 5
+        assert sent["headers"]["User-Agent"].startswith("Python-urllib/")
 
-    @patch("urllib.request.urlopen")
-    def test_fetch_pypi_latest_version_caches_results(self, mock_urlopen):
+    def test_fetch_pypi_latest_version_caches_results(self, https):
         """Given multiple calls for same package, when fetching version, then uses cache."""
         # Given
-        mock_response = MagicMock()
-        mock_response.read.return_value = json.dumps(
-            {"info": {"version": "1.0.0"}}
-        ).encode()
-        mock_response.__enter__.return_value = mock_response
-        mock_urlopen.return_value = mock_response
+        https.respond({"info": {"version": "1.0.0"}})
 
         # Clear cache first
         fetch_pypi_latest_version.cache_clear()
@@ -309,21 +532,17 @@ class TestFetchPyPILatestVersion:
 
         # Then
         assert version1 == version2
-        assert mock_urlopen.call_count == 1
+        assert len(https.requests) == 1
 
 
 @pytest.mark.unit
 class TestFetchNPMLatestVersion:
     """Test npm version fetching behavior."""
 
-    @patch("urllib.request.urlopen")
-    def test_fetch_npm_latest_version_returns_version(self, mock_urlopen):
+    def test_fetch_npm_latest_version_returns_version(self, https):
         """Given an npm package, when fetching version, then returns version string."""
         # Given
-        mock_response = MagicMock()
-        mock_response.read.return_value = json.dumps({"version": "5.0.0"}).encode()
-        mock_response.__enter__.return_value = mock_response
-        mock_urlopen.return_value = mock_response
+        https.respond({"version": "5.0.0"})
 
         # When
         version = fetch_npm_latest_version("typescript")
@@ -331,12 +550,10 @@ class TestFetchNPMLatestVersion:
         # Then
         assert version == "5.0.0"
 
-    @patch("urllib.request.urlopen")
-    def test_fetch_npm_latest_version_returns_none_on_error(self, mock_urlopen):
+    def test_fetch_npm_latest_version_returns_none_on_error(self, https):
         """Given a network error, when fetching npm version, then returns None."""
         # Given
-
-        mock_urlopen.side_effect = URLError("Network error")
+        https.error = OSError("Network error")
 
         # When
         version = fetch_npm_latest_version("nonexistent-package")
@@ -344,32 +561,34 @@ class TestFetchNPMLatestVersion:
         # Then
         assert version is None
 
-    @patch("urllib.request.urlopen")
-    def test_fetch_npm_latest_version_constructs_correct_url(self, mock_urlopen):
+    @pytest.mark.parametrize("status", [302, 404, 502])
+    def test_fetch_npm_latest_version_returns_none_on_non_2xx(self, https, status):
+        """Given a redirect, 4xx or 5xx, when fetching npm version, then returns None."""
+        # Given
+        https.respond({"version": "9.9.9"}, status=status, reason="x")
+
+        # When / Then
+        assert fetch_npm_latest_version("typescript") is None
+        assert https.closed == 1
+
+    def test_fetch_npm_latest_version_constructs_correct_url(self, https):
         """Given a package name, when fetching npm version, then constructs correct URL."""
         # Given
-        mock_response = MagicMock()
-        mock_response.read.return_value = json.dumps({"version": "1.0.0"}).encode()
-        mock_response.__enter__.return_value = mock_response
-        mock_urlopen.return_value = mock_response
+        https.respond({"version": "1.0.0"})
 
         # When
         fetch_npm_latest_version.cache_clear()
         fetch_npm_latest_version("vite")
 
         # Then
-        call_args = mock_urlopen.call_args
-        url = call_args[0][0]
-        assert "https://registry.npmjs.org/vite/latest" in url
+        (sent,) = https.requests
+        assert (sent["host"], sent["path"]) == ("registry.npmjs.org", "/vite/latest")
+        assert sent["timeout"] == 5
 
-    @patch("urllib.request.urlopen")
-    def test_fetch_npm_latest_version_caches_results(self, mock_urlopen):
+    def test_fetch_npm_latest_version_caches_results(self, https):
         """Given multiple calls for same package, when fetching version, then uses cache."""
         # Given
-        mock_response = MagicMock()
-        mock_response.read.return_value = json.dumps({"version": "1.0.0"}).encode()
-        mock_response.__enter__.return_value = mock_response
-        mock_urlopen.return_value = mock_response
+        https.respond({"version": "1.0.0"})
 
         # Clear cache first
         fetch_npm_latest_version.cache_clear()
@@ -380,7 +599,7 @@ class TestFetchNPMLatestVersion:
 
         # Then
         assert version1 == version2
-        assert mock_urlopen.call_count == 1
+        assert len(https.requests) == 1
 
 
 @pytest.mark.unit
@@ -451,14 +670,10 @@ class TestGetToolVersions:
 class TestVersionFetcherBehavior:
     """BDD-style tests for version fetcher workflows."""
 
-    @patch("urllib.request.urlopen")
-    def test_scenario_fetch_latest_github_action_version(self, mock_urlopen):
-        """Mock GitHub releases API and assert ``v4.2.1`` is collapsed to ``v4``."""
+    def test_scenario_fetch_latest_github_action_version(self, https):
+        """Fake the GitHub releases API and assert ``v4.2.1`` is collapsed to ``v4``."""
         # Given
-        mock_response = MagicMock()
-        mock_response.read.return_value = json.dumps({"tag_name": "v4.2.1"}).encode()
-        mock_response.__enter__.return_value = mock_response
-        mock_urlopen.return_value = mock_response
+        https.respond({"tag_name": "v4.2.1"})
 
         # When
         fetch_github_action_version.cache_clear()
@@ -498,9 +713,8 @@ class TestVersionFetcherBehavior:
             assert action in versions
             assert versions[action] is not None
 
-    @patch("urllib.request.urlopen")
     @patch("version_fetcher.fetch_pypi_latest_version")
-    def test_scenario_get_python_tool_versions(self, mock_pypi, mock_urlopen):
+    def test_scenario_get_python_tool_versions(self, mock_pypi, https):
         """Scenario: Getting latest Python tool versions.
 
         Given Python development tools exist in PyPI
@@ -519,3 +733,4 @@ class TestVersionFetcherBehavior:
         assert "ruff" in versions
         assert "mypy" in versions
         assert all(v is not None for v in versions.values())
+        assert https.requests == []

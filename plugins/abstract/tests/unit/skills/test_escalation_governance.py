@@ -1,7 +1,7 @@
 """Escalation governance counts a concern's models before escalating.
 
 A task that crosses two coexisting models of one concern looks harder
-than it is. That is a knowledge gap, which the Iron Law answers with
+than it is. That is a knowledge gap, which the investigate-first rule answers with
 investigation (docs/knowledge-corpus/decoherence.md). These anchor on
 the added clause, so a revert fails them.
 """

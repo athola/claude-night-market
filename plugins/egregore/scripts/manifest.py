@@ -1,15 +1,37 @@
-"""Manifest state management for egregore work items and pipeline progress."""
+"""Manifest state management for egregore work items and pipeline progress.
+
+The orchestrator drives ``.egregore/manifest.json`` through this file's
+command line rather than by editing JSON by hand::
+
+    python3 scripts/manifest.py init --prompt "Refactor auth" [--bounded]
+    python3 scripts/manifest.py start-session
+    python3 scripts/manifest.py next
+    python3 scripts/manifest.py advance wrk_001
+    python3 scripts/manifest.py fail wrk_001 --reason "tests red"
+    python3 scripts/manifest.py decide wrk_001 --step code-review --chose pass --why ok
+
+Every command prints JSON. Keys this module does not model, such as the
+run mode (``indefinite``, ``mode``, ``time_window``, ``started_at``),
+survive a load and save unchanged.
+"""
 
 from __future__ import annotations
 
+import argparse
 import json
 import re
-from dataclasses import dataclass, field
+import sys
+from collections.abc import Sequence
+from dataclasses import dataclass, field, fields
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from _vendored_leyline_atomic_file import write_atomic
+from _vendored_leyline_atomic_file import file_lock, write_atomic
+
+#: Entries kept in the history log. The manifest is rewritten on every save
+#: and an indefinite run appends forever, so the oldest entries are dropped.
+HISTORY_LIMIT = 1000
 
 PIPELINE: dict[str, list[str]] = {
     "intake": ["parse", "validate", "prioritize"],
@@ -40,6 +62,12 @@ def _make_slug(text: str, max_len: int = 30) -> str:
     return slug[:max_len].rstrip("-")
 
 
+def _unmodeled(cls: type, data: dict[str, Any]) -> dict[str, Any]:
+    """Return the entries of *data* that are not fields of *cls*."""
+    known = {f.name for f in fields(cls)} - {"extra"}
+    return {k: v for k, v in data.items() if k not in known}
+
+
 def _now_iso() -> str:
     """Return current UTC time as ISO 8601 string."""
     return datetime.now(timezone.utc).isoformat()
@@ -63,10 +91,13 @@ class WorkItem:
     failure_reason: str | None = None
     quality_config: dict[str, Any] = field(default_factory=dict)
     worktree_path: str = ""
+    # Keys this class does not model, written back as they were read.
+    extra: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize to a plain dictionary."""
         return {
+            **self.extra,
             "id": self.id,
             "source": self.source,
             "source_ref": self.source_ref,
@@ -101,6 +132,7 @@ class WorkItem:
             failure_reason=data.get("failure_reason"),
             quality_config=data.get("quality_config", {}),
             worktree_path=data.get("worktree_path", ""),
+            extra=_unmodeled(cls, data),
         )
 
 
@@ -115,6 +147,9 @@ class Manifest:
     session_count: int = 0
     continuation_count: int = 0
     max_concurrent_worktrees: int = 3
+    # Keys this class does not model (run mode, pidfile metadata),
+    # written back as they were read.
+    extra: dict[str, Any] = field(default_factory=dict)
 
     def _next_id(self) -> str:
         """Generate the next sequential work item ID."""
@@ -178,6 +213,10 @@ class Manifest:
 
         stage = item.pipeline_stage
         step = item.pipeline_step
+        if stage not in PIPELINE:
+            item.status = "failed"
+            item.failure_reason = f"Corrupt pipeline stage: {stage!r}"
+            return
         steps = PIPELINE[stage]
         try:
             step_idx = steps.index(step)
@@ -253,10 +292,12 @@ class Manifest:
                 "detail": detail,
             }
         )
+        del self.history[:-HISTORY_LIMIT]
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize the entire manifest to a plain dictionary."""
         return {
+            **self.extra,
             "project_dir": self.project_dir,
             "work_items": [wi.to_dict() for wi in self.work_items],
             "history": list(self.history),
@@ -275,8 +316,14 @@ class Manifest:
             session_count=data.get("session_count", 0),
             continuation_count=data.get("continuation_count", 0),
             max_concurrent_worktrees=data.get("max_concurrent_worktrees", 3),
+            extra=_unmodeled(cls, data),
         )
-        m.work_items = [WorkItem.from_dict(wi) for wi in data.get("work_items", [])]
+        # The hooks and the watchdog accept "items" as well, so a
+        # manifest written with that key must not load as empty.
+        raw_items = data.get("work_items")
+        if raw_items is None:
+            raw_items = m.extra.pop("items", [])
+        m.work_items = [WorkItem.from_dict(wi) for wi in raw_items]
         m.history = list(data.get("history", []))
         return m
 
@@ -294,3 +341,142 @@ def load_manifest(path: Path) -> Manifest:
     with open(path) as f:
         data = json.load(f)
     return Manifest.from_dict(data)
+
+
+DEFAULT_MANIFEST = Path(".egregore") / "manifest.json"
+
+#: Statuses ``next`` moves back to active. With active, which ``next``
+#: looks for first, these are the ``ACTIVE_STATUSES`` of
+#: ``hooks/_manifest_utils.py`` and the watchdog's jq filter, so ``next``
+#: never reports "done" while the Stop hook still sees work.
+RESUMABLE_STATUSES = ("pending", "paused")
+
+
+def _cmd_next(args: argparse.Namespace) -> dict[str, Any] | None:
+    """Return the next item to work on, resuming a paused or pending one."""
+    manifest = load_manifest(args.manifest)
+    item = manifest.next_active_item()
+    if item is None:
+        item = next(
+            (i for i in manifest.work_items if i.status in RESUMABLE_STATUSES),
+            None,
+        )
+        if item is None:
+            return None
+        manifest.record_history("resume", f"{item.id} was {item.status}")
+        item.status = "active"
+        save_manifest(manifest, args.manifest)
+    return item.to_dict()
+
+
+def _require_active(manifest: Manifest, item_id: str) -> None:
+    status = manifest._find_item(item_id).status
+    if status != "active":
+        raise ValueError(f"{item_id} is {status}, not active; run next first")
+
+
+def _cmd_init(args: argparse.Namespace) -> dict[str, Any]:
+    if args.manifest.exists():
+        raise FileExistsError(
+            f"{args.manifest} already exists; use the add command instead"
+        )
+    manifest = Manifest(project_dir=str(Path(args.project_dir).resolve()))
+    for prompt in args.prompt:
+        manifest.add_work_item(source="prompt", source_ref=prompt[:200])
+    for issue in args.issue:
+        manifest.add_work_item(source="github-issue", source_ref=f"#{issue}")
+    if args.bounded:
+        manifest.extra["mode"] = "bounded"
+        manifest.extra["indefinite"] = False
+    else:
+        manifest.extra["indefinite"] = True
+    manifest.extra["time_window"] = args.window
+    manifest.extra["started_at"] = _now_iso()
+    manifest.record_history("init", f"{len(manifest.work_items)} work items")
+    save_manifest(manifest, args.manifest)
+    return manifest.to_dict()
+
+
+def _mutate(args: argparse.Namespace) -> dict[str, Any] | None:
+    """Apply one state-changing command, save, and return what changed."""
+    manifest = load_manifest(args.manifest)
+    result: dict[str, Any] | None
+    if args.command == "add":
+        result = manifest.add_work_item(args.source, args.ref).to_dict()
+        manifest.record_history("add", f"{result['id']} from {args.source}")
+    elif args.command == "start-session":
+        manifest.session_count += 1
+        result = {"session_count": manifest.session_count}
+    elif args.command == "advance":
+        _require_active(manifest, args.item_id)
+        manifest.advance(args.item_id)
+        result = manifest._find_item(args.item_id).to_dict()
+        where = f"{result['pipeline_stage']}/{result['pipeline_step']}"
+        manifest.record_history("advance", f"{args.item_id} -> {where}")
+    elif args.command == "fail":
+        _require_active(manifest, args.item_id)
+        manifest.fail_current_step(args.item_id, args.reason)
+        result = manifest._find_item(args.item_id).to_dict()
+        manifest.record_history("fail", f"{args.item_id}: {args.reason}")
+    else:
+        manifest.record_decision(args.item_id, args.step, args.chose, args.why)
+        result = manifest._find_item(args.item_id).to_dict()
+    save_manifest(manifest, args.manifest)
+    return result
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description="Drive the egregore manifest")
+    parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    init = sub.add_parser("init", help="create the manifest")
+    init.add_argument("--project-dir", default=".")
+    init.add_argument("--prompt", action="append", default=[])
+    init.add_argument("--issue", action="append", default=[], type=int)
+    init.add_argument("--bounded", action="store_true")
+    init.add_argument("--window", default="5h")
+
+    add = sub.add_parser("add", help="append a work item")
+    add.add_argument("--source", required=True, help="e.g. prompt, github-issue")
+    add.add_argument("--ref", required=True)
+
+    sub.add_parser("next", help="print the next work item to run, or null")
+    sub.add_parser("start-session", help="increment session_count")
+
+    for name in ("advance", "fail", "decide"):
+        cmd = sub.add_parser(name)
+        cmd.add_argument("item_id")
+        if name == "fail":
+            cmd.add_argument("--reason", required=True)
+        if name == "decide":
+            cmd.add_argument("--step", required=True)
+            cmd.add_argument("--chose", required=True)
+            cmd.add_argument("--why", required=True)
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Run one manifest command and print its result as JSON."""
+    args = _parser().parse_args(argv)
+    try:
+        if args.command != "init":
+            # The lock creates its directory, so a missing manifest is
+            # reported before one is taken.
+            args.manifest.stat()
+        with file_lock(args.manifest):
+            if args.command == "init":
+                result: Any = _cmd_init(args)
+            elif args.command == "next":
+                result = _cmd_next(args)
+            else:
+                result = _mutate(args)
+    except (FileNotFoundError, FileExistsError, KeyError, ValueError) as exc:
+        print(f"manifest: {exc}", file=sys.stderr)
+        return 2
+    print(json.dumps(result, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

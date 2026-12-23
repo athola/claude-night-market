@@ -7,9 +7,13 @@ BDD-style tests organized by behavior:
 """
 
 import json
+import os
+import shutil
+import subprocess
 import sys
 import time
 from datetime import datetime, timezone
+from pathlib import Path
 
 import pytest
 
@@ -331,3 +335,31 @@ class TestNowOverride:
             outputs.append(capsys.readouterr().out)
 
         assert outputs[0] == outputs[1]
+
+
+@pytest.mark.skipif(
+    shutil.which("python3.9") is None,
+    reason="needs a python3.9 interpreter",
+)
+def test_iso_to_datetime_reads_z_suffix_on_the_python39_floor():
+    """A ``Z`` timestamp, the format the garden skill documents, parses on 3.9.
+
+    ``datetime.fromisoformat`` only accepts ``Z`` from 3.11, and the plugin's
+    floor is 3.9, so this runs under a 3.9 interpreter rather than the
+    suite's own.
+    """
+    src = Path(__file__).resolve().parents[1] / "src"
+    code = (
+        "from memory_palace.garden_metrics import iso_to_datetime;"
+        "print(iso_to_datetime('2025-11-24T10:00:00Z').isoformat())"
+    )
+    proc = subprocess.run(
+        ["python3.9", "-B", "-c", code],
+        capture_output=True,
+        text=True,
+        env={"PYTHONPATH": str(src), "PATH": os.environ["PATH"]},
+        check=False,
+        timeout=60,
+    )
+    assert proc.returncode == 0, proc.stderr
+    assert proc.stdout.strip() == "2025-11-24T10:00:00+00:00"

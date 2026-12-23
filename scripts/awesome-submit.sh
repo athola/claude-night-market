@@ -235,12 +235,26 @@ submit_target() {
   case "${DRY_RUN}" in
     true) ;;
     *)
-      # Ensure a dedicated fork exists for THIS upstream.
-      gh repo fork "${target}" --fork-name "${fork_name}" --clone=false 2>&1 || true
+      # GitHub holds one fork of an upstream per account, so a fork made
+      # before #571 under the bare repo name blocks a new one: `gh repo
+      # fork --fork-name` creates nothing and the per-upstream name never
+      # resolves. Use whichever of the two names is a fork of THIS target.
+      local candidate parent existing_fork=""
+      for candidate in "${fork_name}" "${repo_name}"; do
+        parent=$(gh api "repos/${FORK_OWNER}/${candidate}" --jq '.parent.full_name // empty' 2>/dev/null || true)
+        if [ "${parent}" = "${target}" ]; then
+          existing_fork="${candidate}"
+          break
+        fi
+      done
+      case "${existing_fork}" in
+        "") gh repo fork "${target}" --fork-name "${fork_name}" --clone=false 2>&1 || true ;;
+        *) fork_name="${existing_fork}" ;;
+      esac
 
       if ! gh repo view "${FORK_OWNER}/${fork_name}" --json name -q .name >/dev/null 2>&1; then
-        log 2 "Cannot access fork ${FORK_OWNER}/${fork_name}, skipping"
-        return 0
+        log 4 "Cannot access fork ${FORK_OWNER}/${fork_name} of ${target}"
+        return 1
       fi
 
       # A fork that did not sync would carry the PR against an old main.

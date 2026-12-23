@@ -46,7 +46,7 @@ When new knowledge arrives, ask:
 ### 2. Feeling-Triggered Tidying
 When you feel the weight of clutter:
 - Difficulty finding what you need
-- Overwhelmed rather than empowered
+- Overwhelmed rather than in control
 - Contradiction and confusion
 - **Don't wait for a schedule. Tidy now.**
 
@@ -184,7 +184,7 @@ These answers guide all subsequent decisions. The curator's aspirations are the 
 - [ ] Knowledge kept "just in case" but never used
 - [ ] Outdated information creating confusion
 - [ ] Difficulty finding what you actually need
-- [ ] Feeling overwhelmed rather than empowered
+- [ ] Feeling overwhelmed rather than in control
 - [ ] Knowledge that represents your past self, not future self
 
 **When you notice these signs, SUGGEST tidying to the curator. Never tidy autonomously.**

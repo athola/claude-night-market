@@ -3,9 +3,9 @@
 #
 # Uses shared Make includes from abstract plugin for DRY compliance
 
-.PHONY: benchmark check clean debug-variables demo-ai-hygiene-audit \
+.PHONY: check clean debug-variables demo-ai-hygiene-audit \
 	coverage demo-bloat demo-bloat-scan demo-ccr demo-context demo-skills demo-tokens demo-unbloat deps deps-report fix \
-	fix-apply help install-hooks memory-profile mutation-test perf-check plugin-check \
+	fix-apply help install-hooks mutation-test perf-check plugin-check \
 	spellcheck status test test-ai-hygiene-audit test-bloat-scan test-context test-skills \
 	test-unbloat token-estimate validate-all validate-skills demo-conserve-commands
 
@@ -30,23 +30,23 @@ help: ## Show this help message
 
 # ---------- Dependencies ----------
 deps: ## Install and sync dependencies
-	uv sync
+	$(UV) sync
 
 check: ## Run dependency validation
 	@echo "Running dependency validation..."
-	uv pip check
+	$(UV) pip check
 
 fix: ## Show dependency fixes (dry run)
 	@echo "Checking for dependency issues..."
-	uv sync --dry-run
+	$(UV) sync --dry-run
 
 fix-apply: ## Apply dependency fixes
 	@echo "Applying dependency fixes..."
-	uv sync
+	$(UV) sync
 
 deps-report: ## Generate detailed dependency report
 	@echo "Generating detailed dependency report..."
-	uv pip list
+	$(UV) pip list
 
 # ---------- Code Quality ----------
 spellcheck: ## Run spell check
@@ -59,20 +59,13 @@ test: check lint type-check security test-unit ## Run all quality checks
 # ---------- Hooks ----------
 install-hooks: ## Install pre-commit hooks
 	@echo "Installing pre-commit hooks..."
-	uv run pre-commit install
+	$(UV_RUN) pre-commit install
 
-validate-all: ## Run full validation suite
+validate-all: format-check lint ## Run full validation suite (checks, never rewrites)
 	@echo "Running full validation..."
-	uv pip check
-	uv run pre-commit run --all-files
+	$(UV) pip check
 
 # ---------- Maintenance ----------
-clean: ## Clean cache and build files
-	@echo "Cleaning up..."
-	rm -rf .venv 2>/dev/null || true
-	find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
-	find . -type f -name "*.pyc" -delete 2>/dev/null || true
-
 status: ## Show project overview
 	@echo "Conservation Plugin Status:"
 	@echo "Skills: $$(find skills/ -name 'SKILL.md' 2>/dev/null | wc -l)"
@@ -84,12 +77,12 @@ token-estimate: ## Estimate token usage for skills (ARGS=...)
 	@echo "Estimating token usage (via abstract plugin)..."
 	@if echo "$(ARGS)" | grep -q "^--file "; then \
 		FILE=$$(echo "$(ARGS)" | sed 's/--file //'); \
-		cd ../abstract && uv run python scripts/token_estimator.py --file ../conserve/$$FILE; \
+		cd ../abstract && $(UV_RUN) python scripts/token_estimator.py --file ../conserve/$$FILE; \
 	elif echo "$(ARGS)" | grep -q "^--directory "; then \
 		DIR=$$(echo "$(ARGS)" | sed 's/--directory //'); \
-		cd ../abstract && uv run python scripts/token_estimator.py --directory ../conserve/$$DIR; \
+		cd ../abstract && $(UV_RUN) python scripts/token_estimator.py --directory ../conserve/$$DIR; \
 	else \
-		cd ../abstract && uv run python scripts/token_estimator.py $(ARGS); \
+		cd ../abstract && $(UV_RUN) python scripts/token_estimator.py $(ARGS); \
 	fi
 
 perf-check: ## Check performance metrics
@@ -98,51 +91,26 @@ perf-check: ## Check performance metrics
 	@echo "Python Files: $$(find . -name '*.py' 2>/dev/null | wc -l)"
 
 # ---------- Skill Validation ----------
-validate-skills: ## Validate all skill files
+validate-skills: ## Validate skill frontmatter and plugin structure (via abstract)
 	@echo "Validating all skill files..."
-	@for skill in $$(find skills/ -name "SKILL.md" 2>/dev/null); do \
-		echo "Checking: $$skill"; \
-	done
+	cd ../abstract && $(UV_RUN_PYTHON) scripts/validate_plugin.py ../conserve
 
 test-skills: ## Test skill functionality
 	@echo "Testing skill functionality..."
 	@echo "Token estimator test (via abstract):"
-	@cd ../abstract && uv run python scripts/token_estimator.py --file ../conserve/skills/context-optimization/SKILL.md
+	@cd ../abstract && $(UV_RUN) python scripts/token_estimator.py --file ../conserve/skills/context-optimization/SKILL.md
 	@echo "Dependency check:"
-	@uv pip check
+	@$(UV) pip check
 
 # ---------- Advanced Testing ----------
 mutation-test: ## Run mutation testing
 	$(MUTMUT) run --paths-to-mutate scripts --tests-dir tests/
-
-benchmark: ## Run performance benchmarks (bloat detection speed)
-	@# pytest-benchmark is an optional dev extra. Detect it explicitly so a
-	@# real benchmark failure fails the target instead of being reported as a
-	@# missing plugin. pytest exit 5 means nothing was collected, not failure.
-	@if ! $(UV_RUN) python -c "import pytest_benchmark" 2>/dev/null; then \
-		echo "Not applicable: pytest-benchmark is not installed"; \
-	else \
-		status=0; \
-		$(PYTEST) --benchmark-only --benchmark-sort=mean || status=$$?; \
-		if [ $$status -eq 5 ]; then \
-			echo "Not applicable: no benchmark tests are defined"; \
-		elif [ $$status -ne 0 ]; then \
-			exit $$status; \
-		fi; \
-	fi
 
 coverage: ## Measure test coverage for hooks and scripts (term + HTML)
 	@echo "Measuring coverage (hooks + scripts) via uv..."
 	$(UV_RUN) pytest --cov=hooks --cov=scripts --cov-report=term-missing --cov-report=html
 	@echo ""
 	@echo "HTML report written to htmlcov/index.html"
-
-memory-profile: ## Profile memory usage
-	@if $(UV_RUN) python -c "import memory_profiler" 2>/dev/null; then \
-		$(UV_RUN) python3 -m memory_profiler scripts/*.py; \
-	else \
-		echo "Install memory_profiler: pip install memory_profiler"; \
-	fi
 
 # ---------- Demo/Dogfood Targets (LIVE) ----------
 demo-context: ## Demo context optimization (LIVE)

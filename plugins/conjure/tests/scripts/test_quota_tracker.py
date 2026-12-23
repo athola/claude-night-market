@@ -13,7 +13,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "scripts"))
 
 from quota_tracker import (
-    DEFAULT_LIMITS,
+    GEMINI_QUOTA_CONFIG,
     GeminiQuotaTracker,
     estimate_tokens_from_gemini_command,
     main,
@@ -30,7 +30,12 @@ class TestGeminiQuotaTracker:
         """Given no custom limits when initializing tracker then should use defaults."""
         tracker = GeminiQuotaTracker()
 
-        assert tracker.limits == DEFAULT_LIMITS
+        assert tracker.limits == {
+            "requests_per_minute": GEMINI_QUOTA_CONFIG.requests_per_minute,
+            "requests_per_day": GEMINI_QUOTA_CONFIG.requests_per_day,
+            "tokens_per_minute": GEMINI_QUOTA_CONFIG.tokens_per_minute,
+            "tokens_per_day": GEMINI_QUOTA_CONFIG.tokens_per_day,
+        }
         assert (
             tracker.usage_file
             == Path.home() / ".claude" / "hooks" / "gemini" / "usage.json"
@@ -49,6 +54,23 @@ class TestGeminiQuotaTracker:
         tracker = GeminiQuotaTracker(limits=custom_limits)
 
         assert tracker.limits == custom_limits
+
+    @pytest.mark.bdd
+    def test_partial_limits_keep_the_gemini_defaults(self) -> None:
+        """Given one overridden limit, the others stay at the Gemini config.
+
+        An unknown key is ignored, and the shared module-level config is not
+        mutated, so a second tracker still sees the defaults.
+        """
+        tracker = GeminiQuotaTracker(limits={"requests_per_day": 10, "bogus": 1})
+
+        assert tracker.limits["requests_per_day"] == 10
+        assert (
+            tracker.limits["tokens_per_minute"] == GEMINI_QUOTA_CONFIG.tokens_per_minute
+        )
+        assert GeminiQuotaTracker().limits["requests_per_day"] == (
+            GEMINI_QUOTA_CONFIG.requests_per_day
+        )
 
     @pytest.mark.bdd
     def test_initialization_sets_usage_file(self) -> None:
@@ -131,6 +153,8 @@ class TestGeminiQuotaTracker:
         tracker.usage = UsageStats(
             requests_today=9, last_request_time=now, minute_window_start=now
         )
+        # The status read reloads the shared usage file, so persist first.
+        tracker._save_usage()
 
         status, warnings = tracker.get_quota_status()
 

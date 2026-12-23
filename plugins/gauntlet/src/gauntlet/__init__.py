@@ -26,7 +26,7 @@ from gauntlet.query import (
     validate_understanding,
 )
 
-__version__ = "1.10.6"
+__version__ = "1.11.0"
 
 __all__ = [
     "AnswerRecord",

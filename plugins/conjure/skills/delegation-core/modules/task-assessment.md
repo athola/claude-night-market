@@ -92,7 +92,7 @@ task, so answering in place is the cheaper move. Do not stretch this
 into a general small-task exemption. That is the shape the earlier
 threshold had, and it is why most eligible work never left the session.
 
-## Red Flags (Stay Local)
+## Signals to Keep a Task Local
 
 These are the parent skill's Keep Local clauses, stated per task. A task
 matching any of them stays local and the reason is recorded.

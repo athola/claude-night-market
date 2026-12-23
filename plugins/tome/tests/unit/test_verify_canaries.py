@@ -40,9 +40,9 @@ from tome.scripts.verify_canaries import (
     RETRIEVED,
     TARGET_MOVED,
     _fetch,
-    _https_only_opener,
     classify_canary_response,
     exit_code_for,
+    https_only_opener,
 )
 
 # Minimal bodies standing in for each service's real answer.
@@ -201,7 +201,7 @@ class TestTheFetcherCanOnlySpeakHttps:
         Given the module's opener
         Then it has no handler for any local or non-https scheme
         """
-        installed = {type(h).__name__ for h in _https_only_opener().handlers}
+        installed = {type(h).__name__ for h in https_only_opener().handlers}
         assert not installed & {"FileHandler", "FTPHandler", "DataHandler"}
 
     def test_the_opener_will_not_read_a_local_file(self) -> None:
@@ -213,7 +213,7 @@ class TestTheFetcherCanOnlySpeakHttps:
             a subclass rename; actually declining to read the file
             cannot.
         """
-        assert _https_only_opener().open("file:///etc/hostname") is None
+        assert https_only_opener().open("file:///etc/hostname") is None
 
     def test_a_non_https_target_is_refused_before_any_open(self) -> None:
         """
@@ -237,7 +237,7 @@ class TestCanaryUsesTheChannelOpener:
     """
 
     def test_the_canary_opener_is_the_channel_opener(self) -> None:
-        assert verify_canaries._https_only_opener is http._https_only_opener
+        assert verify_canaries.https_only_opener is http.https_only_opener
 
     def test_the_user_agent_travels_on_the_request(
         self, monkeypatch: pytest.MonkeyPatch

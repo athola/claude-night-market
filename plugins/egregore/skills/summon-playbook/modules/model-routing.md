@@ -152,6 +152,6 @@ quota exhausted, API error):
    that costs more to fix than waiting for availability.
 
 The fallback decision is recorded in the manifest via
-`manifest.record_decision()` with the step, chosen
-fallback tier, and the reason for the original tier's
-unavailability.
+`manifest.py decide <item-id> --step <step> --chose <tier>
+--why <reason>`, naming the chosen fallback tier and why the
+original tier was unavailable.

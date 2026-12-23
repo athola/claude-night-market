@@ -370,6 +370,56 @@ def _parse_ast(
         return None
 
 
+def _subclasses_agent_hooks(tree: ast.AST) -> bool:
+    """Whether any class in *tree* names ``AgentHooks`` as a base."""
+    return any(
+        isinstance(base, ast.Name) and base.id == "AgentHooks"
+        for node in ast.walk(tree)
+        if isinstance(node, ast.ClassDef)
+        for base in node.bases
+    )
+
+
+def _has_main_guard(tree: ast.AST) -> bool:
+    """Whether *tree* has a top-level ``if __name__ == "__main__":`` block."""
+    for node in getattr(tree, "body", []):
+        test = getattr(node, "test", None) if isinstance(node, ast.If) else None
+        if (
+            isinstance(test, ast.Compare)
+            and isinstance(test.left, ast.Name)
+            and test.left.id == "__name__"
+            and any(
+                isinstance(c, ast.Constant) and c.value == "__main__"
+                for c in test.comparators
+            )
+        ):
+            return True
+    return False
+
+
+def _classify_non_sdk_file(
+    hook_file: Path, tree: ast.AST, result: ValidationResult
+) -> bool:
+    """Record a command script or private helper and say so; else False.
+
+    A hook registered in hooks.json is a script that reads JSON on stdin,
+    with no AgentHooks class. A module named with a leading underscore is
+    a helper the scripts beside it import. Neither is an SDK hook, so the
+    class checks below would only warn about a shape the file never had.
+    """
+    if _subclasses_agent_hooks(tree):
+        return False
+    if _has_main_guard(tree):
+        result["info"].append(
+            "Command hook script (reads stdin JSON); SDK class checks skipped"
+        )
+        return True
+    if hook_file.name.startswith("_"):
+        result["info"].append("Private helper module; SDK class checks skipped")
+        return True
+    return False
+
+
 def _find_agent_hooks_subclasses(
     tree: ast.AST, result: ValidationResult
 ) -> list[ast.ClassDef]:
@@ -476,6 +526,9 @@ def validate_python_hook(hook_file: Path) -> ValidationResult:
     # Parse Python AST
     tree = _parse_ast(source, hook_file, result)
     if tree is None:
+        return result
+
+    if _classify_non_sdk_file(hook_file, tree, result):
         return result
 
     # Find AgentHooks subclasses

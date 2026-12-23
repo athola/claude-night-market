@@ -14,7 +14,7 @@ import logging
 from collections import Counter
 from collections.abc import Iterator
 from dataclasses import asdict, dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -79,8 +79,18 @@ class SessionUnit:
             raise TypeError(
                 f"type must be one of {sorted(UNIT_TYPES)}, got {self.type!r}"
             )
+        for name in ("thread", "type", "date", "state", "why", "open", "ref"):
+            value = getattr(self, name)
+            if not isinstance(value, str):
+                raise TypeError(f"{name} must be a str, got {type(value).__name__}")
         if not self.thread:
             raise TypeError("thread must be non-empty")
+        if not isinstance(self.files, list) or not all(
+            isinstance(f, str) for f in self.files
+        ):
+            raise TypeError("files must be a list of str")
+        if not isinstance(self.file_digests, dict):
+            raise TypeError("file_digests must be a dict")
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize the unit to a plain dictionary."""
@@ -157,15 +167,42 @@ class SessionRecord:
         return cls(**filtered)
 
 
+_BARE_DATE_LEN = len("YYYY-MM-DD")
+
+
+def _instant(stamp: str) -> datetime | None:
+    """Parse an ISO timestamp as an aware instant; naive means UTC."""
+    try:
+        parsed = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+
+
 def _started_on_or_before(started_at: str, until: str) -> bool:
     """Compare a start timestamp against an inclusive ISO upper bound.
 
     A bare date bound ("2026-10-07") covers that whole day, so a session
-    that started at 10:00 that day must not sort after it.
+    that started at 10:00 that day must not sort after it. Timestamps
+    compare as instants: comparing the strings put 23:30Z before
+    01:00+02:00 on the next day, which is 23:00Z.
     """
-    if len(until) == len("YYYY-MM-DD"):
-        return started_at[: len(until)] <= until
-    return started_at <= until
+    if len(until) == _BARE_DATE_LEN:
+        return started_at[:_BARE_DATE_LEN] <= until
+    start, bound = _instant(started_at), _instant(until)
+    if start is None or bound is None:
+        return started_at <= until
+    return start <= bound
+
+
+def _started_on_or_after(started_at: str, since: str) -> bool:
+    """Compare a start timestamp against an inclusive ISO lower bound."""
+    if len(since) == _BARE_DATE_LEN:
+        return started_at[:_BARE_DATE_LEN] >= since
+    start, bound = _instant(started_at), _instant(since)
+    if start is None or bound is None:
+        return started_at >= since
+    return start >= bound
 
 
 @dataclass
@@ -378,8 +415,11 @@ class SessionHistoryManager:
         """
         index = self._load_index()
         results: list[SessionRecord] = []
+        wanted = query.offset + query.limit
 
         for entry in reversed(index["sessions"]):  # most recent first
+            if len(results) >= wanted:
+                break
             # Cheap index-level filters
             if query.topic:
                 topics_text = " ".join(entry.get("topics", [])).lower()
@@ -389,7 +429,9 @@ class SessionHistoryManager:
             if query.tag and query.tag not in entry.get("tags", []):
                 continue
 
-            if query.since and entry.get("started_at", "") < query.since:
+            if query.since and not _started_on_or_after(
+                entry.get("started_at", ""), query.since
+            ):
                 continue
 
             if query.until and not _started_on_or_before(
@@ -413,7 +455,7 @@ class SessionHistoryManager:
             results.append(record)
 
         # Apply pagination
-        return results[query.offset : query.offset + query.limit]
+        return results[query.offset : wanted]
 
     def get_recent_sessions(self, count: int = 10) -> list[SessionRecord]:
         """Return the N most recent sessions.
@@ -426,67 +468,6 @@ class SessionHistoryManager:
 
         """
         return self.query_sessions(SessionQuery(limit=count))
-
-    def get_session_chain(self, session_id: str) -> list[SessionRecord]:
-        """Return a session and all its continuations in chronological order.
-
-        Walks ``parent_session_id`` links backward to find the root of the
-        chain, then traverses forward through child sessions.
-
-        Args:
-            session_id: Any session in the chain.
-
-        Returns:
-            Ordered list of ``SessionRecord`` objects from root to leaf,
-            or an empty list if no such session exists.
-
-        Raises:
-            ValueError: If the session_id contains unsafe characters.
-
-        """
-        root = self.get_session(session_id)
-        if root is None:
-            return []
-
-        # Walk backward to find the chain root
-        current = root
-        visited: set[str] = {current.session_id}
-        while current.parent_session_id:
-            if current.parent_session_id in visited:
-                # Guard against cycles
-                break
-            parent = self._load_record(current.parent_session_id)
-            if parent is None:
-                break
-            visited.add(parent.session_id)
-            current = parent
-
-        # current is now the chain root. Walk forward collecting children.
-        # Build a single-pass parent->child index from the stored index so
-        # the forward walk is O(n) rather than O(n^2).
-        index = self._load_index()
-        parent_to_child: dict[str, str] = {}
-        for entry in index["sessions"]:
-            pid = entry.get("parent_session_id")
-            if pid:
-                parent_to_child[pid] = entry["session_id"]
-
-        chain: list[SessionRecord] = [current]
-        current_id = current.session_id
-        seen: set[str] = {current_id}
-        while current_id in parent_to_child:
-            child_id = parent_to_child[current_id]
-            if child_id in seen:
-                # Guard against cycles in the index
-                break
-            child = self._load_record(child_id)
-            if child is None:
-                break
-            chain.append(child)
-            seen.add(child_id)
-            current_id = child_id
-
-        return chain
 
     def get_stats(self) -> dict[str, Any]:
         """Return aggregate statistics across all stored sessions.
@@ -549,35 +530,3 @@ class SessionHistoryManager:
             ]
             index["stats"]["total"] = len(index["sessions"])
         return True
-
-    def prune_old_sessions(self, max_age_days: int = 90) -> int:
-        """Remove session records older than ``max_age_days``.
-
-        Args:
-            max_age_days: Sessions with ``started_at`` older than this many
-                days will be removed.
-
-        Returns:
-            The number of sessions pruned.
-
-        """
-        cutoff = datetime.now(timezone.utc) - timedelta(days=max_age_days)
-        cutoff_str = cutoff.isoformat()
-
-        with self._locked_index() as index:
-            to_remove = [
-                s["session_id"]
-                for s in index["sessions"]
-                # A row with no timestamp has no age: "" sorted before
-                # every cutoff, so a hand-edited row was always deleted.
-                if s.get("started_at") and s["started_at"] < cutoff_str
-            ]
-
-            for sid in to_remove:
-                self._store.delete(sid)
-
-            index["sessions"] = [
-                s for s in index["sessions"] if s.get("session_id") not in to_remove
-            ]
-            index["stats"]["total"] = len(index["sessions"])
-        return len(to_remove)

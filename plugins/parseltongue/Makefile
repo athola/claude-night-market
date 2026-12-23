@@ -3,7 +3,7 @@
 #
 # Uses shared Make includes from abstract plugin for DRY compliance
 
-.PHONY: all async-patterns-tests benchmark ci clean coverage coverage-check coverage-report \
+.PHONY: all async-patterns-tests ci clean coverage coverage-check coverage-report \
 	debug-variables demo-analyze-tests demo-check-async demo-run-profiler \
 	demo-skills dev dev-install help install mutation-test \
 	plugin-check quality-check status test test-analyze-tests test-async \
@@ -22,6 +22,7 @@ TEST_UNIT_ARGS := -v -m unit
 # Include shared configuration from abstract plugin
 ABSTRACT_DIR := ../abstract
 include $(ABSTRACT_DIR)/config/make/common.mk
+CLEAN_EXTRA := bandit-report.json
 include $(ABSTRACT_DIR)/config/make/python.mk
 
 # ---------- Help ----------
@@ -77,10 +78,10 @@ quality-check: format-check lint type-check coverage-check ## Run all quality ch
 
 # ---------- Installation ----------
 dev-install: ## Install in development mode
-	pip install -e ".[dev]"
+	$(UV) sync --group dev
 
 install: ## Install for production
-	pip install .
+	$(UV) sync
 
 # ---------- Category Tests ----------
 
@@ -91,21 +92,6 @@ testing-guidance-tests: ## Run testing guidance tests
 	$(PYTEST) tests/test_testing_guidance.py tests/test_*.py -k "testing" -v
 
 # ---------- Analysis ----------
-benchmark: ## Run performance benchmarks
-	@# pytest-benchmark is an optional dev extra. Detect it explicitly so a
-	@# real benchmark failure fails the target instead of being reported as a
-	@# missing plugin. pytest exit 5 means nothing was collected, not failure.
-	@if ! $(UV_RUN) python -c "import pytest_benchmark" 2>/dev/null; then \
-		echo "Not applicable: pytest-benchmark is not installed"; \
-	else \
-		status=0; \
-		$(PYTEST) --benchmark-only --benchmark-sort=mean || status=$$?; \
-		if [ $$status -eq 5 ]; then \
-			echo "Not applicable: no benchmark tests are defined"; \
-		elif [ $$status -ne 0 ]; then \
-			exit $$status; \
-		fi; \
-	fi
 
 mutation-test: ## Run mutation testing
 	$(MUTMUT) run --paths-to-mutate src/parseltongue --tests-dir tests/
@@ -142,11 +128,6 @@ ci: format-check lint type-check security coverage-check ## Full CI pipeline
 	@echo "CI pipeline completed successfully!"
 
 # ---------- Maintenance ----------
-clean: ## Clean build artifacts
-	rm -rf build/ dist/ *.egg-info/ .pytest_cache/ htmlcov/ .coverage .mypy_cache/ .ruff_cache/ bandit-report.json 2>/dev/null || true
-	find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
-	find . -type f -name "*.pyc" -delete 2>/dev/null || true
-
 status: ## Show project overview
 	@echo "Parseltongue Plugin Status:"
 	@echo "Skills: $$(find skills/ -name 'SKILL.md' 2>/dev/null | wc -l)"

@@ -127,8 +127,28 @@ CREATE VIRTUAL TABLE IF NOT EXISTS entities_fts USING fts5(
 );
 """
 
+# entities_fts has no key, so INSERT OR REPLACE never replaced a row: each
+# upsert must drop the entity's old row before writing its new one. An
+# equality filter on an FTS5 column reads every row, so the delete finds the
+# row with a column phrase MATCH, an index lookup, and keeps the equality to
+# drop superset ids ("graph" also matches "graph-search"). An id with no word
+# characters gives an empty phrase and takes the exact scan.
+_FTS_DELETE_SQL = (
+    "DELETE FROM entities_fts WHERE entities_fts MATCH ? AND entity_id = ?;"
+)
+_FTS_DELETE_SCAN_SQL = "DELETE FROM entities_fts WHERE entity_id = ?;"
+
+
+def _delete_fts_row(conn: sqlite3.Connection, entity_id: str) -> None:
+    if any(ch.isalnum() for ch in entity_id):
+        phrase = 'entity_id : "' + entity_id.replace('"', '""') + '"'
+        conn.execute(_FTS_DELETE_SQL, (phrase, entity_id))
+    else:
+        conn.execute(_FTS_DELETE_SCAN_SQL, (entity_id,))
+
+
 _FTS_SYNC_SQL = """
-INSERT OR REPLACE INTO entities_fts(entity_id, name, entity_type)
+INSERT INTO entities_fts(entity_id, name, entity_type)
 VALUES (?, ?, ?);
 """
 
@@ -172,6 +192,7 @@ class KnowledgeGraph(SqliteGraphBase):
             (entity_id, entity_type, name, meta_json, now, now),
         )
         if self._has_fts:
+            _delete_fts_row(self._conn, entity_id)
             self._conn.execute(_FTS_SYNC_SQL, (entity_id, name, entity_type))
         self._conn.commit()
 
@@ -190,9 +211,11 @@ class KnowledgeGraph(SqliteGraphBase):
         """
         if not entity_ids:
             return {}
-        placeholders = ",".join("?" * len(entity_ids))
-        query = f"SELECT * FROM entities WHERE entity_id IN ({placeholders})"  # noqa: S608 - parameterized IN clause, placeholders are "?" repetitions not user data  # nosec B608
-        rows = self._conn.execute(query, entity_ids).fetchall()
+        rows = self._conn.execute(
+            "SELECT * FROM entities"
+            " WHERE entity_id IN (SELECT value FROM json_each(?))",
+            (json.dumps(entity_ids),),
+        ).fetchall()
         return {row["entity_id"]: dict(row) for row in rows}
 
     def get_entities_by_type(self, entity_type: str) -> list[dict[str, Any]]:
@@ -293,21 +316,6 @@ class KnowledgeGraph(SqliteGraphBase):
     # Synapses (weighted links)
     # ------------------------------------------------------------------
 
-    def get_active_triples_involving(
-        self, entity_ids: list[str], at_time: str
-    ) -> list[dict[str, Any]]:
-        """Fetch triples valid at *at_time* whose subject or object is in *entity_ids*."""
-        if not entity_ids:
-            return []
-        placeholders = ",".join("?" * len(entity_ids))
-        query = (
-            f"SELECT * FROM triples"  # noqa: S608 - parameterized IN clause, placeholders are "?" repetitions not user data  # nosec B608
-            f" WHERE (valid_from = '' OR valid_from IS NULL OR valid_from <= ?)"
-            f"   AND (valid_to = '' OR valid_to IS NULL OR valid_to > ?)"
-            f"   AND (subject_id IN ({placeholders}) OR object_id IN ({placeholders}))"
-        )
-        return self._rows(query, (at_time, at_time, *entity_ids, *entity_ids))
-
     def create_synapse(
         self,
         source_id: str,
@@ -381,25 +389,6 @@ class KnowledgeGraph(SqliteGraphBase):
         )
         self._conn.commit()
         return cur.lastrowid or 0
-
-    def get_journeys_by_entity(self, entity_id: str) -> list[dict[str, Any]]:
-        """Get all journeys for an entity, oldest first."""
-        return self._rows(
-            "SELECT * FROM journeys WHERE entity_id = ? ORDER BY started_at",
-            (entity_id,),
-        )
-
-    def get_journey_waypoint_events(self, entity_id: str) -> list[dict[str, Any]]:
-        """Join an entity's journeys to their waypoints, in journey/sequence order."""
-        return self._rows(
-            """SELECT j.id AS journey_id, j.trigger,
-                      w.sequence, w.palace_id, w.entity_delta
-               FROM journeys j
-               JOIN waypoints w ON w.journey_id = j.id
-               WHERE j.entity_id = ?
-               ORDER BY j.id, w.sequence""",
-            (entity_id,),
-        )
 
     def get_journey(self, journey_id: int) -> dict[str, Any] | None:
         """Fetch a journey by ID."""

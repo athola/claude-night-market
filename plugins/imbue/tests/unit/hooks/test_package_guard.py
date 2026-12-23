@@ -92,6 +92,17 @@ class TestParsePackages:
             ("cargo add serde --features derive_more", [("crates", "serde")]),
             ("cargo add tokio -F full", [("crates", "tokio")]),
             ("cargo add serde -p core", [("crates", "serde")]),
+            ("pip install --no-binary :all: lxml", [("pypi", "lxml")]),
+            ("pip install --only-binary :all: numpy", [("pypi", "numpy")]),
+            ("pip install --upgrade-strategy eager requests", [("pypi", "requests")]),
+            ("pip install --report report.json requests", [("pypi", "requests")]),
+            ("pip install --progress-bar off rich", [("pypi", "rich")]),
+            ("pip install -C opt=1 lxml", [("pypi", "lxml")]),
+            ("uv add --resolution lowest-direct httpx", [("pypi", "httpx")]),
+            ("uv pip install --prerelease allow httpx", [("pypi", "httpx")]),
+            ("npm install --omit dev lodash", [("npm", "lodash")]),
+            ("python -m pip install --no-binary :all: lxml", [("pypi", "lxml")]),
+            ("uv pip install --no-binary lxml lxml", [("pypi", "lxml")]),
         ],
     )
     def test_an_option_value_is_not_a_package(self, pg, command, expected):
@@ -213,6 +224,45 @@ class TestAssessPackages:
         assert findings[0]["kind"] == "typosquat"
         assert findings[0]["name"] == "reqeusts"
         assert "requests" in findings[0]["detail"]
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize(
+        ("command", "expected"),
+        [
+            ("uv add --no-binary evilpkg", [("pypi", "evilpkg")]),
+            ("uv add --only-binary evilpkg", [("pypi", "evilpkg")]),
+            ("uv tool install --report evilpkg", [("pypi", "evilpkg")]),
+            ("poetry add --prerelease evilpkg", [("pypi", "evilpkg")]),
+            ("pnpm add --omit evilpkg", [("npm", "evilpkg")]),
+            ("yarn add --include evilpkg", [("npm", "evilpkg")]),
+            ("bun add --omit evilpkg", [("npm", "evilpkg")]),
+            ("/usr/local/bin/pnpm add -w evilpkg", [("npm", "evilpkg")]),
+        ],
+    )
+    def test_a_bare_switch_under_this_installer_does_not_hide_the_package(
+        self, pg, command, expected
+    ):
+        """A flag that takes a value elsewhere must not skip a name here."""
+        assert pg.parse_packages(command) == expected
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "npm install preact",
+            "pip install torchx",
+        ],
+    )
+    def test_an_established_near_neighbor_is_not_a_typosquat(self, pg, command):
+        """A real package one edit from a popular name passes without a probe."""
+        assert pg.assess_packages(command, registry_fn=None) == []
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize("command", ["pip install jinja", "cargo add future"])
+    def test_an_abandoned_lookalike_is_still_a_typosquat(self, pg, command):
+        """Jinja (2008) and future (0.0.0) are the slips for jinja2 and futures."""
+        findings = pg.assess_packages(command, registry_fn=None)
+        assert [f["kind"] for f in findings] == ["typosquat"]
 
     @pytest.mark.unit
     def test_known_popular_package_passes_clean(self, pg):

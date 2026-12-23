@@ -72,10 +72,13 @@ def _get_per_file_ignores(toml_text: str) -> dict[str, list[str]]:
         data = TOML_PARSER.loads(toml_text)
     except TOML_PARSER.TOMLDecodeError as exc:
         raise TomlUnreadableError(str(exc)) from exc
-    lint = data.get("tool", {}).get("ruff", {}).get("lint", {})
+    ruff = data.get("tool", {}).get("ruff", {})
+    # Ruff still honors the deprecated top-level tables, with a warning,
+    # so a suppression added there is as real as one under lint.
+    tables = (ruff.get("lint", {}), ruff)
     merged: dict[str, list[str]] = {}
-    for key in _IGNORE_KEYS:
-        pfi = lint.get(key, {})
+    for table, key in ((t, k) for t in tables for k in _IGNORE_KEYS):
+        pfi = table.get(key, {}) if isinstance(table, dict) else {}
         if not isinstance(pfi, dict):
             continue
         for pattern, rules in pfi.items():

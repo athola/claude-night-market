@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from gauntlet.ml import get_blend_weights, score_answer_quality
-from gauntlet.ml.features import _word_set
+from gauntlet.ml.features import word_set
 from gauntlet.models import Challenge, ChallengeResult, ChallengeType
 
 # ---------------------------------------------------------------------------
@@ -20,18 +20,35 @@ _DEPENDENCY_PARTIAL_THRESHOLD = 0.3
 _OPEN_ENDED_PASS_THRESHOLD = 0.5
 _OPEN_ENDED_PARTIAL_THRESHOLD = 0.2
 
+# How many distinct words an open-ended answer may use, as a multiple of
+# the reference's, before recall is scaled down. Jaccard was rejected: a
+# thorough answer four times the reference's length scored about 0.2 and
+# failed. Under the allowance, elaboration costs nothing and a dump of
+# vocabulary costs in proportion to its size.
+_OPEN_ENDED_LENGTH_ALLOWANCE = 4
+
 # ---------------------------------------------------------------------------
 # Internal helpers
 # ---------------------------------------------------------------------------
 
 
 def _word_overlap_ratio(reference: str, candidate: str) -> float:
-    """Return |intersection| / |reference| for the two word sets."""
-    ref = _word_set(reference)
+    """Return reference recall, scaled down once the answer outgrows it.
+
+    Recall alone passed any answer listing enough words. Past
+    ``_OPEN_ENDED_LENGTH_ALLOWANCE`` times the reference's distinct
+    words, recall is multiplied by the square of the allowance over the
+    answer's size. Squared, because a linear decay still gave a 300-word
+    dump partial credit, while an answer just past the allowance loses
+    little either way.
+    """
+    ref = word_set(reference)
     if not ref:
         return 0.0
-    can = _word_set(candidate)
-    return len(ref & can) / len(ref)
+    can = word_set(candidate)
+    recall = len(ref & can) / len(ref)
+    allowance = _OPEN_ENDED_LENGTH_ALLOWANCE * len(ref)
+    return recall * min(1.0, allowance / len(can)) ** 2 if can else 0.0
 
 
 def _dep_set(text: str) -> set[str]:

@@ -420,43 +420,6 @@ class TestAbstractConfigToFile:
 
 
 # ---------------------------------------------------------------------------
-# AbstractConfig.get_path
-# ---------------------------------------------------------------------------
-
-
-class TestAbstractConfigGetPath:
-    """get_path resolves paths relative to project_root."""
-
-    @pytest.mark.unit
-    def test_config_dir_path(self, tmp_path):
-        """Returns project_root/config for 'config_dir' key."""
-        config = AbstractConfig(project_root=str(tmp_path))
-        result = config.get_path("config_dir")
-        assert result == str(tmp_path / "config")
-
-    @pytest.mark.unit
-    def test_scripts_dir_path(self, tmp_path):
-        """Returns project_root/scripts for 'scripts_dir' key."""
-        config = AbstractConfig(project_root=str(tmp_path))
-        result = config.get_path("scripts_dir")
-        assert result == str(tmp_path / "scripts")
-
-    @pytest.mark.unit
-    def test_project_root_path(self, tmp_path):
-        """Returns project_root for 'project_root' key."""
-        config = AbstractConfig(project_root=str(tmp_path))
-        result = config.get_path("project_root")
-        assert result == str(tmp_path)
-
-    @pytest.mark.unit
-    def test_unknown_key_raises(self, tmp_path):
-        """Unknown key raises ValueError."""
-        config = AbstractConfig(project_root=str(tmp_path))
-        with pytest.raises(ValueError, match="Unknown path key"):
-            config.get_path("unknown_key")
-
-
-# ---------------------------------------------------------------------------
 # AbstractConfig.validate
 # ---------------------------------------------------------------------------
 
@@ -577,13 +540,6 @@ class TestConfigFactory:
         # After reset, a new instance is created
         result = ConfigFactory.get_config("default")
         assert result is not cached
-
-    @pytest.mark.unit
-    def test_create_config_with_kwargs(self):
-        """create_config returns a new config with custom parameters."""
-        config = ConfigFactory.create_config(debug=True, verbose=True)
-        assert config.debug is True
-        assert config.verbose is True
 
     @pytest.mark.unit
     def test_load_config_from_yaml(self, tmp_path):

@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import logging
 import re
-import warnings
 from pathlib import Path
 
 import yaml
@@ -41,7 +40,6 @@ __all__ = [
     "count_sections",
     "extract_dependencies",
     # Frontmatter utilities
-    "extract_frontmatter",
     "extract_section",
     "find_dependency_file",
     # Project utilities
@@ -59,11 +57,8 @@ __all__ = [
     "get_skill_name",
     "load_config_with_defaults",
     "load_skill_file",
-    "parse_frontmatter_fields",
-    "parse_yaml_frontmatter",
     # JSON utilities
     "safe_json_load",
-    "validate_skill_frontmatter",
 ]
 
 
@@ -107,119 +102,6 @@ def load_config_with_defaults(project_root: Path | None = None) -> AbstractConfi
             logger.debug(f"Failed to load config from {config_file}: {e}")
 
     return AbstractConfig()
-
-
-def extract_frontmatter(content: str) -> tuple[str, str]:
-    """Extract frontmatter and body from skill content.
-
-    Delegates to FrontmatterProcessor.extract_raw() for consistent behavior.
-
-    Args:
-        content: The full skill file content.
-
-    Returns:
-        Tuple of (frontmatter, body).
-
-    """
-    # Deprecated: use FrontmatterProcessor.parse() directly
-    warnings.warn(
-        "extract_frontmatter is deprecated and will be removed in 1.11.0; "
-        "use FrontmatterProcessor directly",
-        DeprecationWarning,
-        stacklevel=2,
-    )
-    return FrontmatterProcessor.extract_raw(content)
-
-
-def parse_frontmatter_fields(frontmatter: str) -> dict[str, str]:
-    """Parse YAML frontmatter into a dictionary of fields.
-
-    Note: For full YAML parsing with proper type handling, use
-    FrontmatterProcessor.parse() instead. This function does simple
-    line-based parsing for backwards compatibility.
-
-    Args:
-        frontmatter: The frontmatter string (including --- markers).
-
-    Returns:
-        Dictionary of field names to string values.
-
-    """
-    # Deprecated: use FrontmatterProcessor.parse() directly
-    warnings.warn(
-        "parse_frontmatter_fields is deprecated and will be removed in 1.11.0; "
-        "use FrontmatterProcessor directly",
-        DeprecationWarning,
-        stacklevel=2,
-    )
-    fields = {}
-    # Remove --- markers
-    content = frontmatter.strip().strip("-").strip()
-
-    for line in content.split("\n"):
-        if ":" in line and not line.strip().startswith("-"):
-            key, value = line.split(":", 1)
-            fields[key.strip()] = value.strip()
-
-    return fields
-
-
-def validate_skill_frontmatter(
-    content: str,
-    config: SkillValidationConfig,
-) -> list[str]:
-    """Validate skill frontmatter fields.
-
-    Delegates to FrontmatterProcessor for consistent parsing and validation.
-
-    Args:
-        content: The skill file content.
-        config: Validation configuration.
-
-    Returns:
-        List of validation issues (empty if valid).
-
-    """
-    # Deprecated: use FrontmatterProcessor.parse() directly
-    warnings.warn(
-        "validate_skill_frontmatter is deprecated and will be removed in 1.11.0; "
-        "use FrontmatterProcessor directly",
-        DeprecationWarning,
-        stacklevel=2,
-    )
-    issues = []
-
-    # Use FrontmatterProcessor for parsing
-    result = FrontmatterProcessor.parse(
-        content,
-        required_fields=config.REQUIRED_FRONTMATTER_FIELDS,
-    )
-
-    if result.parse_error:
-        if "Missing frontmatter" in result.parse_error:
-            issues.append("ERROR: Missing frontmatter")
-        elif "Incomplete frontmatter" in result.parse_error:
-            issues.append("ERROR: Incomplete frontmatter")
-        else:
-            issues.append(f"ERROR: {result.parse_error}")
-        return issues
-
-    # Check required fields
-    for field in result.missing_fields:
-        issues.append(f"ERROR: Missing required frontmatter field: {field}")
-
-    # Check recommended fields
-    missing_recommended = FrontmatterProcessor.check_missing_recommended(
-        result.parsed,
-        config.RECOMMENDED_FRONTMATTER_FIELDS,
-    )
-    if missing_recommended:
-        issues.append(
-            "INFO: Consider adding recommended fields: "
-            f"{', '.join(sorted(missing_recommended))}",
-        )
-
-    return issues
 
 
 def check_meta_skill_indicators(
@@ -272,29 +154,6 @@ def find_skill_files(directory: Path) -> list[Path]:
         for path in directory.rglob("SKILL.md")
         if "tests" not in path.relative_to(directory).parts
     )
-
-
-def parse_yaml_frontmatter(content: str) -> dict:
-    """Parse YAML frontmatter from skill content (full YAML parsing).
-
-    Delegates to FrontmatterProcessor.parse() for consistent behavior.
-
-    Args:
-        content: The skill file content.
-
-    Returns:
-        Dictionary of frontmatter fields, empty dict if no frontmatter.
-
-    """
-    # Deprecated: use FrontmatterProcessor.parse() directly
-    warnings.warn(
-        "parse_yaml_frontmatter is deprecated and will be removed in 1.11.0; "
-        "use FrontmatterProcessor directly",
-        DeprecationWarning,
-        stacklevel=2,
-    )
-    result = FrontmatterProcessor.parse(content, required_fields=[])
-    return result.parsed
 
 
 def load_skill_file(skill_path: Path) -> tuple[str, dict]:
@@ -351,8 +210,29 @@ def format_score(score: float, max_score: float = 100) -> str:
     return f"{score:.1f}/{max_score}"
 
 
-# A "# comment" inside a fenced shell block is code, not a heading.
-_FENCE_RE = re.compile(r"^\s*(?:```|~~~)")
+# A backtick fence's info string may not hold a backtick.
+_FENCE_RE = re.compile(r"^\s*(`{3,}(?!.*`)|~{3,})")
+
+
+def next_fence(fence: str, line: str) -> str:
+    """Return the fence marker open after *line*, or "" outside a fence.
+
+    CommonMark closes a fence only on the same character, at least as
+    long, with nothing after it, so a ``` line inside a ```` block, or a
+    ~~~ line inside a ``` block, is code rather than a close.
+    """
+    match = _FENCE_RE.match(line)
+    if not match:
+        return fence
+    marker = match.group(1)
+    if not fence:
+        return marker
+    closes = (
+        marker[0] == fence[0]
+        and len(marker) >= len(fence)
+        and not line.strip()[len(marker) :].strip()
+    )
+    return "" if closes else fence
 
 
 def count_sections(content: str, level: int = 1) -> int:
@@ -368,11 +248,12 @@ def count_sections(content: str, level: int = 1) -> int:
     """
     heading = re.compile(rf"^{'#' * level}\s+")
     count = 0
-    in_fence = False
+    fence = ""
     for line in content.splitlines():
-        if _FENCE_RE.match(line):
-            in_fence = not in_fence
-        elif not in_fence and heading.match(line):
+        # A "# comment" inside a fenced shell block is code, not a heading.
+        was_open = fence
+        fence = next_fence(fence, line)
+        if not was_open and not fence and heading.match(line):
             count += 1
     return count
 

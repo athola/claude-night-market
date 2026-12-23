@@ -26,7 +26,7 @@ _config_mtime: float = 0
 CONFIG_DEFAULTS: dict[str, Any] = {
     "enabled": True,
     # Research interception mode
-    # - cache_only: Never hit web, use local knowledge
+    # - cache_only: Never hit web; block the call and show any local match
     # - cache_first: Check cache, fall back to web (default)
     # - augment: Always combine cache and web
     # - web_only: Skip cache, use web (current behavior)
@@ -93,7 +93,7 @@ CONFIG_DEFAULTS: dict[str, Any] = {
     },
     "index_file": "memory-palace-index.yaml",
     "indexes_dir": "data/indexes",
-    "corpus_dir": "data/wiki",  # wiki-backed corpus (run scripts/sync_wiki.py to clone)
+    "corpus_dir": "data/staging",  # captured notes, under the persistent data root
     "embedding_provider": "none",  # none|local|api
     # New governance and lifecycle controls
     "autonomy_level": 0,

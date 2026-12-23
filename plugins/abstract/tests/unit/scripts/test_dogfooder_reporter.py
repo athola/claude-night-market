@@ -113,6 +113,8 @@ class TestMakefileDogfooderFromReporter:
         plugin_dir = tmp_path / "plugins" / "sample"
         plugin_dir.mkdir(parents=True)
         (plugin_dir / "README.md").write_text("Use `/do-thing` here.\n")
+        (plugin_dir / "commands").mkdir(exist_ok=True)
+        (plugin_dir / "commands" / "do-thing.md").write_text("# do-thing\n")
         (plugin_dir / "Makefile").write_text(".PHONY: help\nhelp:\n\t@echo help\n")
 
         dogfooder = MakefileDogfooder(root_dir=tmp_path)
@@ -132,6 +134,8 @@ class TestMakefileDogfooderFromReporter:
         plugin_dir = tmp_path / "plugins" / "reported"
         plugin_dir.mkdir(parents=True)
         (plugin_dir / "README.md").write_text("Use `/report-cmd`.\n")
+        (plugin_dir / "commands").mkdir(exist_ok=True)
+        (plugin_dir / "commands" / "report-cmd.md").write_text("# report-cmd\n")
         (plugin_dir / "Makefile").write_text(".PHONY: help\nhelp:\n\t@echo help\n")
 
         dogfooder = MakefileDogfooder(root_dir=tmp_path)
@@ -167,6 +171,8 @@ class TestMakefileDogfooderFromReporter:
         plugin_dir = tmp_path / "plugins" / "cov-test"
         plugin_dir.mkdir(parents=True)
         (plugin_dir / "README.md").write_text("Use `/my-cmd` to do things.\n")
+        (plugin_dir / "commands").mkdir(exist_ok=True)
+        (plugin_dir / "commands" / "my-cmd.md").write_text("# my-cmd\n")
 
         # Makefile has demo-my-cmd but NOT test-my-cmd, plus many unrelated targets
         makefile_lines = [
@@ -769,6 +775,8 @@ class TestAnalyzeAllVerbose:
         plugin_dir = tmp_path / "plugins" / "verbose-test"
         plugin_dir.mkdir(parents=True)
         (plugin_dir / "README.md").write_text("Use `/do-thing`.\n")
+        (plugin_dir / "commands").mkdir(exist_ok=True)
+        (plugin_dir / "commands" / "do-thing.md").write_text("# do-thing\n")
         (plugin_dir / "Makefile").write_text(".PHONY: help\nhelp:\n\t@echo help\n")
 
         dogfooder = MakefileDogfooder(root_dir=tmp_path, verbose=True)

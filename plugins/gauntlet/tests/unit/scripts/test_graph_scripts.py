@@ -13,6 +13,7 @@ import pytest
 
 pytest.importorskip("tree_sitter")
 
+import graph_build  # noqa: E402 - after the tree_sitter skip guard
 import graph_query  # noqa: E402 - after the tree_sitter skip guard
 
 from gauntlet.graph import GraphStore  # noqa: E402 - after the tree_sitter skip guard
@@ -461,3 +462,67 @@ class TestGraphBuildStoresFlows:
             ).fetchall()
         assert any(name.endswith("m.py::g") for name in names)
         assert stamp
+
+
+class TestBuildStoresFlows:
+    """The build is the only writer of the flows blast radius scores from."""
+
+    @pytest.mark.unit
+    def test_a_flows_query_leaves_the_stored_flows_unchanged(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys
+    ) -> None:
+        """
+        Given a built graph with a call chain deeper than the query's default
+        When graph_query runs --action flows with no --depth
+        Then the stored flows are the ones the build wrote
+        """
+        (tmp_path / "chain.py").write_text(
+            "def f5():\n    return 1\n\n\n"
+            + "\n\n".join(
+                f"def f{n}():\n    return f{n + 1}()\n" for n in range(4, -1, -1)
+            )
+        )
+        monkeypatch.setattr(sys, "argv", ["graph_build.py", str(tmp_path)])
+        graph_build.main()
+        db = tmp_path / ".gauntlet" / "graph.db"
+
+        def members() -> list[tuple]:
+            with sqlite3.connect(db) as conn:
+                return sorted(conn.execute("SELECT node_qn FROM flow_members"))
+
+        built = members()
+        assert len(built) == 6
+        monkeypatch.setattr(
+            sys, "argv", ["graph_query.py", "--action", "flows", "--db", str(db)]
+        )
+        graph_query.main()
+        capsys.readouterr()
+        assert members() == built
+
+    @pytest.mark.unit
+    def test_a_full_build_writes_the_flows_table_once(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys
+    ) -> None:
+        """
+        Given a module with a traceable call chain
+        When graph_build.main runs in process
+        Then store_flows is called exactly once
+        """
+        (tmp_path / "chain.py").write_text(
+            "def leaf():\n    return 1\n\n\n"
+            "def middle():\n    return leaf()\n\n\n"
+            "def entry():\n    return middle()\n"
+        )
+        calls: list[int] = []
+        real = GraphStore.store_flows
+
+        def counting(self: GraphStore, flows: list) -> None:
+            calls.append(len(flows))
+            real(self, flows)
+
+        monkeypatch.setattr(GraphStore, "store_flows", counting)
+        monkeypatch.setattr(sys, "argv", ["graph_build.py", str(tmp_path)])
+        graph_build.main()
+        report = json.loads(capsys.readouterr().out)
+        assert len(calls) == 1
+        assert calls[0] == report["flows_stored"]

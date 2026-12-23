@@ -523,18 +523,43 @@ def test_parse_report_usage_error_is_not_a_failure(tmp_path):
     assert parsed["errors"] == 0
 
 
-def test_parse_report_real_failure_returncode_records_failure(tmp_path):
-    """A missing report with exit code 1 still records a real failure.
+@pytest.mark.parametrize(
+    ("returncode", "stdout"),
+    [
+        (0, "ss\n2 skipped in 0.01s\n"),
+        (1, "/usr/bin/python3: No module named pytest\n"),
+        (0, ""),
+    ],
+    ids=["all-skipped", "no-pytest", "silent"],
+)
+def test_a_run_without_counts_is_inconclusive(tmp_path, returncode, stdout):
+    """No test passed or failed, so neither is claimed.
 
-    GIVEN no JSON report and a pytest exit code of 1 (tests failed)
-    WHEN the report is parsed with that fallback return code
-    THEN a synthetic failure is recorded
-    AND a clean pass is not assumed
+    GIVEN no JSON report and output with no passed, failed or error count
+    WHEN the report is parsed
+    THEN the run is inconclusive, with no synthetic pass or failure
     """
     qc = _load_script()
     c = qc.TestQualityChecker(tmp_path)
-    parsed = c._parse_test_report(str(tmp_path / "missing.json"), fallback_returncode=1)
-    assert parsed["failures"] == 1
+    parsed = c._parse_test_report(
+        str(tmp_path / "missing.json"), fallback_returncode=returncode, stdout=stdout
+    )
+    assert parsed["inconclusive"] is True
+    assert (parsed["passed"], parsed["failures"], parsed["errors"]) == (0, 0, 0)
+
+
+def test_a_run_of_only_setup_errors_is_an_error(tmp_path):
+    """
+    GIVEN every test errored in a fixture, so pytest exits 1 with no failure
+    WHEN the report is parsed from the summary line
+    THEN the errors are counted and the run is not called inconclusive
+    """
+    qc = _load_script()
+    c = qc.TestQualityChecker(tmp_path)
+    parsed = c._parse_test_report(
+        None, fallback_returncode=1, stdout="ERROR t.py::a\n2 errors in 0.02s\n"
+    )
+    assert parsed == {"passed": 0, "failures": 0, "errors": 2, "skipped": 0}
 
 
 def test_generate_recommendations_covers_branches(tmp_path):
@@ -1014,24 +1039,6 @@ def test_parse_test_report_reads_valid_json(tmp_path):
     result = c._parse_test_report(report_path, fallback_returncode=0)
     assert result["passed"] == 3
     assert result["failures"] == 1
-
-
-def test_parse_test_report_falls_back_on_missing_file(tmp_path):
-    """Returns fallback dict when report file does not exist."""
-    qc = _load_script()
-    c = qc.TestQualityChecker(tmp_path / "t.py")
-    result = c._parse_test_report(tmp_path / "missing.json", fallback_returncode=0)
-    assert result["passed"] == 1
-    assert result["failures"] == 0
-
-
-def test_parse_test_report_falls_back_on_nonzero_rc(tmp_path):
-    """Returns failures=1 when fallback_returncode is non-zero."""
-    qc = _load_script()
-    c = qc.TestQualityChecker(tmp_path / "t.py")
-    result = c._parse_test_report(tmp_path / "missing.json", fallback_returncode=1)
-    assert result["failures"] == 1
-    assert result["passed"] == 0
 
 
 # ---- SAN-010: _run_check_or_validate helper ----
@@ -1658,3 +1665,84 @@ def test_importing_quality_checker_without_leyline_raises_import_error(
 
     with pytest.raises(ImportError):
         spec.loader.exec_module(module)
+
+
+def test_json_output_carries_issues_as_fields(tmp_path, monkeypatch, capsys):
+    """
+    GIVEN a test file with a test lacking BDD clauses
+    WHEN the checker writes JSON
+    THEN each issue is an object with severity, line, and message fields
+    AND the level is its plain value, so a caller can filter on both
+    """
+    qc = _load_script()
+    test_file = tmp_path / "test_sample.py"
+    test_file.write_text(
+        'def test_adds_two_numbers_together():\n    """Adds."""\n    assert 1 + 1 == 2\n'
+    )
+    monkeypatch.setattr(
+        qc.TestQualityChecker,
+        "run_dynamic_validation",
+        lambda self: {
+            "execution_result": 0,
+            "test_duration": 0.1,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0,
+            "passed": 1,
+            "runner": "x",
+        },
+    )
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["quality_checker.py", "--validate", str(test_file), "--output-json"],
+    )
+    qc.main()
+    data = json.loads(capsys.readouterr().out)["data"]
+    issue = data["static_analysis"]["bdd_compliance"][0]
+    assert issue["severity"] == "warning"
+    assert issue["line_number"] == 1
+    assert "missing BDD patterns" in issue["message"]
+    assert data["quality_level"] in {"excellent", "good", "fair", "poor"}
+
+
+def test_pass_count_is_read_from_pytest_summary_without_json_report(tmp_path):
+    """
+    GIVEN no json-report file and pytest's summary line on stdout
+    WHEN the run is parsed
+    THEN the counts are the summary's, not a synthetic single pass
+    """
+    qc = _load_script()
+    checker = qc.TestQualityChecker(tmp_path)
+    out = checker._parse_test_report(
+        None,
+        fallback_returncode=0,
+        stdout="..................\n18 passed, 2 skipped in 0.31s\n",
+    )
+    assert out == {"passed": 18, "failures": 0, "errors": 0, "skipped": 2}
+    failed = checker._parse_test_report(
+        None, fallback_returncode=1, stdout="3 failed, 15 passed, 1 error in 1.02s\n"
+    )
+    assert failed == {"passed": 15, "failures": 3, "errors": 1, "skipped": 0}
+
+
+def test_an_uncollectable_run_is_reported_inconclusive(tmp_path, monkeypatch):
+    """
+    GIVEN pytest exits 5 (no tests collected) with no json report
+    WHEN the run is recorded
+    THEN dynamic validation carries inconclusive, and a recommendation says so
+    """
+    qc = _load_script()
+    test_file = tmp_path / "test_empty.py"
+    test_file.write_text("")
+
+    class _Done:
+        returncode = 5
+        stdout = "no tests ran in 0.01s\n"
+        stderr = ""
+
+    monkeypatch.setattr(qc.subprocess, "run", lambda *a, **k: _Done())
+    checker = qc.TestQualityChecker(test_file)
+    validation = {"failures": [], "errors": [], "skipped": 0, "passed": 0}
+    checker._run_pytest_subprocess(sys.executable, None, None, 0.0, validation)
+    assert validation["inconclusive"] is True

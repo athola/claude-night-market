@@ -114,6 +114,9 @@ def _extract_pdf_link(entry_xml: str) -> str:
     return ""
 
 
+_ATOM_FEED_RE = re.compile(r"<feed[\s>]")
+
+
 def parse_arxiv_response(xml_text: str) -> list[Finding]:
     """Parse arXiv Atom XML response into Finding objects.
 
@@ -125,7 +128,16 @@ def parse_arxiv_response(xml_text: str) -> list[Finding]:
     Returns:
         List of Findings with ``source="arxiv"`` and
         ``channel="academic"``.
+
+    Raises:
+        ValueError: when the body is not an Atom feed.
     """
+    # A 200 carrying a maintenance or rate-limit page has no entries
+    # either, so without this it read as a search that found nothing.
+    if not _ATOM_FEED_RE.search(xml_text):
+        msg = "arXiv response is not an Atom feed"
+        raise ValueError(msg)
+
     findings: list[Finding] = []
 
     # Split by <entry> blocks

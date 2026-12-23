@@ -34,3 +34,5 @@ exclude_patterns:
   - plugins/memory-palace/data/*                                 # captured external pages, not prose authored here
   - plugins/conserve/skills/response-compression/SKILL.md        # quotes the filler it teaches a session to strip
   - plugins/sanctum/commands/commit-msg.md                       # lists the words a commit message must not contain
+  - plugins/sanctum/skills/commit-messages/SKILL.md              # its replacement table and exit criteria name each banned word
+  - plugins/scribe/commands/doc-generate.md                       # quotes the spatial-copula and plus-sign tells it tells the generator to avoid

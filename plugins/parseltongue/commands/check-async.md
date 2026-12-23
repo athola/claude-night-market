@@ -5,71 +5,42 @@ description: Analyze Python async code for correctness, patterns, and potential 
 
 # Check Async Command
 
+Runs parseltongue's async detectors over a file or a directory and reports
+what each one found, as JSON.
+
 ## Usage
 
-Analyzes Python async code for correctness, patterns, and potential issues.
-
-### Basic Usage
 ```
-/check-async
-```
-Analyzes async code in the current directory.
-
-### Specific File
-```
-/check-async src/api/handlers.py
+/check-async [PATH]
 ```
 
-## What It Does
-
-1. **Pattern Detection**: Identifies async/await usage patterns
-2. **Issue Detection**: Finds common async pitfalls
-3. **Blocking Call Detection**: Identifies blocking operations in async code
-4. **Concurrency Analysis**: Reviews gather, create_task, and semaphore usage
-5. **Best Practice Check**: Validates against async best practices
-
-## Analysis Categories
-
-- **Correctness**: Missing await, blocking calls, unclosed resources
-- **Patterns**: Proper use of gather, create_task, semaphores
-- **Error Handling**: CancelledError handling, timeout usage
-- **Performance**: Connection pooling, rate limiting
-- **Testing**: pytest-asyncio compatibility
-
-## Common Issues Detected
-
-- Missing `await` on coroutines
-- Blocking calls (`time.sleep`, sync I/O) in async code
-- Unhandled `CancelledError`
-- Missing timeout handling
-- Improper resource cleanup
-- Missing connection pooling
-
-## Output Format
-
-For each file:
-- Async function count
-- Issues found with severity
-- Pattern compliance score
-- Specific recommendations
-
-## Examples
+PATH defaults to the current directory. The command runs:
 
 ```bash
-# Check with detailed output
-/check-async --verbose
-
-# Focus on blocking calls
-/check-async --blocking-only
-
-# Include test files
-/check-async --include-tests
+uv run --project "${CLAUDE_PLUGIN_ROOT}" parseltongue analyze-async <PATH>
 ```
 
-## Integration
+It takes no other options.
 
-Uses the `python-async` skill's analysis tools:
-- `async-analyzer`: Pattern and correctness analysis
-- `concurrency-checker`: Concurrent operation validation
+## Output
 
-This command validates async code follows best practices and avoids common pitfalls.
+One JSON object per file. A directory run wraps them as
+`{"files": {"<relative path>": {...}}}` and exits 1 if any file failed to
+parse. Each report carries one key per detector:
+
+| Key | What it reports |
+|-----|-----------------|
+| `async_functions` | Every `async def`, with its line, parameters and number of awaits |
+| `blocking_patterns` | Blocking calls such as `time.sleep` inside async code, with the replacement |
+| `missing_awaits` | Coroutine calls made without `await`, by function and line |
+| `error_handling` | Per-function `try` coverage and caught exception types |
+| `timeout_analysis` | `asyncio.wait_for` use, the timeout value, and whether the timeout error is caught |
+| `resource_management` | Classes that open or close a session, and whether they clean up in a context manager or `finally` |
+| `concurrency_patterns` | `gather` and `create_task` use, and the operations run concurrently |
+| `race_conditions` | Module-level containers written by subscript in async functions, and class attributes with no `asyncio.Lock` |
+
+## Reading the result
+
+The detectors read the AST and do not run the code, so a finding is a place
+to look rather than a verdict. Check each one against the code, and fix the
+ones that hold using the patterns in `Skill(parseltongue:python-async)`.

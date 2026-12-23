@@ -33,7 +33,7 @@ Use this command when you need to:
 
 Avoid this command if:
 - Single skill analysis - use /analyze-skill
-- Single hook analysis - use /analyze-hook
+- Single hook analysis - use /validate-hook
 - Creating new skills - use /create-skill
 - Token estimation only - use /context-report
 
@@ -115,7 +115,7 @@ This command orchestrates multiple evaluation tools:
 - `/context-report` - Token analysis only
 - `/bloat-scan` - Bloat detection only
 - `/analyze-skill` - Single skill deep dive
-- `/analyze-hook` - Single hook deep dive
+- `/validate-hook` - Single hook deep dive
 
 ## Related Skills
 

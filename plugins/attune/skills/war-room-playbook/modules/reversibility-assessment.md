@@ -41,7 +41,7 @@ Score each dimension on a 1-5 scale:
 ```
 Reversibility Score (RS) = Sum of Dimensions / 25
 
-RS Range: 0.04 (most reversible) to 1.0 (least reversible)
+RS Range: 0.20 (most reversible) to 1.0 (least reversible)
 ```
 
 ### Decision Type Classification
@@ -50,7 +50,7 @@ RS Range: 0.04 (most reversible) to 1.0 (least reversible)
 
 | RS Range | Type | Door Metaphor | Deliberation Mode |
 |----------|------|---------------|-------------------|
-| 0.04 - 0.40 | **Type 2** | Two-way door | Express (single expert) |
+| 0.20 - 0.40 | **Type 2** | Two-way door | Express (single expert) |
 | 0.41 - 0.60 | **Type 1B** | Heavy door | Standard (lightweight panel) |
 | 0.61 - 0.80 | **Type 1A** | One-way door | Full Council |
 | 0.81 - 1.00 | **Type 1A+** | Locked vault | Full Council and Delphi |
@@ -180,35 +180,28 @@ Using: express ≤0.40 | lightweight ≤0.60 | full_council ≤0.80 | delphi >0.
 
 | Team Profile | Express | Lightweight | Full Council | Rationale |
 |--------------|---------|-------------|--------------|-----------|
-| **Default** | 0.40 | 0.60 | 0.80 | Balanced |
-| **Move Fast** | 0.50 | 0.70 | 0.90 | Higher risk tolerance, faster decisions |
-| **Risk Averse** | 0.30 | 0.50 | 0.70 | Lower thresholds, more deliberation |
-| **Startup** | 0.55 | 0.75 | 0.90 | Speed over process |
-| **Regulated** | 0.25 | 0.45 | 0.65 | Compliance-heavy, thorough review |
+| **Default** (`default`) | 0.40 | 0.60 | 0.80 | Balanced |
+| **Move Fast** (`fast`) | 0.50 | 0.70 | 0.90 | Higher risk tolerance, faster decisions |
+| **Risk Averse** (`cautious`) | 0.30 | 0.50 | 0.70 | Lower thresholds, more deliberation |
+| **Startup** (`startup`) | 0.55 | 0.75 | 0.90 | Speed over process |
+| **Regulated** (`regulated`) | 0.25 | 0.45 | 0.65 | Compliance-heavy, thorough review |
 
 ### Automatic Mode Selection
 
-```python
-def select_deliberation_mode(
-    reversibility_score: float, thresholds: dict | None = None
-) -> str:
-    """Map RS to war room mode with configurable thresholds."""
-    # Defaults (can be overridden at session start)
-    t = thresholds or {
-        "express": 0.40,
-        "lightweight": 0.60,
-        "full_council": 0.80,
-    }
+The conjure plugin computes the score and the mode, so a session does not
+do the arithmetic by hand. Run it with `CONJURE` set as in
+`/attune:war-room` step 1a:
 
-    if reversibility_score <= t["express"]:
-        return "express"  # Single expert, immediate
-    elif reversibility_score <= t["lightweight"]:
-        return "lightweight"  # Default panel
-    elif reversibility_score <= t["full_council"]:
-        return "full_council"  # All experts
-    else:
-        return "full_council_delphi"  # Iterative convergence
+```bash
+[ -n "$CONJURE" ] || echo "conjure is not installed: score the five dimensions by hand"
+[ -n "$CONJURE" ] && cd "$CONJURE" && python3 -m scripts.war_room assess --thresholds default \
+  --reversal-cost 2 --time-lock-in 3 --blast-radius 2 \
+  --information-loss 2 --reputation-impact 1
 ```
+
+It prints JSON with `rs`, `type`, `mode` and the thresholds used, and exits
+2 when a score is outside 1-5. A score equal to a threshold takes the lower
+mode. The profile names are the ones in the table above.
 
 ### Escalation Override
 

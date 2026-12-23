@@ -33,12 +33,12 @@ ENFORCEMENT = (
     / "modules"
     / "review-workflow-enforcement.md"
 )
-PHASES_1_4 = (
+PHASES_2_4 = (
     PLUGIN_ROOT
     / "command-modules"
     / "pr-review"
     / "modules"
-    / "review-workflow-phases-1-4.md"
+    / "review-workflow-phases-2-4.md"
 )
 SKILL = PLUGIN_ROOT / "skills" / "pr-review-playbook" / "SKILL.md"
 MODULE = (
@@ -128,11 +128,11 @@ class TestConciseCarveOut:
         """The command file calls a review INCOMPLETE without three outputs.
 
         Under --concise two of them are absent by design, so both the
-        MANDATORY OUTPUTS line and the verification checklist must say so
+        required-outputs line and the verification checklist must say so
         or the file contradicts the flag it documents.
         """
         text = COMMAND.read_text(encoding="utf-8")
-        summary = text.split("**MANDATORY OUTPUTS:**", 1)[1].split("\n\n", 1)[0]
+        summary = text.split("**Required outputs**", 1)[1].split("\n\n", 1)[0]
         checklist = text.split("### Verification Checklist", 1)[1].split("\n## ", 1)[0]
         assert "--concise" in summary
         assert "--concise" in checklist
@@ -142,7 +142,7 @@ class TestConciseCarveOut:
         assert "only for clarification" in SKILL.read_text(encoding="utf-8")
 
     def test_phase_4_routes_concise_through_the_suggestion_module(self) -> None:
-        text = PHASES_1_4.read_text(encoding="utf-8")
+        text = PHASES_2_4.read_text(encoding="utf-8")
         assert "--concise" in text
         assert "suggestion-comments.md" in text
 

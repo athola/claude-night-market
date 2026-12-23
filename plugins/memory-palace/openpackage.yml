@@ -1,5 +1,5 @@
 name: memory-palace
-version: 1.10.6
+version: 1.11.0
 description: Spatial knowledge organization using memory palace techniques - build, navigate, and maintain virtual memory
   structures for enhanced recall and information management. Includes PR Review Room for capturing review knowledge.
 keywords:
@@ -40,7 +40,6 @@ commands:
 - commands/navigate.md
 - commands/palace.md
 - commands/review-room.md
-- commands/skill-logs.md
 agents:
 - agents/palace-architect.md
 - agents/knowledge-navigator.md

@@ -76,9 +76,9 @@ especially at session start/stop.
 - **[Hook
   Types](../../plugins/abstract/skills/hook-authoring/modules/hook-types.md)**
   - Event signatures and timing budgets
-- **[SDK
-  Callbacks](../../plugins/abstract/skills/hook-authoring/modules/sdk-callbacks.
-  md)** - Implementation patterns
+- **[Common
+  Patterns](../../plugins/abstract/skills/hook-authoring/modules/common-patterns.md)**
+  - Implementation patterns
 
 ## Benchmarking
 

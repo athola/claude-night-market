@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 from manifest import (
+    HISTORY_LIMIT,
     PIPELINE,
     STAGE_ORDER,
     Manifest,
@@ -466,3 +467,30 @@ def test_a_new_manifest_gets_the_umask_mode(tmp_path) -> None:
         os.umask(old_umask)
 
     assert stat.S_IMODE(path.stat().st_mode) == 0o644
+
+
+class TestHistoryIsBounded:
+    """The history log keeps its most recent entries only.
+
+    It is rewritten on every manifest save, and an indefinite run appends
+    to it forever, so an unbounded log made every save slower.
+    """
+
+    def test_keeps_the_newest_entries_up_to_the_limit(self) -> None:
+        m = Manifest(project_dir="/tmp/test-project")
+        for i in range(HISTORY_LIMIT + 25):
+            m.record_history("advance", f"step {i}")
+        assert len(m.history) == HISTORY_LIMIT
+        assert m.history[0]["detail"] == "step 25"
+        assert m.history[-1]["detail"] == f"step {HISTORY_LIMIT + 24}"
+
+    def test_a_long_log_loaded_from_disk_is_trimmed_on_the_next_entry(self) -> None:
+        data = Manifest(project_dir="/tmp/test-project").to_dict()
+        data["history"] = [
+            {"timestamp": "t", "event": "old", "detail": str(i)}
+            for i in range(HISTORY_LIMIT + 10)
+        ]
+        m = Manifest.from_dict(data)
+        m.record_history("new", "latest")
+        assert len(m.history) == HISTORY_LIMIT
+        assert m.history[-1]["event"] == "new"

@@ -34,6 +34,8 @@ def _make_plugin_tree(tmp_path: Path, name: str = "testplugin") -> Path:
     plugin_dir = tmp_path / "plugins" / name
     plugin_dir.mkdir(parents=True)
     (plugin_dir / "README.md").write_text("Use `/my-cmd` here.\n")
+    (plugin_dir / "commands").mkdir(exist_ok=True)
+    (plugin_dir / "commands" / "my-cmd.md").write_text("# my-cmd\n")
     (plugin_dir / "Makefile").write_text(".PHONY: help\nhelp:\n\t@echo help\n")
     return tmp_path
 
@@ -119,6 +121,8 @@ class TestProcessSinglePlugin:
         root = _make_plugin_tree(tmp_path, "complete")
         plugin_dir = root / "plugins" / "complete"
         (plugin_dir / "README.md").write_text("- `/single-cmd`\n")
+        (plugin_dir / "commands").mkdir(exist_ok=True)
+        (plugin_dir / "commands" / "single-cmd.md").write_text("# single-cmd\n")
         (plugin_dir / "Makefile").write_text(
             ".PHONY: help demo-single-cmd test-single-cmd\n"
             "help:\n\t@echo help\n"

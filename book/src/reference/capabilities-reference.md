@@ -38,6 +38,7 @@ A workflow only runs when it is asked for. None starts implicitly.
 | `quality-bench` | [oracle](../plugins/oracle.md) | Score a set of skills through the oracle in parallel and report each score against the distribution rather than alone |
 | `research` | [tome](../plugins/tome.md) | Fan out one research question across tome channels and merge the findings into a ranked, per-channel report |
 | `rule-sweep` | [hookify](../plugins/hookify.md) | Check each catalog rule against the codebase it governs and report the ones that no longer describe it |
+| `self-improve-reflect` | [abstract](../plugins/abstract.md) | Reflect on a mined session digest through four lenses, refute what the evidence does not support, and rank the harness changes that remain |
 | `skill-audit` | [abstract](../plugins/abstract.md) | Audit a set of skills across four independent quality dimensions, then verify each finding before reporting it |
 | `skill-library` | [attune](../plugins/attune.md) | Discover what a project knows, author one skill per topic in parallel, and review each adversarially |
 | `spec-review` | [spec-kit](../plugins/spec-kit.md) | Read one specification through four independent lenses and report what must be settled before planning starts |
@@ -191,7 +192,9 @@ A workflow only runs when it is asked for. None starts implicitly.
 | `rules-eval-playbook` | [abstract](../plugins/abstract.md) | Evaluate and validate Claude Code rules in `.claude/rules/` directories |
 | `rust-review-playbook` | [pensive](../plugins/pensive.md) | Rust-specific checking |
 | `safety-critical-patterns` | [pensive](../plugins/pensive.md) | NASA Power of 10 rules for verifiable code |
+| `scaffolding-audit` | [abstract](../plugins/abstract.md) | Judge whether skills earn their context on frontier models; weigh skill benchmarks |
 | `scope-guard` | [imbue](../plugins/imbue.md) | Anti-overengineering |
+| `self-improve-playbook` | [abstract](../plugins/abstract.md) | Mine the previous session transcript, verify its lessons, and land small tested harness fixes graded by later runs |
 | `sem-integration` | [leyline](../plugins/leyline.md) | Semantic diff CLI detection and fallback |
 | `service-registry` | [leyline](../plugins/leyline.md) | Service discovery, quotas, and usage logging |
 | `session-handoff` | [memory-palace](../plugins/memory-palace.md) | Typed session handoff units and on-demand recall |
@@ -337,12 +340,12 @@ A workflow only runs when it is asked for. None starts implicitly.
 | `/rules-eval` | abstract | Evaluate Claude Code rules for frontmatter, glob patterns, and content quality |
 | `/run-profiler` | parseltongue | Profile code execution |
 | `/rust-review` | pensive | Rust-specific review |
+| `/self-improve` | abstract | Reflect on the previous session and apply tested harness improvements, grading earlier ones first |
 | `/session-replay` | scribe | Generate GIF/MP4/WebM replay from session JSONL |
 | `/session-to-post` | scribe | Convert session into blog post or case study |
 | `/shell-review` | pensive | Shell script safety and portability review |
 | `/skill-history` | pensive | View recent skill executions with context |
 | `/skill-library-session` | attune | Build a project skill library as a resumable mission |
-| `/skill-logs` | memory-palace | View skill execution logs |
 | `/skill-review` | pensive | Analyze skill metrics and stability gaps |
 | `/skills-eval` | abstract | Skill quality assessment |
 | `/speckit-analyze` | spec-kit | Check artifact consistency |
@@ -375,7 +378,7 @@ A workflow only runs when it is asked for. None starts implicitly.
 | `/update-dependencies` | sanctum | Update project dependencies |
 | `/update-docs` | sanctum | Update documentation |
 | `/update-labels` | minister | Reorganize GitHub issue labels with professional taxonomy |
-| `/update-plugins` | sanctum | Audit plugin registrations + automatic performance analysis and improvement recommendations |
+| `/update-plugins` | sanctum | Audit plugin registrations, with performance analysis and improvement recommendations |
 | `/update-tests` | sanctum | Maintain tests |
 | `/update-tutorial` | sanctum | Update tutorial content |
 | `/update-version` | sanctum | Bump versions |
@@ -436,6 +439,7 @@ A workflow only runs when it is asked for. None starts implicitly.
 | `review-analyst` | imbue | Structured reviews |
 | `rust-auditor` | pensive | Rust security audit |
 | `sentinel` | egregore | Watchdog agent for crash recovery |
+| `session-reflector` | abstract | Read-only reviewer for every stage of `self-improve-reflect` |
 | `skill-auditor` | abstract | Skill quality audit |
 | `skill-evaluator` | abstract | Skill execution evaluator |
 | `skill-improver` | abstract | Implements skill improvements from observability |
@@ -460,6 +464,7 @@ A workflow only runs when it is asked for. None starts implicitly.
 | `auto-star-repo.sh` | leyline | SessionStart | Ask Claude to offer a repo star when not starred (async) |
 | `background_agent_notice.py` | conserve | Notification | Record notifications so a stalled background agent is visible |
 | `brainstorm_session_warn.py` | sanctum | SessionStart | Warn about abandoned brainstorm sessions |
+| `checkout_guard.py` | conserve | PreToolUse | Note when a call works in a different git checkout from the session's |
 | `config_change_audit.py` | sanctum | ConfigChange, PreToolUse | Audit configuration changes |
 | `context_warning.py` | conserve | PreToolUse | Context utilization monitoring |
 | `daemon_lifecycle.py` | oracle | SessionStart, SessionEnd | Oracle daemon lifecycle management |
@@ -479,9 +484,9 @@ A workflow only runs when it is asked for. None starts implicitly.
 | `noqa_guard.py` | leyline | PreToolUse | Block inline lint suppression directives |
 | `permission_denied_logger.py` | conserve | PermissionDenied | Log auto-mode permission denials for observability |
 | `permission_request.py` | conserve | PermissionRequest | Permission automation |
-| `post_implementation_policy.py` | sanctum | SessionStart | Requires docs/tests updates |
+| `post_implementation_policy.py` | sanctum | SessionStart | Names branch size and missing tests when worth saying |
 | `post_learnings_stop.py` | abstract | Stop | Post learnings to GitHub Discussions on session stop |
-| `pr_blast_radius.py` | pensive | PreToolUse | Surface blast radius context on PR creation |
+| `pr_blast_radius.py` | pensive | PreToolUse | Surface blast radius context on medium- or high-risk PR creation |
 | `pre_compact_preserve.py` | conserve | PreCompact | Preserve critical context before compression |
 | `pre_skill_execution.py` | abstract | PreToolUse | Skill execution tracking |
 | `precommit_gate.py` | gauntlet | PreToolUse | Pre-commit quality gate for gauntlet |
@@ -501,16 +506,16 @@ A workflow only runs when it is asked for. None starts implicitly.
 | `skill_execution_logger.py` | abstract | PostToolUse, PostToolUseFailure | Skill metrics logging; the event, not the output text, decides success |
 | `stop_hook.py` | egregore | Stop | Prevent early exit while work items remain |
 | `supply_chain_check.py` | leyline | SessionStart | Warn about known-compromised package versions in lockfiles |
-| `task_created_tracker.py` | sanctum | PostToolUse | Track task creation for workflow completeness monitoring |
+| `task_created_tracker.py` | sanctum | PostToolUse, TaskCreated, TaskCompleted | Session ledger of task creation and completion |
 | `tdd_bdd_gate.py` | imbue | PreToolUse | Iron Law enforcement at write-time |
 | `tool_output_summarizer.py` | conserve | PostToolUse | Monitor and warn about tool output bloat |
 | `user-prompt-submit.sh` | imbue | UserPromptSubmit | Scope validation |
 | `user_prompt.py` | memory-palace | UserPromptSubmit | URL detection and `+recall` |
 | `user_prompt_hook.py` | egregore | UserPromptSubmit | Resume orchestration after user interrupts |
-| `verify_workflow_complete.py` | sanctum | Stop | Post-implementation checklist after a turn that edited files |
+| `verify_workflow_complete.py` | sanctum | Stop | Notes untested code edits and tasks a turn left open |
 | `vow_bounded_reads.py` | imbue | PreToolUse | Warns when discovery read budget (15 reads) is exceeded per session, or a call repeats an identical one |
 | `vow_bounded_reads_reset.py` | imbue | PostToolUse | Reset the bounded-reads counter when implementation starts |
-| `vow_no_ai_attribution.py` | imbue | PreToolUse | Blocks AI attribution strings (Co-authored-by: Claude, etc.) in commits |
+| `vow_no_ai_attribution.py` | imbue | PreToolUse | Blocks AI attribution strings (Co-authored-by: Claude, etc.) in commits, and AI footers on PR/MR comments, reviews and bodies |
 | `vow_no_edit_narration.py` | imbue | PreToolUse | Flags text that narrates the edit being made, in inserted content only |
 | `vow_no_emoji_commits.py` | imbue | PreToolUse | Blocks emoji characters in git commit messages |
 | `web_research_handler.py` | memory-palace | PostToolUse | Web research processing and storage prompting; skips non-2xx error pages (#547) |

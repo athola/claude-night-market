@@ -403,6 +403,8 @@ print(json.dumps(output))
   `plugins/abstract/skills/hook-authoring/modules/hook-types.md`
 - **SDK Callbacks**:
   `plugins/abstract/skills/hook-authoring/modules/sdk-callbacks.md`
+- **Implementation Patterns**:
+  `plugins/abstract/skills/hook-authoring/modules/common-patterns.md`
 - **Sanctum Performance**: `plugins/sanctum/hooks/PERFORMANCE.md`
 
 ## Performance Improvement Summary

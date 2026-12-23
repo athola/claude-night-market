@@ -3,9 +3,13 @@
 Re-exports WarRoomOrchestrator and key types for backward compatibility.
 
 Usage:
-    from war_room import WarRoomOrchestrator
+    from scripts.war_room import WarRoomOrchestrator
 
-    orchestrator = WarRoomOrchestrator()
+    async def answer(expert, prompt):
+        # The calling session answers its own seats.
+        return await my_session_reply(expert.role, prompt)
+
+    orchestrator = WarRoomOrchestrator(native_responder=answer)
     session = await orchestrator.convene(
         problem="What architecture should we use?",
         context_files=["src/**/*.py"],

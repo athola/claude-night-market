@@ -4,22 +4,9 @@ This directory contains detailed tests for the conjure plugin, following TDD/BDD
 
 ## Test Structure
 
-```
-tests/
-├── conftest.py              # Shared fixtures and configuration
-├── pytest.ini              # Pytest configuration
-├── README.md               # This file
-├── __init__.py
-├── scripts/                # Tests for script modules
-│   ├── __init__.py
-│   ├── test_delegation_executor.py
-│   ├── test_quota_tracker.py
-│   └── test_usage_logger.py
-├── test_hooks.py           # Tests for hook functionality
-├── test_skills.py          # Tests for skill loading/execution
-├── test_integration.py     # End-to-end integration tests
-└── test_edge_cases.py      # Edge cases and error handling
-```
+Tests sit in `scripts/`, `unit/`,
+plus top-level `test_*.py` files.
+Pytest collects every `test_*.py` under `tests/`.
 
 ## Running Tests
 

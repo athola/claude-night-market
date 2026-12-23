@@ -2,6 +2,8 @@
 
 import json
 import os
+import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -571,6 +573,7 @@ class TestMinuteWindowAndDailyTokens:
         tracker = QuotaTracker("svc", QuotaConfig(), storage_dir=tmp_path)
         tracker.usage.tokens_today = tracker.config.tokens_per_day
         tracker.usage.last_request_time = time.time()
+        tracker._save_usage()
 
         level, warnings = tracker.get_quota_status()
 
@@ -589,6 +592,7 @@ class TestAClosedMinuteWindowStopsCounting:
         tracker.record_request(tokens=1)
         tracker.record_request(tokens=1)
         tracker.usage.minute_window_start -= 61
+        tracker._save_usage()
         return tracker
 
     def test_can_handle_task_after_the_window_closed(self, tmp_path: Path) -> None:
@@ -617,3 +621,60 @@ def test_usage_file_is_replaced_atomically(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setattr(os, "replace", spy)
     tracker.record_request(tokens=1)
     assert tracker.usage_file.name in replaced
+
+
+class TestSharedUsageFile:
+    """Hooks and CLIs share one usage file, so every read sees every writer."""
+
+    @pytest.mark.unit
+    def test_status_counts_requests_recorded_by_another_process(
+        self, tmp_path: Path
+    ) -> None:
+        config = QuotaConfig(requests_per_minute=10)
+        reader = QuotaTracker(service="s", config=config, storage_dir=tmp_path)
+        writer = QuotaTracker(service="s", config=config, storage_dir=tmp_path)
+        for _ in range(9):
+            writer.record_request()
+
+        level, _ = reader.get_quota_status()
+        can_proceed, _ = reader.can_handle_task(0)
+
+        assert level == "warning"
+        assert reader.get_current_usage().requests_this_minute == 9
+        assert can_proceed is True
+
+    @pytest.mark.unit
+    def test_a_corrupt_usage_file_is_set_aside_not_zeroed(
+        self, tmp_path: Path, capsys
+    ) -> None:
+        usage_file = tmp_path / "s_usage.json"
+        usage_file.write_text('{"requests_today": "x"')
+
+        QuotaTracker(service="s", storage_dir=tmp_path)
+
+        assert not usage_file.exists()
+        backups = list(tmp_path.glob("s_usage.json.corrupt-*"))
+        assert len(backups) == 1
+        assert backups[0].read_text() == '{"requests_today": "x"'
+        assert "corrupt" in capsys.readouterr().err
+
+    @pytest.mark.unit
+    def test_leyline_imports_without_fcntl(self) -> None:
+        """quota_tracker and decision_journal lock through atomic_file, which
+        has a Windows branch; a bare `import fcntl` broke `import leyline`.
+        """
+        code = (
+            "import sys; sys.modules['fcntl'] = None; "
+            "import leyline, leyline.quota_tracker, leyline.decision_journal"
+        )
+        result = subprocess.run(
+            [sys.executable, "-c", code],
+            capture_output=True,
+            text=True,
+            check=False,
+            env={
+                **os.environ,
+                "PYTHONPATH": str(Path(quota_tracker.__file__).parents[1]),
+            },
+        )
+        assert result.returncode == 0, result.stderr

@@ -48,9 +48,15 @@ LEDGER_VERSION = 1
 #: uninstall is noticed the same day.
 DEFAULT_TTL_SECONDS = 6 * 60 * 60
 
-DEFAULT_LEDGER_PATH = (
-    Path.home() / ".claude" / "hooks" / "delegation" / "provider-state.json"
-)
+
+def default_ledger_path() -> Path:
+    """Return the ledger path under the current home directory.
+
+    A function rather than a constant: a constant freezes the home that
+    was current at import, which defeats a caller (or a test) that sets
+    HOME afterward.
+    """
+    return Path.home() / ".claude" / "hooks" / "delegation" / "provider-state.json"
 
 
 @dataclass(frozen=True)
@@ -77,7 +83,7 @@ class ProviderLedger:
         ttl_seconds: int = DEFAULT_TTL_SECONDS,
     ) -> None:
         """Load the ledger at ``path``, defaulting to the delegation config dir."""
-        self.path = Path(path) if path is not None else DEFAULT_LEDGER_PATH
+        self.path = Path(path) if path is not None else default_ledger_path()
         self.ttl_seconds = ttl_seconds
         self._records: dict[str, ProviderRecord] = self._load()
 

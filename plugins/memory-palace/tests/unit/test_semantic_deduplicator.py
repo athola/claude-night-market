@@ -88,17 +88,6 @@ class TestSemanticDeduplicatorFaiss:
         return SemanticDeduplicator(threshold=0.8, vector_dim=4)
 
     @pytest.mark.unit
-    def test_uses_faiss_when_available(
-        self, deduplicator: SemanticDeduplicator
-    ) -> None:
-        """Scenario: FAISS is installed
-        Given FAISS and numpy are importable
-        When a SemanticDeduplicator is constructed
-        Then it reports uses_faiss=True.
-        """
-        assert deduplicator.uses_faiss is True
-
-    @pytest.mark.unit
     def test_empty_index_always_stores(
         self, deduplicator: SemanticDeduplicator
     ) -> None:
@@ -189,19 +178,6 @@ class TestSemanticDeduplicatorFaiss:
         assert deduplicator.should_store(DISTINCT_B, existing) is True
 
     @pytest.mark.unit
-    def test_add_vector_increases_index_size(
-        self, deduplicator: SemanticDeduplicator
-    ) -> None:
-        """Scenario: add_vector populates the index
-        Given a fresh deduplicator
-        When add_vector is called
-        Then index_size increases.
-        """
-        assert deduplicator.index_size == 0
-        deduplicator.add_vector("e1", [1.0, 0.0, 0.0, 0.0])
-        assert deduplicator.index_size == 1
-
-    @pytest.mark.unit
     def test_custom_threshold_respected(self) -> None:
         """Scenario: Custom threshold
         Given a deduplicator with threshold=0.5
@@ -258,28 +234,6 @@ class TestSemanticDeduplicatorFaiss:
     def test_content_id_differs_for_different_content(self) -> None:
         """_content_id returns different values for different inputs."""
         assert _content_id("hello") != _content_id("world")
-
-
-# ---------------------------------------------------------------------------
-# SemanticDeduplicator — fallback (Jaccard) mode
-# ---------------------------------------------------------------------------
-
-
-class TestSemanticDeduplicatorFaissMandatory:
-    """Feature: FAISS is always available (mandatory dependency since 1.5.2)."""
-
-    @pytest.mark.unit
-    def test_always_uses_faiss(self) -> None:
-        """FAISS mode is always active since faiss-cpu is mandatory."""
-        dedup = SemanticDeduplicator(threshold=0.8, vector_dim=4)
-        assert dedup.uses_faiss is True
-
-    @pytest.mark.unit
-    def test_add_text_is_noop_in_faiss_mode(self) -> None:
-        """add_text is a no-op since FAISS is always active."""
-        dedup = SemanticDeduplicator(threshold=0.8, vector_dim=4)
-        dedup.add_text("some text")  # should not raise
-        assert dedup.index_size == 0
 
 
 # ---------------------------------------------------------------------------

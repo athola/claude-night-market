@@ -16,7 +16,7 @@ from .validators import (
     SkillValidator,
 )
 
-__version__ = "1.10.6"
+__version__ = "1.11.0"
 
 __all__ = [
     "AgentValidationResult",

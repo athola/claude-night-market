@@ -121,9 +121,20 @@ _VALUE_FLAGS = {
         "--python",
         "--package",
         "--directory",
+        "-C",
+        "--config-settings",
     },
     "npm": _COMMON_VALUE_FLAGS
-    | {"--prefix", "--registry", "-w", "--workspace", "--tag", "--cache"},
+    | {
+        "--prefix",
+        "--registry",
+        "-w",
+        "--workspace",
+        "--tag",
+        "--cache",
+        "--omit",
+        "--include",
+    },
     "crates": _COMMON_VALUE_FLAGS
     | {
         "-F",
@@ -143,8 +154,40 @@ _VALUE_FLAGS = {
 }
 # Flags that take a value for one installer and are bare switches for
 # another in the same ecosystem: `-w` names a workspace for npm but is
-# pnpm's --workspace-root, and yarn has no `-w`.
-_BARE_SWITCHES = {"pnpm": frozenset({"-w"}), "yarn": frozenset({"-w"})}
+# pnpm's --workspace-root, and yarn has no `-w`. `--omit` and `--include`
+# take a value only under npm itself; elsewhere the next token is checked.
+_NPM_ONLY_VALUE_FLAGS = frozenset({"--omit", "--include"})
+_BARE_SWITCHES = {
+    "pnpm": frozenset({"-w"}) | _NPM_ONLY_VALUE_FLAGS,
+    "yarn": frozenset({"-w"}) | _NPM_ONLY_VALUE_FLAGS,
+    "bun": _NPM_ONLY_VALUE_FLAGS,
+}
+# pypi flags that take a value only under some installers. `uv add
+# --no-binary` is a bare switch, so skipping the next token there would
+# let `uv add --no-binary evilpkg` through unchecked. Each set is added
+# only for the installers that read the flag's value; elsewhere the next
+# token is checked, which risks a false positive and never a bypass.
+_PIP_ONLY_VALUE_FLAGS = frozenset({"--upgrade-strategy", "--progress-bar", "--report"})
+_PIP_AND_UV_PIP_VALUE_FLAGS = frozenset({"--no-binary", "--only-binary"})
+_UV_VALUE_FLAGS = frozenset(
+    {"--resolution", "--prerelease", "--index-strategy", "--python-platform"}
+)
+_UV_PIP_HEAD_RE = re.compile(r"(?:^|[\s/])uv\s+pip\s+install\b")
+_UV_HEAD_RE = re.compile(r"(?:^|[\s/])uv\s")
+_PIP_HEAD_RE = re.compile(r"(?:^|[\s/])pip[0-9.]*\s")
+
+
+def _installer_value_flags(head: str) -> frozenset[str]:
+    """Return the value-taking flags particular to the installer in *head*."""
+    if _UV_PIP_HEAD_RE.search(head):
+        return _PIP_AND_UV_PIP_VALUE_FLAGS | _UV_VALUE_FLAGS
+    if _UV_HEAD_RE.search(head):
+        return _UV_VALUE_FLAGS
+    if _PIP_HEAD_RE.search(head):
+        return _PIP_ONLY_VALUE_FLAGS | _PIP_AND_UV_PIP_VALUE_FLAGS
+    return frozenset()
+
+
 # Where one shell command ends and the next begins. A subshell or command
 # substitution opener and closer also start a new command, so the install
 # inside "(pip install x)" or "$(pip install x)" heads its own segment.
@@ -369,9 +412,9 @@ def _parse_install_segment(text: str) -> list[tuple[str, str]]:
 
     packages: list[tuple[str, str]] = []
     skip_next = False
-    value_flags = _VALUE_FLAGS[ecosystem] - _BARE_SWITCHES.get(
-        head.split()[0], frozenset()
-    )
+    value_flags = (
+        _VALUE_FLAGS[ecosystem] | _installer_value_flags(head)
+    ) - _BARE_SWITCHES.get(head.split()[0].rsplit("/", 1)[-1], frozenset())
     # shlex keeps a quoted specifier such as "requests >= 2" in one token.
     # Its comments=True also ends a word at a mid-word "#", as in a
     # "#egg=" fragment, where the shell starts a comment only at a "#"
@@ -435,6 +478,18 @@ def normalize_name(name: str, ecosystem: str) -> str:
     return name
 
 
+# Established packages one or two edits from a KNOWN_POPULAR name. Check
+# each against its registry before adding: PyPI `jinja` (last release
+# 2008) and crates.io `future` (a 0.0.0 placeholder) are the typos of
+# jinja2 and futures, which is what this guard exists to catch. Edit
+# distance alone would deny them, and no registry answer can clear a
+# typosquat finding, so they are listed here and pass like popular ones.
+KNOWN_NEAR_NEIGHBORS: dict[str, frozenset[str]] = {
+    "pypi": frozenset({"torchx"}),
+    "npm": frozenset({"preact"}),
+}
+
+
 def nearest_known(name: str, ecosystem: str) -> str | None:
     """Return a popular package this name likely typosquats, else None.
 
@@ -489,7 +544,9 @@ def assess_packages(
     findings: list[dict[str, str]] = []
     deadline = None if budget_seconds is None else time.monotonic() + budget_seconds
     for ecosystem, name in parse_packages(command):
-        known = KNOWN_POPULAR.get(ecosystem, frozenset())
+        known = KNOWN_POPULAR.get(ecosystem, frozenset()) | KNOWN_NEAR_NEIGHBORS.get(
+            ecosystem, frozenset()
+        )
         if normalize_name(name, ecosystem) in known:
             continue
 
@@ -497,62 +554,52 @@ def assess_packages(
         # the attack, so the registry is consulted only for unknown names.
         suspect = nearest_known(name, ecosystem)
         if suspect is not None:
-            findings.append(
-                {
-                    "name": name,
-                    "ecosystem": ecosystem,
-                    "kind": "typosquat",
-                    "detail": (
-                        f"'{name}' is one or two edits from the popular "
-                        f"package '{suspect}'. Possible typosquat or "
-                        f"slopsquat. Confirm the exact name before installing."
-                    ),
-                }
+            detail = (
+                f"'{name}' is one or two edits from the popular "
+                f"package '{suspect}'. Possible typosquat or "
+                f"slopsquat. Confirm the exact name before installing."
             )
+            findings.append(_finding(name, ecosystem, "typosquat", detail))
             continue
 
         if registry_fn is None:
             continue
 
         if deadline is not None and time.monotonic() >= deadline:
-            findings.append(
-                {
-                    "name": name,
-                    "ecosystem": ecosystem,
-                    "kind": "unverified",
-                    "detail": (
-                        f"Ran out of the registry-lookup budget before "
-                        f"reaching '{name}'. Confirm it exists before "
-                        f"relying on it."
-                    ),
-                }
+            detail = (
+                f"Ran out of the registry-lookup budget before "
+                f"reaching '{name}'. Confirm it exists before "
+                f"relying on it."
             )
+            findings.append(_finding(name, ecosystem, "unverified", detail))
             continue
 
-        exists = registry_fn(name, ecosystem)
-        if exists is False:
-            findings.append(
-                {
-                    "name": name,
-                    "ecosystem": ecosystem,
-                    "kind": "nonexistent",
-                    "detail": (
-                        f"'{name}' was not found in the {ecosystem} registry. "
-                        f"LLM-suggested packages are hallucinated 5-22% of the "
-                        f"time; verify the name exists before installing."
-                    ),
-                }
-            )
-        elif exists is None:
-            findings.append(
-                {
-                    "name": name,
-                    "ecosystem": ecosystem,
-                    "kind": "unverified",
-                    "detail": (
-                        f"Could not reach the {ecosystem} registry to verify "
-                        f"'{name}'. Confirm it exists before relying on it."
-                    ),
-                }
-            )
+        finding = _registry_finding(name, ecosystem, registry_fn(name, ecosystem))
+        if finding is not None:
+            findings.append(finding)
     return findings
+
+
+def _finding(name: str, ecosystem: str, kind: str, detail: str) -> dict[str, str]:
+    """Return one assess_packages finding."""
+    return {"name": name, "ecosystem": ecosystem, "kind": kind, "detail": detail}
+
+
+def _registry_finding(
+    name: str, ecosystem: str, exists: bool | None
+) -> dict[str, str] | None:
+    """Return the finding a registry answer implies, or None when it exists."""
+    if exists is False:
+        detail = (
+            f"'{name}' was not found in the {ecosystem} registry. "
+            f"LLM-suggested packages are hallucinated 5-22% of the "
+            f"time; verify the name exists before installing."
+        )
+        return _finding(name, ecosystem, "nonexistent", detail)
+    if exists is None:
+        detail = (
+            f"Could not reach the {ecosystem} registry to verify "
+            f"'{name}'. Confirm it exists before relying on it."
+        )
+        return _finding(name, ecosystem, "unverified", detail)
+    return None

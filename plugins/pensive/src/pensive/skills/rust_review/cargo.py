@@ -11,7 +11,7 @@ from ..rust_review_data import (
     TARGET_SECTION_RE,
     UNWRAP_CALL_RE,
 )
-from .line_cache import LineCacheMixin
+from .line_cache import LineCacheMixin, described_finding
 
 __all__ = ["CargoBuildMixin"]
 
@@ -67,45 +67,28 @@ class CargoBuildMixin(LineCacheMixin):
         unwrap_usage = []
         index_panics = []
 
-        lines = self._get_lines(content)
-        for i, line in enumerate(lines):
-            # Detect explicit panic! calls
+        for n, line in enumerate(self._get_lines(content), 1):
             if PANIC_CALL_RE.search(line):
                 panic_points.append(
-                    {
-                        "line": i + 1,
-                        "type": "explicit_panic",
-                        "description": "Explicit panic! call",
-                    }
+                    described_finding(n, "explicit_panic", "Explicit panic! call")
                 )
-
-            # Detect unwrap() usage
             if UNWRAP_CALL_RE.search(line):
                 unwrap_usage.append(
-                    {
-                        "line": i + 1,
-                        "type": "unwrap",
-                        "description": "Using unwrap() - can panic if None/Err",
-                    }
+                    described_finding(
+                        n, "unwrap", "Using unwrap() - can panic if None/Err"
+                    )
                 )
                 panic_points.append(
-                    {
-                        "line": i + 1,
-                        "type": "unwrap_panic",
-                        "description": "unwrap() can cause panic",
-                    }
+                    described_finding(n, "unwrap_panic", "unwrap() can cause panic")
                 )
-
-            # Detect array/vector indexing that can panic
+            # Indexing panics out of bounds; get() does not.
             if INDEX_ACCESS_RE.search(line) and "get(" not in line:
                 index_panics.append(
-                    {
-                        "line": i + 1,
-                        "type": "index_access",
-                        "description": (
-                            "Direct index access can panic if out of bounds"
-                        ),
-                    }
+                    described_finding(
+                        n,
+                        "index_access",
+                        "Direct index access can panic if out of bounds",
+                    )
                 )
 
         return {
@@ -177,7 +160,7 @@ class CargoBuildMixin(LineCacheMixin):
         """
         try:
             content = context.get_file_content("Cargo.toml")
-        except (AttributeError, FileNotFoundError, OSError):
+        except (AttributeError, OSError):
             return {
                 "dependencies": [],
                 "version_issues": [],
@@ -219,60 +202,17 @@ class CargoBuildMixin(LineCacheMixin):
         Returns:
             Dictionary with build configuration analysis
         """
-        optimization_level = "default"
-        target_specific = []
-        dependency_optimization = []
+        optimization_level, dependency_optimization = _cargo_profile(context)
+        target_specific = _cargo_config_targets(context)
         recommendations = []
-
-        try:
-            cargo_content = context.get_file_content("Cargo.toml")
-            if "[profile.release]" in cargo_content:
-                optimization_level = "release"
-            if "opt-level" in cargo_content:
-                optimization_level = "custom"
-
-            if 'features = ["derive"]' in cargo_content:
-                dependency_optimization.append(
-                    {
-                        "type": "feature_selection",
-                        "description": ("Using selective features for dependencies"),
-                    }
-                )
-        except (FileNotFoundError, OSError):
-            pass
-
-        try:
-            config_content = context.get_file_content(".cargo/config.toml")
-            if "[target." in config_content:
-                target_match = TARGET_SECTION_RE.search(config_content)
-                if target_match:
-                    target_specific.append(
-                        {
-                            "target": target_match.group(1),
-                            "configured": True,
-                        }
-                    )
-
-            if "linker" in config_content:
-                target_specific.append(
-                    {
-                        "type": "custom_linker",
-                        "description": "Custom linker configured",
-                    }
-                )
-        except (FileNotFoundError, OSError):
-            pass
-
         if optimization_level == "default":
             recommendations.append(
                 "Consider adding [profile.release] optimization settings"
             )
-
         if not target_specific:
             recommendations.append(
                 "Consider target-specific optimizations in .cargo/config.toml"
             )
-
         if not dependency_optimization:
             recommendations.append(
                 "Review dependency features to reduce compilation time"
@@ -284,3 +224,53 @@ class CargoBuildMixin(LineCacheMixin):
             "dependency_optimization": dependency_optimization,
             "recommendations": recommendations,
         }
+
+
+def _cargo_profile(context: Any) -> tuple[str, list[dict[str, Any]]]:
+    """Read Cargo.toml for the optimization level and feature selection.
+
+    The level is ``custom`` when ``opt-level`` is set, else ``release``
+    when a ``[profile.release]`` section exists, else ``default``. An
+    unreadable Cargo.toml reports ``default`` and no feature selection.
+    """
+    optimization_level = "default"
+    dependency_optimization: list[dict[str, Any]] = []
+    try:
+        cargo_content = context.get_file_content("Cargo.toml")
+    except OSError:
+        return optimization_level, dependency_optimization
+    if "[profile.release]" in cargo_content:
+        optimization_level = "release"
+    if "opt-level" in cargo_content:
+        optimization_level = "custom"
+    if 'features = ["derive"]' in cargo_content:
+        dependency_optimization.append(
+            {
+                "type": "feature_selection",
+                "description": ("Using selective features for dependencies"),
+            }
+        )
+    return optimization_level, dependency_optimization
+
+
+def _cargo_config_targets(context: Any) -> list[dict[str, Any]]:
+    """Return the target section and custom linker set in .cargo/config.toml.
+
+    An unreadable config file reports nothing.
+    """
+    target_specific: list[dict[str, Any]] = []
+    try:
+        config_content = context.get_file_content(".cargo/config.toml")
+    except OSError:
+        return target_specific
+    if "[target." in config_content:
+        target_match = TARGET_SECTION_RE.search(config_content)
+        if target_match:
+            target_specific.append(
+                {"target": target_match.group(1), "configured": True}
+            )
+    if "linker" in config_content:
+        target_specific.append(
+            {"type": "custom_linker", "description": "Custom linker configured"}
+        )
+    return target_specific

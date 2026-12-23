@@ -18,7 +18,7 @@ processing:
 | Hook | Event | When Triggered |
 |------|-------|----------------|
 | `user_prompt` | UserPromptSubmit | User message contains URLs |
-| `research_interceptor` | PreToolUse (same tools) | Before a search or fetch: checks local knowledge, blocks the call in `cache_only` mode |
+| `research_interceptor` | PreToolUse (same tools) | Before a search or fetch: checks local knowledge and shows any match. In `cache_only` mode it blocks every call, matched or not |
 | `web_research_handler` | PostToolUse (WebFetch, WebSearch, MCP web tools below) | After a search or fetch |
 | `local_doc_processor` | PostToolUse (Read) | Reading files in knowledge paths |
 | `research_queue` | SessionEnd | Research sessions with 3+ web tool calls (WebSearch, WebFetch or an MCP tool below) |

@@ -20,8 +20,8 @@ and `uv` dependency management.
 |-------|-------------|
 | **python-testing** | Pytest patterns, fixtures, mocking, and TDD cycles. |
 | **python-performance** | CPU/memory profiling and local benchmarking. |
-| **python-async** | asyncio concurrency and async/await patterns. |
-| **python-packaging** | pyproject.toml standards and uv integration. |
+| **python-async** | Async review with the `async_analysis` detectors. |
+| **python-packaging** | uv packaging and the `requires-python` floor check. |
 
 ### Commands
 

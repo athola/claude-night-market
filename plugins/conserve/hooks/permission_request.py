@@ -120,15 +120,23 @@ DANGEROUS_PATTERNS: list[tuple[str, str]] = [
     # Destructive file operations
     (r"rm\s+-rf\s+/(?!\S)", "Blocked: recursive delete on root"),
     (r"rm\s+-rf\s+/\*", "Blocked: recursive delete on root"),
-    (r"rm\s+-rf\s+~", "Blocked: recursive delete on home"),
-    (r"rm\s+-rf\s+\$HOME", "Blocked: recursive delete on home"),
+    # Any operand of the same command (the loop stops at ; & |) that is
+    # the home directory, a glob over it, or a path
+    # that climbs to it or above. A real subpath such as ~/proj/build is
+    # left to the dialog.
+    (
+        r"rm\s+-rf\s+(?:[^\s;&|]+\s+)*(?:~|\$\{?HOME\}?)(?:/?(?:[.*?{},]+|\.\[!\.\]\*)?/?|/(?:[^\s;&|)<>]*/)?\.\.(?:/[^\s;&|)<>]*)?)(?=[\s;&|)<>]|$)",
+        "Blocked: recursive delete on home",
+    ),
     # Privilege escalation
     (r"^sudo\s+", "Blocked: sudo requires explicit approval"),
     (r"\|\s*sudo\s+", "Blocked: piped sudo is dangerous"),
     # Remote code execution
     (r"curl\s+.*\|\s*(bash|sh|zsh)", "Blocked: pipe-to-shell pattern"),
     (r"wget\s+.*\|\s*(bash|sh|zsh)", "Blocked: pipe-to-shell pattern"),
-    (r"curl\s+.*>\s*/", "Blocked: curl to root path"),
+    # Any redirect, from any descriptor, to an absolute path other than
+    # /dev/null.
+    (r"curl\s+.*>>?\s*/(?!dev/null(?:[\s;&|)]|$))", "Blocked: curl to root path"),
     # Fork bombs and resource exhaustion
     (r":\(\)\{.*:\|:.*\}", "Blocked: fork bomb detected"),
     (r"while\s+true\s*;\s*do.*done", "Blocked: infinite loop pattern"),
@@ -158,6 +166,9 @@ DANGEROUS_PATTERNS: list[tuple[str, str]] = [
     (r"git\s+reset\s+--hard\s+origin/", "Blocked: hard reset from remote"),
 ]
 
+# A device file read as an operand or a redirect: `/dev/zero` never ends.
+_DEVICE_OPERAND = r"(?:.*[\s<])?['\"]?/dev/"
+
 # SAFE patterns - auto-approve these
 # These are read-only or low-risk operations
 SAFE_PATTERNS: list[str] = [
@@ -166,10 +177,11 @@ SAFE_PATTERNS: list[str] = [
     r"^pwd$",
     # A device file (`/dev/zero`) or follow mode never returns, so it
     # burns the Bash timeout instead of being approved.
-    r"^cat\s+(?!.*\.env|.*credentials|.*\.ssh|(?:.*[\s<])?[\'\"]?/dev/)",
-    r"^head\s+",
-    r"^tail\s+(?!(?:.*\s)?(?:-\w*[fF]|--follow))",
-    r"^wc\s+",
+    # getopt accepts any unambiguous prefix, so `--fol` is `--follow`.
+    r"^cat\s+(?!.*\.env|.*credentials|.*\.ssh|" + _DEVICE_OPERAND + ")",
+    r"^head\s+(?!" + _DEVICE_OPERAND + ")",
+    r"^tail\s+(?!(?:.*\s)?(?:-\w*[fF]|--fo?l?l?o?w?\b)|" + _DEVICE_OPERAND + ")",
+    r"^wc\s+(?!" + _DEVICE_OPERAND + ")",
     # -C/--compile writes a compiled magic file.
     r"^file\s+(?!(?:.*\s)?-\w*C|.*--compile)",
     r"^stat\s+",
@@ -177,7 +189,7 @@ SAFE_PATTERNS: list[str] = [
     r"^dirname\s+",
     r"^basename\s+",
     # Search operations (read-only)
-    r"^grep\s+",
+    r"^grep\s+(?!" + _DEVICE_OPERAND + ")",
     r"^rg\s+",
     r"^ag\s+",
     # find is read-only only without an action: -delete, -exec and friends
@@ -645,6 +657,8 @@ def main() -> int:
         # Return empty output to show default dialog
         print(json.dumps(format_hook_output(None)))
         return 0
+    if not isinstance(hook_input, dict):
+        hook_input = {}
 
     # Extract tool information
     tool_name = hook_input.get("tool_name", "")

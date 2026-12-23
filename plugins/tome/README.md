@@ -2,11 +2,11 @@
 
 Multi-source research plugin for Claude Code.
 
-Tome runs autonomous research sessions across four
+Tome runs autonomous research sessions across five
 channels (code repositories, community discourse,
-academic literature, and cross-domain analogical
-reasoning via TRIZ), then synthesizes findings into
-domain-appropriate reports.
+academic literature, the open web, and cross-domain
+analogical reasoning via TRIZ), then synthesizes
+findings into domain-appropriate reports.
 
 ## Commands
 
@@ -113,8 +113,9 @@ depth and channel weights:
 
 ## Integration
 
-- **memory-palace**: Export via `/tome:export` using
-  knowledge-intake compatible format
+- **memory-palace** (optional): `/tome:export` writes the format
+  memory-palace's knowledge-intake reads. tome does not need it
+  installed.
 - **scry**: Delegate complex visualizations
 - **leyline**: Shared patterns and error handling
 

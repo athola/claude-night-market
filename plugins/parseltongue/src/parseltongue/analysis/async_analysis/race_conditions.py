@@ -168,11 +168,9 @@ async def detect_race_conditions(
             }
         }
 
-    tree = _tree
+    tree, err = parse_code(code, _tree)
     if tree is None:
-        tree, err = parse_code(code)
-        if tree is None:
-            return {"race_conditions": {}, **(err or {})}
+        return {"race_conditions": {}, **(err or {})}
 
     unsynchronized: dict[str, Any] = {}
     safe_patterns: dict[str, Any] = {}

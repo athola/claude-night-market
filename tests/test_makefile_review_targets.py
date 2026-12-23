@@ -110,8 +110,10 @@ def test_leyline_formatting_demo_counts_long_lines() -> None:
     result = _make("leyline", "demo-formatting")
     assert result.returncode == 0, result.stderr
     skill = (PLUGINS / "leyline/skills/markdown-formatting/SKILL.md").read_text()
+    # Frontmatter is YAML, not prose, so the demo skips it.
+    body = skill.split("\n---\n", 1)[1] if skill.startswith("---\n") else skill
     in_code, expected = False, 0
-    for line in skill.splitlines():
+    for line in body.splitlines():
         if line.startswith("```"):
             in_code = not in_code
         elif (
@@ -131,13 +133,6 @@ def test_leyline_update_demo_lists_plugins_with_versions() -> None:
     assert rows
     assert not any("__pycache__" in x for x in rows)
     assert all(x.split(":", 1)[1].strip() for x in rows), rows
-
-
-def test_leyline_memory_profile_reports_a_missing_profiler(tmp_path: Path) -> None:
-    """It probed system python3 and exited 0 when the tool was absent."""
-    result = _make("leyline", "memory-profile", "UV_RUN=env -i /usr/bin/python3 -S")
-    assert result.returncode != 0
-    assert "memory_profiler" in result.stdout + result.stderr
 
 
 def test_conserve_status_counts_its_scripts() -> None:
@@ -288,3 +283,29 @@ def test_plugin_clean_leaves_the_global_uv_cache_alone(plugin: str) -> None:
     """`uv cache clean` wiped ~/.cache/uv for every project."""
     result = _make(plugin, "-n", "clean")
     assert "uv cache clean" not in result.stdout
+
+
+_PYTHON_MK_PLUGINS = sorted(
+    p.parent.name
+    for p in PLUGINS.glob("*/Makefile")
+    if "config/make/python.mk" in p.read_text(encoding="utf-8")
+)
+
+
+@pytest.mark.parametrize("plugin", _PYTHON_MK_PLUGINS)
+def test_clean_deletes_only_inside_the_plugin_and_keeps_the_venv(
+    plugin: str,
+) -> None:
+    """K1/K2 (2026-12-15 review): clean ran `rm -rf $(DIST_DIR)` on a `?=`
+    variable, so an exported DIST_DIR redirected the delete out of the
+    plugin, and abstract's clean ran a bare `uv cache clean` that emptied
+    every project's uv cache. clean now removes literal relative paths and
+    leaves .venv to distclean.
+    """
+    result = _make(plugin, "-n", "clean", DIST_DIR="/tmp/elsewhere", BUILD_DIR="/x")
+
+    assert result.returncode == 0, result.stderr
+    assert "/tmp/elsewhere" not in result.stdout
+    assert "uv cache clean" not in result.stdout
+    assert "rm -rf .venv" not in result.stdout
+    assert "rm -rf .venv" in _make(plugin, "-n", "distclean").stdout

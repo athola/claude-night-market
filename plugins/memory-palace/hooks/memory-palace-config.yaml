@@ -4,7 +4,8 @@
 enabled: true
 
 # Research interception mode
-#   cache_only  - never hit web, rely on corpus
+#   cache_only  - never hit web: every search or fetch is blocked, and
+#                 any corpus match is shown in its place
 #   cache_first - prefer corpus, verify via web (default)
 #   augment     - always mix corpus context into web responses
 #   web_only    - bypass cache entirely
@@ -107,7 +108,7 @@ safety:
 # Storage locations
 index_file: "memory-palace-index.yaml"
 indexes_dir: "data/indexes"
-corpus_dir: "data/wiki"  # wiki-backed knowledge corpus (run scripts/sync_wiki.py to clone)
+corpus_dir: "data/staging"  # captured notes, under the persistent data root
 embedding_provider: "none"  # none|local|api
 
 # Knowledge governance defaults

@@ -32,53 +32,25 @@ try:
         get_claude_code_version,
         is_tasks_available,
     )
-except ImportError:
-    import sys
-
+except ModuleNotFoundError as exc:
+    # Only an absent abstract is a supported state. A missing symbol or a
+    # broken module inside an installed abstract is a bug and propagates.
+    if exc.name != "abstract":
+        raise
     sys.stderr.write(
         "Warning: abstract plugin not found. Task management features disabled.\n"
     )
-
-    # Provide a stub that reports unavailability
-    class TasksManagerBase:
-        """Stub base when abstract plugin is unavailable."""
-
-        def __init__(self, *args: object, **kwargs: object) -> None:
-            """Initialize stub."""
-            raise RuntimeError("Task management requires the abstract plugin")
-
-    # Stubs so downstream references don't break at import time
-    class AmbiguityResult:
-        """Stub for AmbiguityResult."""
-
-    class AmbiguityType:
-        """Stub for AmbiguityType."""
-
-    class ResumeState:
-        """Stub for ResumeState."""
-
-    TasksManager = TasksManagerBase
-
-    class TasksManagerConfig:
-        """Stub for TasksManagerConfig."""
-
-        def __init__(self, *args: object, **kwargs: object) -> None:
-            """Initialize stub."""
-
-    class TaskState:
-        """Stub for TaskState."""
-
-    def detect_ambiguity(*args: object, **kwargs: object) -> None:
-        """Stub for detect_ambiguity."""
-        return None
-
-    def get_claude_code_version(*args: object, **kwargs: object) -> str:
-        """Stub for get_claude_code_version."""
-        return "unknown"
-
-    def is_tasks_available(*args: object, **kwargs: object) -> bool:
-        """Stub for is_tasks_available."""
-        return False
+    from _tasks_manager_stubs import (
+        AmbiguityResult,
+        AmbiguityType,
+        ResumeState,
+        TasksManager,
+        TasksManagerConfig,
+        TaskState,
+        detect_ambiguity,
+        get_claude_code_version,
+        is_tasks_available,
+    )
 
 
 # Plugin-specific constants (preserved for backward compatibility)

@@ -14,6 +14,7 @@ SessionStart hook can never block a session.
 from __future__ import annotations
 
 import json
+import math
 import sys
 from typing import TYPE_CHECKING
 
@@ -42,16 +43,34 @@ def select_surfaced_entries(
     importance floor. Returns at most ``limit`` entries, each a copy of
     the entry dict with its index key added under ``key``.
     """
-    eligible: list[dict[str, Any]] = []
+    scored: list[tuple[int, dict[str, Any]]] = []
     for key, entry in index.get("entries", {}).items():
+        if not isinstance(entry, dict):
+            continue
         if entry.get("routing_type") in _EXCLUDED_ROUTING:
             continue
-        if int(entry.get("importance_score", 0)) < min_importance:
+        score = _importance(entry.get("importance_score", 0))
+        if score is None or score < min_importance:
             continue
-        eligible.append({"key": key, **entry})
+        scored.append((score, {"key": key, **entry}))
 
-    eligible.sort(key=lambda entry: int(entry.get("importance_score", 0)), reverse=True)
-    return eligible[:limit]
+    scored.sort(key=lambda pair: pair[0], reverse=True)
+    return [entry for _, entry in scored[:limit]]
+
+
+def _importance(value: object) -> int | None:
+    """Read an index entry's importance score, or None when it is not a number.
+
+    The index is a hand-editable file, so one malformed score must cost
+    that entry, not every capture the hook would have surfaced.
+    """
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        return None
+    try:
+        number = float(value)
+    except ValueError:
+        return None
+    return int(number) if math.isfinite(number) else None
 
 
 def format_context(entries: list[dict[str, Any]]) -> str:
@@ -94,7 +113,7 @@ def main() -> None:
     """Run the SessionStart hook entry point."""
     try:
         json.load(sys.stdin)  # Drain the event payload. We key off config + index.
-    except (json.JSONDecodeError, ValueError):
+    except ValueError:
         sys.exit(0)
 
     try:

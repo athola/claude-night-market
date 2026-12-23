@@ -4,18 +4,19 @@
 # Uses shared Make includes from abstract plugin for DRY compliance
 
 .PHONY: help validate check-deps status debug-variables \
-	lint typecheck test test-unit test-coverage test-integration ci-check \
+	lint typecheck test test-unit test-integration ci-check \
 	demo-vhs demo-playwright demo-gif demo-skills \
 	demo-record-terminal demo-record-browser demo-scry-commands \
 	test-record-terminal test-record-browser \
 	clean clean-gif-temp plugin-check
 
-# Plugin-specific variables (must be before include)
-SRC_DIRS := scripts
-
 # Include shared configuration from abstract plugin
 ABSTRACT_DIR := ../abstract
 include $(ABSTRACT_DIR)/config/make/markdown-only.mk
+
+# Python tests run through uv, overridable as in common.mk.
+UV ?= uv
+UV_RUN := $(UV) run
 
 # Hard-assigned, not `?=`: the clean target below runs `rm -rf` on this,
 # and an exported GIF_DEMO_DIR would redirect it. A command-line
@@ -34,7 +35,7 @@ GIF_DEMO_SCRIPT := $(SCRIPTS_DIR)/gif_demo.sh
 help: ## Show this help message
 	@echo "Scry Plugin - Make Targets"
 	@echo "==========================="
-	@awk 'BEGIN {FS = ":.*?## "} /^[a-zA-Z_-]+:.*?## / {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}' Makefile
+	@awk 'BEGIN {FS = ":.*?## "} /^[a-zA-Z_-]+:.*?## / {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 # ---------- Validation ----------
 validate: ## Validate plugin structure and dependencies
@@ -87,8 +88,8 @@ lint: ## Lint scry shell scripts (bash -n)
 # relaxations in pyproject.toml; the disable has to live here to take.
 typecheck: ## Run type checking on test files
 	@echo "=== Scry Type Checking ==="
-	@if command -v uv >/dev/null 2>&1; then \
-		uv run mypy tests/ --strict --disable-error-code=untyped-decorator; \
+	@if command -v $(UV) >/dev/null 2>&1; then \
+		$(UV_RUN) mypy tests/ --strict --disable-error-code=untyped-decorator; \
 	else \
 		echo "  uv not installed: nothing was checked" >&2; exit 1; \
 	fi
@@ -96,20 +97,10 @@ typecheck: ## Run type checking on test files
 
 test: test-unit ## Run all scry tests
 
-test-coverage: ## Run tests with coverage measurement
-	@echo "=== Scry Test Coverage ==="
-	@if command -v uv >/dev/null 2>&1; then \
-		uv run pytest tests/ -v -m "not integration" --tb=short \
-			--cov=scripts --cov-report=term-missing --cov-branch; \
-	else \
-		echo "  uv not installed: nothing was tested" >&2; exit 1; \
-	fi
-	@echo "=== Coverage Complete ==="
-
 test-unit: ## Run unit tests (no external dependencies)
 	@echo "=== Scry Unit Tests ==="
-	@if command -v uv >/dev/null 2>&1; then \
-		uv run pytest tests/ -v -m "not integration" --tb=short; \
+	@if command -v $(UV) >/dev/null 2>&1; then \
+		$(UV_RUN) pytest tests/ -v -m "not integration" --tb=short; \
 	elif command -v pytest >/dev/null 2>&1; then \
 		pytest tests/ -v -m "not integration" --tb=short; \
 	else \
@@ -119,8 +110,8 @@ test-unit: ## Run unit tests (no external dependencies)
 
 test-integration: ## Run integration tests (requires ffmpeg/vhs)
 	@echo "=== Scry Integration Tests ==="
-	@if command -v uv >/dev/null 2>&1; then \
-		uv run pytest tests/ -v -m "integration" --tb=short; \
+	@if command -v $(UV) >/dev/null 2>&1; then \
+		$(UV_RUN) pytest tests/ -v -m "integration" --tb=short; \
 	elif command -v pytest >/dev/null 2>&1; then \
 		pytest tests/ -v -m "integration" --tb=short; \
 	else \

@@ -259,45 +259,6 @@ class TestParseFile:
             FrontmatterProcessor.parse_file(tmp_path / "nonexistent.md")
 
 
-class TestCheckMissingRecommended:
-    """Tests for FrontmatterProcessor.check_missing_recommended()."""
-
-    @pytest.mark.parametrize(
-        ("frontmatter", "custom_fields", "expected_missing"),
-        [
-            (
-                {"category": "test", "tags": ["a"], "dependencies": [], "tools": []},
-                None,
-                [],
-            ),
-            (
-                {"category": "test"},
-                None,
-                ["tags", "dependencies", "tools"],
-            ),
-            (
-                {"name": "test"},
-                ["author", "version"],
-                ["author", "version"],
-            ),
-        ],
-        ids=[
-            "all-present",
-            "some-missing",
-            "custom-recommended-fields",
-        ],
-    )
-    def test_check_missing_recommended(
-        self, frontmatter, custom_fields, expected_missing
-    ) -> None:
-        """Given frontmatter, missing recommended fields are reported."""
-        kwargs = {}
-        if custom_fields is not None:
-            kwargs["recommended_fields"] = custom_fields
-        missing = FrontmatterProcessor.check_missing_recommended(frontmatter, **kwargs)
-        assert sorted(missing) == sorted(expected_missing)
-
-
 class TestValidate210Fields:
     """Tests for Claude Code 2.1.0+ field validation."""
 
@@ -443,47 +404,6 @@ class TestValidate210Fields:
         assert len(errors) == 3
 
 
-class TestHas210Features:
-    """Tests for detecting Claude Code 2.1.0+ features."""
-
-    @pytest.mark.parametrize(
-        ("frontmatter", "expected"),
-        [
-            ({"name": "test", "context": "fork"}, True),
-            ({"name": "test", "user-invocable": False}, True),
-            ({"name": "test", "hooks": {"Stop": []}}, True),
-            ({"name": "test", "agent": "python-tester"}, True),
-            ({"name": "test", "skills": ["skill1", "skill2"]}, True),
-            ({"name": "test", "escalation": {"to": "opus"}}, True),
-            ({"name": "test", "permissionMode": "acceptEdits"}, True),
-            (
-                {
-                    "name": "test",
-                    "description": "A test",
-                    "category": "test",
-                    "tags": ["test"],
-                },
-                False,
-            ),
-            ({}, False),
-        ],
-        ids=[
-            "context-fork",
-            "user-invocable",
-            "hooks",
-            "agent",
-            "skills",
-            "escalation",
-            "permission-mode",
-            "no-210-features",
-            "empty-frontmatter",
-        ],
-    )
-    def test_210_feature_detection(self, frontmatter: dict, expected: bool) -> None:
-        """Given frontmatter, has_210_features returns correct boolean."""
-        assert FrontmatterProcessor.has_210_features(frontmatter) is expected
-
-
 class TestAllHookEventTypes:
     """Tests to verify all hook event types are recognized."""
 
@@ -529,30 +449,6 @@ class TestAllHookEventTypes:
 
 class TestConstantDefinitions:
     """Tests to verify constant definitions are correct."""
-
-    def test_skill_fields_defined(self) -> None:
-        """Given 2.1.0 skill fields constant, expected values are present."""
-        expected_fields = (
-            "context",
-            "agent",
-            "user-invocable",
-            "hooks",
-            "allowed-tools",
-            "model",
-        )
-        assert FrontmatterProcessor.CLAUDE_CODE_210_SKILL_FIELDS == expected_fields
-
-    def test_agent_fields_defined(self) -> None:
-        """Given 2.1.0+ agent fields constant, expected values are present."""
-        expected_fields = (
-            "hooks",
-            "skills",
-            "escalation",
-            "permissionMode",
-            "background",
-            "isolation",
-        )
-        assert FrontmatterProcessor.CLAUDE_CODE_210_AGENT_FIELDS == expected_fields
 
     def test_permission_modes_defined(self) -> None:
         """Given valid permission modes constant, expected values are present."""

@@ -4,7 +4,7 @@
 # Uses shared Make includes from abstract plugin for DRY compliance
 
 .PHONY: help deps test clean \
-        install-hooks status ci mutation-test benchmark memory-profile demo-tokens demo-quota \
+        install-hooks status ci mutation-test demo-tokens demo-quota \
         demo-skills demo-formatting demo-reinstall-all-plugins demo-update-all-plugins \
         demo-verify-plugin test-reinstall-all-plugins test-update-all-plugins test-verify-plugin \
         plugin-check debug-variables
@@ -40,11 +40,6 @@ ci: lint type-check test ## Run CI pipeline
 	@echo "CI pipeline completed!"
 
 # ---------- Maintenance ----------
-clean: ## Clean up generated files
-	rm -rf .pytest_cache htmlcov .coverage .mypy_cache .ruff_cache 2>/dev/null || true
-	find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
-	find . -type f -name "*.pyc" -delete 2>/dev/null || true
-
 status: ## Show project overview
 	@echo "Leyline Plugin Status:"
 	@echo "Skills:   $$(find skills/ -name 'SKILL.md' 2>/dev/null | wc -l)"
@@ -63,32 +58,6 @@ install-hooks: ## Install pre-commit hooks
 # ---------- Advanced Testing ----------
 mutation-test: ## Run mutation testing
 	$(MUTMUT) run --paths-to-mutate src/leyline --tests-dir tests/
-
-benchmark: ## Run performance benchmarks (token estimation)
-	@# pytest-benchmark is an optional dev extra. Detect it explicitly so a
-	@# real benchmark failure fails the target instead of being reported as a
-	@# missing plugin. pytest exit 5 means nothing was collected, not failure.
-	@if ! $(UV_RUN) python -c "import pytest_benchmark" 2>/dev/null; then \
-		echo "Not applicable: pytest-benchmark is not installed"; \
-	else \
-		status=0; \
-		$(PYTEST) --benchmark-only --benchmark-sort=mean || status=$$?; \
-		if [ $$status -eq 5 ]; then \
-			echo "Not applicable: no benchmark tests are defined"; \
-		elif [ $$status -ne 0 ]; then \
-			exit $$status; \
-		fi; \
-	fi
-
-memory-profile: ## Profile memory usage
-	@if $(UV_RUN) python -c "import memory_profiler" 2>/dev/null; then \
-		for script in scripts/*.py; do \
-			$(UV_RUN) python -m memory_profiler "$$script" || exit 1; \
-		done; \
-	else \
-		echo "memory_profiler is not installed in this environment: uv pip install memory_profiler"; \
-		exit 1; \
-	fi
 
 # ---------- Demo/Dogfood Targets ----------
 demo-tokens: ## Demo token estimation on leyline source
@@ -130,18 +99,25 @@ demo-skills: ## Validate leyline skill structure
 demo-formatting: ## Validate markdown-formatting skill structure
 	@echo "=== Markdown Formatting Skill Demo ==="
 	@echo "Checking skill structure..."
-	@test -f skills/markdown-formatting/SKILL.md && \
-		echo "  SKILL.md: OK" || echo "  SKILL.md: MISSING"
-	@test -f skills/markdown-formatting/modules/wrapping-rules.md && \
-		echo "  wrapping-rules.md: OK" || echo "  wrapping-rules.md: MISSING"
-	@echo ""
-	@echo "Frontmatter:"
-	@head -10 skills/markdown-formatting/SKILL.md | grep -E '^(name|category|estimated_tokens):' | sed 's/^/  /'
-	@echo ""
-	@echo "Checking prose compliance (lines > 80 chars outside code blocks):"
-	@awk '/^```/ { code = !code; next } \
-		!code && length($$0) > 80 && $$0 !~ /^\|/ && $$0 !~ /^---/ { n++ } \
-		END { printf "  %d violations found\n", n }' skills/markdown-formatting/SKILL.md
+	@fail=0; \
+	for f in SKILL.md modules/wrapping-rules.md; do \
+		if [ -f "skills/markdown-formatting/$$f" ]; then echo "  $$f: OK"; \
+		else echo "  $$f: MISSING"; fail=1; fi; \
+	done; \
+	echo ""; \
+	echo "Frontmatter:"; \
+	sed -n '1,10p' skills/markdown-formatting/SKILL.md \
+		| { grep -E '^(name|category|estimated_tokens):' || true; } | sed 's/^/  /'; \
+	echo ""; \
+	echo "Checking prose compliance (lines > 80 chars outside frontmatter and code blocks):"; \
+	n=$$(awk 'NR == 1 && /^---$$/ { fm = 1; next } \
+		fm { if (/^---$$/) fm = 0; next } \
+		/^```/ { code = !code; next } \
+		!code && length($$0) > 80 && $$0 !~ /^\|/ { n++ } \
+		END { print n + 0 }' skills/markdown-formatting/SKILL.md); \
+	echo "  $$n violations found"; \
+	[ "$$n" -eq 0 ] || fail=1; \
+	exit $$fail
 	@echo ""
 	@echo "Formatting skill demo complete."
 
@@ -149,10 +125,9 @@ demo-reinstall-all-plugins: ## Demo reinstall-all-plugins command (LIVE)
 	@echo "=== Leyline Reinstall All Plugins Demo (LIVE) ==="
 	@echo ""
 	@echo "Scanning installed plugins..."
-	@find ../../plugins/ -maxdepth 1 -mindepth 1 -type d | sort | while read dir; do \
-		name=$$(basename "$$dir"); \
-		has_manifest=$$(test -f "$$dir/.claude-plugin/plugin.json" -o -f "$$dir/openpackage.yml" && echo "OK" || echo "MISSING"); \
-		echo "  $$name: manifest=$$has_manifest"; \
+	@for manifest in ../../plugins/*/.claude-plugin/plugin.json; do \
+		dir=$${manifest%/.claude-plugin/plugin.json}; \
+		echo "  $${dir##*/}: manifest=OK"; \
 	done
 	@echo ""
 	@echo "Use /leyline:reinstall-all-plugins for full reinstall workflow."

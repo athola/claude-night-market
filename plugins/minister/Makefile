@@ -3,7 +3,7 @@
 #
 # Uses shared Make includes from abstract plugin for DRY compliance
 
-.PHONY: benchmark ci clean debug-variables demo-close-issue demo-create-issue demo-initiatives \
+.PHONY: ci clean debug-variables demo-close-issue demo-create-issue demo-initiatives \
 	demo-skills demo-tracking demo-update-labels deps help install-hooks mutation-test \
 	plugin-check status test test-bdd test-close-issue test-create-issue \
 	test-integration test-update-labels demo-minister-commands
@@ -29,7 +29,7 @@ help: ## Show this help message
 
 # ---------- Dependencies ----------
 deps: ## Install and sync dependencies
-	uv sync
+	$(UV) sync
 
 # ---------- Testing ----------
 test: ## Run all tests
@@ -46,11 +46,6 @@ ci: lint type-check test ## Run CI pipeline
 	@echo "CI pipeline completed!"
 
 # ---------- Maintenance ----------
-clean: ## Clean up generated files
-	rm -rf .pytest_cache htmlcov .coverage .mypy_cache .ruff_cache 2>/dev/null || true
-	find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
-	find . -type f -name "*.pyc" -delete 2>/dev/null || true
-
 status: ## Show project overview
 	@echo "Minister Plugin Status:"
 	@echo "Skills:   $$(find skills/ -name 'SKILL.md' 2>/dev/null | wc -l)"
@@ -61,7 +56,7 @@ status: ## Show project overview
 install-hooks: ## Install pre-commit hooks
 	@echo "Installing pre-commit hooks..."
 	@if [ -f .pre-commit-config.yaml ]; then \
-		uv run pre-commit install; \
+		$(UV_RUN) pre-commit install; \
 	else \
 		echo "No .pre-commit-config.yaml found"; \
 	fi
@@ -69,22 +64,6 @@ install-hooks: ## Install pre-commit hooks
 # ---------- Advanced Testing ----------
 mutation-test: ## Run mutation testing
 	$(MUTMUT) run --paths-to-mutate src/minister --tests-dir tests/
-
-benchmark: ## Run performance benchmarks
-	@# pytest-benchmark is an optional dev extra. Detect it explicitly so a
-	@# real benchmark failure fails the target instead of being reported as a
-	@# missing plugin. pytest exit 5 means nothing was collected, not failure.
-	@if ! $(UV_RUN) python -c "import pytest_benchmark" 2>/dev/null; then \
-		echo "Not applicable: pytest-benchmark is not installed"; \
-	else \
-		status=0; \
-		$(PYTEST) --benchmark-only --benchmark-sort=mean || status=$$?; \
-		if [ $$status -eq 5 ]; then \
-			echo "Not applicable: no benchmark tests are defined"; \
-		elif [ $$status -ne 0 ]; then \
-			exit $$status; \
-		fi; \
-	fi
 
 # ---------- Demo/Dogfood Targets ----------
 demo-tracking: ## Demo project tracking on minister itself
@@ -97,7 +76,7 @@ demo-tracking: ## Demo project tracking on minister itself
 	@echo "Data files: $$(find data/ -type f 2>/dev/null | wc -l)"
 	@echo ""
 	@echo "Step 2: Project tracker check"
-	@uv run python -c "from minister.project_tracker import *; print('ProjectTracker available')"
+	@$(UV_RUN) python -c "from minister.project_tracker import *; print('ProjectTracker available')"
 	@echo ""
 	@echo "Tracking demo complete."
 
@@ -179,11 +158,13 @@ demo-minister-commands: demo-create-issue demo-close-issue demo-update-labels ##
 	@echo ""
 
 
-test-create-issue: ## Test create-issue command (runs related unit tests)
-	@$(call pytest_selection,tests/ -v -k "create and issue")
+test-create-issue: ## No automated test for /create-issue (exits 1)
+	@echo "No automated test for /create-issue; run it by hand."
+	@exit 1
 
-test-close-issue: ## Test close-issue command (runs related unit tests)
-	@$(call pytest_selection,tests/ -v -k "close and issue")
+test-close-issue: ## No automated test for /close-issue (exits 1)
+	@echo "No automated test for /close-issue; run it by hand."
+	@exit 1
 
 test-update-labels: ## Test update-labels command (runs related unit tests)
 	@$(call pytest_selection,tests/ -v -k "update_labels")

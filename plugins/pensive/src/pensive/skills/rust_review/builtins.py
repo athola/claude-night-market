@@ -8,7 +8,7 @@ wrappers, and manual combinator reimplementations.
 
 from __future__ import annotations
 
-from typing import Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from ..rust_review_data import (
     BUILTIN_CONVERSION_PATTERNS,
@@ -29,6 +29,10 @@ from ..rust_review_data import (
     BUILTIN_TO_STRING_TRAIT,
 )
 from .line_cache import LineCacheMixin
+
+if TYPE_CHECKING:
+    import re
+    from collections.abc import Sequence
 
 __all__ = ["BuiltinsMixin"]
 
@@ -70,105 +74,99 @@ class BuiltinsMixin(LineCacheMixin):
             Dictionary with builtin_preference_issues findings
         """
         content = context.get_file_content(file_path)
-        issues: list[dict[str, Any]] = []
         lines = self._get_lines(content)
-
+        issues: list[dict[str, Any]] = []
         for i, line in enumerate(lines):
-            if any(rx.search(line) for rx in BUILTIN_EXCLUSION_PATTERNS_RE):
-                continue
-
-            for (
-                rx,
-                trait_name,
-                recommendation,
-            ) in BUILTIN_CONVERSION_PATTERNS_RE:
-                if rx.search(line):
-                    issues.append(
-                        {
-                            "line": i + 1,
-                            "type": "conversion_helper",
-                            "trait": trait_name,
-                            "recommendation": recommendation,
-                            "clippy_lint": "",
-                        }
-                    )
-                    break
-
-            if BUILTIN_TO_STRING_RE.search(line):
-                issues.append(
-                    {
-                        "line": i + 1,
-                        "type": "conversion_helper",
-                        "trait": BUILTIN_TO_STRING_TRAIT,
-                        "recommendation": BUILTIN_TO_STRING_REC,
-                        "clippy_lint": "",
-                    }
-                )
-            elif BUILTIN_TO_METHOD_RE.search(line):
-                issues.append(
-                    {
-                        "line": i + 1,
-                        "type": "conversion_helper",
-                        "trait": BUILTIN_TO_METHOD_TRAIT,
-                        "recommendation": BUILTIN_TO_METHOD_REC,
-                        "clippy_lint": "",
-                    }
-                )
-
-            for (
-                rx,
-                trait_name,
-                recommendation,
-            ) in BUILTIN_STANDARD_TRAIT_PATTERNS_RE:
-                if rx.search(line):
-                    clippy = (
-                        "clippy::derivable_impls" if trait_name == "Default" else ""
-                    )
-                    issues.append(
-                        {
-                            "line": i + 1,
-                            "type": "standard_trait",
-                            "trait": trait_name,
-                            "recommendation": recommendation,
-                            "clippy_lint": clippy,
-                        }
-                    )
-                    break
-
-            for (
-                rx,
-                trait_name,
-                recommendation,
-            ) in BUILTIN_ERROR_CONVERSION_PATTERNS_RE:
-                if rx.search(line):
-                    issues.append(
-                        {
-                            "line": i + 1,
-                            "type": "error_conversion",
-                            "trait": trait_name,
-                            "recommendation": recommendation,
-                            "clippy_lint": "",
-                        }
-                    )
-                    break
-
-        joined = "\n".join(lines)
-        for (
-            rx,
-            lint_name,
-            replacement,
-            clippy_lint,
-        ) in BUILTIN_MANUAL_COMBINATOR_PATTERNS_RE:
-            for match in rx.finditer(joined):
-                line_num = joined[: match.start()].count("\n") + 1
-                issues.append(
-                    {
-                        "line": line_num,
-                        "type": "manual_combinator",
-                        "trait": lint_name,
-                        "replacement": replacement,
-                        "clippy_lint": clippy_lint,
-                    }
-                )
-
+            issues.extend(_line_builtin_issues(i + 1, line))
+        issues.extend(_manual_combinator_issues("\n".join(lines)))
         return {"builtin_preference_issues": issues}
+
+
+def _issue(line_num: int, kind: str, trait: str, recommendation: str) -> dict[str, Any]:
+    """Build one builtin-preference finding with an empty clippy lint."""
+    return {
+        "line": line_num,
+        "type": kind,
+        "trait": trait,
+        "recommendation": recommendation,
+        "clippy_lint": "",
+    }
+
+
+def _line_builtin_issues(line_num: int, line: str) -> list[dict[str, Any]]:
+    """Return the conversion, standard-trait and error findings for one line.
+
+    Findings keep the order conversion helper, to_string/to_method,
+    standard trait, error conversion. Each pattern table reports at
+    most its first match. An excluded line yields nothing.
+    """
+    if any(rx.search(line) for rx in BUILTIN_EXCLUSION_PATTERNS_RE):
+        return []
+    issues: list[dict[str, Any]] = []
+    hit = _first_match(BUILTIN_CONVERSION_PATTERNS_RE, line)
+    if hit:
+        issues.append(_issue(line_num, "conversion_helper", *hit))
+    if BUILTIN_TO_STRING_RE.search(line):
+        issues.append(
+            _issue(
+                line_num,
+                "conversion_helper",
+                BUILTIN_TO_STRING_TRAIT,
+                BUILTIN_TO_STRING_REC,
+            )
+        )
+    elif BUILTIN_TO_METHOD_RE.search(line):
+        issues.append(
+            _issue(
+                line_num,
+                "conversion_helper",
+                BUILTIN_TO_METHOD_TRAIT,
+                BUILTIN_TO_METHOD_REC,
+            )
+        )
+    hit = _first_match(BUILTIN_STANDARD_TRAIT_PATTERNS_RE, line)
+    if hit:
+        issue = _issue(line_num, "standard_trait", *hit)
+        if hit[0] == "Default":
+            issue["clippy_lint"] = "clippy::derivable_impls"
+        issues.append(issue)
+    hit = _first_match(BUILTIN_ERROR_CONVERSION_PATTERNS_RE, line)
+    if hit:
+        issues.append(_issue(line_num, "error_conversion", *hit))
+    return issues
+
+
+def _first_match(
+    table: Sequence[tuple[re.Pattern[str], str, str]], line: str
+) -> tuple[str, str] | None:
+    """Return ``(trait, recommendation)`` of the first pattern matching ``line``."""
+    for rx, trait_name, recommendation in table:
+        if rx.search(line):
+            return trait_name, recommendation
+    return None
+
+
+def _manual_combinator_issues(joined: str) -> list[dict[str, Any]]:
+    """Return manual combinator findings across the whole file text.
+
+    These patterns span lines, so they match against the joined text
+    and convert each match offset back to a 1-based line number.
+    """
+    issues: list[dict[str, Any]] = []
+    for (
+        rx,
+        lint_name,
+        replacement,
+        clippy_lint,
+    ) in BUILTIN_MANUAL_COMBINATOR_PATTERNS_RE:
+        for match in rx.finditer(joined):
+            issues.append(
+                {
+                    "line": joined[: match.start()].count("\n") + 1,
+                    "type": "manual_combinator",
+                    "trait": lint_name,
+                    "replacement": replacement,
+                    "clippy_lint": clippy_lint,
+                }
+            )
+    return issues

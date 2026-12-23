@@ -1,296 +1,99 @@
 ---
 name: proof-enforcement
 description: |
-  Enforces proof-of-work discipline and the Iron Law before completion claims.
-  IMPLEMENTATION STATUS: Enforced via SessionStart governance injection
-  and Stop hook checklist (see actual implementation below).
+  How proof-of-work and the Iron Law are checked before a completion
+  claim: which hooks run, what they look for, and the self-check a
+  session applies where no hook can reach.
 
-  The Iron Law: NO IMPLEMENTATION WITHOUT A FAILING TEST FIRST
-  This prevents "Cargo Cult TDD" where tests validate pre-conceived implementations
-  rather than driving design through uncertainty exploration.
+  The Iron Law: no implementation without a failing test first. A test
+  written after the code tends to confirm the code ("Cargo Cult TDD")
+  instead of driving the design.
 triggers:
-  - SessionStart (governance injection)
-  - Stop (completion checklist)
-priority: critical
+  - PreToolUse (tdd_bdd_gate)
+  - SessionStart (branch measurement)
+  - Stop (untested-edit reminder)
 ---
 
-# Proof Enforcement Hook
+# Proof Enforcement
 
-**Purpose:** Prevent completion claims without evidence and enforce the Iron Law for TDD compliance.
+Claude Code cannot intercept an outgoing message, so no hook can block a
+completion claim that lacks evidence. The checks below run at the points
+a hook can reach. The rest is a self-check the session applies before
+it writes "done".
 
-## Implementation Status
+## What Runs
 
-Proof-of-work and Iron Law (TDD/BDD) enforcement is implemented via multiple hooks:
+| Event | Hook | What it does |
+|-------|------|--------------|
+| PreToolUse (Write/Edit) | `imbue/hooks/tdd_bdd_gate.py` | Before an implementation file is written, checks for its test file and injects a TDD/BDD reminder when none exists |
+| SessionStart | `sanctum/hooks/post_implementation_policy.py` | Prints the branch measurement and a pointer to proof-of-work, only past 500 changed lines or with no test file touched |
+| Stop | `sanctum/hooks/verify_workflow_complete.py` | One line when the turn edited code and ran no test after the last edit; never blocks |
+| SessionStart | `imbue/hooks/session-start.sh` | Routes to `Skill(imbue:proof-of-work)` and names the Iron Law |
+| On demand | `validators/iron_law.py --git-log`, fed `git log` for the branch | Reports any implementation file committed before its test (run by `/justify`) |
+| On demand | `validators/proof_of_work.py` | Checks a report for `[E1]` references, a status line, and unsupported claim phrases |
 
-> **PreToolUse Enforcement (NEW):**
->
-> 1. **PreToolUse** - `imbue/hooks/tdd_bdd_gate.py`
->    - Fires BEFORE Write/Edit operations
->    - Checks if implementation file has corresponding test file
->    - Injects TDD/BDD reminder if tests don't exist
->    - Enforces "test first" at the point of implementation
->
-> **Completion-Time Enforcement:**
->
-> 2. **SessionStart** - `sanctum/hooks/post_implementation_policy.py`
->    - Injects proof-of-work as STEP 1 of governance protocol
->    - Includes red flags table for rationalization detection
->
-> 3. **Stop** - `sanctum/hooks/verify_workflow_complete.py`
->    - End-of-session checklist includes proof-of-work items
->    - Warns if proof-of-work was skipped
->
-> 4. **SessionStart** - `imbue/hooks/session-start.sh`
->    - Injects proof-of-work quick reference alongside scope-guard
->
-> The patterns below remain useful as **guidance for self-enforcement**.
+## Self-Check Before a Completion Claim
 
-## Completion Signal Detection (Self-Enforcement Guide)
+### Signals that a message is a completion claim
 
-### Patterns That Should Trigger Self-Validation
+- Direct: "done", "finished", "complete", "ready to use", "all set",
+  "setup is complete", "implemented", "added".
+- Implicit: "should work", "will work", "just restart", "this fixes",
+  "you can now".
+- Recommendations: "recommend", "suggest", "the best approach", "you
+  should".
 
-**Direct Completion Claims:**
-- "done", "finished", "complete", "completed"
-- "ready to use", "all set", "you're good to go"
-- "setup is complete", "configuration is done"
-- "implemented", "built", "created", "added"
+### What the claim carries
 
-**Implicit Completion Claims:**
-- "should work", "will work", "it'll work"
-- "just restart", "simply run", "all you need to do"
-- "this fixes", "this resolves", "this solves"
-- "now you can", "you can now", "you're able to"
+1. **Evidence.** `[E1]`, `[E2]` references to command output from this
+   session, or a command block followed by its result.
+2. **Tested commands.** Every command the message recommends was run,
+   and its output, errors included, is shown.
+3. **Known issues.** For a recommended approach: the version in use,
+   issues found for it, and limitations. This one is advisory.
+4. **TDD evidence.** For an implementation:
+   - `proof:iron-law-red`: the failing test output, captured before the
+     implementation.
+   - `proof:iron-law-green`: the minimal implementation passing it.
+   - `[E-TDD1]`, `[E-TDD2]`, `[E-TDD3]`: the RED, GREEN, and REFACTOR
+     commits, or the `iron_law.py --git-log` verdict for the branch.
+   - Coverage output for line, branch, and mutation gates.
+5. **Acceptance criteria.** Each criterion is listed with the evidence
+   for it and a PASS or FAIL, and the message ends with a status:
+   COMPLETE, PARTIAL, or BLOCKED.
 
-**Recommendation Patterns:**
-- "recommend", "suggest", "advise", "propose"
-- "the best approach", "the recommended way"
-- "you should", "I'd recommend"
+When TDD was not followed, the claim says so and uses the recovery in
+`skills/proof-of-work/modules/iron-law-enforcement.md` (Recovery from
+Violations): redo test-first, or retrofit the tests and record the
+commits and the revert evidence.
 
-## Validation Rules
-
-### Rule 1: Evidence Required
-
-**If message contains completion signal AND lacks evidence markers:**
-
-❌ **BLOCK MESSAGE**
-
-**Evidence markers to look for:**
-- `[E1]`, `[E2]`, etc. (evidence references)
-- `` ```bash\n<command>\n``` `` (actual command execution)
-- "Tested with:", "Verified by:", "Evidence:"
-- "✅ PASS / ❌ FAIL" (test results)
-
-**Enforcement:**
-```
-⚠️ PROOF-OF-WORK VIOLATION DETECTED
-
-Message contains completion claim but lacks evidence.
-
-Completion signal: "setup is complete"
-Missing: Evidence references, command outputs, test results
-
-REQUIRED BEFORE SENDING:
-1. Invoke Skill(imbue:proof-of-work)
-2. Run validation protocol for this scenario
-3. Capture evidence with references
-4. Update message with proof
-
-DO NOT SEND MESSAGE WITHOUT EVIDENCE.
-```
-
----
-
-### Rule 2: Test Commands Required
-
-**If message recommends commands/scripts AND hasn't run them:**
-
-❌ **BLOCK MESSAGE**
-
-**Test for:**
-- Are there `bash` code blocks with commands?
-- Is there output showing these commands were run?
-- Are there error cases handled?
-
-**Enforcement:**
-```
-⚠️ UNTESTED COMMANDS DETECTED
-
-Message contains command recommendations but no evidence they were tested.
-
-Commands found:
-- `npm install -g cclsp`
-- `export ENABLE_LSP_TOOL=1`
-
-REQUIRED:
-1. Run each command in test environment
-2. Capture actual output
-3. Document any errors or warnings
-4. Verify expected behavior
-
-Example:
-[E1] Testing installation:
-$ npm install -g cclsp
-<actual output>
-Result: ✅ Installed successfully
-```
-
----
-
-### Rule 3: Known Issues Research
-
-**If message recommends approach AND hasn't researched issues:**
-
-⚠️ **WARNING** (not blocking, but strongly recommended)
-
-**Check for:**
-- Web search results cited
-- GitHub issues referenced
-- Version compatibility mentioned
-- Known limitations documented
-
-**Enforcement:**
-```
-⚠️ INSUFFICIENT RESEARCH DETECTED
-
-Message recommends solution but doesn't cite known issues research.
-
-Recommendation: "Use cclsp MCP server for LSP"
-
-RECOMMENDED:
-1. Search for known bugs in this approach
-2. Check GitHub issues for project + version
-3. Verify version compatibility
-4. Document any limitations found
-
-Example:
-[E3] Known issues research:
-$ <web search: "claude code cclsp issues 2.0.76">
-Found: Issue #14803 - LSP broken in 2.0.69-2.0.76
-Impact: Blocks recommended approach
-```
-
----
-
-### Rule 4: Iron Law TDD Compliance
-
-**If message claims implementation complete AND lacks TDD evidence:**
-
-❌ **BLOCK MESSAGE**
-
-**Check for Iron Law compliance:**
-- Is there evidence of a failing test BEFORE implementation?
-- Did the test drive the design, or was design pre-planned?
-- Are there RED/GREEN/REFACTOR commits in git history?
-
-**Evidence markers to look for:**
-- `proof:iron-law-red` - Failing test evidence
-- `proof:iron-law-green` - Minimal implementation evidence
-- `[E-TDD1]`, `[E-TDD2]`, `[E-TDD3]` - TDD phase evidence
-- Git commit references showing test-before-implementation
-
-**Enforcement:**
-```
-IRON LAW VIOLATION DETECTED
-
-Message claims implementation complete but lacks TDD evidence.
-
-Missing:
-- No evidence of failing test BEFORE implementation
-- No RED/GREEN/REFACTOR commit pattern
-- No coverage gate evidence
-
-REQUIRED:
-1. Show evidence of failing test written FIRST
-2. Show minimal implementation to pass test
-3. Show refactoring with tests still green
-4. Include coverage evidence (line/branch/mutation)
-
-If TDD was NOT followed:
-- Acknowledge the violation
-- Explain what rationalization led to it
-- Add comprehensive tests retroactively
-- Update configuration to prevent future violations
-```
-
----
-
-### Rule 5: Acceptance Criteria Defined
-
-**If message claims "done" AND lacks acceptance criteria:**
-
-❌ **BLOCK MESSAGE**
-
-**Required format:**
 ```markdown
 ## Acceptance Criteria
 - [ ] Criterion 1
 - [ ] Criterion 2
 
 ## Test Evidence
-- Criterion 1: [E1] → ✅ PASS
-- Criterion 2: [E2] → ❌ FAIL
+- Criterion 1: [E1] PASS
+- Criterion 2: [E2] FAIL
 
 ## Status
-❌ BLOCKED / ⚠️ PARTIAL / ✅ COMPLETE
+BLOCKED / PARTIAL / COMPLETE
 ```
 
-**Enforcement:**
-```
-⚠️ MISSING ACCEPTANCE CRITERIA
+### Messages that need none of this
 
-Message claims completion but doesn't define success criteria.
-
-Claim: "LSP setup is complete"
-
-REQUIRED:
-1. Define testable acceptance criteria
-2. Test each criterion
-3. Provide evidence for each
-4. Report status (COMPLETE/PARTIAL/BLOCKED)
-
-Use Skill(imbue:proof-of-work) acceptance-criteria template.
-```
-
----
-
-## Actual Enforcement Mechanism
-
-> **NOTE**: Claude Code cannot intercept outgoing messages. Enforcement works via:
->
-> 1. **SessionStart Injection** - Governance policy reminds about proof-of-work
-> 2. **Stop Hook Checklist** - End-of-session reminder if proof-of-work was skipped
-> 3. **Self-Enforcement** - Claude recognizes completion patterns and self-validates
-
-**Self-enforcement triggers when Claude detects:**
-
-1. **Completion claim patterns** in the response being composed
-2. **Lack of evidence markers** (`[E1]`, `[E2]`, test results)
-3. **Self-invoke:** `Skill(imbue:proof-of-work)` before claiming completion
-4. **Capture evidence** and report status before proceeding
-
-## Exemptions
-
-**These message types bypass proof-enforcement:**
-
-1. **Questions** - Asking for clarification
-   - "What version of Claude Code are you using?"
-   - "Can you show me your .mcp.json file?"
-
-2. **In-Progress Updates** - Explicit work-in-progress
-   - "Working on this now..."
-   - "In progress: testing configuration..."
-   - "Still investigating..."
-
-3. **Exploratory Analysis** - Presenting findings, not claiming completion
-   - "Found these potential issues..."
-   - "Analysis shows..."
-   - "Evidence suggests..." (when used for analysis, not completion)
-
-4. **Explicit User Request** - User explicitly waives proof
-   - User: "Skip validation, just give me your best guess"
-   - Note: Should still warn user, but can proceed
+1. Questions asking for clarification.
+2. Explicit progress updates ("in progress: testing configuration").
+3. Analysis that reports findings without claiming completion.
+4. A user who asked for a best guess without validation. Say that it is
+   unvalidated.
 
 ## Detection Logic
+
+The same rules as code, for a hook or a review script that has the
+message text. `validators/proof_of_work.py` checks the related
+contract on a finished report: evidence count, status line, and
+unsupported claim phrases.
 
 ```python
 def requires_proof_of_work(message: str) -> bool:
@@ -334,7 +137,7 @@ def requires_proof_of_work(message: str) -> bool:
     evidence_patterns = [
         r"\[E\d+\]",  # Evidence references
         r"```bash\n.*\n```.*\nResult:",  # Command with result
-        r"✅ (PASS|COMPLETE)|❌ (FAIL|BLOCKED)",  # Test results
+        r"(Result|Status):\s*(PASS|COMPLETE|FAIL|BLOCKED|PARTIAL)\b",  # Verdicts
         r"(Tested|Verified|Evidence):",  # Explicit markers
     ]
 
@@ -343,110 +146,36 @@ def requires_proof_of_work(message: str) -> bool:
         for pattern in evidence_patterns
     )
 
-    if not has_evidence:
-        return True  # Completion claim WITHOUT evidence = violation
-
-    return False  # Has evidence, validation passed
+    return not has_evidence  # A completion claim without evidence
 ```
 
-## Integration with Other Hooks
+## Example
 
-**Coordinates with:**
+A message drafted as:
 
-- `scope-guard-integration.md` - Handles feature evaluation
-- `imbue:proof-of-work` - Handles evidence format
-- `superpowers:using-superpowers` - Works within skill system
+> "I've configured LSP for you. The .cclsp.json file is set up correctly
+> and cclsp is in your MCP config. Just restart Claude Code and the LSP
+> tools will be available."
 
-**Execution order:**
-1. `scope-guard` (before implementation) - SessionStart injection
-2. Implementation work
-3. `proof-of-work` (self-invoke before completion claim)
-4. Completion with evidence
+carries four completion signals ("configured", "set up correctly",
+"just restart", "will be available") and no evidence. After running the
+validation it reads:
 
-## Configuration
-
-**Enforcement is automatic** when imbue and sanctum plugins are installed:
-
-1. **Governance injection**: `sanctum/hooks/post_implementation_policy.py`
-   - Proof-of-work is Step 1 of the mandatory protocol
-   - Includes red flags table for rationalization detection
-
-2. **Stop checklist**: `sanctum/hooks/verify_workflow_complete.py`
-   - End-of-session reminder includes proof-of-work items
-
-3. **Session reminder**: `imbue/hooks/session-start.sh`
-   - Proof-of-work quick reference alongside scope-guard
-
-**Disable via environment variable:**
-```bash
-# Skip proof-of-work enforcement (not recommended)
-export PROOF_OF_WORK_DISABLE=1
-```
-
-## Metrics
-
-**Track violations to improve discipline:**
-
-```markdown
-## Proof-of-Work Violations Log
-
-| Date | Violation Type | Message | Resolution |
-|------|---------------|---------|------------|
-| 2025-12-31 | Missing evidence | "LSP is configured, restart to use" | Added testing evidence [E1-E5] |
-| 2025-12-31 | Untested commands | "Run `npm install cclsp`" | Tested command, found issue |
-```
-
-## Example: Full Enforcement Flow
-
-**Attempted message:**
-> "I've configured LSP for you. The .cclsp.json file is set up correctly and cclsp is in your MCP config. Just restart Claude Code and the LSP tools will be available."
-
-**Hook detection:**
-```
-⚠️ PROOF-OF-WORK VIOLATION DETECTED
-
-Completion signals found:
-- "configured LSP for you"
-- "set up correctly"
-- "just restart"
-- "will be available"
-
-Evidence markers found: NONE
-
-BLOCKING MESSAGE - INSUFFICIENT EVIDENCE
-```
-
-**Auto-invoke:**
-```
-Invoking Skill(imbue:proof-of-work)...
-
-Validation protocol: Configuration Validation
-Required steps:
-1. Test cclsp starts
-2. Verify language servers connect
-3. Confirm LSP tools exposed
-4. Research known issues
-```
-
-**After validation:**
-> "I attempted to validate your LSP configuration and discovered a critical issue:
->
 > [E1] Testing cclsp startup:
+>
 > ```bash
 > $ CCLSP_CONFIG_PATH=config.json npx cclsp@latest
 > # Output shows language servers timeout
 > ```
-> Result: ⚠️ Starts but servers don't initialize
 >
-> [E2] Research of known issues:
-> Web search found Issue #14803: LSP broken in Claude Code 2.0.69-2.0.76
-> Source: https://github.com/anthropics/claude-code/issues/14803
+> Result: starts, but the servers do not initialize.
 >
-> ## Status
-> ❌ BLOCKED - Cannot claim LSP is ready due to version bug
+> [E2] Known issues: Issue #14803, LSP broken in Claude Code
+> 2.0.69-2.0.76.
 >
-> ## Options
-> 1. Downgrade to Claude Code 2.0.67 (proven working)
-> 2. Wait for fix in future release"
+> Status: BLOCKED. Options: downgrade to 2.0.67, or wait for a fix.
 
-**Result:** Message now contains evidence and accurate status. ✅ Allowed to send.
+## Related
+
+- `scope-guard-integration.md`: feature evaluation before implementation
+- `Skill(imbue:proof-of-work)`: the evidence format and validation steps

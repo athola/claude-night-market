@@ -113,3 +113,19 @@ class TestBuildSessionContext:
         """When enabled but nothing qualifies, returns None (stay quiet)."""
         empty = {"entries": {}, "hashes": {}}
         assert build_session_context(empty, enabled=True) is None
+
+
+def test_one_malformed_entry_does_not_hide_the_rest() -> None:
+    """A bad score or a non-object entry is skipped, not fatal."""
+    index = {
+        "entries": {
+            "good": {"importance_score": 98, "title": "Good"},
+            "text": {"importance_score": "high"},
+            "none": {"importance_score": None},
+            "list": {"importance_score": [1]},
+            "row": "not an entry",
+            "float": {"importance_score": "97.5", "title": "Float"},
+        }
+    }
+    keys = [e["key"] for e in select_surfaced_entries(index, min_importance=90)]
+    assert keys == ["good", "float"]

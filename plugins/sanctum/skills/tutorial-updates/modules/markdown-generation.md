@@ -31,7 +31,7 @@ Type "cargo install skrills"
 
 ### Template Structure
 
-```markdown
+````markdown
 # {Tutorial Title}
 
 {Description from @description}
@@ -65,11 +65,11 @@ Type "cargo install skrills"
 
 - Link to related tutorial 1
 - Link to related tutorial 2
-```
+````
 
 ### Example Output
 
-```markdown
+````markdown
 # Quickstart
 
 Install, validate, analyze, and serve in under a minute.
@@ -119,13 +119,13 @@ skrills serve
 
 - [Sync Workflow](./sync.md) - Bidirectional sync between Claude Code and Codex CLI
 - [MCP Integration](./mcp.md) - Use skrills as an MCP server
-```
+````
 
 ## Technical Book Format
 
 ### Template Structure
 
-```markdown
+````markdown
 # {Tutorial Title}
 
 {Extended description}
@@ -164,11 +164,11 @@ skrills serve
 
 - Internal link 1
 - External reference 1
-```
+````
 
 ### Example Output
 
-```markdown
+````markdown
 # Quickstart
 
 This guide walks through the complete skrills workflow: installation, validation, analysis, and serving skills via MCP.
@@ -245,7 +245,7 @@ The server listens on the default MCP port and responds to tool invocations from
 - [Sync Workflow](./sync.md) - Bidirectional synchronization between skill repositories
 - [MCP Integration](./mcp.md) - Advanced MCP server configuration
 - [Skill Debugging](./skill-debug.md) - Troubleshooting skill loading issues
-```
+````
 
 ## GIF Embedding
 

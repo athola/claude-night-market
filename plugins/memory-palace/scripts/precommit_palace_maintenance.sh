@@ -18,10 +18,11 @@
 # persists on real change (vitality), so this hook is recoverable and
 # sub-second when there is nothing to do.
 #
-# The drain then has to have worked, so the hook ends on a gate: zero
-# pending entries in the local index, or the commit is blocked. The
-# index is gitignored state (#1067), so pre-commit leaves it in place
-# and the drain sees every capture. It is not re-staged.
+# The hook ends by reporting what the drain held back, in this index and
+# in each installed palace's. It reports and does not block: the
+# installed index is personal capture state a commit should not wait on.
+# The index is gitignored state (#1067), so pre-commit leaves it in
+# place and the drain sees every capture. It is not re-staged.
 
 set -euo pipefail
 
@@ -80,6 +81,16 @@ hash_of() {
   if [ -f "${1}" ]; then git hash-object "${1}"; else printf 'absent\n'; fi
 }
 
+# True when the vitality ledger holds at least one entry. The script
+# writes an empty ledger as the flow mapping `entries: {}`.
+ledger_has_entries() {
+  [ -f "${1}" ] || return 1
+  if grep -q '^entries: {}' "${1}"; then
+    return 1
+  fi
+  return 0
+}
+
 run_maintenance() {
   (
     cd "${PLUGIN_DIR}"
@@ -91,7 +102,11 @@ run_maintenance() {
       uv run --quiet python scripts/memory_palace_cli.py index retitle --apply --top 0 \
         >/dev/null
     fi
-    uv run --quiet python scripts/update_vitality_scores.py >/dev/null
+    # An empty ledger has nothing to decay, and the script would only
+    # report so. Starting uv and Python to learn it cost every commit.
+    if ledger_has_entries "data/indexes/vitality-scores.yaml"; then
+      uv run --quiet python scripts/update_vitality_scores.py >/dev/null
+    fi
   )
 }
 
@@ -137,9 +152,8 @@ main() {
     1) log "[memory-palace] maintenance applied; curated artifacts re-staged." ;;
   esac
 
-  # The drain above resolves everything it can. This asserts the result
-  # and blocks the commit on whatever it held back. Exits nonzero under `set -e`, which is the
-  # block.
+  # The drain above resolves everything it can. This reports what it
+  # held back and exits 0. Pass --strict to make a backlog fail the hook.
   (
     cd "${PLUGIN_DIR}"
     uv run --quiet python scripts/check_capture_index_drained.py

@@ -106,6 +106,21 @@ class TestKeywordIndexer:
         # "gradient descent" appears in the content
         assert "gradient" in keywords or "descent" in keywords
 
+    def test_non_string_metadata_does_not_abort_the_build(
+        self, temp_corpus_dir, temp_index_dir
+    ) -> None:
+        """A YAML year tag or a numeric palace is indexed, not a crash."""
+        (temp_corpus_dir / "release.md").write_text(
+            "---\ntitle: Release notes\ntags: [2024, python]\n"
+            "palace: 2024\ndistrict: 7\n---\n# Heading\n"
+        )
+        indexer = KeywordIndexer(
+            corpus_dir=str(temp_corpus_dir), index_dir=str(temp_index_dir)
+        )
+        keywords = indexer.extract_keywords(temp_corpus_dir / "release.md")
+        assert {"2024", "python"} <= set(keywords)
+        indexer.build_index(save=False)
+
     def test_build_index(self, temp_corpus_dir, temp_index_dir) -> None:
         """Test building the full keyword index."""
         indexer = KeywordIndexer(

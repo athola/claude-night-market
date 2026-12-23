@@ -178,6 +178,7 @@ class TestMain:
         review = tmp_path / "pr-417-review.md"
         review.write_text(SAMPLE_REVIEW)
         monkeypatch.setattr(sys, "argv", ["post_review_insights.py", str(review)])
+        monkeypatch.setenv("ABSTRACT_GITHUB_POSTING", "1")
 
         with patch("post_review_insights.post_findings") as mock_post:
             mock_post.return_value = ["https://example.com/d/1"]
@@ -187,6 +188,28 @@ class TestMain:
             mock_post.assert_called_once()
             posted_findings = mock_post.call_args[0][0]
             assert len(posted_findings) == 4  # 2 blockers + 2 non-blocking
+
+    @pytest.mark.unit
+    def test_main_does_not_post_without_opt_in(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture,
+    ) -> None:
+        """Without ABSTRACT_GITHUB_POSTING=1 the findings print, unposted."""
+        review = tmp_path / "pr-417-review.md"
+        review.write_text(SAMPLE_REVIEW)
+        monkeypatch.setattr(sys, "argv", ["post_review_insights.py", str(review)])
+        monkeypatch.delenv("ABSTRACT_GITHUB_POSTING", raising=False)
+
+        with patch("post_review_insights.post_findings") as mock_post:
+            with pytest.raises(SystemExit) as exc:
+                main()
+            assert exc.value.code == 0
+            mock_post.assert_not_called()
+        out = capsys.readouterr()
+        assert len(out.out.strip().splitlines()) == 4
+        assert "ABSTRACT_GITHUB_POSTING=1" in out.err
 
     @pytest.mark.unit
     def test_main_missing_file_exits_nonzero(

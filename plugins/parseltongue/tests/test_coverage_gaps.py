@@ -120,12 +120,6 @@ class TestTestingGuideCoverageGaps:
         "method,code,path,expected",
         [
             (
-                "analyze_test_structure",
-                "class TestX:\n    def test_a(self):\n        assert True\n",
-                ("test_structure", "test_classes"),
-                ["TestX"],
-            ),
-            (
                 "identify_anti_patterns",
                 "def test_a():\n    pass\n",
                 ("anti_patterns", "no_assertions"),
@@ -156,12 +150,6 @@ class TestTestingGuideCoverageGaps:
                 '@pytest.fixture\ndef user():\n    return User("name")',
             ),
             (
-                "analyze_mock_usage",
-                "m = Mock()\n",
-                ("mock_analysis", "mock_objects"),
-                ["m"],
-            ),
-            (
                 "recommend_test_types",
                 "user/models.py # user model\n",
                 ("test_recommendations", "unit_tests", "user_models_test"),
@@ -172,12 +160,6 @@ class TestTestingGuideCoverageGaps:
                 "async def test_a():\n    pass\n",
                 ("async_validation", "async_test_count"),
                 1,
-            ),
-            (
-                "analyze_test_performance",
-                "time.sleep(1)\n",
-                ("performance_analysis", "issues", "time_sleep"),
-                True,
             ),
             (
                 "recommend_testing_tools",

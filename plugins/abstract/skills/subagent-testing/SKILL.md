@@ -13,6 +13,7 @@ token_budget: 30
 progressive_loading: true
 modules:
 - modules/testing-patterns.md
+- modules/test-records-and-automation.md
 ---
 # Subagent Testing - TDD for Skills
 
@@ -78,6 +79,8 @@ For complete testing patterns, examples, and templates:
 - **[Testing Patterns](modules/testing-patterns.md)** - Full TDD methodology
 - **[Test Examples](modules/testing-patterns.md)** - Baseline, with-skill, rationalization tests
 - **[Analysis Templates](modules/testing-patterns.md)** - Scoring and comparison frameworks
+- **[Test Records and Automation](modules/test-records-and-automation.md)** -
+  run record template, automation tools, practices and pitfalls
 
 ## Success Criteria
 

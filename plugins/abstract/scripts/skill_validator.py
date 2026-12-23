@@ -200,12 +200,15 @@ class SkillValidator:
 
         try:
             frontmatter = yaml.safe_load(yaml_text)
-            return frontmatter, body
         except yaml.YAMLError as e:
             self.result.add_error(f"YAML parsing failed: {e}")
             return None, body
+        if frontmatter is not None and not isinstance(frontmatter, dict):
+            self.result.add_error("Frontmatter must be a YAML mapping")
+            return None, body
+        return frontmatter, body
 
-    def _validate_frontmatter(self, fm: dict) -> None:  # noqa: PLR0912 - validates many distinct frontmatter fields
+    def _validate_frontmatter(self, fm: dict) -> None:
         """Validate YAML frontmatter fields."""
         # Required fields
         required = [
@@ -229,32 +232,38 @@ class SkillValidator:
             self._validate_description(fm["description"])
 
         # Category validation
-        if "category" in fm:
-            if not isinstance(fm["category"], str) or not fm["category"].strip():
-                self.result.add_error("Category must be non-empty string")
+        if "category" in fm and (
+            not isinstance(fm["category"], str) or not fm["category"].strip()
+        ):
+            self.result.add_error("Category must be non-empty string")
 
-        # Tags validation
         if "tags" in fm:
-            if not isinstance(fm["tags"], list):
-                self.result.add_error("Tags must be a list")
-            elif len(fm["tags"]) == 0:
-                self.result.add_warning("No tags specified (affects discoverability)")
+            self._validate_tags(fm["tags"])
 
-        # Estimated tokens validation
         if "estimated_tokens" in fm:
-            if not isinstance(fm["estimated_tokens"], int):
-                self.result.add_error("estimated_tokens must be an integer")
-            elif fm["estimated_tokens"] <= 0:
-                self.result.add_error("estimated_tokens must be positive")
-            elif fm["estimated_tokens"] > MAX_ESTIMATED_TOKENS:
-                self.result.add_warning(
-                    f"estimated_tokens very high ({fm['estimated_tokens']}). "
-                    "Consider modularization.",
-                )
+            self._validate_estimated_tokens(fm["estimated_tokens"])
 
         # Dependencies (optional but validate if present)
         if "dependencies" in fm and not isinstance(fm["dependencies"], list):
             self.result.add_error("dependencies must be a list")
+
+    def _validate_tags(self, tags: object) -> None:
+        """Validate the tags field."""
+        if not isinstance(tags, list):
+            self.result.add_error("Tags must be a list")
+        elif len(tags) == 0:
+            self.result.add_warning("No tags specified (affects discoverability)")
+
+    def _validate_estimated_tokens(self, tokens: object) -> None:
+        """Validate the estimated_tokens field."""
+        if not isinstance(tokens, int):
+            self.result.add_error("estimated_tokens must be an integer")
+        elif tokens <= 0:
+            self.result.add_error("estimated_tokens must be positive")
+        elif tokens > MAX_ESTIMATED_TOKENS:
+            self.result.add_warning(
+                f"estimated_tokens very high ({tokens}). Consider modularization.",
+            )
 
     def _validate_name(self, name: str) -> None:
         """Validate skill name."""

@@ -45,6 +45,15 @@ _WRAPPERS: dict[str, tuple[frozenset[str], int]] = {
     "nice": (frozenset(("-n", "--adjustment")), 0),
     "timeout": (frozenset(("-s", "-k", "--signal", "--kill-after")), 1),
     "xargs": (frozenset(("-a", "-d", "-E", "-I", "-L", "-n", "-P", "-s")), 0),
+    "setsid": (frozenset(), 0),
+    "flock": (
+        frozenset(("-w", "-E", "--wait", "--timeout", "--conflict-exit-code")),
+        1,
+    ),
+    "ionice": (frozenset(("-c", "-n", "-p", "--class", "--classdata")), 0),
+    "stdbuf": (frozenset(("-i", "-o", "-e", "--input", "--output", "--error")), 0),
+    "watch": (frozenset(("-n", "--interval")), 0),
+    "busybox": (frozenset(), 0),
     "sudo": (
         frozenset(
             ("-u", "-g", "-C", "-D", "-h", "-p", "-r", "-t", "-U", "-T", "-R")
@@ -55,7 +64,8 @@ _WRAPPERS: dict[str, tuple[frozenset[str], int]] = {
     ),
 }
 _GIT_VALUE_OPTIONS = frozenset(("-C", "-c", "--git-dir", "--work-tree", "--namespace"))
-_SHELLS = frozenset(("sh", "bash", "zsh", "dash", "ksh"))
+# ash and hush are the shells busybox runs as `busybox ash -c '...'`.
+_SHELLS = frozenset(("sh", "bash", "zsh", "dash", "ksh", "ash", "hush"))
 _SHELL_VALUE_OPTIONS = frozenset(("-o", "+o", "-O", "+O", "--rcfile", "--init-file"))
 _UNQUOTE_RE = re.compile(r"""'([^']*)'|"((?:\\.|[^"\\])*)"|\\(.)|(.)""", re.DOTALL)
 # `bash -c "bash -c '...'"` nests; deeper than this is not a real command.
@@ -99,6 +109,76 @@ def _shell_script(words: list[str], index: int) -> str | None:
     return None
 
 
+def _takes_value(word: str, value_options: frozenset[str]) -> bool:
+    """Return True if this option word consumes the next word.
+
+    Short options bundle the way getopt reads them: ``-nw 5`` is
+    ``-n -w 5``, but in ``-wE`` and ``-w5`` the ``-w`` takes the rest of
+    the word as its value. So the first letter that takes a value
+    consumes the next word only when nothing follows it in the bundle.
+    """
+    if word in value_options:
+        return True
+    if word.startswith("--") or not word.startswith("-"):
+        return False
+    letters = word[1:]
+    for position, letter in enumerate(letters):
+        if f"-{letter}" in value_options:
+            return position == len(letters) - 1
+    return False
+
+
+# ``-x`` anywhere in a bundle before ``-n``, which takes the rest as its value,
+# or any prefix getopt accepts for ``--exec``.
+_WATCH_EXEC_RE = re.compile(r"-[^-nx]*x|--exe?c?$")
+
+
+def _wrapper_script(wrapper: str, words: list[str], index: int) -> str | None:
+    """Return the shell script a wrapper runs from a string, or None.
+
+    ``flock FILE -c 'git commit'`` and ``watch 'git commit'`` pass the
+    command as one word that the wrapper hands to ``sh -c``, so it has to
+    be read as a script, not skipped as an operand.
+    """
+    rest = words[index + 1 :]
+    if wrapper == "flock":
+        # flock [options] FILE -c SCRIPT, where -c may also sit among the
+        # options. Anything after the lock file that is not -c is argv.
+        value_options = _WRAPPERS["flock"][0]
+        position, script = 0, None
+        while position < len(rest) and rest[position].startswith("-"):
+            if rest[position] in ("-c", "--command") and position + 1 < len(rest):
+                script = rest[position + 1]
+                position += 2
+                continue
+            position += 2 if _takes_value(rest[position], value_options) else 1
+        position += 1  # the lock file
+        if (
+            script is None
+            and position + 1 < len(rest)
+            and rest[position] in ("-c", "--command")
+        ):
+            script = rest[position + 1]
+        if script is None:
+            # An option this parser does not know can shift the walk, so
+            # any -c still yields a candidate. The caller reads the argv
+            # too, so a wrong candidate cannot hide a commit.
+            for found, word in enumerate(rest[:-1]):
+                if word in ("-c", "--command"):
+                    script = rest[found + 1]
+                    break
+        return _unquote(script) if script is not None else None
+    if wrapper == "watch":
+        value_options = _WRAPPERS["watch"][0]
+        position = 0
+        while position < len(rest) and rest[position].startswith("-"):
+            if _WATCH_EXEC_RE.match(rest[position]):
+                return None  # runs argv directly, no shell
+            position += 2 if _takes_value(rest[position], value_options) else 1
+        return " ".join(_unquote(word) for word in rest[position:]) or None
+    return None
+
+
 def _segment_commits(segment: str, depth: int = 0) -> bool:
     """Return True if this one shell segment runs git commit.
 
@@ -117,10 +197,21 @@ def _segment_commits(segment: str, depth: int = 0) -> bool:
         wrapper = word.rsplit("/", 1)[-1]  # /usr/bin/env is env
         if wrapper not in _WRAPPERS:
             break
+        script = (
+            _wrapper_script(wrapper, words, index)
+            if depth < _MAX_SCRIPT_DEPTH
+            else None
+        )
+        # A misread script must not hide the argv, so check both ways. For
+        # watch the argv is the script's own words, already read.
+        if script is not None:
+            commits = _commits_anywhere(script, depth + 1)
+            if commits or wrapper == "watch":
+                return commits
         value_options, operands = _WRAPPERS[wrapper]
         index += 1
         while index < len(words) and words[index].startswith("-"):
-            index += 2 if words[index] in value_options else 1
+            index += 2 if _takes_value(words[index], value_options) else 1
         index += operands
     else:
         return False

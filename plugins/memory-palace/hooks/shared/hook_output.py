@@ -52,7 +52,9 @@ def build_hook_output(
         output["permissionDecision"] = permission
     if permission == "deny":
         output["permissionDecisionReason"] = (
-            "cache_only mode: local knowledge available"
+            "cache_only mode: web blocked, matching local knowledge attached"
+            if decision.cached_entries
+            else "cache_only mode: web blocked, no matching local knowledge"
         )
     if decision.intake_payload:
         output["intakeFlagPayload"] = decision.intake_payload.to_dict()
@@ -71,7 +73,9 @@ def build_response_parts(
         parts.append("\n--- Relevant Cached Knowledge ---")
         for entry in decision.cached_entries:
             parts.append(format_entry_fn(entry))
-    if decision.delta_reasoning:
+    # The intake rationale explains a hit. On a miss it is bookkeeping
+    # that the intake queue already records.
+    if decision.delta_reasoning and parts:
         parts.append(f"[Memory Palace Intake] {decision.delta_reasoning}")
     return parts
 
@@ -85,11 +89,10 @@ def build_hook_payload(
         return {
             "hookSpecificOutput": build_hook_output("deny", response_parts, decision)
         }
-    if (
-        decision.action == "augment"
-        or decision.should_flag_for_intake
-        or response_parts
-    ):
+    # Context only: a flag for intake with nothing to say is queued by
+    # queue_for_intake and prints nothing, so a miss costs the session no
+    # tokens.
+    if response_parts:
         return {"hookSpecificOutput": build_hook_output(None, response_parts, decision)}
     return None
 
@@ -124,7 +127,7 @@ def queue_for_intake(
             f.write(json.dumps(queue_entry) + "\n")
     except TimeoutError:  # an OSError, so caught before the I/O handler
         logger.warning("research_interceptor: intake queue busy; entry not queued")
-    except (PermissionError, OSError) as e:
+    except OSError as e:
         logger.error(
             "research_interceptor: Failed to queue intake entry (I/O error): %s", e
         )

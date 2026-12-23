@@ -5,7 +5,7 @@ from __future__ import annotations
 import ast
 import subprocess
 from types import SimpleNamespace
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 
 import pytest
 from pr_blast_radius import main as blast_radius_main
@@ -13,9 +13,7 @@ from pr_blast_radius import main as blast_radius_main
 from gauntlet.graph import GraphStore
 from pensive.harden import detectors_python
 from pensive.harden.scanner import scan_directory
-from pensive.skills.test_review import TestReviewSkill
 from pensive.skills.tiered_audit import EscalationFlag, Tier1Results
-from pensive.utils.severity_mapper import categorize
 
 
 class TestEscalationTargets:
@@ -36,45 +34,6 @@ class TestEscalationTargets:
         )
 
         assert results.escalation_targets() == ["pkg/mod"]
-
-
-class TestBddStepGrouping:
-    """A scenario missing one step keyword must not drop the others."""
-
-    @pytest.mark.unit
-    def test_unequal_step_counts_keep_every_given_and_then(self) -> None:
-        content = (
-            "@given('a cart')\n"
-            "@when('it is priced')\n"
-            "@then('total is 5')\n"
-            "@given('an empty cart')\n"
-            "@then('total is 0')\n"
-        )
-        context = Mock()
-        context.get_file_content.return_value = content
-
-        analysis = TestReviewSkill().analyze_bdd_patterns(context, "test_cart.py")
-
-        steps = analysis["given_when_then"]
-        assert [s["given"] for s in steps] == ["a cart", "an empty cart"]
-        assert [s["then"] for s in steps] == ["total is 5", "total is 0"]
-
-
-class TestSeverityNeverDowngrades:
-    """A description keyword may raise a type's severity but never lower it."""
-
-    @pytest.mark.unit
-    def test_high_keyword_does_not_lower_a_critical_type(self) -> None:
-        [issue] = categorize(
-            [
-                {
-                    "type": "sql_injection",
-                    "issue": "user input reaches a high-traffic query",
-                }
-            ]
-        )
-
-        assert issue["severity"] == "critical"
 
 
 class TestHardenScanSurvivesNonUtf8Sources:

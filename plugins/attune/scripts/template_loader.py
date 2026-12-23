@@ -55,23 +55,6 @@ class TemplateLoader:
 
         return paths
 
-    def find_template(self, template_name: str) -> Path | None:
-        """Find template file in search paths.
-
-        Args:
-            template_name: Name of template file (e.g., "Makefile.template")
-
-        Returns:
-            Path to template file, or None if not found
-
-        """
-        for search_path in self.search_paths:
-            template_path = search_path / template_name
-            if template_path.exists():
-                return template_path
-
-        return None
-
     def get_all_templates(self) -> list[Path]:
         """Get all template files from search paths.
 

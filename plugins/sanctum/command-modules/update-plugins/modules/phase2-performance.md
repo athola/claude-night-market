@@ -20,7 +20,6 @@ Look for:
 
 - Unstable skills (stability_gap > 0.3)
 - Recent failure patterns
-- Performance degradation trends
 - Low success rates (< 80%)
 
 ## Step 2: Surface Recent Failures
@@ -28,7 +27,7 @@ Look for:
 Query skill execution logs for failures:
 
 ```bash
-/skill-logs --plugin <plugin-name> --failures-only --last 7d
+/pensive:skill-history --plugin <plugin-name> --failures-only --last 7d
 ```
 
 Extract:

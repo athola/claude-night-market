@@ -2,7 +2,8 @@
 
 ## Overview
 
-The integration testing framework validates skills work correctly with Claude Agent SDK features, tool integrations, and context management patterns. This module provides detailed testing strategies for validating skill functionality in real-world usage scenarios.
+This module tests that a skill works with Claude Agent SDK features, its
+tool integrations, and context management, in realistic usage.
 
 ## Testing Categories
 
@@ -218,11 +219,8 @@ python3 scripts/skills_auditor.py skills/ --format json --output results.json
 
 ### Integration with CI/CD
 
-```yaml
-- name: Skill compliance
-  working-directory: plugins/abstract
-  run: uv run abstract-skills check skills/
-```
+The compliance gate and the CI steps are under Continuous Integration
+in the integration module listed in `SKILL.md`.
 
 ## Best Practices
 
@@ -265,7 +263,6 @@ Use Claude Code subagents for specialized testing:
 def test_with_specialist_agents(skill_path: str) -> Dict:
     """Deploy specialist subagents for detailed testing"""
     specialists = {
-        "performance": "agents-network-engineer",
         "debugging": "superpowers:systematic-debugging",
         "documentation": "elements-of-style:writing-clearly-and-concisely",
     }
@@ -279,21 +276,6 @@ def test_with_specialist_agents(skill_path: str) -> Dict:
 
 ### Performance Testing
 
-```python
-def test_performance_characteristics(skill_path: str) -> PerformanceResults:
-    """Test skill performance under load"""
-    results = PerformanceResults()
-
-    # Load time testing
-    start = time.time()
-    load_skill(skill_path)
-    results.load_time = time.time() - start
-
-    # Memory usage
-    results.memory_usage = measure_memory_usage(skill_path)
-
-    # Token efficiency
-    results.token_efficiency = calculate_token_efficiency(skill_path)
-
-    return results
-```
+Load time, memory use and token efficiency are covered by the
+performance-benchmarking module listed in `SKILL.md`, which carries the
+benchmark classes and the regression check.

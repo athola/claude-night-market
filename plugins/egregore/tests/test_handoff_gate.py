@@ -1000,6 +1000,15 @@ class TestWorkDestroyingGitCommandsAreRefused:
             "git branch -C old main",
             "git branch -m -f old main",
             "git branch --move --force old main",
+            "git switch -f main",
+            "git switch --force main",
+            "git switch --discard-changes main",
+            "git switch -C main",
+            "git switch --force-create main",
+            "git switch -fc feature",
+            "git worktree remove --force ../wt",
+            "git worktree remove -f ../wt",
+            "git worktree remove ../wt -ff",
             "git --config-env=alias.p=PUSHF p",
             "git --config-env core.hooksPath=HOOKS commit -m x",
         ],
@@ -1019,6 +1028,12 @@ class TestWorkDestroyingGitCommandsAreRefused:
         [
             "git checkout -b feature",
             "git checkout main",
+            "git switch main",
+            "git switch -c feature",
+            "git switch -cfix",
+            "git switch --detach main",
+            "git worktree remove ../wt",
+            "git worktree list",
             "git restore --staged src/app.py",
             "git restore -S src/app.py",
             "git push origin main",
@@ -1073,6 +1088,19 @@ class TestFrontmatterAndCommandEdgesAreRefused:
         assert result.state == "UNSAFE"
         assert "commands.test is empty" in result.problems
 
+    def test_a_dash_run_inside_a_value_does_not_end_the_block(self) -> None:
+        """Only a line of its own closes frontmatter, not "---" inside a value."""
+        text = "---\nnote: keep the --- divider\nlater: kept\n---\nbody\n"
+        assert gate.parse_frontmatter(text) == {
+            "note": "keep the --- divider",
+            "later": "kept",
+        }
+
+    def test_an_unterminated_block_is_refused(self) -> None:
+        """A block with no closing delimiter line stays malformed."""
+        with pytest.raises(ValueError, match="unterminated"):
+            gate.parse_frontmatter("---\nnote: a --- b\n")
+
     def test_from_frontmatter_names_a_missing_required_key(self) -> None:
         """The type refuses on its own, not only behind check_item."""
         data = gate.parse_frontmatter(GOOD_HANDOFF)
@@ -1106,10 +1134,17 @@ class TestInlineCodeIsRefused:
             'sh -c "git push --force origin main"',
             'bash -c "git commit --no-verify -m x"',
             'env -S "git commit -n"',
+            'env --split-string="git commit -n"',
             "python3 -c print(1)",
             "node -e 1",
             'bash -o pipefail -c "git push --force origin main"',
             'bash -o errexit -o pipefail -c "git push -f"',
+            'bash -eo pipefail -c "git push --force"',
+            'bash -euo pipefail -c "git push --force"',
+            'bash -oe pipefail -c "git push --force"',
+            'bash -eO extglob -c "git push --force"',
+            'bash +eo posix -c "git push --force"',
+            'zsh -opipefail -c "git push --force"',
             "python3 -Ic print(1)",
             "python3 -W ignore -c print(1)",
             "python3 -X dev -c print(1)",
@@ -1154,6 +1189,7 @@ class TestInlineCodeIsRefused:
             "python3 -m pytest -c pytest.ini",
             "python3 -W ignore -m pytest -c pytest.ini",
             "bash scripts/check.sh -c",
+            "bash -euo pipefail scripts/check.sh -c",
             "python3 scripts/run.py -c config.toml",
             "node scripts/build.js -e production",
             "python3 --check-hash-based-pycs always -m pytest -c pytest.ini",

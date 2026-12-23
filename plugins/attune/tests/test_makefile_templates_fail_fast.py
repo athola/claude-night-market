@@ -19,6 +19,7 @@ TEMPLATES = Path(__file__).resolve().parents[1] / "templates"
 STRICT = [
     TEMPLATES / "python" / "Makefile.template",
     TEMPLATES / "typescript" / "Makefile.template",
+    TEMPLATES / "rust" / "Makefile.template",
 ]
 
 pytestmark = pytest.mark.skipif(shutil.which("make") is None, reason="needs make")

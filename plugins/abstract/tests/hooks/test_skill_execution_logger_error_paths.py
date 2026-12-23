@@ -98,6 +98,40 @@ class TestSanitizeOutput:
         assert "x" * 201 not in sanitized
 
     @pytest.mark.unit
+    def test_secret_cut_by_truncation_leaves_no_prefix(self, hook: ModuleType) -> None:
+        """A token straddling the cut is redacted, not logged as a prefix.
+
+        Truncating first left ``ghp_aaaaa``: too short for the 36-character
+        pattern, so the first characters of a real token reached the log.
+        """
+        raw = "x" * 190 + " ghp_" + "a" * 36 + " trailing output"
+
+        sanitized = hook.sanitize_output(raw, max_length=200)
+
+        assert "ghp_a" not in sanitized
+        assert "truncated from" in sanitized
+
+    @pytest.mark.unit
+    def test_margin_clipped_secret_is_not_pulled_in_by_shrinkage(
+        self, hook: ModuleType
+    ) -> None:
+        """Redaction shrinkage must not pull the clipped margin tail into view.
+
+        Twenty short secrets shrink the buffer by 600 characters, more than
+        the margin. A token clipped at the buffer edge matched nothing, and
+        without a guard it landed inside the first ``max_length`` characters.
+        """
+        secrets = ("token=" + "a" * 40 + " ") * 20
+        buffer_end = 1000 + 512
+        filler = "x" * (buffer_end - len(secrets) - 10)
+        raw = secrets + filler + " ghp_" + "b" * 36 + " trailing output"
+
+        sanitized = hook.sanitize_output(raw, max_length=1000)
+
+        assert "ghp_" not in sanitized
+        assert "truncated from" in sanitized
+
+    @pytest.mark.unit
     def test_failure_entry_logs_redacted_preview(
         self, hook: ModuleType, monkeypatch: pytest.MonkeyPatch, capsys, tmp_path
     ) -> None:

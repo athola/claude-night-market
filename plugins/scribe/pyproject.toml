@@ -1,6 +1,6 @@
 [project]
 name = "scribe"
-version = "1.10.6"
+version = "1.11.0"
 description = "Documentation review, cleanup, and generation with AI slop detection and style learning"
 requires-python = ">=3.9"
 dependencies = ["pyyaml"]
@@ -30,7 +30,7 @@ dev = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
-addopts = "-v --tb=short --cov=scribe --cov-report=term-missing"
+addopts = "-v --strict-markers --tb=short --cov=scribe --cov-report=term-missing"
 markers = [
     "unit: Unit tests",
     "integration: Integration tests",

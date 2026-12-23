@@ -276,71 +276,9 @@ class TestBestPerformersDomainFilter:
 # ---------------------------------------------------------------------------
 
 
-class TestCompareVersions:
-    """Feature: Side-by-side version comparison
-
-    As a skill maintainer
-    I want to compare two versions of a skill directly
-    So that I can confirm whether an upgrade improved performance
-    """
-
-    @pytest.mark.unit
-    def test_compare_versions(self, tmp_path: Path) -> None:
-        """Scenario: Two versions recorded, compare them
-        Given v1 entries averaging 0.5 and v2 entries averaging 0.8
-        When compare_versions is called
-        Then improvement is approx 0.3 and improved is True
-        """
-        tracker = _make_tracker(tmp_path)
-
-        for score in [0.4, 0.5, 0.6]:
-            tracker.record_generation("abstract:my-skill", "1.0.0", score)
-        for score in [0.7, 0.8, 0.9]:
-            tracker.record_generation("abstract:my-skill", "1.1.0", score)
-
-        result = tracker.compare_versions("abstract:my-skill", "1.0.0", "1.1.0")
-
-        assert result["v1_scores"] == pytest.approx([0.4, 0.5, 0.6])
-        assert result["v2_scores"] == pytest.approx([0.7, 0.8, 0.9])
-        assert result["v1_avg"] == pytest.approx(0.5)
-        assert result["v2_avg"] == pytest.approx(0.8)
-        assert result["improvement"] == pytest.approx(0.3)
-        assert result["improved"] is True
-
-
 # ---------------------------------------------------------------------------
 # test_compare_versions_missing
 # ---------------------------------------------------------------------------
-
-
-class TestCompareVersionsMissing:
-    """Feature: Graceful handling of missing version in comparison
-
-    As a skill maintainer
-    I want compare_versions to succeed even when one version has no data
-    So that the caller does not have to guard against missing versions
-    """
-
-    @pytest.mark.unit
-    def test_compare_versions_missing(self, tmp_path: Path) -> None:
-        """Scenario: v2 has no recorded entries
-        Given only v1 entries exist for a skill
-        When compare_versions is called with a non-existent v2
-        Then v2_scores is empty and v2_avg, improvement, improved are None
-
-        An empty side has no average. 0.0 made any score on the other
-        side read as an improvement.
-        """
-        tracker = _make_tracker(tmp_path)
-
-        for score in [0.6, 0.7]:
-            tracker.record_generation("abstract:my-skill", "1.0.0", score)
-
-        result = tracker.compare_versions("abstract:my-skill", "1.0.0", "9.9.9")
-
-        assert result["v2_scores"] == []
-        assert result["v2_avg"] is None
-        assert result["improved"] is None
 
 
 # ---------------------------------------------------------------------------
@@ -360,7 +298,7 @@ class TestEmptyTracker:
     def test_empty_tracker(self, tmp_path: Path) -> None:
         """Scenario: Tracker with no recorded data
         Given a freshly created tracker
-        When statistics, trend, best performers, and compare are called
+        When statistics, trend, and best performers are called
         Then they return empty/None results without raising
         """
         tracker = _make_tracker(tmp_path)
@@ -377,11 +315,6 @@ class TestEmptyTracker:
 
         best = tracker.get_best_performers()
         assert best == []
-
-        result = tracker.compare_versions("abstract:nonexistent", "1.0.0", "2.0.0")
-        assert result["v1_scores"] == []
-        assert result["v2_scores"] == []
-        assert result["improved"] is None
 
 
 # ---------------------------------------------------------------------------

@@ -1,6 +1,6 @@
 """Phase 2: Performance & Improvement Analysis module.
 
-Analyzes skill execution metrics from memory-palace logs to identify:
+Analyzes the skill execution logs abstract's hooks write to identify:
 - Unstable skills (stability_gap > 0.3)
 - Recent failure patterns
 - Low success rates (< 80%)
@@ -28,6 +28,34 @@ def _parse_timestamp(text: str) -> datetime | None:
     except ValueError:
         return None
     return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+
+
+# Session-id prefixes of test and dogfood harnesses, matching abstract's
+# aggregate_skill_logs. Fixture runs once wrote into the live store
+# (Discussion #654), and those entries are still on disk.
+_SYNTHETIC_SESSION_PREFIXES = ("test-", "dogfood-", "fixture-")
+
+
+# Copied from abstract/hooks/shared/stability.py (ADR-0006), since plugins
+# cannot import each other. A unit test checks parity.
+_WINDOW = 5
+_RECENT_RUNS = 20
+
+
+def stability_gap(outcomes: list[int]) -> float:
+    """Shortfall from perfect of the worst 5-run window in the last 20 runs."""
+    if len(outcomes) < _WINDOW:
+        return 0.0
+    recent = outcomes[-_RECENT_RUNS:]
+    return 1.0 - min(
+        sum(recent[i : i + _WINDOW]) / _WINDOW for i in range(len(recent) - _WINDOW + 1)
+    )
+
+
+def _is_synthetic(entry: dict[str, Any]) -> bool:
+    context = entry.get("context")
+    session = context.get("session_id", "") if isinstance(context, dict) else ""
+    return bool(session) and session.startswith(_SYNTHETIC_SESSION_PREFIXES)
 
 
 def _claude_home() -> Path:
@@ -77,7 +105,8 @@ class PerformanceAnalyzer:
         # Aware, because the skill logger writes "+00:00" timestamps and a
         # naive cutoff cannot be compared with them.
         cutoff_date = datetime.now(timezone.utc) - timedelta(days=days)
-        log_files = list(self.log_dir.glob("*.jsonl"))
+        # The logger writes <plugin>/<skill>/<date>.jsonl.
+        log_files = list(self.log_dir.rglob("*.jsonl"))
 
         if not log_files:
             return performance_data
@@ -93,14 +122,15 @@ class PerformanceAnalyzer:
 
         for log_file in log_files:
             try:
-                for line in log_file.read_text(encoding="utf-8").strip().split("\n"):
-                    if not line:
-                        continue
-
-                    entry = json.loads(line)
+                text = log_file.read_text(encoding="utf-8", errors="replace")
+                for line in text.split("\n"):
+                    try:
+                        entry = json.loads(line)
+                    except json.JSONDecodeError:
+                        continue  # a half-written line costs only itself
                     skill = entry.get("skill", "")
 
-                    if not skill.startswith(f"{plugin_name}:"):
+                    if not skill.startswith(f"{plugin_name}:") or _is_synthetic(entry):
                         continue
 
                     # Check timestamp
@@ -113,7 +143,7 @@ class PerformanceAnalyzer:
                         skill_stats[skill] = {
                             "success": 0,
                             "failure": 0,
-                            "stability_gaps": [],
+                            "runs": [],
                         }
 
                     # Track outcomes
@@ -123,14 +153,14 @@ class PerformanceAnalyzer:
                     elif outcome in ["failure", "error"]:
                         skill_stats[skill]["failure"] += 1
 
-                    # Track stability gaps
-                    metrics = entry.get("metrics", {})
-                    if isinstance(metrics, dict) and "stability_gap" in metrics:
-                        skill_stats[skill]["stability_gaps"].append(
-                            metrics["stability_gap"]
-                        )
+                    # The gap is computed from the outcomes. The snapshot an
+                    # entry stores was computed over the history at the time,
+                    # which may hold test runs or predate ADR-0006.
+                    skill_stats[skill]["runs"].append(
+                        (entry.get("timestamp", ""), 1 if outcome == "success" else 0)
+                    )
 
-            except (json.JSONDecodeError, OSError, KeyError):
+            except OSError:
                 continue
 
         return skill_stats
@@ -151,12 +181,12 @@ class PerformanceAnalyzer:
             success_rate = stats["success"] / total
 
             # Check unstable skills (stability_gap > 0.3)
-            if stats["stability_gaps"]:
-                avg_gap = sum(stats["stability_gaps"]) / len(stats["stability_gaps"])
-                if avg_gap > self.STABILITY_GAP_THRESHOLD:
-                    performance_data["unstable_skills"].append(
-                        {"skill": skill, "stability_gap": round(avg_gap, 2)}
-                    )
+            outcomes = [ok for _, ok in sorted(stats["runs"], key=lambda r: str(r[0]))]
+            gap = stability_gap(outcomes)
+            if gap > self.STABILITY_GAP_THRESHOLD:
+                performance_data["unstable_skills"].append(
+                    {"skill": skill, "stability_gap": round(gap, 2)}
+                )
 
             # Check low success rate
             if success_rate < self.SUCCESS_RATE_THRESHOLD:

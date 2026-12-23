@@ -497,6 +497,35 @@ class TestToolOutputSummarizerMain:
         assert len(captured) == 0
 
     @pytest.mark.unit
+    def test_a_subagent_call_does_not_measure_the_parents_transcript(
+        self, monkeypatch: pytest.MonkeyPatch
+    ):
+        """A subagent's payload names the parent's transcript.
+
+        Measured on Claude Code 2.1.347. Bloat read from it is the parent's,
+        and announcing it would spend the parent's band.
+        """
+        hook_input = json.dumps(
+            {
+                "tool_name": "Bash",
+                "session_id": "s-1",
+                "transcript_path": "/parent/s-1.jsonl",
+                "agent_id": "a-1",
+            }
+        )
+        monkeypatch.setattr("sys.stdin", io.StringIO(hook_input))
+        asked: list[object] = []
+        monkeypatch.setattr(
+            summarizer,
+            "resolve_session_file",
+            lambda transcript=None: asked.append(transcript),
+        )
+        monkeypatch.setattr("builtins.print", lambda *_a, **_k: None)
+
+        assert main() == 0
+        assert asked == []
+
+    @pytest.mark.unit
     def test_main_bash_tool_ok_severity(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ):
@@ -632,3 +661,75 @@ def test_session_size_measures_the_recent_end_of_a_long_session(
     recent = _transcript_entry("user", [{"type": "tool_result", "content": "r" * 5000}])
     session.write_text("\n".join([old] * 800 + [recent]) + "\n")
     assert get_session_output_size(session, max_bytes=20_000) >= 5000
+
+
+class TestFileDumpHint:
+    """Scenario: a whole-file dump through Bash points once at Read.
+
+    Session 9c69433b read files with ``sed -n 1,130p`` and ``cat`` 557
+    times and used Read 3 times. The dumps stayed in the prefix every later
+    turn re-read.
+    """
+
+    @staticmethod
+    def _run(
+        monkeypatch: pytest.MonkeyPatch, command: str, lines: int, session: str = "s"
+    ) -> list[str]:
+        hook_input = json.dumps(
+            {
+                "tool_name": "Bash",
+                "session_id": session,
+                "tool_input": {"command": command},
+                "tool_response": {"stdout": "x\n" * lines},
+            }
+        )
+        monkeypatch.setattr("sys.stdin", io.StringIO(hook_input))
+        monkeypatch.setattr(
+            summarizer, "resolve_session_file", lambda _transcript=None: None
+        )
+        captured: list[str] = []
+        monkeypatch.setattr("builtins.print", captured.append)
+        assert main() == 0
+        return captured
+
+    @pytest.fixture(autouse=True)
+    def _private_state(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setenv("CONSERVE_STATE_DIR", str(tmp_path))
+
+    @pytest.mark.unit
+    def test_a_long_sed_range_gets_the_hint_once(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """A 130-line range points at Read, then stays quiet for that file."""
+        command = "cd /r && sed -n 1,130p src/oracle/daemon.py"
+
+        first = self._run(monkeypatch, command, 130)
+        again = self._run(monkeypatch, command, 130)
+
+        assert len(first) == 1
+        context = json.loads(first[0])["hookSpecificOutput"]["additionalContext"]
+        assert "src/oracle/daemon.py" in context
+        assert "offset" in context
+        assert again == []
+
+    @pytest.mark.unit
+    def test_cat_of_a_file_gets_the_hint(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """A long cat of one file points at Read."""
+        assert self._run(monkeypatch, "cat tests/test_tasks_manager.py", 120)
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize(
+        ("command", "lines"),
+        [
+            ("sed -n 110,145p graph.py", 36),
+            ("cat big.py", 40),
+            ("sed -i 's/a/b/' x.py", 100),
+            ("uv run pytest -q", 300),
+            ("cat a.py b.py", 200),
+        ],
+    )
+    def test_targeted_or_non_dump_commands_stay_quiet(
+        self, monkeypatch: pytest.MonkeyPatch, command: str, lines: int
+    ) -> None:
+        """Short ranges, short output, edits, runners and multi-file cats pass."""
+        assert self._run(monkeypatch, command, lines) == []

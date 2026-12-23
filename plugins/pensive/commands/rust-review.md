@@ -18,6 +18,14 @@ Expert-level Rust audits for safety and correctness.
 Invoke `Skill(pensive:rust-review-playbook)`, which carries the audit workflow
 and the output format. The dimensions below are what this command reviews.
 
+The playbook starts with a deterministic pre-pass over the changed `.rs`
+files. Its JSON findings are candidates to confirm against the code:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/review_prepass.py" rust \
+  $(git diff --name-only -- '*.rs')
+```
+
 1. **Borrowing & Lifetimes**: Check ownership patterns
 2. **Error Handling**: Evaluate Result/Option usage
 3. **Concurrency**: Review async and sync primitives, and flag

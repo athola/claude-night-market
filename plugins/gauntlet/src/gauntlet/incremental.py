@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import os
 import re
 import subprocess
 import time
@@ -63,7 +64,7 @@ _SKIP_DIRS = {
 }
 
 
-def _validate_ref(ref: str) -> str:
+def validate_ref(ref: str) -> str:
     """Validate a git ref to prevent injection.
 
     A ref starting with ``-`` reaches git as an option, and
@@ -91,7 +92,7 @@ def get_changed_files(base_ref: str = "HEAD", cwd: str | None = None) -> list[st
     rooted at a subdirectory joins them to. git's default is paths
     relative to the repository top level.
     """
-    ref = _validate_ref(base_ref)
+    ref = validate_ref(base_ref)
     try:
         result = subprocess.run(
             ["git", "diff", "--name-only", "--no-renames", "--relative", ref],
@@ -136,29 +137,33 @@ def find_dependents(graph: GraphStore, file_path: str) -> list[str]:
 
 def collect_files(root_dir: str) -> list[str]:
     """Walk directory tree and collect parseable source files."""
-    root = Path(root_dir)
     files: list[str] = []
 
-    for path in root.rglob("*"):
-        if not path.is_file():
-            continue
-        if path.suffix not in _SUPPORTED_EXTENSIONS:
-            continue
-        # Skip hidden dirs and common exclusions
-        parts = path.relative_to(root).parts
-        if any(p.startswith(".") or p in _SKIP_DIRS for p in parts[:-1]):
-            continue
-        # Skip binary files (check first 512 bytes)
-        try:
-            with open(path, "rb") as f:
-                chunk = f.read(512)
-            if b"\x00" in chunk:
-                continue
-        except OSError:
-            continue
-        files.append(str(path))
+    for dirpath, dirnames, filenames in os.walk(root_dir):
+        # Prune hidden dirs and common exclusions in place, so the walk
+        # never descends into them.
+        dirnames[:] = [
+            d for d in dirnames if not d.startswith(".") and d not in _SKIP_DIRS
+        ]
+        for name in filenames:
+            path = Path(dirpath) / name
+            if (
+                path.suffix in _SUPPORTED_EXTENSIONS
+                and path.is_file()
+                and not _looks_binary(path)
+            ):
+                files.append(str(path))
 
     return sorted(files)
+
+
+def _looks_binary(path: Path) -> bool:
+    """Return True for a file with a NUL in its first 512 bytes, or unreadable."""
+    try:
+        with open(path, "rb") as f:
+            return b"\x00" in f.read(512)
+    except OSError:
+        return True
 
 
 def full_build(root_dir: str, graph: GraphStore) -> dict[str, Any]:

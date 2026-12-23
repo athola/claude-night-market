@@ -31,7 +31,8 @@ class TestReviewCoreSkill:
     """
 
     @pytest.fixture(scope="class")
-    def skill(self) -> tuple[dict, str]:
+    @classmethod
+    def skill(cls) -> tuple[dict, str]:
         return _load(SKILL)
 
     @pytest.mark.bdd

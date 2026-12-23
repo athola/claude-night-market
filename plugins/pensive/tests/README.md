@@ -7,29 +7,18 @@ This directory contains thorough tests for the pensive code review plugin, follo
 ```
 tests/
 ├── conftest.py                    # Shared fixtures and configuration
-├── test_*.py                      # Root-level integration tests
-├── skills/                        # Skill-specific tests
-│   ├── test_unified_review.py
-│   ├── test_api_review.py
-│   ├── test_architecture_review.py
-│   ├── test_bug_review.py
-│   ├── test_rust_review.py
-│   ├── test_test_review.py
-│   ├── test_math_review.py
-│   └── test_makefile_review.py
-├── agents/                        # Agent integration tests
-│   ├── test_code_reviewer.py
-│   ├── test_architecture_reviewer.py
-│   └── test_rust_auditor.py
-├── scripts/                       # Command entry point tests
-│   ├── test_review.py
-│   ├── test_api_review_cmd.py
-│   ├── test_architecture_review_cmd.py
-│   └── test_rust_review_cmd.py
-└── fixtures/                      # Test data and utilities
-    ├── sample_repos/
-    ├── sample_findings.py
-    └── test_helpers.py
+├── test_*.py                      # Root-level skill contract tests
+├── skills/                        # Analyzer and playbook tests
+│   ├── test_performance_review*.py
+│   ├── test_rust_review_*.py
+│   └── test_tiered_audit.py
+├── unit/                          # Harden, hooks, scripts, playbooks
+│   ├── harden/
+│   ├── scripts/
+│   ├── skills/
+│   ├── test_pr_blast_radius.py
+│   └── test_review_prepass.py
+└── fixtures/harden/               # Planted positive control
 ```
 
 ## Testing Philosophy
@@ -94,11 +83,11 @@ pytest tests/ -m architecture -v
 
 ### Specific Skill Tests
 ```bash
-# Test unified review skill
-pytest tests/skills/test_unified_review.py -v
+# Test the review pre-pass the commands run
+pytest tests/unit/test_review_prepass.py -v
 
-# Test API review skill
-pytest tests/skills/test_api_review.py -v
+# Test the Rust analyzer
+pytest tests/skills/test_rust_review_*.py -v
 
 # Test all review skills
 pytest tests/skills/ -v

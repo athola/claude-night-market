@@ -606,6 +606,10 @@ class TestSurfaceCheckSelection:
 #: ``test_every_workflow_has_a_dead_agent_case`` until it is listed here.
 _DEAD_AGENT_CASES: dict[str, tuple[dict, str]] = {
     "abstract": ({"skills": ["abstract:skill-audit"]}, "no audit from discovery"),
+    "abstract/self-improve-reflect": (
+        {"digest": {"session_id": "s", "transcript": "s.jsonl", "signals": []}},
+        "failed lenses: inefficiency, failure, success-and-decision, harness-gap",
+    ),
     "archetypes": (
         {"candidates": ["hexagonal", "layered"], "requirements": "a small API"},
         "no score for hexagonal, layered",
@@ -689,7 +693,7 @@ def test_a_workflow_whose_agents_all_fail_says_what_it_dropped(plugin: str) -> N
 #: The script a plugin's roster and dead-agent tests exercise when the
 #: plugin ships more than one. A second script gets its own case keyed
 #: ``plugin/name``.
-_PRIMARY_SCRIPT = {"pensive": "unified-review"}
+_PRIMARY_SCRIPT = {"abstract": "skill-audit", "pensive": "unified-review"}
 
 
 def _script(key: str) -> Path:
