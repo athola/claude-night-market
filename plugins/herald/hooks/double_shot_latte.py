@@ -24,9 +24,12 @@ three defects in the original bash version:
    working.
 
 The judge runs deterministically by default. Set ``DOUBLE_SHOT_LATTE_LLM=1`` to
-enable an optional LLM "second shot" via the ``claude`` CLI for ambiguous
-cases; it degrades gracefully to the deterministic verdict when ``claude`` or
-the network is unavailable, so behavior stays identical across platforms.
+enable an optional LLM "second shot" for ambiguous cases. It asks the
+``claude`` CLI unless ``DOUBLE_SHOT_LATTE_JUDGE_CMD`` names another command
+(such as ``llm -m gpt-4o-mini`` or ``ollama run llama3.2``) that reads the
+prompt on stdin and prints a JSON verdict. It degrades gracefully to the
+deterministic verdict when the command or the network is unavailable, so
+behavior stays identical across platforms.
 
 Hook contract (Claude Code ``Stop`` event):
   - Reads the event JSON from stdin.
@@ -41,6 +44,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -90,6 +94,11 @@ TRANSCRIPT_READ_BYTES = 262_144
 #: emits no decision at all. 8s leaves margin for interpreter startup, transcript
 #: read, and printing the verdict. A guard test keeps it below the hook budget.
 LLM_TIMEOUT_SECONDS = 8
+
+#: Command for the optional second shot when it should not be the ``claude``
+#: CLI. Split like a shell command line; it gets the prompt on stdin and must
+#: print a JSON object with ``should_continue`` and ``reasoning``.
+JUDGE_CMD_ENV = "DOUBLE_SHOT_LATTE_JUDGE_CMD"
 
 #: Recursion guard: when the optional LLM judge spawns ``claude``, this env var
 #: is set so the nested instance's own Stop hook short-circuits to allowing the stop.
@@ -342,20 +351,63 @@ def _clear_throttle(path: Path) -> None:
 # --- Optional LLM second shot ----------------------------------------------
 
 
-def _llm_second_shot(text: str) -> tuple[bool, str] | None:
-    """Consult the ``claude`` CLI as a second opinion, or None if unavailable.
+def _custom_judge_argv() -> list[str] | None:
+    """Return the ``JUDGE_CMD_ENV`` command, resolved on PATH, or None."""
+    raw = os.environ.get(JUDGE_CMD_ENV, "").strip()
+    if not raw:
+        return None
+    try:
+        argv = shlex.split(raw)
+    except ValueError:
+        return None
+    resolved = shutil.which(argv[0]) if argv else None
+    if not resolved:
+        return None
+    return [resolved, *argv[1:]]
 
+
+def _parse_verdict(stdout: str) -> dict[str, object] | None:
+    """Read a JSON verdict from the judge's output.
+
+    The ``claude`` CLI wraps it in ``{"result": "<json>"}``. Another model
+    may surround the object with prose, so the first ``{...}`` span is tried
+    when the whole output does not parse.
+    """
+    try:
+        payload = json.loads(stdout)
+    except ValueError:
+        match = re.search(r"\{.*\}", stdout, re.DOTALL)
+        if not match:
+            return None
+        try:
+            payload = json.loads(match.group(0))
+        except ValueError:
+            return None
+    if isinstance(payload, dict) and isinstance(payload.get("result"), str):
+        try:
+            payload = json.loads(payload["result"])
+        except ValueError:
+            return None
+    return payload if isinstance(payload, dict) else None
+
+
+def _llm_second_shot(text: str) -> tuple[bool, str] | None:
+    """Consult a model as a second opinion, or None if unavailable.
+
+    The model is the ``claude`` CLI, or the command in ``JUDGE_CMD_ENV``.
     Returns ``(should_continue, reason)`` on success. Returns ``None`` when the
-    feature is disabled, ``claude`` is not installed, or the call fails. The
+    feature is disabled, the command is not installed, or the call fails. The
     caller then keeps the deterministic verdict. This keeps every platform's
     default behavior identical and side-effect free.
     """
-    claude_bin = shutil.which("claude")
     if (
         os.environ.get("DOUBLE_SHOT_LATTE_LLM") != "1"
         or os.environ.get(JUDGE_MODE_ENV) == "true"
-        or not claude_bin
     ):
+        return None
+    custom_argv = _custom_judge_argv()
+    claude_bin = None if custom_argv else shutil.which("claude")
+    if not custom_argv and not claude_bin:
         return None
 
     model = os.environ.get("DOUBLE_SHOT_LATTE_MODEL", "haiku")
@@ -373,20 +425,29 @@ def _llm_second_shot(text: str) -> tuple[bool, str] | None:
         "the answer is no. Default to no when uncertain.\n\n"
         f"Final assistant message:\n{text[-TAIL_CHARS:]}"
     )
+    if custom_argv:
+        # Only the claude CLI enforces the schema, so another model is told.
+        prompt += (
+            '\n\nReply with only a JSON object: {"should_continue": true or '
+            'false, "reasoning": "one sentence"}'
+        )
+        argv = custom_argv
+    else:
+        argv = [
+            str(claude_bin),
+            "--print",
+            "--model",
+            model,
+            "--output-format",
+            "json",
+            "--json-schema",
+            schema,
+        ]
     env = dict(os.environ)
     env[JUDGE_MODE_ENV] = "true"
     try:
-        result = subprocess.run(  # noqa: S603 - claude_bin is resolved from PATH by shutil.which, not user input
-            [
-                claude_bin,
-                "--print",
-                "--model",
-                model,
-                "--output-format",
-                "json",
-                "--json-schema",
-                schema,
-            ],
+        result = subprocess.run(  # noqa: S603 - argv[0] is resolved from PATH by shutil.which, and the user set the command
+            argv,
             input=prompt,
             capture_output=True,
             text=True,
@@ -398,16 +459,13 @@ def _llm_second_shot(text: str) -> tuple[bool, str] | None:
         return None
     if result.returncode != 0:
         return None
-    try:
-        payload = json.loads(result.stdout)
-        if isinstance(payload.get("result"), str):
-            payload = json.loads(payload["result"])
-        should = bool(payload["should_continue"])
-        reason = str(payload.get("reasoning", "LLM second shot"))
-    except (KeyError, ValueError, TypeError, AttributeError):
-        # AttributeError: valid JSON that is not an object (a list, a number)
-        # has no .get, and must fall back like any other malformed reply.
+    payload = _parse_verdict(result.stdout)
+    if payload is None or "should_continue" not in payload:
+        # Valid JSON that is not an object, or an object without a verdict,
+        # falls back like any other malformed reply.
         return None
+    should = bool(payload["should_continue"])
+    reason = str(payload.get("reasoning", "LLM second shot"))
     return should, f"LLM second shot: {reason}"
 
 

@@ -1,6 +1,6 @@
 # herald
 
-Shared notification library for Claude Code plugins.
+Shared notification library for agent workflows and CI.
 
 ## Overview
 

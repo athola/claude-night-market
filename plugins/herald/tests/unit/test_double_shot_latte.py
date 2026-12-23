@@ -1173,3 +1173,75 @@ def test_a_fresh_turn_starts_a_new_count(tmp_path, monkeypatch):
         now=1001.0,
     )
     assert out["decision"] == "block"
+
+
+class TestCustomJudgeCommand:
+    """Feature: the second opinion can come from any command-line model.
+
+    ``DOUBLE_SHOT_LATTE_JUDGE_CMD`` replaces the ``claude`` CLI. The command
+    reads the prompt on stdin and prints a JSON verdict, possibly wrapped in
+    prose, which still fails closed when it cannot be read.
+    """
+
+    @pytest.fixture
+    def enabled(self, monkeypatch):
+        monkeypatch.setenv("DOUBLE_SHOT_LATTE_LLM", "1")
+        monkeypatch.delenv(dsl.JUDGE_MODE_ENV, raising=False)
+        monkeypatch.setenv(dsl.JUDGE_CMD_ENV, "llm -m small-model")
+        monkeypatch.setattr(dsl.shutil, "which", lambda name: f"/usr/bin/{name}")
+
+    def _reply(self, monkeypatch, stdout, seen):
+        def fake_run(cmd, **kwargs):
+            seen["cmd"] = cmd
+            seen.update(kwargs)
+            return dsl.subprocess.CompletedProcess(cmd, 0, stdout, "")
+
+        monkeypatch.setattr(dsl.subprocess, "run", fake_run)
+
+    @pytest.mark.unit
+    def test_runs_the_named_command_with_a_json_instruction(self, enabled, monkeypatch):
+        seen: dict = {}
+        self._reply(
+            monkeypatch, '{"should_continue": true, "reasoning": "says next"}', seen
+        )
+        assert dsl._llm_second_shot("Next, I'll run the tests.") == (
+            True,
+            "LLM second shot: says next",
+        )
+        assert seen["cmd"] == ["/usr/bin/llm", "-m", "small-model"]
+        assert "Reply with only a JSON object" in seen["input"]
+        assert seen["env"][dsl.JUDGE_MODE_ENV] == "true"
+
+    @pytest.mark.unit
+    def test_a_verdict_inside_prose_is_read(self, enabled, monkeypatch):
+        seen: dict = {}
+        self._reply(
+            monkeypatch,
+            'Sure! {"should_continue": false, "reasoning": "done"} Hope that helps.',
+            seen,
+        )
+        assert dsl._llm_second_shot("All done.") == (False, "LLM second shot: done")
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize(
+        "stdout",
+        ["no json here", "{broken", '{"reasoning": "no verdict"}', "[1, 2]"],
+    )
+    def test_unreadable_output_falls_back(self, enabled, monkeypatch, stdout):
+        self._reply(monkeypatch, stdout, {})
+        assert dsl._llm_second_shot("text") is None
+
+    @pytest.mark.unit
+    def test_a_command_not_on_path_falls_back(self, enabled, monkeypatch):
+        monkeypatch.setattr(dsl.shutil, "which", lambda name: None)
+        assert dsl._llm_second_shot("text") is None
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize("raw", ['llm "unclosed', "   "])
+    def test_an_unusable_command_line_uses_no_custom_judge(self, monkeypatch, raw):
+        monkeypatch.setenv(dsl.JUDGE_CMD_ENV, raw)
+        assert dsl._custom_judge_argv() is None
+
+    @pytest.mark.unit
+    def test_a_claude_result_wrapper_that_is_not_json_falls_back(self):
+        assert dsl._parse_verdict('{"result": "not json"}') is None

@@ -4,7 +4,7 @@ version: 1.11.0
 # (scripts/notify.py) consumed by other plugins, not a skill/hook/agent
 # plugin for direct user interaction.
 type: library
-description: Standalone notification system for Claude Code plugins. Provides GitHub issue alerts and
+description: Standalone notification system for agent workflows and CI. Provides GitHub issue alerts and
   webhook support (Slack, Discord, generic).
 keywords:
 - notifications
