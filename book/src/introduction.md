@@ -1,7 +1,7 @@
 # Night Market Flow
 
-Night Market Flow captures software workflows for AI coding agents. Its
-23 plugins automate git operations, code review, and
+Night Market Flow captures software workflows for AI coding agents. It
+contains 23 plugins that automate git operations, code review, and
 specification-driven development. They install as a Claude Code plugin
 marketplace, and the skills also work in any agent that reads
 `SKILL.md` files.
