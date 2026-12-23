@@ -748,7 +748,8 @@ failing test first.
 ### `user-prompt-submit.sh`
 **Type**: UserPromptSubmit
 
-Scope validation on user input.
+Measures the branch against the scope-guard thresholds and warns once
+when a metric crosses one. It reuses a measurement for 60 seconds.
 
 ---
 

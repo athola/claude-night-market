@@ -110,7 +110,7 @@ def generate_agent_card(
     )
 
     card: dict[str, Any] = {
-        "name": f"Night Market: {name}",
+        "name": f"Night Market Flow: {name}",
         "description": description,
         "url": f"{BASE_URL}/tree/master/plugins/{plugin_name}/agents",
         "provider": PROVIDER,

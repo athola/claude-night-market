@@ -5,6 +5,13 @@ contains 23 plugins that automate git operations, code review, and
 specification-driven development. They install as a Claude Code plugin
 marketplace, and the skills also work in any agent that reads
 `SKILL.md` files.
+
+> **Renamed in December 2026.** This project was Claude Night Market. If
+> you installed it as `claude-night-market`, see
+> [Moving from claude-night-market][move].
+
+[move]: getting-started/installation.md#moving-from-claude-night-market
+
 Each plugin operates independently,
 allowing you to install only the components required for your specific workflow.
 
@@ -42,7 +49,7 @@ Plugins require Claude Code 2.1.0 or later to use features like:
 
 ## Integration with Superpowers
 
-These plugins integrate with the [superpowers](https://github.com/obra/superpowers) marketplace. While Night Market handles high-level process and workflow orchestration, superpowers provides the underlying methodology for TDD, debugging, and execution analysis.
+These plugins integrate with the [superpowers](https://github.com/obra/superpowers) marketplace. While Night Market Flow handles high-level process and workflow orchestration, superpowers provides the underlying methodology for TDD, debugging, and execution analysis.
 
 ## Quick Start
 

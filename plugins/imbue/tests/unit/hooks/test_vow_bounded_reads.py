@@ -2,7 +2,7 @@
 
 Feature: Warn when discovery read budget is exceeded.
 
-As a Night Market vow enforcement system
+As a Night Market Flow vow enforcement system
 I want to count consecutive Read/Grep calls in a session
 So that the bounded-discovery-reads vow is tracked and enforced.
 """
@@ -515,7 +515,7 @@ class TestGetSessionId:
 class TestShadowMode:
     """Feature: Shadow mode controls warn vs. block when budget exceeded.
 
-    As the Night Market vow enforcement system
+    As the Night Market Flow vow enforcement system
     I want bounded-reads to warn by default and block when configured
     So that the vow can graduate from advisory to Hard enforcement
     without a disruptive cutover.
@@ -686,7 +686,7 @@ class TestBudgetBoundary:
 class TestIntegration:
     """Integration: read-reset-read cycle correctly restarts the counter.
 
-    As the Night Market vow enforcement system
+    As the Night Market Flow vow enforcement system
     I want reads after a reset to start at 1
     So that counter path divergence between the two scripts is caught early.
     """
@@ -745,7 +745,7 @@ class TestIntegration:
 class TestCounterLifetime:
     """Feature: Stale counters do not bleed across sessions (issue #580).
 
-    As the Night Market vow enforcement system
+    As the Night Market Flow vow enforcement system
     I want a counter left over from a prior session to be ignored
     So that a stale count>budget cannot make every future Read in an
     unrelated later session emit advisory output.
@@ -814,7 +814,7 @@ class TestCounterLifetime:
 class TestAtomicIncrement:
     """Feature: Counter increments are parallel-safe (issue #418).
 
-    As the Night Market vow enforcement system
+    As the Night Market Flow vow enforcement system
     I want concurrent Read tool calls to never lose increments
     So that the budget reflects the true number of discovery reads
     even when Claude Code dispatches reads in parallel (2.1.72+).
@@ -1240,7 +1240,7 @@ class TestAtomicIncrement:
 class TestAtomicReset:
     """Feature: Counter reset is parallel-safe.
 
-    As the Night Market vow enforcement system
+    As the Night Market Flow vow enforcement system
     I want the reset hook to coordinate with concurrent reads
     So that a Read in flight cannot clobber a Write-triggered reset.
     """

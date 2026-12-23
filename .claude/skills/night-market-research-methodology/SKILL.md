@@ -3,7 +3,7 @@ name: night-market-research-methodology
 description: "Turn hunches into accepted results: worthiness score, evidence bar, research-to-rules. Use when vetting ideas. Not for QA; use night-market-validation-and-qa."
 ---
 
-# Night Market Research Methodology
+# Night Market Flow Research Methodology
 
 The discipline that turns a hunch into an accepted result in this
 repo. An "accepted result" is a change that survived the evidence bar

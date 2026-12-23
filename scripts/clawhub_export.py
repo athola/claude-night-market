@@ -312,7 +312,7 @@ def generate_openclaw_skill_md(
     # Add provenance notice to body
     plugin = openclaw_fm.get("source_plugin", "unknown")
     provenance = (
-        f"> **Night Market Skill**: ported from "
+        f"> **Night Market Flow Skill**: ported from "
         f"[night-market-flow/{plugin}]"
         f"(https://github.com/athola/night-market-flow"
         f"/tree/master/plugins/{plugin}). "

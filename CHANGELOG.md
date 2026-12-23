@@ -25,6 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - GitHub redirects the old repository address.
   - The book is at `athola.github.io/night-market-flow`. The old address
     does not redirect.
+  - The README, the book's introduction and the installation guide say so
+    at the top. The guide lists every old and new address. Prose, agent
+    cards and ClawHub pages use the full name.
   - Kept under the old name: leyline's star marker directory,
     `CLAUDE_NIGHT_MARKET_NO_STAR_PROMPT`, and a reader's saved
     achievements in the book. The ClawHub package names did not change.
@@ -63,6 +66,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **abstract resolves a configured `target_repo` through GitHub** before it
   searches for an existing Discussion. A search under a renamed
   repository's old name finds nothing, so the learning was posted again.
+- **imbue's scope guard measures again when the clock was set back.** It
+  replayed its last result, as WSL's clock corrections made it do.
 - **CI checks that skipped changes they should have read.** The root
   suite now runs on every pull request. A lock-file change runs the type
   check and the lint check. The Python 3.9 job also covers plugin scripts,

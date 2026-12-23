@@ -3,7 +3,7 @@ name: night-market-debugging-playbook
 description: Triage night-market failures by symptom (hooks, CI, tests). Use when a check fails unexpectedly. Do not use for routine gates; use night-market-operations.
 ---
 
-# Night Market Debugging Playbook
+# Night Market Flow Debugging Playbook
 
 Match the symptom to a row, run the one discriminating command, apply
 the known fix. Every row below is a failure this repo has already paid

@@ -1,4 +1,4 @@
-# Night Market for OpenClaw
+# Night Market Flow for OpenClaw
 
 142 curated skills from the [Night Market Flow][nm] ecosystem,
 packaged for OpenClaw and NemoClaw users.

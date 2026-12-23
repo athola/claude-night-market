@@ -94,7 +94,7 @@ If violation rate exceeds 20% over a 30-day window:
 - **Ambiguous?** Try Hard Vow first. If false
   positives exceed 10%, move to Nen Court.
 
-## Night Market Vow Inventory
+## Night Market Flow Vow Inventory
 
 Current classification of existing constraints:
 

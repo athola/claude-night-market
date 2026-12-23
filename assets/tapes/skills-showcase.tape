@@ -19,9 +19,7 @@ Set PlaybackSpeed 1.0
 Set Shell "bash"
 Set Padding 20
 
-# Start in project directory
-Type "cd /home/alext/claude-night-market" Enter
-Sleep 500ms
+# Runs in the directory vhs was started from: the project root
 Type "clear" Enter
 Sleep 500ms
 

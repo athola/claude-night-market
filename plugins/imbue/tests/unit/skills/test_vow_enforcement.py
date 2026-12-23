@@ -231,7 +231,7 @@ class TestVowClassificationProtocol:
 
 
 class TestNightMarketVowInventory:
-    """Feature: Skill classifies existing Night Market constraints.
+    """Feature: Skill classifies existing Night Market Flow constraints.
 
     As a developer auditing enforcement gaps
     I want current constraints classified by layer
@@ -251,9 +251,9 @@ class TestNightMarketVowInventory:
 
         Given the vow-enforcement skill
         When looking for the inventory
-        Then a Night Market Vow Inventory should exist
+        Then a Night Market Flow Vow Inventory should exist
         """
-        assert "Night Market Vow Inventory" in skill_content
+        assert "Night Market Flow Vow Inventory" in skill_content
 
     @pytest.mark.bdd
     @pytest.mark.unit

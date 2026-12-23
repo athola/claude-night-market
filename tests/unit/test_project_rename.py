@@ -13,6 +13,8 @@ import re
 import subprocess
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[2]
 OLD = "claude-night-market"
 NEW = "night-market-flow"
@@ -20,7 +22,6 @@ NEW = "night-market-flow"
 #: Where the old name is right, and why.
 KEPT = {
     "CHANGELOG.md": "history",
-    "plugins/hookify/CHANGELOG.md": "history",
     "docs/adr/0007-github-discussions-integration.md": "a dated decision",
     "docs/karpathy-derivation/project-brief.md": "a dated brief",
     "plugins/abstract/docs/adr/0001-2025-12-04-architecture-governance-process.md": (
@@ -31,8 +32,8 @@ KEPT = {
         "names a past run"
     ),
     "plugins/memory-palace/src/memory_palace/paths.py": "cites a measured incident",
-    "assets/tapes/skills-showcase.tape": "a local checkout path",
     "README.md": "tells an existing user how to move",
+    "book/src/introduction.md": "tells an existing user how to move",
     "book/src/getting-started/installation.md": "tells an existing user how to move",
     "book/src/plugins/leyline.md": "tells an existing user how to move",
     "book/src/reference/capabilities-commands-extended.md": "documents the move",
@@ -72,6 +73,34 @@ def test_the_marketplace_has_the_new_name() -> None:
 def test_the_old_name_is_only_where_it_is_kept() -> None:
     stray = sorted(_files_with(OLD) - set(KEPT))
     assert not stray, f"these still say {OLD}: {stray}"
+
+
+def test_prose_uses_the_full_name() -> None:
+    """The short form, "Night Market", is neither the old name nor the new.
+
+    A line break may fall inside the name. The book's reader ranks, such as
+    "Night Market Visitor", are not the project's name.
+    """
+    short = re.compile(
+        r"Night Market(?!\s+(?:>\s*)?Flow)(?! (?:Visitor|Regular|Expert|Master)\b)"
+    )
+    own_text = {"CHANGELOG.md", "tests/unit/test_project_rename.py"}
+    stray = []
+    for name in sorted(_files_with("Night Market")):
+        text = (ROOT / name).read_text(encoding="utf-8")
+        text = text.replace("Claude Night Market until", "").replace(
+            "was Claude Night Market", ""
+        )
+        if name not in own_text and short.search(text):
+            stray.append(name)
+    assert not stray, f"write Night Market Flow in: {stray}"
+
+
+@pytest.mark.parametrize("page", ["README.md", "book/src/introduction.md"])
+def test_an_entry_page_says_that_the_project_was_renamed(page: str) -> None:
+    text = (ROOT / page).read_text(encoding="utf-8")
+    assert "Renamed in December 2026" in text
+    assert "installation.md#moving-from-claude-night-market" in text
 
 
 def test_every_exception_is_still_needed() -> None:

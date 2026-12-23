@@ -3,7 +3,7 @@ name: night-market-model-and-harness-updates
 description: 'Sweep plugins, skills, agents, commands, and hooks after a model release or Claude Code version bump. Use when upstream ships. Do not use for routine edits; use night-market-change-control.'
 ---
 
-# Night Market Model and Harness Updates
+# Night Market Flow Model and Harness Updates
 
 When Anthropic ships a model or Claude Code ships a version, the pins
 scattered through this repo rot silently. This skill runs the sweep that

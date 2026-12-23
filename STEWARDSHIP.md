@@ -1,7 +1,7 @@
 # Stewardship
 
 This document defines the stewardship principles for the Claude
-Night Market ecosystem. Every plugin, skill, hook, and command
+Night Market Flow ecosystem. Every plugin, skill, hook, and command
 in this project is entrusted to the community. Our role is to
 tend what we've been given and leave it better for those who
 come after us.

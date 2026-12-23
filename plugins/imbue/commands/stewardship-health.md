@@ -6,7 +6,7 @@ usage: /stewardship-health [plugin-name]
 
 # Stewardship Health
 
-Display the current stewardship health dimensions for Night Market
+Display the current stewardship health dimensions for Night Market Flow
 plugins. Health is shown in descriptive language, not numeric
 scores or letter grades.
 

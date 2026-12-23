@@ -13,6 +13,13 @@ plain `SKILL.md` files that any agent can read. Claude Code gets the
 fullest install, as a plugin marketplace with hooks and slash
 commands, and the same skills export to OpenClaw and ClawHub.
 
+> **Renamed in December 2026.** This project was Claude Night Market, at
+> `athola/claude-night-market`. It is now Night Market Flow, because the
+> skills work with any coding agent. Existing Claude Code installs keep
+> working. If yours includes leyline, as most do, it moves to the new name
+> with its saved data a day after telling you.
+> [What changed, and how to move now or stay][move].
+
 The book is online at
 [athola.github.io/night-market-flow](https://athola.github.io/night-market-flow).
 
@@ -44,12 +51,6 @@ hooks, which is what macOS ships.
 /plugin install pensive@night-market-flow      # Code review
 /plugin install spec-kit@night-market-flow     # Spec-driven dev
 ```
-
-Installed before the rename, with ids that end in
-`@claude-night-market`? Those keep working, and they move to the new name
-with their saved data a day after telling you.
-[Moving from claude-night-market][move] says how to do it now or not at
-all.
 
 Run `claude --init-only` once after installing. It runs the plugins'
 Setup hooks, then exits. Updates are not automatic for third-party

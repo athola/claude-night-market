@@ -24,7 +24,7 @@ you earn achievements. Progress is saved in your browser's local storage.
 
 | Achievement | Description | Status |
 |-------------|-------------|--------|
-| Marketplace Pioneer | Add the Night Market marketplace | <span class="achievement-status" data-achievement="marketplace-added"></span> |
+| Marketplace Pioneer | Add the Night Market Flow marketplace | <span class="achievement-status" data-achievement="marketplace-added"></span> |
 | Skill Apprentice | Use your first skill | <span class="achievement-status" data-achievement="first-skill"></span> |
 | PR Pioneer | Prepare your first pull request | <span class="achievement-status" data-achievement="first-pr"></span> |
 

@@ -3,7 +3,7 @@ name: night-market-research-frontier
 description: Map open problems where this repo can advance SOTA. Use when scoping research. Do not use to run the campaign; use night-market-completion-integrity-campaign.
 ---
 
-# Night Market Research Frontier
+# Night Market Flow Research Frontier
 
 This file lists the open problems where this repository holds assets
 that the published state of the art does not. SOTA (state of the art)

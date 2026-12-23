@@ -3,7 +3,7 @@ name: night-market-change-control
 description: 'Classify, gate, and review changes. Use when landing a PR, releasing, or amending rules. Do not use for failure triage; use night-market-debugging-playbook.'
 ---
 
-# Night Market Change Control
+# Night Market Flow Change Control
 
 Every change to this repo passes through a fixed law stack, a
 classification step, and a gauntlet of automated gates. This skill tells

@@ -81,7 +81,7 @@ For enhanced methodology integration:
 ```
 
 Superpowers provides TDD, debugging,
-and review patterns that enhance Night Market plugins.
+and review patterns that enhance Night Market Flow plugins.
 
 ## Alternative: opkg (OpenPackage)
 
@@ -121,8 +121,30 @@ release.
 
 ## Moving from claude-night-market
 
-The marketplace was called `claude-night-market` before December 2026.
-An install under that name moves to the new one by itself:
+The project was Claude Night Market until December 2026. The new name
+says what it holds, captured workflows, for any AI coding agent and not
+Claude Code alone.
+
+| What | Old | New |
+|------|-----|-----|
+| Repository | `athola/claude-night-market` | `athola/night-market-flow` |
+| Marketplace | `claude-night-market` | `night-market-flow` |
+| Install id | `<plugin>@claude-night-market` | `<plugin>@night-market-flow` |
+| Book | `athola.github.io/claude-night-market` | `athola.github.io/night-market-flow` |
+
+GitHub redirects the old repository address. The old book address does
+not redirect, so update bookmarks. To update a clone:
+
+```bash
+git remote set-url origin https://github.com/athola/night-market-flow.git
+```
+
+These names did not change: every plugin, skill and command, the
+`night-market` package on ClawHub, and leyline's
+`CLAUDE_NIGHT_MARKET_NO_STAR_PROMPT` setting.
+
+An install under the old name moves to the new one by itself when it
+includes leyline, which 14 of the other plugins bring in:
 
 1. The first session after your plugins update tells you about the move.
 2. A session at least a day later moves the plugins in the background.

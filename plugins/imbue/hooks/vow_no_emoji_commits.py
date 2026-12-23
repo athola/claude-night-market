@@ -76,7 +76,7 @@ def main() -> None:
         emit_vow(
             "vow-no-emoji-commits",
             "Vow violation: emoji character detected in commit message. "
-            "Night Market vow prohibits emoji in commit messages (Hard vow). ",
+            "Night Market Flow vow prohibits emoji in commit messages (Hard vow). ",
             "emoji in commit",
         )
         sys.exit(0)

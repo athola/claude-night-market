@@ -459,7 +459,7 @@ Skill(memory-palace:knowledge-intake)
 
 ## Plugin Development
 
-**When**: Creating or maintaining Night Market plugins.
+**When**: Creating or maintaining Night Market Flow plugins.
 
 ### Create a New Plugin
 

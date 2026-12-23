@@ -3,7 +3,7 @@ name: night-market-architecture-contract
 description: States load-bearing decisions, invariants, and weak points. Use when judging a design change. Do not use for gating; use night-market-change-control.
 ---
 
-# Night Market Architecture Contract
+# Night Market Flow Architecture Contract
 
 This skill records the design decisions that hold night-market-flow
 together, the invariants that enforcement code keeps true, and the weak

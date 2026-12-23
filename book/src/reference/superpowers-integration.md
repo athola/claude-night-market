@@ -7,7 +7,7 @@ How Night Market Flow plugins integrate with the
 
 ## Overview
 
-Many Night Market capabilities achieve their full potential
+Many Night Market Flow capabilities achieve their full potential
 when used alongside superpowers.
 While all plugins work standalone, superpowers provides
 foundational methodology skills that enhance workflows.
@@ -71,12 +71,12 @@ needs no `marketplace add` step. The
 | `writing-skills` | Skill authoring, with support docs split into `references/` | abstract |
 
 `diagnosing-superpowers` (v6.4.1) reads session transcripts to
-explain why a superpowers session went wrong. No Night Market
+explain why a superpowers session went wrong. No Night Market Flow
 plugin calls it. Ask for it by name after a bad session.
 
 ## Graceful Degradation
 
-All Night Market plugins work without superpowers:
+All Night Market Flow plugins work without superpowers:
 
 ### Without Superpowers
 
@@ -141,28 +141,28 @@ cheaper mode. Neither mode stops every few tasks to check in.
 After compaction Claude Code re-attaches each invoked skill but
 keeps only its first 5,000 tokens. Superpowers moved long
 guidance into `references/` files that a skill reads at the step
-that needs them. Night Market enforces the same bound on its own
+that needs them. Night Market Flow enforces the same bound on its own
 skills in `tests/test_skill_survives_compaction.py`.
 
 ### SUBAGENT-STOP Gate
 
 Superpowers skills include `<SUBAGENT-STOP>` blocks that
 prevent subagents from activating full skill workflows.
-Night Market dispatch patterns (sanctum:do-issue,
+Night Market Flow dispatch patterns (sanctum:do-issue,
 conserve:clear-context) should be aware of this when
 delegating work to subagents with superpowers installed.
 
 ### Instruction Priority Hierarchy
 
 Superpowers enforces: User instructions > Superpowers
-skills > Default system prompt. Night Market commands
+skills > Default system prompt. Night Market Flow commands
 respect this ordering when combining skill invocations.
 
 ### Context Isolation
 
 All superpowers delegation skills scope subagent context
 explicitly. Since v6.0.0 task text and diffs move between
-agents as files rather than pasted text. Night Market's
+agents as files rather than pasted text. Night Market Flow's
 parallel execution patterns follow the same principle.
 
 ## Example: /do-issue Workflow
@@ -192,16 +192,16 @@ parallel execution patterns follow the same principle.
 
 ## Recommended Setup
 
-For the full Night Market experience:
+For the full Night Market Flow experience:
 
 ```bash
 # 1. Install superpowers (foundational)
 /plugin install superpowers@claude-plugins-official
 
-# 2. Add the Night Market marketplace
+# 2. Add the Night Market Flow marketplace
 /plugin marketplace add athola/night-market-flow
 
-# 3. Install Night Market plugins
+# 3. Install Night Market Flow plugins
 /plugin install sanctum@night-market-flow
 /plugin install spec-kit@night-market-flow
 /plugin install pensive@night-market-flow

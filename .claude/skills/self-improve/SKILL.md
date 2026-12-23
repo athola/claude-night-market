@@ -3,7 +3,7 @@ name: self-improve
 description: 'Improve this repo harness from the previous session. Use after a session ends here. For other repos use abstract:self-improve.'
 ---
 
-# Self-Improve, Night Market
+# Self-Improve, Night Market Flow
 
 `Skill(abstract:self-improve-playbook)` does the work: it mines the transcript,
 grades earlier changes, reflects, and applies small tested deltas. This

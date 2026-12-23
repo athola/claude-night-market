@@ -3,7 +3,7 @@ name: night-market-collective-memory
 description: 'Search and record project memory (Discussions, journal, ADRs). Use before re-investigating anything. Do not use for settled battles; see failure-archaeology.'
 ---
 
-# Night Market Collective Memory
+# Night Market Flow Collective Memory
 
 This repo treats GitHub Discussions as agent collective memory
 (ADR-0007, `docs/adr/0007-github-discussions-integration.md`,

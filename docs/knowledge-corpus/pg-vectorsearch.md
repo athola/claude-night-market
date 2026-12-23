@@ -1,6 +1,6 @@
 ---
 id: pg-vectorsearch
-title: pg_vectorsearch and Vector Indexes for Night Market Retrieval
+title: pg_vectorsearch and Vector Indexes for Night Market Flow Retrieval
 maturity: seedling
 importance_score: 40
 routing_type: reference
@@ -25,7 +25,7 @@ related_artifacts:
   - plugins/memory-palace/src/memory_palace/corpus/embedding_index.py
 ---
 
-# pg_vectorsearch and Vector Indexes for Night Market Retrieval
+# pg_vectorsearch and Vector Indexes for Night Market Flow Retrieval
 
 **Verdict: do not adopt pg_vectorsearch, and do not add an approximate
 nearest-neighbor index to any plugin.** It solves a scale problem this

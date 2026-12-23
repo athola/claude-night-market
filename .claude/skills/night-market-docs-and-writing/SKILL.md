@@ -3,7 +3,7 @@ name: night-market-docs-and-writing
 description: Maintain docs of record, ADRs, changelog, and house style. Use when writing repo docs. Do not use for release steps; use night-market-operations instead.
 ---
 
-# Night Market Docs and Writing
+# Night Market Flow Docs and Writing
 
 This skill maps every document of record in night-market-flow, states
 which are hand-authored and which are generated, and gives the house

@@ -760,7 +760,7 @@ class TestExportAll:
 
         skill_md = output / "nm-pensive-bug-review" / "SKILL.md"
         content = skill_md.read_text()
-        assert "Night Market Skill" in content
+        assert "Night Market Flow Skill" in content
         assert "night-market-flow" in content
 
 

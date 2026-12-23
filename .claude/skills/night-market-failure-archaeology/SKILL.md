@@ -3,7 +3,7 @@ name: night-market-failure-archaeology
 description: Chronicles settled battles, reverts, and dead ends. Use when a fix echoes a past failure. Do not use for live triage; use night-market-debugging-playbook.
 ---
 
-# Night Market Failure Archaeology
+# Night Market Flow Failure Archaeology
 
 This is a reference document, not a runbook. It records every major
 investigation, dead end, rejected fix, and revert in this repo as
