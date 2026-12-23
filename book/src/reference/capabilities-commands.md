@@ -482,8 +482,9 @@ FILE                       Output file for PR description (default: pr_descripti
 ```
 
 ### `/sanctum:acp`
-Add, commit, push. Stages all changes, generates a conventional
-commit message, commits, and pushes to the current branch.
+Add, commit, push. Runs the type check, stages all changes, commits
+with a conventional message, pushes to the current branch, and reads CI
+for the pushed commit.
 
 ```bash
 # Usage

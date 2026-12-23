@@ -111,6 +111,11 @@ recorded baseline. Since 1.10.6: 59,127 lines removed, 46,027 added.
 
 ### Changed
 
+- **`/sanctum:acp` type-checks and reads CI.** It runs the project's type
+  check before staging, and after the push it reads the checks for that
+  commit and reports green, the failures with their cause, or still
+  running. It ended at the push before, and three red runs were reported
+  as done.
 - **Exit codes (breaking for scripts that read them).** phantom exits 1
   for every stop reason except `completed`, so a run that is stuck, over
   budget or out of iterations no longer reads as a success. attune's

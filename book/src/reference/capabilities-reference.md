@@ -256,7 +256,7 @@ A workflow only runs when it is asked for. None starts implicitly.
 
 | Command | Plugin | Description |
 |---------|--------|-------------|
-| `/acp` | sanctum | Add, commit, push to current branch |
+| `/acp` | sanctum | Type check, commit, push, and read CI |
 | `/aggregate-logs` | abstract | Generate LEARNINGS.md from skill execution logs |
 | `/ai-hygiene-audit` | conserve | Audit codebase for AI-generated code quality issues (vibe coding, Tab bloat, slop) |
 | `/analyze-skill` | abstract | Skill complexity analysis |
