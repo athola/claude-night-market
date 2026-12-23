@@ -5,8 +5,11 @@ alwaysApply: false
 ---
 # Computer Control Skill
 
-Use Claude's Computer Use API to see and control desktop
-environments through screenshots and mouse/keyboard actions.
+Use a vision model to see and control desktop environments
+through screenshots and mouse/keyboard actions. The model can be
+Anthropic's computer-use API or any OpenAI-compatible endpoint
+that takes function calls and images (OpenAI, OpenRouter, vLLM,
+a local Ollama).
 
 ## When To Use
 
@@ -36,7 +39,8 @@ The computer use system has three layers:
 1. **Display Toolkit** (`phantom.display`) - executes OS-level
    actions via xdotool/scrot on the real or virtual display
 2. **Agent Loop** (`phantom.loop`) - manages the conversation
-   cycle between Claude API and the display toolkit
+   cycle between the model provider and the display toolkit
+   (`phantom.providers` picks the provider)
 3. **CLI** (`phantom.cli`) - command-line interface for running
    tasks or checking environment readiness
 
@@ -44,7 +48,7 @@ The computer use system has three layers:
 User Task
     |
     v
-Agent Loop  <---->  Claude API (beta)
+Agent Loop  <---->  Provider (Anthropic or OpenAI-compatible)
     |                   |
     v                   v
 Display Toolkit    tool_use responses
@@ -69,8 +73,25 @@ uv run python -m phantom.cli --check
 
 ```bash
 export ANTHROPIC_API_KEY="sk-ant-..."
-uv run python -m phantom.cli "Open Firefox and search for Claude AI"
+uv run python -m phantom.cli "Open Firefox and search for cats"
 ```
+
+On another model, name the provider, endpoint and model. The key
+comes from `PHANTOM_API_KEY`, then `OPENAI_API_KEY`, and a local
+server may need none:
+
+```bash
+uv run python -m phantom.cli --provider openai-compatible \
+  --base-url http://localhost:11434/v1 --model qwen2.5vl \
+  "Open Firefox and search for cats"
+```
+
+The OpenAI-compatible provider sends the computer, shell and editor
+tools as plain functions and returns each screenshot as an image in
+a user message. It needs a model that handles both function calls
+and images. The cost estimate prices unknown models at the highest
+rate in `phantom.cost`, so `--budget-usd` stops early rather than
+late on them.
 
 `--confirm` asks before each action and runs it only on a reply that
 starts with `y` or `Y`. Any other reply, or a closed stdin, rejects it.
@@ -124,7 +145,10 @@ print(f"Done in {result.iterations} iterations")
 print(result.final_text)
 ```
 
-## API Versions
+## Anthropic Tool Versions
+
+This table applies to `provider="anthropic"` only. Other providers
+receive the tools as unversioned functions.
 
 | Model | Tool Version | Beta Flag |
 |-------|-------------|-----------|
@@ -171,7 +195,7 @@ Computer use carries risks. Follow these guidelines:
    pass `confirm_callback` (`--confirm` on the CLI). It returns
    True to run the action and False to reject it. `on_action` only
    observes actions, and its return value is ignored
-5. **Close sensitive apps**: Claude sees the full screen via
+5. **Close sensitive apps**: the model sees the full screen via
    screenshots; close anything private before starting
 
 ## Environment Requirements

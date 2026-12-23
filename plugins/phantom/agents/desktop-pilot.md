@@ -1,6 +1,6 @@
 ---
 name: desktop-pilot
-description: Autonomous desktop control agent using Claude's Computer Use API. Captures screenshots, executes mouse/keyboard actions, and runs multi-step GUI workflows in sandboxed environments.
+description: Autonomous desktop control agent using a vision model's computer use. Captures screenshots, executes mouse/keyboard actions, and runs multi-step GUI workflows in sandboxed environments.
 tools: [Read, Bash, Glob, Write]
 examples:
   - context: User wants to automate a GUI task
@@ -15,8 +15,9 @@ effort: medium
 
 # Desktop Pilot Agent
 
-Autonomous agent for controlling desktop environments through
-Claude's Computer Use API.
+Autonomous agent for controlling desktop environments through a
+vision model: Anthropic's computer-use API or any OpenAI-compatible
+endpoint.
 
 ## Capabilities
 
@@ -56,17 +57,21 @@ sudo apt install xdotool scrot xclip
 
 ```python
 from phantom.display import DisplayConfig, DisplayToolkit
-from phantom.loop import LoopConfig, run_loop
+from phantom.loop import LoopConfig, LoopSetup, run_loop
 import os
 
 result = run_loop(
     task="<user's task here>",
     api_key=os.environ["ANTHROPIC_API_KEY"],
-    loop_config=LoopConfig(
-        model="claude-sonnet-5",
-        max_iterations=10,
+    setup=LoopSetup(
+        loop_config=LoopConfig(
+            model="claude-sonnet-5",
+            max_iterations=10,
+        ),
     ),
 )
+# Another model: LoopConfig(provider="openai-compatible",
+#     base_url="http://localhost:11434/v1", model="qwen2.5vl")
 ```
 
 ## Safety Rules

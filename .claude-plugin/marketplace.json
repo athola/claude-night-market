@@ -106,7 +106,7 @@
     {
       "name": "phantom",
       "source": "./plugins/phantom",
-      "description": "Computer use toolkit for driving desktop environments through Claude's vision and action API with screenshot capture, mouse/keyboard control, and an autonomous agent loop",
+      "description": "Computer use toolkit for driving desktop environments with any vision model (Anthropic computer use or an OpenAI-compatible API), with screenshot capture, mouse/keyboard control, and an autonomous agent loop",
       "version": "1.11.0",
       "keywords": ["computer-use", "desktop", "automation", "screenshot", "mouse", "keyboard", "gui"]
     },

@@ -1,19 +1,20 @@
 # phantom
 
-Computer use toolkit for desktop automation via Claude's
-vision and action API.
+Computer use toolkit for desktop automation with any
+vision model.
 
 ## Overview
 
-Phantom enables Claude to interact with desktop environments
+Phantom lets a vision model interact with desktop environments
 through screenshot capture, mouse/keyboard control, and
 an autonomous agent loop.
-It wraps Claude's Computer Use API for sandboxed GUI
-automation workflows.
+It runs on Anthropic's computer-use API by default, or on any
+OpenAI-compatible endpoint that takes function calls and images
+(`--provider openai-compatible --base-url <url> --model <name>`).
 
 ## Security Precautions
 
-Computer use grants Claude direct control over mouse,
+Computer use grants the model direct control over mouse,
 keyboard, and screen reading. Follow these precautions:
 
 - **Run in a sandboxed environment** (VM, container, or

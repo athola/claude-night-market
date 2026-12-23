@@ -1,7 +1,9 @@
 """Agent loop for computer use interactions.
 
-Manages the conversation cycle between Claude and the display
-toolkit: send screenshots, receive actions, execute them, repeat.
+Manages the conversation cycle between a vision model and the display
+toolkit: send screenshots, receive actions, execute them, repeat. The
+model sits behind a provider (see ``phantom.providers``): Anthropic's
+computer-use API, or any OpenAI-compatible Chat Completions endpoint.
 """
 
 from __future__ import annotations
@@ -17,6 +19,7 @@ import anthropic
 
 from phantom.cost import CostTracker
 from phantom.display import ActionResult, DisplayConfig, DisplayToolkit
+from phantom.providers import ProviderError, make_client
 from phantom.safety import ActionFilter, ConfirmationGate, no_confirm
 from phantom.stuck import ScreenshotTracker, StuckPolicy
 
@@ -104,6 +107,10 @@ class LoopConfig:
     """Configuration for the agent loop."""
 
     model: str = "claude-sonnet-5"
+    #: "anthropic" or "openai-compatible"; see phantom.providers.
+    provider: str = "anthropic"
+    #: API base URL. None means the provider's default endpoint.
+    base_url: str | None = None
     max_tokens: int = 4096
     max_iterations: int = 15
     thinking_budget: int | None = None
@@ -143,8 +150,16 @@ def build_tools(
     config: LoopConfig,
     display: DisplayConfig,
 ) -> list[dict[str, Any]]:
-    """Build the tools list for the API request."""
-    tool_version = resolve_tool_version(config.model)
+    """Build the tools list for the API request.
+
+    Tool versions and the toolset check apply to Anthropic models only.
+    Other providers receive the same tools as plain functions, which
+    carry no version.
+    """
+    if config.provider == "anthropic":
+        tool_version = resolve_tool_version(config.model)
+    else:
+        tool_version = "20251124"
     versions = LATEST_TOOL_VERSIONS.get(tool_version, LATEST_TOOL_VERSIONS["20251124"])
 
     computer_tool: dict[str, Any] = {
@@ -214,7 +229,7 @@ class LoopSetup:
 
 @dataclass
 class _ClientSetup:
-    """Anthropic client and per-run tool wiring."""
+    """Provider client and per-run tool wiring."""
 
     client: Any
     tools: list[dict[str, Any]]
@@ -330,8 +345,9 @@ def _process_iteration(
         "max_tokens": loop_config.max_tokens,
         "messages": messages,
         "tools": client_setup.tools,
-        "betas": [client_setup.beta_flag],
     }
+    if client_setup.beta_flag:
+        kwargs["betas"] = [client_setup.beta_flag]
     if loop_config.system_prompt:
         kwargs["system"] = loop_config.system_prompt
     if loop_config.thinking_budget:
@@ -342,7 +358,7 @@ def _process_iteration(
 
     try:
         response = client_setup.client.beta.messages.create(**kwargs)
-    except anthropic.APIError as e:
+    except (anthropic.APIError, ProviderError) as e:
         # The network boundary. Rate limits, auth failures and dropped
         # connections all subclass APIError. Stopping here keeps the
         # messages, action count and cost gathered so far, which a raise
@@ -410,7 +426,8 @@ def run_loop(
 
     Args:
         task: The user's task description.
-        api_key: Anthropic API key.
+        api_key: API key for the configured provider. May be empty for
+            a local OpenAI-compatible server that takes none.
         setup: Optional loop/display configuration and toolkit overrides.
         hooks: Optional callbacks (on_action, on_screenshot, confirm_callback).
 
@@ -432,10 +449,13 @@ def run_loop(
         budget_usd=config.budget_usd,
     )
 
-    client = anthropic.Anthropic(api_key=api_key)
-    tool_version = resolve_tool_version(config.model)
-    beta_flag = get_beta_flag(tool_version)
+    client = make_client(config.provider, api_key, config.base_url)
     tools = build_tools(config, d_config)
+    beta_flag = (
+        get_beta_flag(resolve_tool_version(config.model))
+        if config.provider == "anthropic"
+        else ""
+    )
 
     iter_config = _IterationConfig(loop_config=config, display_config=d_config)
     ctx = _IterationContext(
@@ -475,7 +495,7 @@ def _execute_tool(
     display: DisplayToolkit,
     hooks: LoopHooks | None = None,
 ) -> dict[str, Any]:
-    """Execute a single tool and format the result for Claude."""
+    """Execute a single tool and format the result for the model."""
     hooks = hooks or LoopHooks()
     on_action = hooks.on_action
     on_screenshot = hooks.on_screenshot
@@ -497,7 +517,7 @@ def _execute_tool(
 
     elif name == "bash":
         # Execute bash command. shell=True is intentional here:
-        # the Computer Use API design has Claude send arbitrary
+        # the computer-use design has the model send arbitrary
         # shell commands. Security relies on sandboxing (Docker/VM),
         # not command sanitization. See Anthropic's reference impl.
         command = tool_input.get("command", "")
@@ -542,7 +562,7 @@ def _format_tool_result(
     result: ActionResult,
     on_screenshot: Callable | None = None,
 ) -> dict[str, Any]:
-    """Format an ActionResult as a Claude tool_result."""
+    """Format an ActionResult as a tool_result block."""
     if not result.success:
         return _tool_result(tool_use_id, result.error or "Action failed", is_error=True)
 
