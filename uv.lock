@@ -16,7 +16,7 @@ members = [
 
 [[package]]
 name = "abstract"
-version = "1.11.0"
+version = "2.0.0"
 source = { editable = "plugins/abstract" }
 dependencies = [
     { name = "pyyaml" },
@@ -220,7 +220,7 @@ wheels = [
 
 [[package]]
 name = "conserve-dev"
-version = "1.11.0"
+version = "2.0.0"
 source = { editable = "plugins/conserve" }
 
 [package.optional-dependencies]
@@ -505,7 +505,7 @@ wheels = [
 
 [[package]]
 name = "leyline"
-version = "1.11.0"
+version = "2.0.0"
 source = { editable = "plugins/leyline" }
 
 [package.optional-dependencies]
@@ -726,7 +726,7 @@ wheels = [
 
 [[package]]
 name = "night-market-flow"
-version = "1.11.0"
+version = "2.0.0"
 source = { editable = "." }
 dependencies = [
     { name = "coverage" },

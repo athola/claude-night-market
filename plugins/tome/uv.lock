@@ -1322,7 +1322,7 @@ wheels = [
 
 [[package]]
 name = "tome"
-version = "1.11.0"
+version = "2.0.0"
 source = { editable = "." }
 dependencies = [
     { name = "pyyaml", version = "6.0.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.10'" },

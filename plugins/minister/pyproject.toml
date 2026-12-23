@@ -1,6 +1,6 @@
 [project]
 name = "minister"
-version = "1.11.0"
+version = "2.0.0"
 description = "GitHub-centric project management plugin for Claude Code"
 authors = [{name = "Night Market Flow"}]
 license = {text = "MIT"}

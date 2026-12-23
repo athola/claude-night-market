@@ -1,5 +1,5 @@
 name: conserve
-version: 1.11.0
+version: 2.0.0
 description: Context, token and resource optimization for any coding agent; hooks and context band are Claude Code extras
 keywords:
 - conserve

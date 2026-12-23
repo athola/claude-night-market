@@ -1,5 +1,5 @@
 name: scribe
-version: 1.11.0
+version: 2.0.0
 description: Documentation review, generation, SICO voice extraction, and human-quality writing with AI slop detection and
   adaptive voice profiling
 keywords:

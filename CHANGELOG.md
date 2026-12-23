@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-23
+
+The project is now Night Market Flow, and its skills work with any coding
+agent. This is a major version because install ids changed. An install
+that includes leyline moves by itself a day after it says so. Any other
+keeps working under the old name until its user moves it. No plugin,
+skill or command was removed or renamed.
+
 ### Changed
 
 - **Renamed to Night Market Flow (breaking for install ids).** The

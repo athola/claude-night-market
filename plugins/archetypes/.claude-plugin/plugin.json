@@ -1,6 +1,6 @@
 {
   "name": "archetypes",
-  "version": "1.11.0",
+  "version": "2.0.0",
   "description": "Architecture paradigm selection and implementation planning for software systems",
   "keywords": [
     "architecture",

@@ -1,6 +1,6 @@
 [project]
 name = "hookify"
-version = "1.11.0"
+version = "2.0.0"
 description = "Behavioral rules and pattern matching for any coding agent, with a Claude Code hook"
 requires-python = ">=3.9"
 dependencies = [
