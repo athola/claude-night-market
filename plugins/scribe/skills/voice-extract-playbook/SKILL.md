@@ -87,7 +87,7 @@ Read it before changing what the passes ask for.
 
 1. `voice-extract:samples-collected` - Writing samples gathered
 2. `voice-extract:samples-anonymized` - Labels stripped, numbered
-3. `voice-extract:baseline-generated` - Claude's default output on same topics
+3. `voice-extract:baseline-generated` - The model's default output on same topics
 4. `voice-extract:extraction-pass-1` - Broad comparative features
 5. `voice-extract:extraction-pass-2` - Pressure test for specificity
 6. `voice-extract:profile-written` - extraction.md created
@@ -164,7 +164,7 @@ forums (arXiv 2509.14543). Note the genre in the manifest.
 
 ## Step 2: Baseline Generation
 
-For each sample's topic/context, generate Claude's default
+For each sample's topic/context, generate the model's default
 output on the same subject. This creates the comparison pair.
 
 **Prompt for baseline**:

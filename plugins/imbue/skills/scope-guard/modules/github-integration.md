@@ -78,7 +78,7 @@ If `gh` CLI is unavailable or repository is not on GitHub:
 
 3. **Create issue when GitHub becomes available** - This is technical debt.
 
-## TodoWrite Integration
+## Task List Integration
 
 The deferral workflow requires this todo item:
 

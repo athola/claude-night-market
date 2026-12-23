@@ -3,7 +3,7 @@ name: precommit-setup
 description: Configures pre-commit hooks for linting, type checking, formatting, and testing. Use when setting up a new project or adding quality gates to an existing one.
 globs: "**/.pre-commit-config.yaml"
 alwaysApply: false
-# Custom metadata (not used by Claude for matching):
+# Custom metadata (not used by the agent for matching):
 tools:
 - Read
 - Write

@@ -14,7 +14,7 @@ Standard 5-step workflow pattern for all pensive review skills.
 ## Workflow Structure
 
 ### Step 1: Context Establishment
-**TodoWrite Item**: "Establishing review context"
+**Task List Item**: "Establishing review context"
 
 Actions:
 1. Identify review scope and boundaries
@@ -25,7 +25,7 @@ Actions:
 **Output**: Context summary with scope definition
 
 ### Step 2: Scope Inventory
-**TodoWrite Item**: "Creating scope inventory"
+**Task List Item**: "Creating scope inventory"
 
 Actions:
 1. Catalog all items to review (files, components, endpoints, etc.)
@@ -36,7 +36,7 @@ Actions:
 **Output**: Structured inventory with categories
 
 ### Step 3: Deep Analysis
-**TodoWrite Item**: "Performing deep analysis"
+**Task List Item**: "Performing deep analysis"
 
 Actions:
 1. Apply domain-specific review criteria
@@ -48,7 +48,7 @@ Actions:
 **Output**: Detailed findings with evidence
 
 ### Step 4: Evidence Capture
-**TodoWrite Item**: "Capturing evidence"
+**Task List Item**: "Capturing evidence"
 
 Integration with `imbue:proof-of-work`:
 1. Document code snippets with file paths and line numbers
@@ -59,7 +59,7 @@ Integration with `imbue:proof-of-work`:
 **Output**: Evidence appendix linked to findings
 
 ### Step 5: Deliverable Assembly
-**TodoWrite Item**: "Assembling final deliverable"
+**Task List Item**: "Assembling final deliverable"
 
 Actions:
 1. Structure findings by severity and category

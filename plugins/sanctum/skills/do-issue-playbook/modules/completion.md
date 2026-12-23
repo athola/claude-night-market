@@ -7,7 +7,7 @@ Execute sequential tasks and finalize the workflow.
 For tasks with dependencies, execute sequentially:
 
 ```
-Task tool (general-purpose):
+Dispatch a subagent (general-purpose):
   description: "Issue #42 - Task 2: Add login endpoint"
   prompt: |
     You are implementing Task 2 from Issue #42.
@@ -26,7 +26,7 @@ Review after each sequential task following the subagent-driven-development patt
 Dispatch detailed review of all changes:
 
 ```
-Task tool (superpowers:requesting-code-review):
+Dispatch a subagent (superpowers:requesting-code-review):
   description: "Final review: Issues #42, #43, #44"
   prompt: |
     Review complete implementation for issues: #42, #43, #44

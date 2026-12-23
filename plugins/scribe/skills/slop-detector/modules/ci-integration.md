@@ -61,7 +61,7 @@ When `--ci` is set, write a single JSON object to stdout:
 | 1 | One or more files exceed the threshold |
 | 2 | Execution error (file not found, parse failure, etc.) |
 
-## Instructions for Claude
+## Instructions for the Agent
 
 When `--ci` appears in the invocation:
 

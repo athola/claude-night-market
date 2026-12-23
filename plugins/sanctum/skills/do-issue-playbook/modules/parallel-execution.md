@@ -63,7 +63,7 @@ This rule applies to ALL multi-agent dispatches, including:
 **Avoid running parallel subagent dispatches via
 `/remote-control` or headless SDK sessions.**
 
-The Task tool blocks the main thread while awaiting
+Subagent dispatch blocks the main thread while awaiting
 subagent completion. If any subagent hangs (a known
 upstream bug), the parent session becomes unrecoverable
 because remote-control has no programmatic equivalent
@@ -81,7 +81,8 @@ steps if a subagent hangs.
 
 ## Execute Nonconflicting Tasks in Parallel
 
-**When you have multiple nonconflicting tasks, invoke all Task tools in a single response.**
+**When you have multiple nonconflicting tasks, dispatch all their subagents in a
+single response.**
 
 Parallel execution is the default for nonconflicting tasks.
 Without a subagent tool, run as `--scope minor` (inline).
@@ -123,7 +124,7 @@ Conflict Check:
 - State: ✅ No shared configuration or database schema
 - Code paths: ✅ Independent modules, no import conflicts
 
-Decision: Execute Tasks 1, 2, 3 in PARALLEL (3 Task tool invocations in single response)
+Decision: Execute Tasks 1, 2, 3 in PARALLEL (3 subagent dispatches in single response)
 ```
 
 **COUNTER-EXAMPLE** - Sequential execution required:
@@ -161,7 +162,7 @@ creates one shared branch before dispatch (Step 4.1) and
 all work lands there. Do not create per-issue branches.
 This produces one PR at completion.
 
-**CORRECT PATTERN** - Multiple Task tool invocations in ONE response:
+**CORRECT PATTERN** - Multiple subagent dispatches in ONE response:
 
 ```text
 I'll execute these 3 nonconflicting tasks in parallel:
@@ -225,23 +226,27 @@ All tasks completed without conflicts.
 
 ## Agent Teams (Default Execution Backend)
 
-Agent teams is the **default** for parallel execution in do-issue. Teammates coordinate via filesystem-based messaging, which prevents merge conflicts and duplicate work that Task tool batches would only catch at the review gate.
+Agent teams is the **default** for parallel execution in do-issue. Teammates
+coordinate via filesystem-based messaging, which prevents merge conflicts and
+duplicate work that standard subagent batches would only catch at the review
+gate.
 
-Use `--no-agent-teams` to fall back to Task tool dispatch when coordination overhead isn't justified.
+Use `--no-agent-teams` to fall back to standard subagent dispatch when
+coordination overhead isn't justified.
 
 ### Automatic Downgrade
 
-Agent teams is skipped (Task tool or inline used instead) when:
+Agent teams is skipped (standard subagents or inline used instead) when:
 - Single issue with `--scope minor` (no parallelism needed)
 - tmux is not installed or `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` is unset
 - `--no-agent-teams` flag is explicitly passed
 
-### When Task Tool Is Better
+### When Standard Subagents Are Better
 
 | Scenario | Recommendation |
 |----------|---------------|
 | Single issue, minor scope | Inline execution (no dispatch at all) |
-| 2-3 fully independent issues, no shared files | Task tool is simpler, `--no-agent-teams` |
+| 2-3 fully independent issues, no shared files | Standard subagents are simpler, `--no-agent-teams` |
 | 3+ issues with shared files or dependencies | Agent teams (default) |
 | 5+ issues, complex dependency graph | Agent teams (default) |
 
@@ -264,13 +269,17 @@ Mid-execution coordination:
 Lead collects completion messages, runs quality gates, shuts down team.
 ```
 
-### Key Difference from Task Tool
+### Key Difference from Standard Subagents
 
-Task tool subagents are **fire-and-forget**: they can't communicate mid-execution. Agent teams teammates can **send messages to each other** when they discover shared concerns. This prevents merge conflicts and duplicate work that Task tool batches would catch only at the review gate.
+Standard subagents are **fire-and-forget**: they can't communicate
+mid-execution. Agent teams teammates can **send messages to each other** when
+they discover shared concerns. This prevents merge conflicts and duplicate work
+that standard subagent batches would catch only at the review gate.
 
 ### Fallback
 
-If tmux is unavailable or `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` is not set, `--agent-teams` silently falls back to standard Task tool dispatch.
+If tmux is unavailable or `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` is not set,
+`--agent-teams` silently falls back to standard subagent dispatch.
 
 ## Worktree Isolation for Parallel Safety (Claude Code 2.1.49+)
 

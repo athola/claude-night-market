@@ -32,7 +32,7 @@ role: library
 
 # Scope Guard
 
-Prevents overengineering by both Claude and human during the
+Prevents overengineering by both the agent and the human during the
 brainstorm, plan, and execute workflow. Forces explicit evaluation of
 every proposed feature against business value, opportunity cost, and
 branch constraints.

@@ -54,7 +54,7 @@ uv run python plugins/attune/scripts/attune_arch_init.py \
   --accept-recommendation
 ```
 
-## Library Usage from Claude Code
+## Library Usage from an Agent Session
 
 ```python
 from architecture_researcher import ArchitectureResearcher, ProjectContext

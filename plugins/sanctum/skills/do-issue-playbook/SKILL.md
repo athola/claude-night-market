@@ -92,9 +92,13 @@ Use the platform detected in session context (`git_platform:`). See `Skill(leyli
 
 Agent teams is the **default** parallel execution backend for do-issue. Teammates coordinate via filesystem-based messaging and can communicate in real time when shared files or dependencies are discovered mid-implementation.
 
-**Automatic downgrade**: For single issues with `--scope minor`, agent teams is skipped (Task tool or inline execution is used instead). Use `--no-agent-teams` to force Task tool dispatch for any invocation.
+**Automatic downgrade**: For single issues with `--scope minor`, agent teams is
+skipped (standard subagent dispatch or inline execution is used instead). Use
+`--no-agent-teams` to force standard subagent dispatch for any invocation.
 
-**Requires**: Claude Code 2.1.32+, tmux, `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`. If prerequisites are missing, silently falls back to Task tool dispatch.
+**Requires**: Claude Code 2.1.32+, tmux,
+`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`. If prerequisites are missing, silently
+falls back to standard subagent dispatch.
 
 ```yaml
 # Agent teams configuration

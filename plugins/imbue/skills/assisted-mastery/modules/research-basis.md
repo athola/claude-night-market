@@ -119,7 +119,8 @@ This codebase already implements most of the verification spine:
 (over-abstraction), `imbue:rigorous-reasoning` (anti-sycophancy),
 `imbue:karpathy-principles` (think-first),
 `leyline:decision-journal` (ADRs), `attune:war-room` (council), and
-the two-challenge rule in the global CLAUDE.md.
+the two-challenge rule in the global agent instructions file (such as
+CLAUDE.md or AGENTS.md).
 
 The gaps this research exposed, now closed on this branch:
 

@@ -1,7 +1,7 @@
 ---
 module: quality-gates
 category: writing-quality
-dependencies: [TodoWrite]
+dependencies: []
 estimated_tokens: 300
 ---
 
@@ -49,9 +49,9 @@ Before finalizing any documentation:
 | Bullet ratio | < 30% | 30-50% | > 50% |
 | Sentence SD | > 8 | 5-8 | < 5 |
 
-## TodoWrite Integration
+## Task List Integration
 
-Track quality gate status:
+Track quality gate status as tasks:
 
 ```
 doc-generator:quality-content - PASS/FAIL

@@ -3,7 +3,7 @@ name: workflow-setup
 description: Configures GitHub Actions CI/CD workflows for testing, linting, and deployment. Use when setting up automation for a Python, Rust, or TypeScript project.
 globs: "**/.github/workflows/*.yml"
 alwaysApply: false
-# Custom metadata (not used by Claude for matching):
+# Custom metadata (not used by the agent for matching):
 tools: [Read, Write, Bash]
 category: infrastructure
 tags: [github-actions, ci-cd, workflows, automation, testing]

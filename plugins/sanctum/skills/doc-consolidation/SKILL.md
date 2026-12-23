@@ -27,7 +27,7 @@ Extracts valuable knowledge from ephemeral LLM outputs and merges it into perman
 ## When To Use
 
 Use this skill when:
-- You have untracked `*_REPORT.md` or `*_ANALYSIS.md` files from Claude sessions
+- You have untracked `*_REPORT.md` or `*_ANALYSIS.md` files from agent sessions
 - Git status shows markdown files that shouldn't be committed but contain useful content
 - You want to preserve insights from code reviews, refactoring reports, or API audits
 - Preparing a PR and need to clean up working artifacts
@@ -212,7 +212,7 @@ Works with other sanctum skills:
 ```
 User: I have API_REVIEW_REPORT.md from our review session. Can you consolidate it?
 
-Claude: I'll consolidate the report into permanent documentation.
+Agent: I'll consolidate the report into permanent documentation.
 
 **Phase 1: Triage**
 
@@ -238,7 +238,7 @@ Proceed? [Y/n]
 
 User: Y
 
-Claude: **Phase 2: Executing**
+Agent: **Phase 2: Executing**
 
 Created: docs/api-overview.md (1,247 bytes)
 Created: docs/plans/2025-12-06-api-consistency.md (892 bytes)

@@ -2,7 +2,7 @@
 name: project-specification
 description: Transforms project briefs into testable specifications with user stories and acceptance criteria. Use after brainstorming, before planning.
 alwaysApply: false
-# Custom metadata (not used by Claude for matching):
+# Custom metadata (not used by the agent for matching):
 category: workflow
 tags: [specification, requirements, acceptance-criteria, spec-driven-development]
 complexity: intermediate

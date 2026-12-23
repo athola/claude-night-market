@@ -108,7 +108,7 @@ recovery path. This is a known upstream bug
 
 ### During Execution
 
-1. Monitor subagent progress via TodoWrite
+1. Monitor subagent progress via your task list
 2. Don't manually edit files while subagents are working
 3. Let code reviews complete before proceeding
 4. Address Critical issues immediately

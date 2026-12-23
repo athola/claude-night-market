@@ -1,12 +1,12 @@
 ---
 name: todowrite-patterns
-description: Naming conventions for TodoWrite items across imbue skills
+description: Naming conventions for task list items across imbue skills
 parent_skill: imbue:proof-of-work
 category: infrastructure
 estimated_tokens: 150
 ---
 
-# TodoWrite Patterns
+# Task List Patterns
 
 ## Naming Convention
 

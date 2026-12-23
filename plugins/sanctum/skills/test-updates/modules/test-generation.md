@@ -263,9 +263,9 @@ import pytest
 class TestExampleSkillContent:  # Rename to match your skill
     """Feature: example skill has required structural elements.
 
-    As a skill interpreted by Claude Code
+    As a skill interpreted by a coding agent
     I want all required sections to be present
-    So that Claude has complete instructions to follow.
+    So that the agent has complete instructions to follow.
 
     Level 1: Structural presence checks.
     """
@@ -283,7 +283,7 @@ class TestExampleSkillContent:  # Rename to match your skill
     @pytest.mark.unit
     def test_skill_has_required_sections(self, skill_content: str) -> None:
         """Given the skill content
-        When Claude loads it for execution
+        When the agent loads it for execution
         Then all required sections must be present."""
         required = [
             "## When To Use",
@@ -336,7 +336,7 @@ def json_code_blocks(self, skill_content: str):
 @pytest.mark.unit
 def test_all_json_examples_parse(self, json_code_blocks) -> None:
     """Given JSON code blocks in the skill
-    When Claude copies them as configuration templates
+    When the agent copies them as configuration templates
     Then every block must be valid JSON."""
     assert len(json_code_blocks) > 0, "Skill should contain JSON examples"
     for i, block in enumerate(json_code_blocks):
@@ -371,11 +371,11 @@ anti-patterns.
 @pytest.mark.bdd
 @pytest.mark.unit
 def test_no_forbidden_language(self, skill_content: str) -> None:
-    """Given the skill instructs Claude's behavior
-    When Claude reads the instructions
+    """Given the skill instructs the agent's behavior
+    When the agent reads the instructions
     Then it must NOT find manipulative imperatives.
 
-    Imperative language causes Claude to ignore user intent
+    Imperative language causes the agent to ignore user intent
     and force actions without consent.
     """
     forbidden = [
@@ -393,7 +393,7 @@ def test_no_forbidden_language(self, skill_content: str) -> None:
 @pytest.mark.bdd
 @pytest.mark.unit
 def test_offers_multiple_strategies(self, skill_content: str) -> None:
-    """Given the skill guides Claude's decisions
+    """Given the skill guides the agent's decisions
     Then it must offer multiple approaches, not force one path.
 
     Single-path guidance removes user agency.
@@ -414,7 +414,7 @@ def test_version_refs_cross_reference_docs(self, skill_content: str) -> None:
     """Given version references in the skill
     Then each must exist in compatibility documentation.
 
-    Prevents Claude from citing nonexistent versions.
+    Prevents the agent from citing nonexistent versions.
     """
     versions = set(re.findall(r"2\.1\.(\d+)", skill_content))
     compat_dir = (

@@ -2,9 +2,11 @@
 
 ## Overview
 
-Defines TodoWrite item patterns and progress tracking strategies for speckit workflows. validates consistent status reporting and verification throughout all workflow phases.
+Defines task list item patterns and progress tracking strategies for
+speckit workflows. validates consistent status reporting and verification
+throughout all workflow phases.
 
-## TodoWrite Item Patterns
+## Task List Item Patterns
 
 ### Universal Workflow Items
 
@@ -171,7 +173,7 @@ After each phase transition, report:
 
 ### Session Continuity
 
-- Track progress in TodoWrite for current session
+- Track progress in your task list for the current session
 - Save state to artifacts (spec.md, plan.md, tasks.md)
 - Use frontmatter metadata for phase tracking
 - Enable `/catchup` recovery across sessions

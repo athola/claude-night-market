@@ -93,7 +93,7 @@ goals, and your vision of the future define relevance.
 - What have you consciously decided to leave behind?
 - What knowledge belongs to your past self alone?
 
-Claude can prompt these questions. Claude cannot answer them for you.
+The agent can prompt these questions. It cannot answer them for you.
 
 ## The Joy Test for Knowledge
 
@@ -176,16 +176,16 @@ Signs your knowledge base needs KonMari tidying:
 
 > **CRITICAL: The master curator (human) must approve ALL tidying actions.**
 
-Claude's role:
+The agent's role:
 - **CAN**: Detect signs of clutter, suggest reviews, prompt with questions, prepare options
 - **CANNOT**: Archive, delete, deprecate, or modify knowledge autonomously
 
 The approval flow:
 ```
-Claude DETECTS  → Claude SUGGESTS  → Curator DECIDES  → Claude EXECUTES (only if approved)
+Agent DETECTS  → Agent SUGGESTS  → Curator DECIDES  → Agent EXECUTES (only if approved)
 ```
 
-This is not optional. The human's aspirations, context, and reasons may be invisible to Claude. What looks like clutter may serve purposes Claude cannot perceive.
+This is not optional. The human's aspirations, context, and reasons may be invisible to the agent. What looks like clutter may serve purposes the agent cannot perceive.
 
 **Your palace. Your rules. Your approval required.**
 

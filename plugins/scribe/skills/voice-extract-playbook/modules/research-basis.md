@@ -24,7 +24,7 @@ examples is as effective as human-written negatives.
 76% vs 64% win rate over standard few-shot.
 
 **Implication**: Our SICO comparative approach (showing
-Claude its own output alongside user samples) is
+the model its own output alongside user samples) is
 empirically validated.
 
 ### Hard Ceiling for Implicit Style (EMNLP 2025)

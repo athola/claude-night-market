@@ -87,7 +87,7 @@ Execute before final delivery:
 
 Final check before completion:
 
-- [ ] All TodoWrite items marked complete
+- [ ] All task list items marked complete
 - [ ] Workflow steps executed in sequence
 - [ ] Quality checklists satisfied
 - [ ] Output validated against template

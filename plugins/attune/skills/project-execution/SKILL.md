@@ -2,7 +2,7 @@
 name: project-execution
 description: Executes implementation plans with progress tracking, checkpoint validation, and quality gates. Use after planning is complete and tasks are ready to implement.
 alwaysApply: false
-# Custom metadata (not used by Claude for matching):
+# Custom metadata (not used by the agent for matching):
 category: workflow
 tags: [execution, implementation, progress-tracking, quality-gates, tdd]
 complexity: intermediate
@@ -108,7 +108,9 @@ role: library
    - Identify blockers
 ```
 
-**Task Completion Discipline**: Always call `TaskUpdate(taskId: "X", status: "completed")` right after finishing each task. Never defer completions to end of session.
+**Task Completion Discipline**: Mark each task completed in your task
+list right after finishing it. Never defer completions to end of
+session.
 
 **Verification:** Run `pytest -v` to verify tests pass.
 

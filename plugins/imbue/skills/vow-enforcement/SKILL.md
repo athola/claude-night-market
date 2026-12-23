@@ -46,7 +46,7 @@ up creates a false sense of security.
 
 | Layer | Mechanism | Compliance | Examples |
 |-------|-----------|------------|---------|
-| **Soft Vow** | Skill instructions, CLAUDE.md rules | ~80% | "Write tests first", "Keep commits small" |
+| **Soft Vow** | Skill instructions, agent instructions file rules (CLAUDE.md, AGENTS.md) | ~80% | "Write tests first", "Keep commits small" |
 | **Hard Vow** | Hooks (PreToolUse/PostToolUse), settings.json permissions | ~100% | Block `--no-verify`, enforce file size limits |
 | **Nen Court** | External validator agents checking output | Deterministic | Lint checks, test runs, constraint audits |
 
@@ -74,7 +74,8 @@ When adding a new constraint, follow this sequence:
 
 ### Step 1: Start as Soft Vow
 
-Add the rule to the relevant skill or CLAUDE.md.
+Add the rule to the relevant skill or the
+instructions file.
 This is the cheapest path: zero cost, minutes to
 deploy, ~80% compliance.
 

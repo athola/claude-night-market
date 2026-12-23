@@ -193,8 +193,8 @@ for each claim.
 ## Progress Items
 
 Skills across the marketplace name the progress items they require, such
-as `proof:iron-law-red`. Record each with TaskCreate or TodoWrite when the
-session offers them. Since Claude Code 2.1.233 current models get neither
+as `proof:iron-law-red`. Record each in your task list when the session
+offers one. Since Claude Code 2.1.233 current models get no task tools
 unless `CLAUDE_CODE_ENABLE_TODO_TOOLS=1` is set, so otherwise list the
 items with their status in the progress update. An item counts as complete
 when its evidence exists, whichever way it was recorded.
