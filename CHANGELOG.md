@@ -20,6 +20,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `plugin@claude-night-market` install ids and each plugin's data
   directory stay where they are; leyline's star marker directory and
   `CLAUDE_NIGHT_MARKET_NO_STAR_PROMPT`; the ClawHub package names.
+- **Skills and tools work with other agents and models.** Claude Code
+  stays the default install path, and Claude Code-only hooks are
+  labelled as extras. phantom takes `--provider openai-compatible`;
+  hookify rules run from `scripts/hookify_check.py`; herald's and
+  egregore's judges take `DOUBLE_SHOT_LATTE_JUDGE_CMD` and
+  `EGREGORE_JUDGE_CMD`; egregore's watchdog relaunches the command in
+  `agent.relaunch_command` or `EGREGORE_AGENT_CMD`; conjure's war room
+  fallback takes `WAR_ROOM_FALLBACK_CMD`; abstract, leyline and
+  egregore name model tiers rather than Claude models.
 
 ## [1.11.0] - 2026-12-21
 

@@ -19,17 +19,20 @@ that practice for egregore.
 
 ## Model Tier Definitions
 
-| Tier | Model | Strengths | Cost |
-|------|-------|-----------|------|
+| Tier | Example (Claude) | Strengths | Cost |
+|------|------------------|-----------|------|
 | Lightweight | Haiku | Fast parsing, validation, simple classification | Lowest |
 | Standard | Sonnet | Code review, documentation, test generation | Medium |
 | Deep | Opus | Architecture decisions, complex reasoning, creative work | High |
 | Frontier | Fable | Long-horizon work where Deep has measurably fallen short | Highest |
 
-At list input prices, Standard costs half of Deep and
-Frontier costs twice Deep. Lightweight costs 1/40 of Deep
-on prompts under 100k tokens and 1/8 above, because
-Haiku 5.5 is priced by prompt length.
+The examples are Claude models, the default host. Any
+provider's small, mid-size and large models fill the same
+tiers. At Claude list input prices, Standard costs half of
+Deep and Frontier costs twice Deep. Lightweight costs 1/40
+of Deep on prompts under 100k tokens and 1/8 above, because
+Haiku 5.5 is priced by prompt length. Other providers'
+ratios differ, so check them before you rely on the table.
 These ratios inform the default routing table below.
 
 No pipeline step defaults to Frontier, and neither
@@ -64,7 +67,7 @@ cognitive demands of the task to model strengths.
 
 With this routing, roughly half the pipeline runs below
 Deep tier, producing an estimated 40% cost reduction
-compared to running every step at Opus.
+compared to running every step at Deep tier.
 
 ## Dynamic Tier Adjustment
 
@@ -90,12 +93,12 @@ in `.egregore/model-usage.json`:
 {
   "wrk-001": {
     "intake/parse": {
-      "tier": "haiku",
+      "tier": "lightweight",
       "tokens_in": 1200,
       "tokens_out": 350
     },
     "build/execute": {
-      "tier": "opus",
+      "tier": "deep",
       "tokens_in": 45000,
       "tokens_out": 12000
     }
@@ -113,10 +116,10 @@ The budget module already tracks token windows and rate
 limits. Model routing complements it by reducing the
 token spend that counts against that budget:
 
-- Lightweight steps at Haiku consume between 1/40 and
-  1/8 of the budget that Deep steps would, depending on
-  prompt length.
-- Standard steps at Sonnet consume roughly 1/2.
+- Lightweight steps consume between 1/40 and 1/8 of the
+  budget that Deep steps would at Claude prices, depending
+  on prompt length.
+- Standard steps consume roughly 1/2.
 - The budget module's `estimated_tokens_used` field
   should weight by tier when model routing is active.
 

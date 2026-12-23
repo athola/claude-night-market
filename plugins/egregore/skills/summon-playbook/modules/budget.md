@@ -35,8 +35,8 @@ The budget state is in `.egregore/budget.json`:
 The orchestrator detects rate limits through two signals:
 
 1. **API error response**: a skill invocation fails with an
-   HTTP 429 or a rate-limit error message from the Claude
-   API.
+   HTTP 429 or a rate-limit error message from the model
+   provider's API.
 2. **Explicit retry-after header**: the error includes a
    retry-after duration in seconds.
 
@@ -74,7 +74,7 @@ When a rate limit is detected:
    through the configured channel only when
    `EGREGORE_ALERTS_SEND=1` is set.
 
-### In-Session Recovery (attended sessions only)
+### In-Session Recovery (Claude Code, attended sessions only)
 
 `CronCreate` schedules a one-shot resume at the cooldown
 expiry, and it works only while the session that created it
@@ -160,7 +160,7 @@ On reset:
 Exact token counts are not always available.
 The orchestrator uses these heuristics:
 
-- **Per-session estimate**: each Claude session uses roughly
+- **Per-session estimate**: each agent session uses roughly
   100k-200k tokens depending on task complexity.
 - **Increment on session start**: add the per-session
   estimate to `estimated_tokens_used` when a new session
@@ -172,7 +172,7 @@ The orchestrator uses these heuristics:
 These estimates feed observability and alerting. Nothing
 enforces them as hard limits.
 
-### `rate_limits` Statusline Field (2.1.80+)
+### Claude Code: `rate_limits` Statusline Field (2.1.80+)
 
 The statusline input now includes `rate_limits` with
 5-hour and 7-day rate limit usage (`used_percentage`,
@@ -181,7 +181,7 @@ accurate rate limit detection than the heuristic
 estimates in the budget window, triggering cooldown
 before hitting hard limits.
 
-### Token Estimation Fix (2.1.75+)
+### Claude Code: Token Estimation Fix (2.1.75+)
 
 Claude Code fixed token estimation over-counting for
 `thinking` and `tool_use` blocks, which previously

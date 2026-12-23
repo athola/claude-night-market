@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 from config import (
+    AgentConfig,
     AlertsConfig,
     BudgetConfig,
     EgregoreConfig,
@@ -216,3 +217,20 @@ class TestSaveLoadConfig:
         assert cfg.alerts.on_crash is False
         assert cfg.pipeline.max_attempts_per_step == 5
         assert cfg.budget.window_type == "24h"
+
+
+def test_agent_commands_round_trip(tmp_path: Path) -> None:
+    """The agent section survives a save, so a rewrite keeps the agent."""
+    path = tmp_path / "config.json"
+    cfg = EgregoreConfig(
+        agent=AgentConfig(relaunch_command=["codex", "exec"], judge_command=["llm"])
+    )
+    save_config(cfg, path)
+    loaded = load_config(path)
+    assert loaded.agent.relaunch_command == ["codex", "exec"]
+    assert loaded.agent.judge_command == ["llm"]
+
+
+def test_agent_defaults_to_empty(tmp_path: Path) -> None:
+    """No agent section means the Claude Code defaults."""
+    assert load_config(tmp_path / "missing.json").agent.relaunch_command == []

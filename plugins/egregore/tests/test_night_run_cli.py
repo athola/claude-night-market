@@ -108,3 +108,18 @@ class TestAMissingKeyNeverReachesTheWalk:
         assert code == handoff_gate.MALFORMED
         assert not any("worktree" in call for call in runner.calls)
         assert not (item / "proof.md").exists()
+
+
+def test_the_judge_comes_from_the_environment_then_config(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """EGREGORE_JUDGE_CMD wins; config.json is next; else the claude CLI."""
+    monkeypatch.delenv("EGREGORE_JUDGE_CMD", raising=False)
+    assert night_run._configured_judge(tmp_path) is None
+    (tmp_path / ".egregore").mkdir()
+    (tmp_path / ".egregore" / "config.json").write_text(
+        '{"agent": {"judge_command": ["llm", "-m", "local"]}}'
+    )
+    assert night_run._configured_judge(tmp_path) == ["llm", "-m", "local"]
+    monkeypatch.setenv("EGREGORE_JUDGE_CMD", "other-judge")
+    assert night_run._configured_judge(tmp_path) == ["other-judge"]

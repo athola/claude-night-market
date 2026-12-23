@@ -56,6 +56,21 @@ class BudgetConfig:
 
 
 @dataclass
+class AgentConfig:
+    """Which agent CLI egregore starts, when it is not Claude Code.
+
+    Each is an argv list; the prompt is appended as the last argument.
+    Empty keeps the default: ``claude -p`` for the watchdog's relaunch and
+    ``claude --print --json-schema`` for the babysitter. The environment
+    variables ``EGREGORE_AGENT_CMD`` and ``EGREGORE_JUDGE_CMD`` win over
+    these when set.
+    """
+
+    relaunch_command: list[str] = field(default_factory=list)
+    judge_command: list[str] = field(default_factory=list)
+
+
+@dataclass
 class EgregoreConfig:
     """Top-level egregore configuration."""
 
@@ -63,6 +78,7 @@ class EgregoreConfig:
     alerts: AlertsConfig = field(default_factory=AlertsConfig)
     pipeline: PipelineConfig = field(default_factory=PipelineConfig)
     budget: BudgetConfig = field(default_factory=BudgetConfig)
+    agent: AgentConfig = field(default_factory=AgentConfig)
 
 
 def save_config(cfg: EgregoreConfig, path: Path) -> None:
@@ -109,4 +125,5 @@ def load_config(path: Path) -> EgregoreConfig:
             **_filter_fields(PipelineConfig, data.get("pipeline", {}))
         ),
         budget=BudgetConfig(**_filter_fields(BudgetConfig, data.get("budget", {}))),
+        agent=AgentConfig(**_filter_fields(AgentConfig, data.get("agent", {}))),
     )

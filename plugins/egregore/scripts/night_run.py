@@ -1036,6 +1036,23 @@ def write_proof(item_dir: Path, result: ItemResult) -> Path:
     return path
 
 
+def _configured_judge(root: Path) -> list[str] | None:
+    """Return the judge argv: the environment first, then config.json.
+
+    None leaves the babysitter on the claude CLI.
+    """
+    sitter_module = importlib.import_module("claude_babysitter")
+    from_env = sitter_module.judge_command_from_env()
+    if from_env:
+        return list(from_env)
+    config_module = importlib.import_module("config")
+    try:
+        cfg = config_module.load_config(root / ".egregore" / "config.json")
+    except (OSError, ValueError, TypeError):
+        return None
+    return list(cfg.agent.judge_command) or None
+
+
 def main(
     argv: Sequence[str] | None = None,
     *,
@@ -1081,7 +1098,10 @@ def main(
     if babysitter is None:
         babysitter_module = importlib.import_module("claude_babysitter")
         babysitter = babysitter_module.ClaudeBabysitter(
-            runner=runner, model=args.model, timeout=args.timeout
+            runner=runner,
+            model=args.model,
+            timeout=args.timeout,
+            judge_cmd=_configured_judge(args.root),
         )
     budget_path = args.budget_path or args.root / ".egregore" / "budget.json"
 

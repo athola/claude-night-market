@@ -7,8 +7,11 @@
 # Usage: watchdog.sh [-h] [-x|-t]
 set -euo pipefail
 
-REQUIRED_DEPENDENCIES="jq claude"
-readonly REQUIRED_DEPENDENCIES
+# The agent CLI the relaunch starts. Claude Code unless
+# EGREGORE_AGENT_CMD or agent.relaunch_command in config.json names
+# another; resolve_agent fills these in.
+AGENT_BIN="claude"
+AGENT_CMD=()
 
 XTRACE=0
 
@@ -40,7 +43,9 @@ usage() {
   printf '  -h          Show this help and exit (exit 0)\n'
   printf '  -x, -t      Enable xtrace (set -x) for debugging\n'
   printf '\nEnvironment overrides:\n'
-  printf '  EGREGORE_DIR  (default: .egregore)\n'
+  printf '  EGREGORE_DIR        (default: .egregore)\n'
+  printf '  EGREGORE_AGENT_CMD  agent command; the prompt is appended last\n'
+  printf '                      (default: Claude Code, print mode, JSON output)\n'
 }
 
 # Resolved once, absolute: the relaunch below cds into the manifest's
@@ -53,7 +58,36 @@ resolve_paths() {
   PIDFILE="${EGREGORE_DIR}/pid"
   LOG="${EGREGORE_DIR}/watchdog.log"
   RELAUNCH_STATE="${EGREGORE_DIR}/relaunch-state"
-  readonly EGREGORE_DIR MANIFEST BUDGET PIDFILE LOG RELAUNCH_STATE
+  CONFIG="${EGREGORE_DIR}/config.json"
+  readonly EGREGORE_DIR MANIFEST BUDGET PIDFILE LOG RELAUNCH_STATE CONFIG
+}
+
+# Fills AGENT_CMD from EGREGORE_AGENT_CMD (split on whitespace) or from
+# the agent.relaunch_command array in config.json. A timer's unit sets
+# only PATH, so the config file is how an unattended relaunch learns the
+# agent. Left empty, the relaunch starts Claude Code as before.
+resolve_agent() {
+  AGENT_CMD=()
+  if [ -n "${EGREGORE_AGENT_CMD:-}" ]; then
+    read -r -a AGENT_CMD <<<"${EGREGORE_AGENT_CMD}"
+  elif [ -f "${CONFIG}" ] && command -v jq >/dev/null 2>&1; then
+    if ! _ra_words="$(jq -r '(.agent.relaunch_command // []) | .[]' "${CONFIG}" 2>/dev/null)"; then
+      wlog "ERROR: ${CONFIG} does not parse; agent unknown, not relaunching"
+      exit 1
+    fi
+    while IFS= read -r _ra_word; do
+      if [ -n "${_ra_word}" ]; then
+        AGENT_CMD+=("${_ra_word}")
+      fi
+    done <<WORDS
+${_ra_words}
+WORDS
+  fi
+  if [ "${#AGENT_CMD[@]}" -gt 0 ]; then
+    AGENT_BIN="${AGENT_CMD[0]}"
+  fi
+  REQUIRED_DEPENDENCIES="jq ${AGENT_BIN}"
+  readonly REQUIRED_DEPENDENCIES
 }
 
 # Reports to the watchdog log, not stderr: nobody reads a timer's
@@ -106,6 +140,20 @@ check_cooldown() {
   fi
 }
 
+# Exits 0 when the word names the session's agent. Claude always counts,
+# because a Claude Code session records its own pid through the
+# SessionStart hook; a configured agent counts by its basename.
+names_agent() {
+  names_claude "${1}" && return 0
+  case "${AGENT_BIN}" in
+    claude) return 1 ;;
+  esac
+  case "${1##*/}" in
+    "${AGENT_BIN##*/}"*) return 0 ;;
+  esac
+  return 1
+}
+
 # Exits 0 when the word names claude: its basename starts with claude, or
 # it sits under a claude/versions/ directory, where the native installer
 # keeps binaries named after their version.
@@ -121,7 +169,7 @@ names_claude() {
 
 # Exits 0 when the recorded session is still alive. A pidfile survives a
 # reboot, and by then its pid may name any process, so a live pid counts
-# only when it is claude. Only the program and its first operand are
+# only when it is the agent. Only the program and its first operand are
 # consulted: an npm install runs `node /path/to/claude`, and the native
 # installer runs a version-named binary ps reports as e.g. 2.1.346. A
 # claude path later in the arguments says nothing about the process.
@@ -137,11 +185,11 @@ check_running() {
 ${args}
 ARGS
     for word in "${comm}" "${argv0:-}" "${argv1:-}"; do
-      if [ -n "${word}" ] && names_claude "${word}"; then
+      if [ -n "${word}" ] && names_agent "${word}"; then
         exit 0 # session alive
       fi
     done
-    wlog "pid ${pid} is alive but is '${comm}', not claude: the pid was reused. Cleaning up."
+    wlog "pid ${pid} is alive but is '${comm}', not ${AGENT_BIN##*/}: the pid was reused. Cleaning up."
   else
     wlog "Stale pid ${pid} detected (crash). Cleaning up."
   fi
@@ -204,16 +252,23 @@ relaunch() {
   relaunch_prompt="${EGREGORE_DIR}/relaunch-prompt.md"
   if [ -f "${relaunch_prompt}" ]; then
     prompt_content="$(cat "${relaunch_prompt}")"
+  elif [ "${#AGENT_CMD[@]}" -gt 0 ]; then
+    # Another agent has no Skill() loader, so point it at the file.
+    prompt_content="Egregore resuming. Read .egregore/manifest.json and follow ${PLUGIN_ROOT}/skills/summon-playbook/SKILL.md to continue the pipeline."
   else
     prompt_content="Egregore resuming. Read .egregore/manifest.json and invoke Skill(egregore:summon-playbook) to continue the pipeline."
   fi
 
-  # --output-format json because the default text format is swallowed
-  # when the Stop hook blocks the stop, leaving no record of the run.
   # </dev/null because hooks read stdin, and nohup leaves it attached to
   # nothing: each hook then stalls 3s and prints a warning onto the same
   # stream as the result, which corrupts it.
-  nohup claude -p "${prompt_content}" --output-format json </dev/null >>"${LOG}" 2>&1 &
+  if [ "${#AGENT_CMD[@]}" -gt 0 ]; then
+    nohup "${AGENT_CMD[@]}" "${prompt_content}" </dev/null >>"${LOG}" 2>&1 &
+  else
+    # --output-format json because the default text format is swallowed
+    # when the Stop hook blocks the stop, leaving no record of the run.
+    nohup claude -p "${prompt_content}" --output-format json </dev/null >>"${LOG}" 2>&1 &
+  fi
   printf '%s\n' "${!}" >"${PIDFILE}"
   wlog "Launched with PID ${!}"
 }
@@ -236,11 +291,13 @@ main() {
   esac
 
   resolve_paths
+  PLUGIN_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
   # No manifest = nothing to do
   [ -f "${MANIFEST}" ] || exit 0
 
   # Check if work remains
+  resolve_agent
   depcheck || exit 1
 
   # A manifest that does not parse is an error. Reading it as zero items

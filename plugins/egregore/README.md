@@ -5,7 +5,7 @@ with zero human input.
 
 Named after the occult concept of a thought-form created by
 collective belief, egregore embodies a persistent autonomous
-will that outlives any single Claude session. It orchestrates
+will that outlives any single agent session. It orchestrates
 specialist skills through a 16-step pipeline, manages token
 budgets across session boundaries, and recovers from crashes
 without human intervention.
@@ -154,9 +154,38 @@ Stored in `.egregore/config.json`:
   "budget": {
     "window_type": "5h",
     "cooldown_padding_minutes": 10
+  },
+  "agent": {
+    "relaunch_command": [],
+    "judge_command": []
   }
 }
 ```
+
+### Using Another Agent
+
+Egregore starts Claude Code by default. The `agent` section
+names any other CLI instead. Each entry is an argv list, and
+egregore appends the prompt as the last argument.
+
+- `relaunch_command` is what the watchdog starts after a
+  crash or a cooldown, for example `["codex", "exec"]`. The
+  prompt points the agent at `skills/summon-playbook/SKILL.md`
+  by path, since only Claude Code loads `Skill()` references.
+- `judge_command` is the night run's babysitter. It must
+  print a JSON object with a `verdict` of `PASS`, `FAIL` or
+  `BLOCKED`, and may wrap it in prose.
+
+`EGREGORE_AGENT_CMD` and `EGREGORE_JUDGE_CMD` override these
+for one run. The timer units set only `PATH`, so use the
+config file for unattended relaunches.
+
+The hooks (Stop, SessionStart, UserPromptSubmit, the rate
+limit hook) and the loop band mod are Claude Code extras.
+Without them, the watchdog still relaunches on a crash or
+an expired cooldown, but nothing re-injects the next step
+inside a running session, so the agent you choose has to
+keep working through the manifest on its own.
 
 > **Why `auto_merge: false`?** Per [docs/inclusive-defaults.md][inc],
 > merging a PR without human review is irreversible-ish

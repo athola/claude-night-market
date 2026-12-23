@@ -256,3 +256,48 @@ class TestTheJudgeCallCarriesItsGuardAndReportsItsFailure:
 
         assert verdict == "BLOCKED"
         assert "capacity" in reason
+
+
+class TestAnotherJudge:
+    """EGREGORE_JUDGE_CMD, or judge_cmd, swaps the claude CLI for any CLI."""
+
+    def test_the_command_gets_the_prompt_last_and_no_claude_flags(self) -> None:
+        bare = json.dumps({"verdict": "PASS", "reason": "ok", "next_instruction": ""})
+        cli = FakeCli(0, bare)
+        verdict, _, _ = ClaudeBabysitter(runner=cli, judge_cmd=["llm", "-m", "x"])(
+            task={"id": "T1", "change": "x"}, diff="d", test_output="ok"
+        )
+        assert verdict == "PASS"
+        argv = cli.argv[0]
+        assert argv[:3] == ["llm", "-m", "x"]
+        assert "--json-schema" not in argv
+        assert '"verdict"' in argv[-1]
+
+    def test_the_environment_names_the_judge(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv("EGREGORE_JUDGE_CMD", "ollama run 'qwen coder'")
+        cli = FakeCli(0, json.dumps({"verdict": "FAIL", "reason": "r"}))
+        ClaudeBabysitter(runner=cli)(task={"id": "T1"}, diff="d")
+        assert cli.argv[0][:3] == ["ollama", "run", "qwen coder"]
+
+    def test_unset_keeps_the_claude_cli(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.delenv("EGREGORE_JUDGE_CMD", raising=False)
+        cli = FakeCli(0, envelope("PASS"))
+        ClaudeBabysitter(runner=cli)(task={"id": "T1"}, diff="d")
+        assert cli.argv[0][0] == "claude"
+
+    def test_a_verdict_inside_prose_is_read(self) -> None:
+        answer = 'Sure.\n{"verdict": "FAIL", "reason": "no test"}\nDone.'
+        cli = FakeCli(0, answer)
+        verdict, reason, _ = ClaudeBabysitter(runner=cli, judge_cmd=["x"])(
+            task={"id": "T1"}, diff="d"
+        )
+        assert (verdict, reason) == ("FAIL", "no test")
+
+    def test_prose_with_no_object_still_blocks(self) -> None:
+        cli = FakeCli(0, "looks good to me")
+        verdict, _, _ = ClaudeBabysitter(runner=cli, judge_cmd=["x"])(
+            task={"id": "T1"}, diff="d"
+        )
+        assert verdict == "BLOCKED"

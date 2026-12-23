@@ -1,4 +1,9 @@
-"""The real babysitter: a structured, capped call to the claude CLI.
+"""The real babysitter: a structured, capped call to a model CLI.
+
+The default judge is the ``claude`` CLI. ``EGREGORE_JUDGE_CMD`` names any
+other command instead: it is split like a shell line, the prompt is
+appended as its last argument, and it must print a JSON object with a
+``verdict`` field, which may sit inside surrounding prose.
 
 This is the only place a model's opinion enters a night run, and the only
 on-plan cost of any size. Both facts shape the design.
@@ -22,13 +27,24 @@ from __future__ import annotations
 
 import json
 import os
-from collections.abc import Mapping
+import re
+import shlex
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 import window
 from night_run import SubprocessRunner, _raise_if_usage_limited
 from verdict import babysitter_schema
 from worktree_git import Completed, Runner
+
+#: Environment variable naming a judge command other than the claude CLI.
+JUDGE_CMD_ENV = "EGREGORE_JUDGE_CMD"
+
+#: Appended to the prompt for a judge that has no --json-schema flag.
+JSON_INSTRUCTION = """
+Reply with one JSON object and nothing else, with the keys "verdict" \
+(PASS, FAIL or BLOCKED), "reason" and "next_instruction".
+"""
 
 #: Environment marker that stops a judge session from spawning a judge.
 JUDGE_MODE_ENV = "EGREGORE_BABYSITTER_MODE"
@@ -89,8 +105,24 @@ def render_prompt(
     )
 
 
+def judge_command_from_env() -> list[str] | None:
+    """Return the ``EGREGORE_JUDGE_CMD`` argv, or None when it is unset."""
+    raw = os.environ.get(JUDGE_CMD_ENV, "").strip()
+    if not raw:
+        return None
+    try:
+        words = shlex.split(raw)
+    except ValueError:
+        return None
+    return words or None
+
+
 class ClaudeBabysitter:
-    """Callable that judges one task attempt via the claude CLI."""
+    """Callable that judges one task attempt via a model CLI.
+
+    The name is kept for compatibility. ``judge_cmd`` (or
+    ``EGREGORE_JUDGE_CMD``) swaps the claude CLI for any other command.
+    """
 
     def __init__(
         self,
@@ -98,9 +130,13 @@ class ClaudeBabysitter:
         model: str = "sonnet",
         tail_chars: int = DEFAULT_TAIL_CHARS,
         timeout: int = 120,
+        judge_cmd: Sequence[str] | None = None,
     ) -> None:
-        """Configure the model, the amount shown, and the call timeout."""
+        """Configure the judge command, model, amount shown, and timeout."""
         self.runner = runner or SubprocessRunner()
+        self.judge_cmd = (
+            list(judge_cmd) if judge_cmd is not None else judge_command_from_env()
+        )
         self.model = model
         self.tail_chars = tail_chars
         self.timeout = timeout
@@ -134,17 +170,21 @@ class ClaudeBabysitter:
         **_: Any,
     ) -> tuple[str, str, str]:
         """Judge one attempt. Returns (verdict, reason, next_instruction)."""
-        command = [
-            "claude",
-            "--print",
-            "--model",
-            self.model,
-            "--output-format",
-            "json",
-            "--json-schema",
-            self.schema(),
-            self._prompt(task, diff, test_output, test_exit),
-        ]
+        prompt = self._prompt(task, diff, test_output, test_exit)
+        if self.judge_cmd:
+            command = [*self.judge_cmd, prompt + JSON_INSTRUCTION]
+        else:
+            command = [
+                "claude",
+                "--print",
+                "--model",
+                self.model,
+                "--output-format",
+                "json",
+                "--json-schema",
+                self.schema(),
+                prompt,
+            ]
         result = self.runner.run(command, timeout=self.timeout, env=self.guard_env())
         if result.returncode != 0:
             # A quota refusal stops the night as the evidence command's
@@ -162,7 +202,7 @@ class ClaudeBabysitter:
         dropped. Two things went with it. A judge that cannot start
         prints the reason on stderr, and the morning review had only
         "exited 1" to work from. And this is the one call in the run
-        that spends Anthropic quota, while `window.classify` was applied
+        that spends model quota, while `window.classify` was applied
         to every other command's output and not to this one, so hitting
         a rate limit here read as an ordinary judge failure and the run
         kept spending against a refusal.
@@ -178,11 +218,21 @@ class ClaudeBabysitter:
 
     @staticmethod
     def _read(output: str) -> tuple[str, str, str]:
-        """Read the CLI's answer, refusing anything that is not one."""
+        """Read the CLI's answer, refusing anything that is not one.
+
+        Another model may wrap the object in prose, so the outermost
+        ``{...}`` span is tried when the whole output does not parse.
+        """
         try:
             payload: Any = json.loads(output)
         except json.JSONDecodeError:
-            return ("BLOCKED", "could not parse the babysitter's answer", "")
+            match = re.search(r"\{.*\}", output, re.DOTALL)
+            if match is None:
+                return ("BLOCKED", "could not parse the babysitter's answer", "")
+            try:
+                payload = json.loads(match.group(0))
+            except json.JSONDecodeError:
+                return ("BLOCKED", "could not parse the babysitter's answer", "")
 
         if isinstance(payload, dict) and "result" in payload:
             inner = payload["result"]

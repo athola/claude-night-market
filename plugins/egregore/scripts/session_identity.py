@@ -6,6 +6,10 @@ dead process, and only the watchdog wrote that file. An interactive
 started a second session on the same manifest. The SessionStart hook now
 records the session that will resume the pipeline.
 
+This runs from a Claude Code hook, so it looks for claude. The watchdog
+also accepts a configured agent by name (``names_agent``), but only a
+Claude Code session records its own pid this way.
+
 ``names_claude`` mirrors the function of the same name in
 ``watchdog.sh``. The watchdog accepts a recorded pid only by that rule,
 so the two must agree or a pid written here is discarded there.

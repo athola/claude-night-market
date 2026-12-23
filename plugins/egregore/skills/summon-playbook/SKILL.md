@@ -48,6 +48,12 @@ Each pipeline step delegates to an existing skill via
 Summon only manages state transitions, retries, and budget
 guards.
 
+Under an agent other than Claude Code, read each
+`Skill(plugin:name)` as the file
+`plugins/<plugin>/skills/<name>/SKILL.md`, and set
+`CLAUDE_PLUGIN_ROOT` to the egregore plugin directory before
+running the commands below. Claude Code sets it for you.
+
 ## When To Use
 
 - Processing one or more work items through the full
@@ -102,7 +108,8 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/night_run.py" \
 Nothing inside a session starts it. Run it by hand or from a
 scheduler you configure. The watchdog from
 `/egregore:install-watchdog` does not start it: that watchdog
-relaunches a `claude -p` session that invokes this skill. See
+relaunches an agent session (`claude -p` by default) that
+invokes this skill. See
 `modules/budget.md` for why the cooldown path differs.
 
 ## Manifest Mode
