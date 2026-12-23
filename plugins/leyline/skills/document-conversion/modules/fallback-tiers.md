@@ -28,6 +28,9 @@ also proceed to Tier 2.
 
 ## Tier 2: Native Tool Fallbacks
 
+The calls below use Claude Code's tool names as an example. Use your
+agent's own file-read and web-fetch tools in their place.
+
 ### PDF
 
 Use the Read tool with the `pages` parameter:
@@ -70,7 +73,7 @@ Use the Read tool to display the image visually:
 Read(file_path="/path/to/image.png")
 ```
 
-Claude sees the image and can describe its contents.
+A multimodal model sees the image and can describe its contents.
 
 **Limitations**: No OCR text extraction. No EXIF metadata.
 Good for visual inspection, not for extracting text from

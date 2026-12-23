@@ -20,7 +20,8 @@ MAX_HISTORY_LENGTH = 10
 GROWTH_CHECK_MINIMUM = 3
 GROWTH_WARNING_PERCENTAGE = 0.1
 
-# Claude Opus 1M. Other models set LEYLINE_CONTEXT_WINDOW to their own window.
+# Default 1M, which matches every current Claude model. Set
+# LEYLINE_CONTEXT_WINDOW to any other model's window.
 DEFAULT_CONTEXT_WINDOW = 1_000_000
 CONTEXT_WINDOW_ENV = "LEYLINE_CONTEXT_WINDOW"
 
@@ -105,10 +106,9 @@ def check_mecw_compliance(
     Args:
         current_tokens: Current token count in context
         max_tokens: Maximum available tokens. None reads
-            ``LEYLINE_CONTEXT_WINDOW``, else 1,000,000, the window of
-            every current Claude model.
-            Set the variable when the session runs a model with a
-            different window.
+            ``LEYLINE_CONTEXT_WINDOW``, else 1,000,000 (the window of
+            every current Claude model, for example). Set the variable
+            to any model's window when the session runs another one.
 
     Returns:
         Dictionary containing:
@@ -186,8 +186,9 @@ class MECWMonitor:
 
         Args:
             max_context: Maximum context window size. None reads
-                ``LEYLINE_CONTEXT_WINDOW``, else 1,000,000, the window of
-                every current Claude model.
+                ``LEYLINE_CONTEXT_WINDOW``, else 1,000,000 (the window of
+                every current Claude model, for example). Set the
+                variable to any other model's window.
 
         """
         self.max_context = (

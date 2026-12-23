@@ -68,7 +68,7 @@ name: example-skill
 description: Example skill for testing
 category: testing
 tags: [test, example]
-tools: [Bash, TodoWrite]
+tools: [Bash]
 complexity: low
 estimated_tokens: 300
 ---

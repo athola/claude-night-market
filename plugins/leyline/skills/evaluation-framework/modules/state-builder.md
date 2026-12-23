@@ -24,7 +24,7 @@ state:
   budget:
     max_steps: 10
     token_ceiling: null
-    model_tier: "opus"
+    model_tier: "large"    # small | mid | large | frontier
 
   # Dynamic context
   step: 0
@@ -33,7 +33,7 @@ state:
   evidence_count: 0
   tokens_spent: 0
 
-  # Task context (from TaskList)
+  # Task context (from your task list)
   tasks:
     total: 0
     completed: 0
@@ -70,7 +70,7 @@ The parent's `self` state is preserved after dispatch completes.
 | step, tokens_spent, actions_taken | Observable |
 | evidence_count, agents list | Observable |
 | retrieval_coverage | LLM-estimated |
-| task counts | Observable (TaskList) |
+| task counts | Observable (your task list) |
 
 ## Construction Instructions
 
@@ -78,7 +78,7 @@ Populate state from available context in this order:
 
 1. **Step count and actions_taken**: Read from conversation history.
    Count tool calls made since the task began.
-2. **Task counts**: Pull from TaskList (total, completed, in_progress,
+2. **Task counts**: Pull from your task list (total, completed, in_progress,
    pending). Compute `completion_ratio = completed / total` (or 0.0
    if total is 0).
 3. **tokens_spent**: Use session token counter if available. Otherwise
@@ -97,7 +97,7 @@ Populate state from available context in this order:
 
 ## Subagent Constraints
 
-Subagents cannot access the parent's TaskList.
+Subagents cannot access the parent's task list.
 Task context for subagents comes from the dispatch prompt.
 Populate `tasks.total` and `tasks.completed` from explicit counts
 provided in the dispatch instructions.

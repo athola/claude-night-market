@@ -7,6 +7,9 @@ disable-model-invocation: true
 
 # Reinstall All Plugins
 
+This command is a Claude Code extra: it drives Claude Code's plugin
+manager and has no meaning under other agents.
+
 Utility command that detects installed plugins and reinstalls them. Use when plugins have cache corruption, version mismatches, or stale hook paths.
 
 ## Excluded Plugins

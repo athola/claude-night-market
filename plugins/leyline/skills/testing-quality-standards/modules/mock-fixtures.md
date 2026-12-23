@@ -1,6 +1,6 @@
 ---
 name: mock-fixtures
-description: Mock tool fixtures for testing Claude Code tool interactions (Bash, TodoWrite, etc.)
+description: Mock tool fixtures for testing agent tool calls (shell, task list, etc.)
 parent_skill: leyline:testing-quality-standards
 category: infrastructure
 tags: [pytest, mocking, fixtures, tools]
@@ -9,7 +9,9 @@ estimated_tokens: 95
 
 # Mock Tool Fixtures
 
-Fixtures for mocking Claude Code tool interactions in tests.
+Fixtures for mocking an agent's tool calls in tests. The examples use
+Claude Code's tool names (Bash, TodoWrite); rename them for your
+agent's shell and task-list tools.
 
 ## Mock Bash Tool
 
@@ -36,12 +38,12 @@ def mock_bash_tool():
     return mock
 ```
 
-## Mock TodoWrite Tool
+## Mock Task-List Tool
 
 ```python
 @pytest.fixture
 def mock_todo_tool():
-    """Mock TodoWrite tool for testing task management."""
+    """Mock task-list tool (TodoWrite in Claude Code)."""
     mock = Mock()
 
     def mock_create(todos: List[Dict[str, Any]]):
@@ -62,7 +64,7 @@ def test_command_execution(mock_bash_tool):
     assert "file2.txt" in result
 
 def test_todo_creation(mock_todo_tool):
-    """Test todo creation with mocked TodoWrite tool."""
+    """Test todo creation with a mocked task-list tool."""
     todos = [
         {"content": "Task 1", "status": "pending", "activeForm": "Doing task 1"},
         {"content": "Task 2", "status": "pending", "activeForm": "Doing task 2"},

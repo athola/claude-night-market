@@ -59,7 +59,7 @@ project root.
 
 ## The Five Virtues
 
-Action-oriented dispositions that connect Claude's trained
+Action-oriented dispositions that connect the agent's trained
 character to the engineering practices of this framework.
 Each virtue has a dedicated module with recognition patterns,
 practice prompts, and anti-patterns.

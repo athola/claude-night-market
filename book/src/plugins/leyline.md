@@ -8,7 +8,17 @@ Leyline provides reusable infrastructure patterns that other plugins build on.
 Think of it as a standard library for plugin development - error handling,
 authentication, storage, and testing patterns.
 
+Its 19 skills work with any coding agent that reads SKILL.md files
+(Claude Code, Codex, OpenClaw, Cursor and others). The 6 hooks and the
+`/update-all-plugins` and `/reinstall-all-plugins` commands are Claude
+Code extras: the hooks detect the git platform, check the supply chain,
+optionally star the repository, fetch recent GitHub Discussions, block
+edits that add inline lint suppressions and sanitize fetched web
+content, and the two commands drive Claude Code's plugin manager.
+
 ## Installation
+
+In Claude Code:
 
 ```bash
 /plugin install leyline@claude-night-market
@@ -38,6 +48,9 @@ authentication, storage, and testing patterns.
 | `utility` | Expected-gain scoring for candidate agent actions | Guiding action selection in agentic workflows |
 
 ## Commands
+
+`/reinstall-all-plugins` and `/update-all-plugins` are Claude Code
+extras.
 
 | Command | Description |
 |---------|-------------|
@@ -175,9 +188,9 @@ Category resolution from slug to `nodeId` is included as a prerequisite step.
 On non-GitHub platforms (GitLab, Bitbucket),
 all Discussion operations are skipped with a warning.
 
-Two SessionStart hooks reach GitHub, and both are off until the user turns
-on a leyline plugin option. Claude Code shows the options when the plugin
-is enabled and lists them in `/config`.
+Two SessionStart hooks (Claude Code extras) reach GitHub, and both are
+off until the user turns on a leyline plugin option. Claude Code shows
+the options when the plugin is enabled and lists them in `/config`.
 
 - `discussions_context`: `fetch-recent-discussions.sh` queries the 5 most
   recent "Decisions" discussions and injects a summary (<600 tokens) so

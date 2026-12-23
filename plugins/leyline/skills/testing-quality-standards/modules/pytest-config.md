@@ -61,7 +61,7 @@ For detailed implementation patterns, see:
 
 - **[Conftest Patterns](conftest-patterns.md)** - Conftest.py templates, fixtures, test markers, and directory structure
 - **[Git Testing Fixtures](git-testing-fixtures.md)** - GitRepository helper class for testing git workflows
-- **[Mock Fixtures](mock-fixtures.md)** - Mock tool fixtures for Bash, TodoWrite, and other Claude Code tools
+- **[Mock Fixtures](mock-fixtures.md)** - Mock tool fixtures for the shell, the task list and other agent tools
 - **[CI Integration](ci-integration.md)** - GitHub Actions workflows and test commands for automated testing
 
 ## Integration with Other Skills

@@ -3,12 +3,12 @@
 ## Why Content Assertions Exist
 
 Markdown files under `skills/`, `agents/`, `modules/`, and `commands/`
-are execution markdown: Claude Code executes them as behavioral
+are execution markdown: the coding agent executes them as behavioral
 instructions. When these files contain broken
-JSON schemas, stale version references, or manipulative language, Claude
-produces broken outputs or harmful behaviors.
+JSON schemas, stale version references, or manipulative language, the
+agent produces broken outputs or harmful behaviors.
 
-Content assertions catch these problems before users encounter them. The guiding question: "If this content were wrong, what would Claude do incorrectly?"
+Content assertions catch these problems before users encounter them. The guiding question: "If this content were wrong, what would the agent do incorrectly?"
 
 ## The Three Levels
 
@@ -25,7 +25,7 @@ Cheapest to write. Catches structural regressions (missing sections, dropped ref
 
 ### Level 2: Code Example Validity
 
-Parses embedded code examples and validates structure. Catches broken examples that Claude would copy verbatim into user configurations.
+Parses embedded code examples and validates structure. Catches broken examples that the agent would copy verbatim into user configurations.
 
 ```python
 # Extract and validate all JSON code blocks
@@ -42,7 +42,7 @@ Also covers: YAML frontmatter parsing, version string extraction with regex, sec
 
 ### Level 3: Behavioral Contracts
 
-Validates semantic correctness across documents and ensures the content teaches Claude correct behavior.
+Validates semantic correctness across documents and ensures the content teaches the agent correct behavior.
 
 **Cross-reference validation**: Version strings referenced in one document must exist in compatibility docs.
 
@@ -54,7 +54,7 @@ for v in versions:
     assert f"2.1.{v}" in compat_content
 ```
 
-**Anti-pattern detection**: Forbidden language that causes Claude to ignore user intent.
+**Anti-pattern detection**: Forbidden language that causes the agent to ignore user intent.
 
 ```python
 forbidden = ["MANDATORY AUTO-CONTINUATION", "YOU MUST EXECUTE THIS NOW"]
@@ -75,7 +75,7 @@ assert len(found) >= 3
 | Content Type | Minimum Level | L3 Required When |
 |---|---|---|
 | Skill SKILL.md (simple) | L1 | Cross-references other docs |
-| Skill with code examples | L2 | Code examples are templates Claude copies |
+| Skill with code examples | L2 | Code examples are templates the agent copies |
 | Skill with decision frameworks | L2 | Always: decisions affect user outcomes |
 | Module with version gates | L2 | Always: wrong versions break features |
 | Agent definitions | L1 | Defines forbidden or required behaviors |
