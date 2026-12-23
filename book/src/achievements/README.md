@@ -1,6 +1,6 @@
 # Achievement System
 
-Track your learning progress through the Claude Night Market documentation.
+Track your learning progress through the Night Market Flow documentation.
 
 ## How It Works
 

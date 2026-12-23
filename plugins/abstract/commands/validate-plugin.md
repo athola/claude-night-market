@@ -15,7 +15,7 @@ This command validates a Claude Code plugin's structure against the official doc
 /validate-plugin
 
 # Validate specific plugin
-/validate-plugin ~/claude-night-market/plugins/archetypes
+/validate-plugin ~/night-market-flow/plugins/archetypes
 
 # Validate relative path
 /validate-plugin ../my-plugin
@@ -47,14 +47,14 @@ The validator performs detailed checks:
 ### Validate Current Plugin
 
 ```bash
-cd ~/claude-night-market/plugins/archetypes
+cd ~/night-market-flow/plugins/archetypes
 /validate-plugin
 ```
 
 ### Batch Validate Multiple Plugins
 
 ```bash
-for plugin in ~/claude-night-market/plugins/*; do
+for plugin in ~/night-market-flow/plugins/*; do
   /validate-plugin "$plugin"
 done
 ```

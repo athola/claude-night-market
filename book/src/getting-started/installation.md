@@ -1,7 +1,9 @@
 # Installation
 
-This guide walks you through adding the Claude Night Market to your Claude Code
-setup.
+This guide walks you through adding Night Market Flow to your Claude Code
+setup, the most complete install path. For other agents, see
+[opkg](#alternative-opkg-openpackage) and
+[skill files only](#alternative-skill-files-only).
 
 ## Prerequisites
 

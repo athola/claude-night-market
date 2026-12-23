@@ -1,6 +1,6 @@
 # Claude Code Compatibility
 
-This document tracks compatibility between the claude-night-market plugin ecosystem and Claude Code versions.
+This document tracks compatibility between the Night Market Flow plugin ecosystem and Claude Code versions.
 
 ## Quick Navigation
 

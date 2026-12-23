@@ -29,7 +29,7 @@ modules:
 ---
 # Testing Quality Standards
 
-Shared quality standards and metrics for testing across all plugins in the Claude Night Market ecosystem.
+Shared quality standards and metrics for testing across all plugins in the Night Market Flow ecosystem.
 
 
 ## When To Use

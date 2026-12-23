@@ -1,7 +1,7 @@
 # Claude Code Compatibility Features: Plugin-Specific Compatibility
 
 Minimum version requirements and version-specific feature notes for
-each plugin in the claude-night-market ecosystem.
+each plugin in the Night Market Flow ecosystem.
 
 > **See Also**:
 > [Features Timeline](compatibility-features.md) |

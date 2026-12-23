@@ -1,6 +1,6 @@
 # Plugin Overview
 
-The Claude Night Market organizes plugins into four layers,
+Night Market Flow organizes plugins into four layers,
 each building on the foundations below.
 
 ## Architecture

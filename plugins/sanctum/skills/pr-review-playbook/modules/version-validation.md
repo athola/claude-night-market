@@ -171,7 +171,7 @@ fi
 #### Claude Plugin Marketplace
 
 ```bash
-# Additional checks for claude-night-market structure
+# Additional checks for Night Market Flow structure
 if [[ "$PROJECT_TYPE" == "claude-marketplace" ]]; then
 
   # Check metadata.version matches all plugin versions (unless independent cycle)

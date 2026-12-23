@@ -8,7 +8,7 @@ as aliases. The premise has moved: pensive now has 8 review-named
 skills, not 9. Since #1055 the skill this ADR calls
 ``pensive:unified-review`` is ``pensive:unified-review-playbook``;
 ``pensive:unified-review`` now names the workflow.
-**Deciders**: Claude Night Market maintainers
+**Deciders**: Night Market Flow maintainers
 **Source**: Issue #453, Discussion #449 Wave-3 backlog item 1
 
 ## Context

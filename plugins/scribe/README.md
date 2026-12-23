@@ -233,7 +233,7 @@ scribe/
 
 ## Integration
 
-Scribe integrates with other claude-night-market plugins:
+Scribe integrates with other Night Market Flow plugins:
 
 ### Sanctum Documentation Workflows
 

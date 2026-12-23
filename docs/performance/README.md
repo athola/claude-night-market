@@ -1,7 +1,7 @@
 # Performance Documentation
 
 Performance optimization guides
-and benchmarks for the claude-night-market project.
+and benchmarks for the Night Market Flow project.
 
 ## Documentation Index
 

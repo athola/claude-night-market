@@ -43,7 +43,7 @@ Read these files for baseline understanding:
 ### Step 2: Run Built-in Lightweight Lenses
 
 ```bash
-# Run from the claude-night-market repository root.
+# Run from the Night Market Flow repository root.
 python3 -c "
 import sys
 sys.path.insert(0, 'plugins/abstract/scripts')
@@ -102,7 +102,7 @@ Each finding lands on a public Discussion. When scribe is installed, run
 reports.
 
 ```bash
-# Run from the claude-night-market repository root.
+# Run from the Night Market Flow repository root.
 python3 -c "
 import sys, json
 sys.path.insert(0, 'plugins/abstract/scripts')

@@ -2,7 +2,7 @@
 
 **Date**: 2025-12-05
 **Status**: Accepted
-**Deciders**: Claude Night Market maintainers
+**Deciders**: Night Market Flow maintainers
 
 ## Context
 

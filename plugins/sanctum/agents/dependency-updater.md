@@ -231,7 +231,7 @@ After updates, regenerate locks:
 3. **Update ALL files together** - never leave some files on old versions
 4. Commit changes atomically to maintain consistency
 
-Example scenario from claude-night-market:
+Example scenario from Night Market Flow:
 ```
 Root: pyproject.toml (ruff>=0.14.11)
 Plugins: 14 files with ruff versions ranging from 0.1.0 to 0.14.6

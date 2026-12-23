@@ -1,6 +1,6 @@
 # Makefile Conventions
 
-This document establishes standards for Makefiles across the claude-night-market project.
+This document establishes standards for Makefiles across the Night Market Flow project.
 
 ## Include Files
 

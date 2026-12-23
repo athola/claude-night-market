@@ -2,7 +2,7 @@
 
 **Date**: 2026-08-25
 **Status**: Accepted, with the ADR-0022 dependency unchanged
-**Deciders**: Claude Night Market maintainers
+**Deciders**: Night Market Flow maintainers
 **Related**: ADR-0022 (the dependency this does not remove),
 `night-market-research-frontier` problem 6,
 `night-market-architecture-contract` weak point 6

@@ -3,7 +3,7 @@
 **Date**: 2026-05-06
 **Status**: Accepted. Decisions recorded 2026-05-06. Decisions 1 and
 3 amended 2026-10-27 (#618), and all three are now carried out.
-**Deciders**: Claude Night Market maintainers
+**Deciders**: Night Market Flow maintainers
 **Source**: Issue #456, Discussion #449 Wave-3 backlog item 4
 
 ## Context

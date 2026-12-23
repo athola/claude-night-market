@@ -2,7 +2,7 @@
 
 **Date**: 2026-08-07
 **Status**: Accepted
-**Deciders**: Claude Night Market maintainers
+**Deciders**: Night Market Flow maintainers
 **Related**: ADR-0018 (tome graph reuse over build)
 
 ## Context

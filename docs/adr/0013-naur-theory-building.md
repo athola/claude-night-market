@@ -2,7 +2,7 @@
 
 **Date**: 2026-05-06
 **Status**: Superseded by ADR-0017
-**Deciders**: Claude Night Market maintainers
+**Deciders**: Night Market Flow maintainers
 **Source**: Issue #459, Discussion #448 Pattern 2
 
 ## Context

@@ -118,7 +118,7 @@ verify the script exists:
 if [[ -f "plugins/sanctum/scripts/update_plugin_registrations.py" ]]; then
   echo "Sanctum scripts available - command will work"
 else
-  echo "ERROR: This command only works in the claude-night-market repository"
+  echo "ERROR: This command only works in the Night Market Flow repository"
   echo "The update_plugin_registrations.py script is not available in this project."
   exit 1
 fi

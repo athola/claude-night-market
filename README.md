@@ -12,18 +12,21 @@ hooks, and agents you install one plugin at a time. It runs as a
 Claude Code plugin marketplace, and the same skills export to
 OpenClaw and ClawHub.
 
-*Written for a practitioner: someone who already uses Claude Code and
-wants to know what these plugins do and whether to install them. If you
-are new to Claude Code, start with the
+*Written for a practitioner: someone who already uses an AI coding
+agent and wants to know what these plugins do and whether to install
+them. Claude Code is the most complete install path; if you are new to
+it, start with the
 [official docs](https://code.claude.com/docs/en/overview). For the
 design rationale behind a plugin, see
 [the book](book/src/plugins/).*
 
 <p align="center">
-  <img src="assets/gifs/skills-showcase.gif" alt="Night Market skills in action" width="720">
+  <img src="assets/gifs/skills-showcase.gif" alt="Night Market Flow skills in action" width="720">
 </p>
 
 ## Install
+
+### Claude Code
 
 Requires **Claude Code 2.1.16+** (2.1.32+ for agent teams, 2.1.38+
 for security features, 2.1.287+ for the context and loop bands that
@@ -47,9 +50,21 @@ install paths.
 > If the `Skill` tool is unavailable, read skill files directly
 > at `plugins/{plugin}/skills/{skill-name}/SKILL.md`.
 
+### Other Agents
+
+The skills are plain `SKILL.md` files, so any agent that reads them
+can use them: point it at `plugins/{plugin}/skills/`, install with
+`opkg`, or use the OpenClaw and ClawHub packages in
+[`bridge/openclaw`](bridge/openclaw/README.md). Hooks, the context and
+loop bands, and slash commands are Claude Code extras. Some plugins
+also run on their own: `hookify` rules through
+`plugins/hookify/scripts/hookify_check.py`, `phantom` against any
+OpenAI-compatible model with `--provider`, and `egregore` with any
+agent CLI named in `.egregore/config.json`.
+
 ## Everyday Use
 
-Night Market is built around the loop you already work in.
+Night Market Flow is built around the loop you already work in.
 A typical feature runs end to end on a handful of commands:
 
 1. **Start a feature.** `/attune:mission` routes you through
@@ -124,7 +139,7 @@ The full skill, command, and agent inventory is in the
 
 ## Safety
 
-> ⚠️ Plugins run inside your Claude Code session and can read or
+> ⚠️ Plugins run inside your agent session and can read or
 > edit your repo, run shell commands, and call external services.
 > **Review any plugin before installing it.**
 
@@ -238,10 +253,11 @@ health. Contribution guidelines are in the
 
 ## Acknowledgements
 
-Night Market builds on [Anthropic Claude Code][claude-code] and
-integrates with [github/spec-kit][spec-kit-upstream] (v1.4.0) and
-[obra/superpowers][superpowers-upstream] (v7.0.2, see the
-[integration guide][superpowers-doc]). Its AI involvement is declared
+Night Market Flow started as a plugin marketplace for
+[Anthropic Claude Code][claude-code], which remains its most complete
+install path. It integrates with [github/spec-kit][spec-kit-upstream]
+(v1.4.0) and [obra/superpowers][superpowers-upstream] (v7.0.2, see
+the [integration guide][superpowers-doc]). Its AI involvement is declared
 under the [Quillx][quillx] disclosure standard as 3/5 (Adapted):
 human-directed, AI-generated, and meaningfully edited.
 

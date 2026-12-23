@@ -1,4 +1,4 @@
-"""Shared test fixtures for claude-night-market plugins.
+"""Shared test fixtures for Night Market Flow plugins.
 
 This module consolidates commonly duplicated fixtures:
 - temp_skill_file / temp_skill_dir: temporary SKILL.md creation

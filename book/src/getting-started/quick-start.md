@@ -1,6 +1,6 @@
 # Quick Start Guide
 
-Common workflows and patterns for Claude Night Market plugins.
+Common workflows and patterns for Night Market Flow plugins.
 
 ## Workflow Recipes
 

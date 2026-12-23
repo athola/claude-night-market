@@ -3,7 +3,7 @@
 **Date**: 2026-05-06
 **Status**: Accepted 2026-05-06. Phase 1 is blocked on data: see its
 note. No implementation item is ticked as of 2026-10-28.
-**Deciders**: Claude Night Market maintainers
+**Deciders**: Night Market Flow maintainers
 **Source**: Issue #455, Discussion #449 Wave-3 backlog item 3
 
 ## Context

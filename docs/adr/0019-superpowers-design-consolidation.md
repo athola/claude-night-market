@@ -2,7 +2,7 @@
 
 **Date**: 2026-07-28
 **Status**: Accepted
-**Deciders**: Claude Night Market maintainers
+**Deciders**: Night Market Flow maintainers
 **Supersedes**: the twelve design and plan files formerly under
 `docs/superpowers/`
 **Related**: ADR-0018 already carries the tome research engine decision

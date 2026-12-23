@@ -365,7 +365,7 @@ Skill(spec-kit:task-planning)
 
 ## Meta-Development
 
-**When**: Improving claude-night-market itself (skills, commands, templates,
+**When**: Improving Night Market Flow itself (skills, commands, templates,
 orchestration).
 
 When improving the system itself,

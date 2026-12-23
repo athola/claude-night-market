@@ -1,6 +1,6 @@
 # Superpowers Integration
 
-How Claude Night Market plugins integrate with the
+How Night Market Flow plugins integrate with the
 [superpowers](https://github.com/obra/superpowers) skills.
 
 **Last synced**: superpowers v7.0.2 (2026-11-03)

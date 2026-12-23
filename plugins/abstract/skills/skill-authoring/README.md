@@ -157,7 +157,7 @@ Workflow:
 
 ## License
 
-Part of the Claude Night Market plugin collection.
+Part of the Night Market Flow plugin collection.
 
 ## Version
 

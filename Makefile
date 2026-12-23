@@ -1,4 +1,4 @@
-# Claude Night Market - Root Makefile
+# Night Market Flow - Root Makefile
 # Delegates to plugin Makefiles for build operations
 
 # PROMPT and FILES reach conjure's delegate targets as data. GNU make 4
@@ -70,7 +70,7 @@ all: lint test ## Run lint and test across all plugins
 
 help: ## Show this help message
 	@echo ""
-	@echo "Claude Night Market - Make Targets"
+	@echo "Night Market Flow - Make Targets"
 	@echo "==================================="
 	@echo ""
 	@echo "Root targets (run on ALL code, not just changed files):"
@@ -449,8 +449,8 @@ verify-deferred-capture:  ## Verify all deferred_capture.py wrappers conform to 
 	done
 	@echo "All wrappers compliant."
 
-demo: ## Demonstrate Claude Night Market capabilities
-	@echo "=== Claude Night Market Demo ==="
+demo: ## Demonstrate Night Market Flow capabilities
+	@echo "=== Night Market Flow Demo ==="
 	@echo ""
 	@echo "Installed Plugins:"
 	@for plugin in $(ALL_PLUGINS); do \

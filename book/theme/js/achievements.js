@@ -1,4 +1,4 @@
-// Claude Night Market - Achievement System
+// Night Market Flow - Achievement System
 // localStorage-based progress tracking
 
 (function() {

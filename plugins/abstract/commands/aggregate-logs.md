@@ -147,7 +147,7 @@ to generate specific insights for skill improvement.
 
 ```bash
 # Add to crontab for weekly rollup
-0 9 * * MON cd /path/to/claude-night-market && ./plugins/abstract/scripts/aggregate_skill_logs.py 7
+0 9 * * MON cd /path/to/night-market-flow && ./plugins/abstract/scripts/aggregate_skill_logs.py 7
 ```
 
 ### Manual Workflow

@@ -4,7 +4,7 @@
 
 ## API Surface Summary
 
-Claude Night Market exposes 23 plugins through CLI
+Night Market Flow exposes 23 plugins through CLI
 commands, Python packages, and skill-based APIs. The
 inventory below is the canonical surface. Per-plugin
 details follow in the next section.

@@ -1,6 +1,6 @@
 # Multi-Plugin Composition Design
 
-This document describes how Abstract is a base component library for the claude-night-market plugin ecosystem. Plugins compose from Abstract's building blocks rather than inheriting from it.
+This document describes how Abstract is a base component library for the Night Market Flow plugin ecosystem. Plugins compose from Abstract's building blocks rather than inheriting from it.
 
 ## Philosophy: Composition Over Inheritance
 
@@ -15,7 +15,7 @@ graph TD
         A4[core utilities]
     end
 
-    subgraph "~/claude-night-market/plugins"
+    subgraph "~/night-market-flow/plugins"
         B[plugin-alpha]
         C[plugin-beta]
         D[plugin-gamma]
@@ -299,7 +299,7 @@ When context is constrained, Claude can:
 4. **Test integration**
    ```bash
    # From abstract directory
-   python scripts/abstract_validator.py --scan ~/claude-night-market/plugins/
+   python scripts/abstract_validator.py --scan ~/night-market-flow/plugins/
    ```
 
 5. **Document in compatibility matrix**

@@ -9,7 +9,7 @@ estimated_tokens: 220
 
 # Conftest.py Patterns
 
-Reusable conftest.py templates and fixture patterns for Claude Night Market plugin testing.
+Reusable conftest.py templates and fixture patterns for Night Market Flow plugin testing.
 
 ## Project-Specific conftest.py Template
 

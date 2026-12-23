@@ -2,7 +2,7 @@
 
 **Date**: 2026-09-18
 **Status**: Accepted
-**Deciders**: Claude Night Market maintainers
+**Deciders**: Night Market Flow maintainers
 **Related**: ADR-0024 (tome channel cards and record-based stop, which
 added the research-workflow rows to the contradiction catalogue),
 ADR-0025 (fan-outs report what they dropped)

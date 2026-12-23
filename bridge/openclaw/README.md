@@ -1,6 +1,6 @@
 # Night Market for OpenClaw
 
-142 curated skills from the [Claude Night Market][nm] ecosystem,
+142 curated skills from the [Night Market Flow][nm] ecosystem,
 packaged for OpenClaw and NemoClaw users.
 
 [nm]: https://github.com/athola/night-market-flow
@@ -13,7 +13,7 @@ openclaw skills install night-market
 
 # Or clone and add as a local plugin
 git clone https://github.com/athola/night-market-flow
-cd claude-night-market/bridge/openclaw
+cd night-market-flow/bridge/openclaw
 openclaw plugin add .
 ```
 

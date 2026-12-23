@@ -2,7 +2,7 @@
 
 **Date**: 2026-08-12
 **Status**: Accepted
-**Deciders**: Claude Night Market maintainers
+**Deciders**: Night Market Flow maintainers
 **Related**: ADR-0019 (superpowers design consolidation)
 
 ## Context

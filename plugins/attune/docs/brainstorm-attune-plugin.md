@@ -27,7 +27,7 @@ Currently, this requires manual setup or copying from reference projects, leadin
 
 ## Constraints
 
-- Must work within claude-night-market plugin ecosystem
+- Must work within Night Market Flow plugin ecosystem
 - Should use leyline for shared infrastructure patterns
 - Should use abstract for skill/hook/command creation capabilities
 - Must be non-intrusive (ask before overwriting files)
@@ -103,7 +103,7 @@ Currently, this requires manual setup or copying from reference projects, leadin
 
 ### Approach 4: Skill-Driven Initialization
 
-**Description**: Use claude-night-market skills to guide human through initialization, generate configurations with AI.
+**Description**: Use Night Market Flow skills to guide human through initialization, generate configurations with AI.
 
 **Pros**:
 - Uses LLM strengths (understanding context)

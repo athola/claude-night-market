@@ -1,4 +1,4 @@
-"""Root pytest configuration for the claude-night-market ecosystem.
+"""Root pytest configuration for the Night Market Flow ecosystem.
 
 Each plugin sets ``pythonpath = [".", "src"]`` in its own ``pyproject.toml``.
 That file is the rootdir when pytest runs inside the plugin, which is what

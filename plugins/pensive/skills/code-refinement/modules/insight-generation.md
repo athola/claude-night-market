@@ -27,7 +27,7 @@ Improvement.
 3. Post via the insight engine:
 
 ```bash
-# Run from the claude-night-market repository root.
+# Run from the Night Market Flow repository root.
 python3 -c "
 import sys, json
 sys.path.insert(0, 'plugins/abstract/scripts')

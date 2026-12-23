@@ -83,7 +83,7 @@ Or from source:
 
 ```bash
 git clone https://github.com/athola/night-market-flow
-cd claude-night-market
+cd night-market-flow
 claude install ./plugins/hookify
 ```
 
@@ -165,7 +165,7 @@ Inspired by the original [hookify
 plugin](https://github.com/anthropics/claude-code/tree/main/plugins/hookify) by
 Daisy Hollman at Anthropic.
 
-Enhanced for claude-night-market with:
+Enhanced for Night Market Flow with:
 - Zero-config bundled rules
 - Portable path resolution via `__file__`
 - User override support

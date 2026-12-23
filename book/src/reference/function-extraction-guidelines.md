@@ -5,7 +5,7 @@
 ## Overview
 
 This document provides standards and guidelines for function extraction
-and refactoring in the Claude Night Market plugin ecosystem.
+and refactoring in the Night Market Flow plugin ecosystem.
 Following these guidelines validates maintainable, testable, and readable code.
 
 ## Principles

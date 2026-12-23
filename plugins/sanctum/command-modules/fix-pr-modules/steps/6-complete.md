@@ -53,7 +53,7 @@ not the current repo:
 ```bash
 # Always target the night-market repo for tooling feedback
 NM_OWNER="athola"
-NM_REPO="claude-night-market"
+NM_REPO="night-market-flow"
 
 NM_REPO_ID=$(gh api graphql \
   -f query="query { repository(owner: \"$NM_OWNER\", name: \"$NM_REPO\") { id } }" \

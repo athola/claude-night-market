@@ -1,6 +1,6 @@
 # Your First Session
 
-You've just installed Claude Night Market.
+You've just installed Night Market Flow.
 This tutorial walks through your first real session:
 discovering what's available, running your first skill,
 and seeing how plugins work together.

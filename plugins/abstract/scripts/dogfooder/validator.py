@@ -241,7 +241,7 @@ def generate_makefile(
     elif (plugin_dir / "package.json").exists():
         language = "typescript"
     else:
-        # Default to Python for claude-night-market plugins
+        # Default to Python for Night Market Flow plugins
         language = "python"
         print("  No language file detected, defaulting to Python")
 

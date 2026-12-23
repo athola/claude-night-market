@@ -2,7 +2,7 @@
 
 **Date**: 2026-05-06
 **Status**: Accepted
-**Deciders**: Claude Night Market maintainers
+**Deciders**: Night Market Flow maintainers
 **Source**: PR #417 review finding NB6 (issue #422)
 
 ## Context

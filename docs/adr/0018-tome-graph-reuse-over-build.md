@@ -2,7 +2,7 @@
 
 **Date**: 2026-07-17
 **Status**: Accepted
-**Deciders**: Claude Night Market maintainers
+**Deciders**: Night Market Flow maintainers
 **Source**: War-room gate on the tome graph decision and a four-track
 research pass across academic, code, discourse, and TRIZ channels
 **Companion**: `docs/metrics/tome-research-quality.md`

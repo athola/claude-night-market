@@ -2,7 +2,7 @@
 name = "minister"
 version = "1.11.0"
 description = "GitHub-centric project management plugin for Claude Code"
-authors = [{name = "Claude Night Market"}]
+authors = [{name = "Night Market Flow"}]
 license = {text = "MIT"}
 readme = "README.md"
 requires-python = ">=3.9"

@@ -4,7 +4,7 @@ Analyzes Makefiles to identify gaps in user-facing functionality, safely tests e
 
 ## Overview
 
-This module provides detailed Makefile analysis and enhancement for the claude-night-market project. It validates that all plugins have complete, consistent, and functional Makefile targets that support common user workflows.
+This module provides detailed Makefile analysis and enhancement for the Night Market Flow project. It validates that all plugins have complete, consistent, and functional Makefile targets that support common user workflows.
 
 ## Workflow
 

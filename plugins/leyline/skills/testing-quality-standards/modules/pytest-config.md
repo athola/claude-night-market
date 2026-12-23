@@ -9,7 +9,7 @@ estimated_tokens: 200
 
 # Pytest Configuration Patterns
 
-Standardized pytest configuration and patterns for consistent testing infrastructure across Claude Night Market plugins.
+Standardized pytest configuration and patterns for consistent testing infrastructure across Night Market Flow plugins.
 
 ## Quick Start
 

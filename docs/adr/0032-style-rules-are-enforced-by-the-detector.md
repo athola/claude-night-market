@@ -2,7 +2,7 @@
 
 **Date**: 2026-11-29
 **Status**: Accepted
-**Deciders**: Claude Night Market maintainers
+**Deciders**: Night Market Flow maintainers
 **Related**: ADR-0024 (record-based stop), `.claude/rules/bounded-autonomy.md`
 
 ## Context

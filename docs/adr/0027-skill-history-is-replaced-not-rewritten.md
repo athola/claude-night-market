@@ -2,7 +2,7 @@
 
 **Date**: 2026-09-23
 **Status**: Accepted
-**Deciders**: Claude Night Market maintainers
+**Deciders**: Night Market Flow maintainers
 **Related**: ADR-0024 (tome channel cards, whose research workflow
 produced the recency findings below)
 

@@ -54,7 +54,7 @@ SUBS=(
   "73.0:84.0:Ask: how do I weave these into my workflow?"
   "84.0:119.0:Claude shows real-world skill composition in action"
   "119.0:125.0:Exit the interactive session"
-  "125.0:131.0:Powered by claude-night-market — no manual /skill needed"
+  "125.0:131.0:Powered by Night Market Flow — no manual /skill needed"
 )
 readonly SUBS
 

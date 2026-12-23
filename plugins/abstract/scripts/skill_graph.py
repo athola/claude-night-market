@@ -1,4 +1,4 @@
-"""Skill graph extractor for the claude-night-market marketplace.
+"""Skill graph extractor for the Night Market Flow marketplace.
 
 Builds a directed graph of `Skill(plugin:name)` references across all SKILL.md
 files in a plugins tree. Surfaces hubs (high inbound), orchestrators (high

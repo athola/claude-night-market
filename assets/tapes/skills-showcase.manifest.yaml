@@ -1,7 +1,7 @@
 name: skills-showcase
 title: "Skills Showcase - Claude Code Development Workflows"
 description: |
-  Demonstrate skill discovery, validation, and usage patterns in the claude-night-market.
+  Demonstrate skill discovery, validation, and usage patterns in Night Market Flow.
   Shows how skills enable structured development workflows.
 
 components:
@@ -10,7 +10,7 @@ components:
     output: assets/gifs/skills-showcase.gif
 
 metadata:
-  author: claude-night-market
+  author: Night Market Flow
   difficulty: beginner
   duration: "~90 seconds"
   tags:
