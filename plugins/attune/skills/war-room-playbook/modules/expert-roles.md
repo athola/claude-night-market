@@ -15,9 +15,9 @@ The source of truth is `EXPERT_CONFIGS` in
 `plugins/conjure/scripts/war_room/experts.py`; each entry is an
 `ExpertConfig` (role, service, model, description, phases, and an
 optional `command` and `optional` flag). An expert with no `command`
-runs natively, except `field_tactician`, whose command comes from
-`get_glm_command()`. Optional experts join a panel only when their CLI
-is installed.
+runs natively, answered by the session running the War Room, except
+`field_tactician`, whose command comes from `get_glm_command()`.
+Optional experts join a panel only when their CLI is installed.
 
 | Key | Role | Service | Phases | Optional |
 |-----|------|---------|--------|----------|
@@ -68,7 +68,8 @@ as input).
 `red_team`, for quick decisions with lower complexity. `FULL_COUNCIL`
 is every key in `EXPERT_CONFIGS`, for complex, high-stakes decisions.
 `active_panel()` drops optional experts whose CLI is missing, because
-an unreachable expert would still vote through the Haiku fallback.
+an unreachable expert would still vote through the fallback model
+(Claude Haiku, or the model `WAR_ROOM_FALLBACK_CMD` names).
 
 The Prosecution Counsel above is a prompt role, not a registry entry,
 so neither panel constant lists it.
@@ -85,8 +86,8 @@ war-room expert calls it without `skip_permissions`: it answers through
 
 | Expert | Context | Speed | Reasoning | Best For |
 |--------|---------|-------|-----------|----------|
-| Opus | Standard | Slow | Highest | Final synthesis, complex reasoning |
-| Sonnet | Standard | Medium | High | Strategy, analysis |
+| Native (default Opus) | Standard | Slow | Highest | Final synthesis, complex reasoning |
+| Native (default Sonnet) | Standard | Medium | High | Strategy, analysis |
 | Gemini 3.1 Pro | 1M | Medium | High | Large codebase analysis |
 | GLM-5.3 | Standard | Medium | High | Implementation details |
 | Gemini 3.8 Flash | 1M | Fast | Medium | Rapid challenges |

@@ -165,7 +165,7 @@ def test_each_orchestrator_handles_the_fallback(path: Path, anchor: str) -> None
 
 
 @pytest.mark.bdd
-def test_the_war_room_refuses_to_fill_empty_seats_with_claude() -> None:
+def test_the_war_room_refuses_to_fill_empty_seats_with_the_host_model() -> None:
     """GIVEN a war room that cannot reach any external model.
 
     WHEN delegation falls back
@@ -178,7 +178,7 @@ def test_the_war_room_refuses_to_fill_empty_seats_with_claude() -> None:
     text = WAR_ROOM.read_text()
 
     assert "is not a panel" in text
-    assert "Do not fill the empty seats with Claude" in text
+    assert "Do not fill the empty seats with the host model" in text
 
 
 @pytest.mark.bdd

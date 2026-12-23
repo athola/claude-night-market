@@ -8,7 +8,7 @@ build-backend = "hatchling.build"
 [project]
 name = "conjure-dev"
 version = "1.11.0"
-description = "Development tools for the conjure Claude Code plugin - intelligent delegation framework for external LLM services"
+description = "Development tools for the conjure plugin - intelligent delegation framework for external LLM services"
 authors = [
     {name = "Alex Thola", email = "alexthola@gmail.com"}
 ]

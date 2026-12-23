@@ -118,7 +118,7 @@ complexity: simple
 mode: single-session
 team_size: 1
 roles:
-  - 1 Coordinator (Claude works solo)
+  - 1 Coordinator (the lead session works solo)
 includes_reviewer: false
 example: "Fix a bug in a single function"
 ```
@@ -215,7 +215,7 @@ If multiple agents need to modify the same file:
 Mission: Refactor API error handling for consistency
 
 Team:
-  Coordinator: Main Claude session
+  Coordinator: Main Claude Code session
   Agent 1: src/api/errors.py, tests/api/test_errors.py
   Agent 2: src/api/handlers/, tests/api/test_handlers.py
   Reviewer: Not included (Level 1)
@@ -230,7 +230,7 @@ Team size: 3
 Mission: Migrate from session-based to JWT authentication
 
 Team:
-  Coordinator: Main Claude session
+  Coordinator: Main Claude Code session
   Agent 1: src/auth/jwt.py, tests/auth/
   Agent 2: src/api/middleware/, src/api/decorators/
   Agent 3: Frontend auth integration
@@ -247,7 +247,7 @@ Team size: 6
 Mission: Migrate payment processing from Stripe v2 to v3
 
 Team:
-  Coordinator: Main Claude session
+  Coordinator: Main Claude Code session
   Agent 1: src/payments/stripe_v3.py
   Agent 2: src/api/webhooks/, tests/webhooks/
   Agent 3: Database migration scripts

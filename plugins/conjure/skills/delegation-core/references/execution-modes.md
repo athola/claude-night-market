@@ -5,8 +5,8 @@ agent-team execution modes.
 
 ## Purpose
 
-Execution modes determine how Claude coordinates work across
-multiple tasks or agents. The right mode balances parallelism
+Execution modes determine how the host agent coordinates work
+across multiple tasks or agents. The right mode balances parallelism
 with coordination overhead, ensuring efficient execution without
 excessive context switching or communication complexity.
 
@@ -72,8 +72,8 @@ file conflicts that could have been avoided with the right mode.
 
 ### Single-Session
 
-**How it works**: Claude works through tasks sequentially within
-one conversation session.
+**How it works**: The host agent works through tasks sequentially
+within one conversation session.
 
 **Characteristics**:
 
@@ -102,8 +102,8 @@ Mode: single-session (all tasks touch same files sequentially)
 
 ### Subagents
 
-**How it works**: Claude spawns independent subagents that work
-on tasks in parallel and report results back to the coordinator.
+**How it works**: The host agent dispatches independent subagents
+that work on tasks in parallel and report results back to the coordinator.
 
 **Characteristics**:
 
@@ -132,9 +132,10 @@ Mode: subagents (independent analysis, report back to coordinator)
 
 ### Agent-Team
 
-**How it works**: Claude creates a team of agents that can
-communicate with each other directly as well as through the
-coordinator.
+**How it works**: The host agent creates a team of agents that
+can communicate with each other directly as well as through the
+coordinator. In Claude Code this is the agent-teams feature; see
+`Skill(conjure:agent-teams)`.
 
 **Characteristics**:
 
@@ -296,7 +297,7 @@ Agent A: Modify src/api.py (add endpoint)
 Agent B: Modify src/api.py (fix bug)
 
 # GOOD: Single-session
-Claude: Modify src/api.py (add endpoint, then fix bug)
+Host agent: Modify src/api.py (add endpoint, then fix bug)
 ```
 
 ### Anti-Pattern 2: Single-Session for Independent Research

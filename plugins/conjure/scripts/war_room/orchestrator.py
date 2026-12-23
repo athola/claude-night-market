@@ -34,6 +34,7 @@ from scripts.war_room.experts import (
     EXPERT_CONFIGS,
     _haiku_fallback_notices,
     clear_availability_cache,
+    fallback_model,
     get_expert_command,
     get_fallback_notice,
     get_haiku_command,
@@ -269,13 +270,14 @@ class WarRoomOrchestrator:
             # External expert is available - invoke directly
             result = await self._invoke_external(expert, prompt)
         else:
-            # Fallback to Haiku
-            actual_model = CLAUDE_HAIKU
+            # Fall back to Claude Haiku, or to WAR_ROOM_FALLBACK_CMD's model.
+            actual_model = fallback_model()
+            label = "Haiku" if actual_model == CLAUDE_HAIKU else actual_model
             reason = unavailable_reason(expert)
             because = f" ({reason})" if reason else ""
             notice = (
                 f"{expert.role} ({expert.model}) unavailable{because}, "
-                "using Haiku as fallback"
+                f"using {label} as fallback"
             )
             if notice not in _haiku_fallback_notices:
                 _haiku_fallback_notices.append(notice)
@@ -373,7 +375,7 @@ class WarRoomOrchestrator:
         return await self._run_subprocess(
             cmd,
             f"{expert.role} (Haiku fallback)",
-            f"[{expert.role} fallback failed: Claude CLI not found]",
+            f"[{expert.role} fallback failed: fallback CLI not found]",
         )
 
     async def _invoke_external(self, expert: Any, prompt: str) -> str:

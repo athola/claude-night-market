@@ -74,7 +74,7 @@ Persist to Strategeion
 
 **Purpose**: Determine appropriate deliberation intensity before committing resources.
 
-**Expert**: Chief Strategist (Sonnet)
+**Expert**: Chief Strategist (native seat)
 
 **Execution**: Immediate, before any other phases
 
@@ -156,7 +156,7 @@ For Type 2 decisions (RS ≤ 0.40):
 
 **Purpose**: Synthesize intelligence into a concrete assessment.
 
-**Expert**: Chief Strategist (Sonnet)
+**Expert**: Chief Strategist (native seat)
 
 **Execution**: Sequential (after Phase 1)
 
@@ -289,7 +289,7 @@ rather than breaking them by argument order.
 
 **Purpose**: Make final decision with full rationale.
 
-**Expert**: Supreme Commander (Opus)
+**Expert**: Supreme Commander (native seat)
 
 **Execution**: Sequential (final phase)
 

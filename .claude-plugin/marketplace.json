@@ -43,7 +43,7 @@
     {
       "name": "conjure",
       "source": "./plugins/conjure",
-      "description": "Delegate tasks to external LLMs (Gemini, Qwen) with cheapest-capable model selection while retaining strategic oversight",
+      "description": "Delegate tasks from any coding agent to external LLMs (Gemini, Qwen) with cheapest-capable model selection while retaining strategic oversight",
       "version": "1.11.0",
       "keywords": ["llm-delegation", "multi-model", "gemini", "qwen"]
     },

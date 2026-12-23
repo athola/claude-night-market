@@ -75,7 +75,8 @@ Keep the work local when any of these hold:
 - The task needs iteration with the operator turn by turn.
 - Correctness cannot be validated after the fact.
 
-The first is the standing exception and covers most of what Claude does.
+The first is the standing exception and covers most of what the host
+agent does.
 The rest are the red flags `modules/task-assessment.md` already lists.
 
 ## Declining Delegation
@@ -117,7 +118,10 @@ Start with `make -C plugins/conjure delegate-doctor`.
 
 ## Philosophy
 
-**Delegate execution, retain reasoning.** Claude handles architecture, strategy, design, and review. External LLMs perform data processing, pattern extraction, bulk operations, and summarization.
+**Delegate execution, retain reasoning.** The host agent, whichever
+coding agent runs this skill, keeps architecture, strategy, design, and
+review. Delegate models do the bulk work: data processing, pattern
+extraction, bulk operations, and summarization.
 
 ## Delegation Flow
 
@@ -179,6 +183,9 @@ Execute and validate results:
 
 ## MCP Authentication
 
+The two notes below apply when the host agent is Claude Code. Other
+hosts configure MCP servers in their own way.
+
 ### OAuth Client Credentials (Claude Code 2.1.30+)
 
 For MCP servers that don't support Dynamic Client Registration (e.g., Slack), pre-configured OAuth client credentials can be provided:
@@ -232,7 +239,7 @@ execution mode:
 
 | Mode | When to Use | How It Works |
 |------|-------------|--------------|
-| single-session | Sequential tasks, same-file edits | Claude works through tasks in order |
+| single-session | Sequential tasks, same-file edits | The host agent works through tasks in order |
 | subagents | Parallel independent tasks | Agents work independently, report back |
 | agent-team | Parallel coordinated tasks | Agents can communicate with each other |
 

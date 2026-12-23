@@ -58,9 +58,9 @@ dependencies:
 **Problem: SDK caller account metadata missing**
 - **Context**: Early telemetry events may lack account
   info due to async initialization
-- **Solution (2.1.51+)**: Set these env vars before
-  launching Claude Code to provide account info
-  synchronously:
+- **Solution (Claude Code 2.1.51+)**: When the host
+  agent is Claude Code, set these env vars before
+  launching it to provide account info synchronously:
   - `CLAUDE_CODE_ACCOUNT_UUID` - account identifier
   - `CLAUDE_CODE_USER_EMAIL` - user email address
   - `CLAUDE_CODE_ORGANIZATION_UUID` - organization ID

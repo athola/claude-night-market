@@ -21,6 +21,7 @@ from scripts.war_room import (
     WarRoomSession,
     check_expert_availability,
     clear_availability_cache,
+    experts,
     get_fallback_notice,
     get_haiku_command,
 )
@@ -628,3 +629,45 @@ async def test_a_raising_availability_check_reads_as_unavailable() -> None:
         "scripts.war_room.experts.verify_service", side_effect=RuntimeError("boom")
     ):
         assert await check_expert_availability(EXPERT_CONFIGS["scout"]) is False
+
+
+class TestFallbackWithoutClaude:
+    """Feature: the fallback seat can be any model CLI.
+
+    WAR_ROOM_FALLBACK_CMD replaces Claude Haiku, so a War Room run under
+    another host does not need the claude CLI installed.
+    """
+
+    def test_the_named_command_is_used_and_recorded(self, monkeypatch) -> None:
+        """The command runs, and the record names its model."""
+        monkeypatch.setenv(experts.FALLBACK_CMD_ENV, "llm -m small-model")
+        monkeypatch.setenv(experts.FALLBACK_MODEL_ENV, "small-model")
+        with patch("shutil.which", return_value="/usr/bin/llm"):
+            assert experts.get_haiku_command() == ["llm", "-m", "small-model"]
+        assert experts.fallback_model() == "small-model"
+
+    def test_a_missing_command_names_the_variable(self, monkeypatch) -> None:
+        """A command not on PATH says which setting named it."""
+        monkeypatch.setenv(experts.FALLBACK_CMD_ENV, "nope --flag")
+        with patch("shutil.which", return_value=None):
+            with pytest.raises(FileNotFoundError, match="WAR_ROOM_FALLBACK_CMD"):
+                experts.get_haiku_command()
+
+    def test_an_unparseable_command_is_reported(self, monkeypatch) -> None:
+        """A command line that cannot be split is reported."""
+        monkeypatch.setenv(experts.FALLBACK_CMD_ENV, 'llm "unclosed')
+        with pytest.raises(FileNotFoundError, match="cannot be parsed"):
+            experts.get_haiku_command()
+
+    def test_without_the_variable_the_model_is_haiku(self, monkeypatch) -> None:
+        """Without the setting the fallback stays Claude Haiku."""
+        monkeypatch.delenv(experts.FALLBACK_CMD_ENV, raising=False)
+        assert experts.fallback_model() == experts.CLAUDE_HAIKU
+
+    def test_a_command_without_a_model_name_is_labelled_fallback(
+        self, monkeypatch
+    ) -> None:
+        """A command with no model name is recorded as fallback."""
+        monkeypatch.setenv(experts.FALLBACK_CMD_ENV, "llm")
+        monkeypatch.delenv(experts.FALLBACK_MODEL_ENV, raising=False)
+        assert experts.fallback_model() == "fallback"

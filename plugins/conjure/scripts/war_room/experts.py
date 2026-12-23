@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
+import shlex
 import shutil
 from pathlib import Path
 
@@ -186,15 +188,54 @@ _haiku_fallback_notices: list[str] = []
 # ---------------------------------------------------------------------------
 
 
+#: A command for the fallback seat when it should not be Claude Haiku. Split
+#: like a shell command line; the prompt is appended as its last argument,
+#: as with ``llm -m gpt-4o-mini`` or ``ollama run llama3.2``.
+FALLBACK_CMD_ENV = "WAR_ROOM_FALLBACK_CMD"
+#: The model id the audit record names for that command.
+FALLBACK_MODEL_ENV = "WAR_ROOM_FALLBACK_MODEL"
+
+
+def _custom_fallback_argv() -> list[str] | None:
+    """Return the ``WAR_ROOM_FALLBACK_CMD`` argv, or None when unset."""
+    raw = os.environ.get(FALLBACK_CMD_ENV, "").strip()
+    if not raw:
+        return None
+    try:
+        argv = shlex.split(raw)
+    except ValueError as exc:
+        raise FileNotFoundError(f"{FALLBACK_CMD_ENV} cannot be parsed: {exc}") from exc
+    if not argv or not shutil.which(argv[0]):
+        name = argv[0] if argv else "(empty)"
+        raise FileNotFoundError(f"{name} from {FALLBACK_CMD_ENV} not found in PATH")
+    return argv
+
+
+def fallback_model() -> str:
+    """Name the model that answers for an unavailable expert."""
+    if os.environ.get(FALLBACK_CMD_ENV, "").strip():
+        return os.environ.get(FALLBACK_MODEL_ENV, "").strip() or "fallback"
+    return CLAUDE_HAIKU
+
+
 def get_haiku_command() -> list[str]:
-    """Get command to invoke Claude Haiku as fallback.
+    """Get the command that answers for an unavailable expert.
+
+    ``WAR_ROOM_FALLBACK_CMD`` names any model CLI for this, so the panel
+    does not need Claude. Without it the fallback is Claude Haiku.
 
     Used when external LLMs (Gemini, Qwen, GLM) are unavailable.
     Provides diversity through smaller/faster Claude model.
     """
+    custom = _custom_fallback_argv()
+    if custom is not None:
+        return custom
     if shutil.which("claude"):
         return ["claude", "--model", CLAUDE_HAIKU, "-p"]
-    raise FileNotFoundError("Claude CLI not found in PATH; cannot use Haiku fallback")
+    raise FileNotFoundError(
+        "Claude CLI not found in PATH; cannot use Haiku fallback. Set "
+        f"{FALLBACK_CMD_ENV} to use another model."
+    )
 
 
 async def check_expert_availability(expert: ExpertConfig) -> bool:

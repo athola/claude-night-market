@@ -5,8 +5,10 @@ Delegation to external LLM services for long-context or bulk tasks.
 ## Overview
 
 Conjure provides a framework for delegating tasks to external LLM services
-(Gemini, Qwen) when Claude's context window is insufficient
-or when specialized models are better suited.
+(Gemini, Qwen) when the host agent's context window is insufficient
+or when specialized models are better suited. The host can be any
+coding agent, such as Claude Code, Codex, Gemini CLI, OpenCode, or
+Cursor; it keeps the reasoning and delegate models do the bulk work.
 
 ## Installation
 
@@ -87,7 +89,7 @@ The `delegation-core` skill evaluates:
 
 | Factor | Weight | Description |
 |--------|--------|-------------|
-| Context Size | High | Does input exceed Claude's context? |
+| Context Size | High | Does input exceed the host agent's context? |
 | Task Type | Medium | Is task better suited for another model? |
 | Privacy Needs | High | Are there data residency requirements? |
 | Quota Available | High | Do we have capacity on target service? |
