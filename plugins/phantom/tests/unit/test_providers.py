@@ -8,6 +8,7 @@ Feature: Model-neutral computer use
 
 from __future__ import annotations
 
+import email.message
 import io
 import json
 import urllib.error
@@ -316,7 +317,9 @@ class TestUrllibTransport:
     @pytest.mark.parametrize(
         "error",
         [
-            urllib.error.HTTPError("http://x", 429, "slow", {}, io.BytesIO(b"rate")),
+            urllib.error.HTTPError(
+                "http://x", 429, "slow", email.message.Message(), io.BytesIO(b"rate")
+            ),
             urllib.error.URLError("refused"),
             TimeoutError("late"),
         ],
