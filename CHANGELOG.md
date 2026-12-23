@@ -71,6 +71,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The hook performance guide covers all 71 hooks.** It listed 7, with
   timeouts that had since changed. `scripts/benchmark_hooks.py` measures
   them, and a test keeps the table current.
+- **The README is an index of 159 lines, down from 321.** One table lists
+  every plugin with a command to start with. The network settings and the
+  notes for other agents moved to the book, in "Safety, Network and Data"
+  and "Using Other Agents".
 - **The README's demo is a new recording** under the new name, half as long
   and a quarter of the size.
 - **CI checks that skipped changes they should have read.** The root

@@ -23,13 +23,9 @@ commands, and the same skills export to OpenClaw and ClawHub.
 The book is online at
 [athola.github.io/night-market-flow](https://athola.github.io/night-market-flow).
 
-*Written for a practitioner: someone who already uses an AI coding
-agent and wants to know what these plugins do and whether to install
-them. Claude Code is the most complete install path; if you are new to
-it, start with the
-[official docs](https://code.claude.com/docs/en/overview). For the
-design rationale behind a plugin, see
-[the book](book/src/plugins/).*
+*New to Claude Code? Start with its
+[official docs](https://code.claude.com/docs/en/overview). For the design
+rationale behind a plugin, see [the book](book/src/plugins/README.md).*
 
 <p align="center">
   <img src="assets/gifs/skills-showcase.gif" alt="Night Market Flow skills in action" width="720">
@@ -37,262 +33,102 @@ design rationale behind a plugin, see
 
 ## Install
 
-### Claude Code
-
-Requires **Claude Code 2.1.16+** (2.1.32+ for agent teams, 2.1.38+
-for security features, 2.1.287+ for the context and loop bands that
-conserve and egregore draw above the prompt) and **Python 3.9+** for
-hooks, which is what macOS ships.
+In Claude Code:
 
 ```bash
-# Add the marketplace, then install the plugins you want
 /plugin marketplace add athola/night-market-flow
-/plugin install sanctum@night-market-flow      # Git workflows
-/plugin install pensive@night-market-flow      # Code review
-/plugin install spec-kit@night-market-flow     # Spec-driven dev
+/plugin install sanctum@night-market-flow
 ```
 
-Run `claude --init-only` once after installing. It runs the plugins'
-Setup hooks, then exits. Updates are not automatic for third-party
-marketplaces. The [Installation Guide][install] shows how to enable
-auto-update, and covers the one-command, `opkg`, and skill-files-only
-install paths.
+Then run `claude --init-only` once in a terminal, for the plugins' setup.
+You need **Claude Code 2.1.16+** and **Python 3.9+**, which macOS ships.
+The [Installation Guide][install] covers other install methods, updates,
+and the few features that need a newer version.
 
-> If the `Skill` tool is unavailable, read skill files directly
-> at `plugins/{plugin}/skills/{skill-name}/SKILL.md`.
+**In another agent** (Codex, Cursor, Gemini CLI and others), clone the
+repository and point the agent at `plugins/<plugin>/skills/`. Hooks and
+slash commands are Claude Code extras. [Using other agents][other-agents]
+has the OpenPackage and OpenClaw installs, and the parts that run without
+Claude Code.
 
-### Other Agents
+> ⚠️ Plugins run inside your agent session. They can read and edit your
+> repo, run shell commands and call external services. **Review any plugin
+> before you install it.** Two features contact other services by default:
+> `imbue` looks up unfamiliar package names before an install, and
+> `conjure` sends delegated prompts to the model CLIs you have set up.
+> [Safety, network and data][safety] lists each one and how to turn it off.
 
-Any agent that reads `SKILL.md` files can use the skills. Pick the
-route that fits your tool:
+## A feature, start to finish
 
-```bash
-# Codex, Cursor, Gemini CLI and others: point the agent at the skills
-git clone https://github.com/athola/night-market-flow
-#   then have it read plugins/<plugin>/skills/<skill>/SKILL.md
+These steps use `attune`, `imbue`, `pensive` and `sanctum`. Install each
+one as above.
 
-# OpenPackage
-opkg i gh@athola/night-market-flow --plugins sanctum,pensive
+1. `/attune:mission` takes an idea through a brief, a spec, a plan and the
+   code.
+2. `imbue` stops implementation code that has no failing test yet.
+3. `/full-review` reviews the change. `/refine-code` cleans it up.
+4. `/prepare-pr` runs the checks and drafts the pull request.
+5. `/fix-pr` answers review comments, and `/catchup` rebuilds your context
+   after a break.
 
-# OpenClaw and NemoClaw, from ClawHub
-openclaw skills install night-market
-```
-
-Hooks, slash commands, and the context and loop bands are Claude
-Code extras, so the TDD gates and safety guards below do not run
-elsewhere. A few plugins have their own entry points that work with
-any agent or model:
-
-- **hookify:** `plugins/hookify/scripts/hookify_check.py` checks a
-  command, file edit or prompt against your rules and exits 2 on a
-  block, so it fits any agent's pre-run hook or CI.
-- **phantom:** `--provider openai-compatible --base-url ...` drives
-  computer use with any vision model behind an OpenAI-style API,
-  local servers included.
-- **conjure:** any agent can host the War Room, and
-  `WAR_ROOM_FALLBACK_CMD` names the CLI for its fallback seat.
-- **egregore:** `agent.relaunch_command` and `agent.judge_command` in
-  `.egregore/config.json` name the agent the watchdog restarts and the
-  model that judges each task.
-- **herald:** `DOUBLE_SHOT_LATTE_JUDGE_CMD` picks the CLI for the
-  Stop-hook second opinion.
-
-## Everyday Use
-
-Night Market Flow is built around the loop you already work in.
-A typical feature runs end to end on a handful of commands. In
-Claude Code they are slash commands; in another agent, ask it to
-follow the skill of the same name.
-
-1. **Start a feature.** `/attune:mission` routes you through
-   brainstorm, specify, plan, and execute phases.
-2. **Write the code.** `imbue` enforces a failing test before
-   the implementation is written.
-3. **Review before you push.** `/full-review` runs a
-   multi-discipline pass. `/refine-code` cleans up duplication
-   and dead code.
-4. **Ship it.** `/prepare-pr` runs quality gates and drafts a
-   description that says who the change is for, where it lands
-   inside and outside the codebase, and when it is fully
-   integrated.
-5. **Pick up where you left off.** `/catchup` rebuilds context
-   from recent git history after a break.
-
-The commands you reach for most:
-
-| Task | Command |
-|------|---------|
-| Run the project lifecycle | `/attune:mission` |
-| Initialize a new project | `/attune:arch-init` |
-| Review a PR | `/full-review` |
-| Address review feedback | `/fix-pr` |
-| Implement an issue | `/do-issue` |
-| Prepare a pull request | `/prepare-pr` |
-| Write a spec | `/speckit-specify` |
-| Catch up on changes | `/catchup` |
-| Package project knowledge as skills | `/attune:skill-library-session` |
-| Clean up the codebase | `/unbloat` |
-| Pressure-test a decision | `/attune:war-room` |
-
-Full task-by-task walkthroughs are in the
-[Common Workflows Guide][workflows].
+In another agent, ask for the skill of the same name. The
+[Common Workflows Guide][workflows] walks through each step.
 
 ## What's Inside
 
-23 plugins in four layers. Each installs independently, and
-dependencies pull their shared runtime automatically.
+23 plugins in four layers. Install any of them alone. What one depends on
+comes with it.
 
-**Foundation** is the base every other layer builds on:
-`leyline` (auth, quotas, error patterns, trust verification),
-`sanctum` (git, commits, PR prep, sessions), and `imbue`
-(TDD enforcement, proof-of-work, scope guarding).
-
-**Utility** handles cross-cutting concerns: `conserve` (context
-and token optimization), `conjure` (hands work from any host agent
-to seven external model CLIs plus a local runner), `hookify` (a
-behavioral rules engine with a security catalog, usable outside
-Claude Code), `egregore` (autonomous orchestration that can restart
-any agent CLI), `herald` (notifications), and `oracle` (local ML
-inference).
-
-**Domain** is where the day-to-day work happens: `pensive` (code
-and architecture review), `attune` (project lifecycle), `spec-kit`
-(spec-driven development), `parseltongue` (Python), `minister`
-(GitHub issues and DORA metrics), `memory-palace` (knowledge
-organization), `archetypes` (architecture paradigms), `gauntlet`
-(codebase learning), `phantom` (computer use with any vision
-model), `scribe`
-(documentation and slop detection), `scry` (recordings), `tome`
-(research), and `cartograph` (codebase visualization).
-
-**Meta** improves the system itself: `abstract` (skill authoring,
-hook development, evaluation, and skill-stability tracking).
+| Layer | Plugin | What it does | Start with |
+|-------|--------|--------------|------------|
+| **Foundation** | [`sanctum`](book/src/plugins/sanctum.md) | Git work: commits, pull requests, docs and version bumps | `/prepare-pr` |
+|  | [`imbue`](book/src/plugins/imbue.md) | Test-first enforcement, evidence for claims, scope checks | `/catchup` |
+|  | [`leyline`](book/src/plugins/leyline.md) | Shared runtime for the others: auth, quotas, error handling | installed as a dependency |
+| **Utility** | [`conserve`](book/src/plugins/conserve.md) | Context and token use, dead-code cleanup, command guards | `/unbloat` |
+|  | [`conjure`](book/src/plugins/conjure.md) | Hands work to seven external model CLIs or a local model | `Skill(conjure:provider-setup)` |
+|  | [`hookify`](book/src/plugins/hookify.md) | Your own rules for what an agent may do | `/hookify` |
+|  | [`egregore`](book/src/plugins/egregore.md) | Runs work items unattended, and restarts after a crash | `/egregore:summon` |
+|  | [`herald`](book/src/plugins/herald.md) | GitHub, Slack and Discord notifications | [setup](plugins/herald/README.md) |
+|  | [`oracle`](book/src/plugins/oracle.md) | Local ML inference, off until you set it up | `/oracle-setup` |
+| **Domain** | [`attune`](book/src/plugins/attune.md) | A project from idea to working code | `/attune:mission` |
+|  | [`spec-kit`](book/src/plugins/spec-kit.md) | Specification, then plan, then tasks, then code | `/speckit-specify` |
+|  | [`pensive`](book/src/plugins/pensive.md) | Code, architecture and security review | `/full-review` |
+|  | [`parseltongue`](book/src/plugins/parseltongue.md) | Python tests, async, performance and packaging | `/analyze-tests` |
+|  | [`minister`](book/src/plugins/minister.md) | GitHub issues and delivery metrics | `/create-issue` |
+|  | [`scribe`](book/src/plugins/scribe.md) | Writes and cleans up docs, and finds AI-sounding prose | `/doc-polish` |
+|  | [`tome`](book/src/plugins/tome.md) | Research across code, forums, papers and the web | `Skill(tome:research)` |
+|  | [`memory-palace`](book/src/plugins/memory-palace.md) | Stores and finds what you learned | `/palace` |
+|  | [`gauntlet`](book/src/plugins/gauntlet.md) | Quizzes you on a codebase until you know it | `/gauntlet` |
+|  | [`cartograph`](book/src/plugins/cartograph.md) | Diagrams of a codebase | `/visualize` |
+|  | [`archetypes`](book/src/plugins/archetypes.md) | Helps you choose an architecture | `Skill(archetypes:architecture-paradigms)` |
+|  | [`scry`](book/src/plugins/scry.md) | Terminal and browser recordings | `/record-terminal` |
+|  | [`phantom`](book/src/plugins/phantom.md) | Controls a desktop with any vision model | `/control-desktop` |
+| **Meta** | [`abstract`](book/src/plugins/abstract.md) | Write, test and improve skills and hooks | `/create-skill` |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/architecture-dark.svg">
   <img alt="Plugin architecture across Foundation, Utility, Domain, and Meta layers" src="assets/architecture-light.svg">
 </picture>
 
-The full skill, command, and agent inventory is in the
+Every skill, command and agent is in the
 [Capabilities Reference](book/src/reference/capabilities-reference.md).
-
-## Safety
-
-> ⚠️ Plugins run inside your agent session and can read or
-> edit your repo, run shell commands, and call external services.
-> **Review any plugin before installing it.**
-
-Five guards reduce the blast radius, but none replace your own
-review. They run as Claude Code hooks; in another agent, wire
-`hookify_check.py` into its pre-run hook to get the rule checks.
-
-- **TDD gates** (`imbue`) block implementation writes that lack a
-  failing test.
-- **Destructive-command blockers** (`conserve`, `hookify`)
-  auto-approve safe commands and halt or warn on `rm -rf`,
-  `git push --force`, and production-shaped targets.
-- **Credential-read denial** (`conserve`) refuses `cat`, `head`,
-  `grep`, `rg` and `git show` on `.env`, `.netrc`, credential files
-  and SSH keys.
-- **External-content sanitizing** (`leyline`) strips invisible
-  characters from web fetches and other external-tool output, and
-  blocks prompt-injection phrases before the model reads them.
-- **Additive-bias audits** (`leyline`) flag unjustified additions
-  before commit.
-
-[CONSTITUTION.md](CONSTITUTION.md) holds the rules that override any
-conflicting skill or hook, each paired with what checks it.
-[STEWARDSHIP.md](STEWARDSHIP.md) is the maintenance contract.
-
-## Network and data
-
-Five parts of the project reach off your machine. The two leyline
-hooks are off until you turn them on in leyline's plugin options, which
-Claude Code shows when you enable the plugin and lists in `/config`
-(`claude plugin configure leyline` from a shell). Both use your existing
-GitHub credentials and do nothing when `gh` is unauthenticated or the
-network is unavailable.
-
-- **Star the repo** (`leyline`, option `star_repo`, off by default). If
-  these plugins help you, a star is welcome. With the option on, the
-  next session stars this repository once, through `gh` or a
-  `GITHUB_TOKEN` / `GH_TOKEN` variable, and says so. It never stars
-  again, and an unstar stays. `CLAUDE_NIGHT_MARKET_NO_STAR_PROMPT=1`
-  overrides the option.
-- **Recent discussions** (`leyline`, option `discussions_context`, off by
-  default). With the option on, each session start adds the current
-  repository's recent Decisions and Insights discussions to the context,
-  passed through the same sanitizer as fetched web content. On a public
-  repository anyone can write a discussion.
-- **Learnings posting** (`abstract`, `hooks/post_learnings_stop.py`,
-  off by default). With `ABSTRACT_GITHUB_POSTING=1` set, on session stop,
-  when `~/.claude/skills/LEARNINGS.md` has content, it posts a
-  skill-usage discussion through `gh`, may promote high-severity items
-  to issues, and posts insight-lens findings. The same variable lets
-  `scripts/post_review_insights.py` post review findings, which it
-  otherwise only prints. The target is `target_repo` in
-  `~/.claude/skills/discussions/config.json`, else the current repo.
-  With the variable set, `auto_post_learnings: false` in that file
-  still turns off the learnings post.
-- **Package lookups** (`imbue`, `hooks/guard_package_hallucination.py`).
-  Before a `pip`, `uv`, `npm`, `pnpm`, `yarn`, `cargo`, `poetry` or
-  `pdm` install runs, each package name that is not a known popular
-  package is looked up on PyPI, npm or crates.io to confirm it exists.
-  Only the name is sent. It is on by default.
-  `IMBUE_PKG_REGISTRY_CHECK=0` disables the lookups, and a failed lookup
-  never blocks the install.
-- **Delegation** (`conjure`, also reached by `attune` missions and
-  `egregore` steps) sends the prompt and the file contents it carries to
-  the first external model CLI that answers, in the order Gemini, Qwen,
-  MiniMax, GLM, Muse, Codex, OpenCode, under the credentials you
-  configured for it. It runs by default. `CONJURE_DELEGATION=off`
-  declines it for one run, and `"enabled": false` in
-  `~/.claude/hooks/delegation/config.json` declines it on one machine.
-  When no provider answers, the work stays on your machine.
-
-## Plugin Development
-
-```bash
-make validate-all
-make lint && make test   # checks only; rewrites nothing
-make fix                 # ruff format + ruff check --fix
-```
-
-Skills use the open `SKILL.md` format so they work beyond Claude
-Code; keep tool names in a skill as examples, not the only way.
-A plugin directory holds `.claude-plugin/plugin.json` (metadata)
-plus any of `commands/`, `skills/`, `hooks/`, `agents/`,
-`workflows/`, and `tests/`, with a `Makefile` and
-`pyproject.toml`. A `workflows/` script orchestrates several
-subagents at once and runs only when you ask for one. Copy the
-layout from an existing plugin such as `plugins/abstract`, then
-see the [Plugin Development Guide][dev-guide] for structure and
-naming conventions. Working on this repo needs **Python 3.12+**
-and **GNU make 3.82+**. The guide covers both, including why
-Xcode's make 3.81 reports a green build it did not run.
 
 ## Documentation
 
-- [The book online](https://athola.github.io/night-market-flow)
-- [Installation Guide](book/src/getting-started/installation.md)
-- [Quick Start](book/src/getting-started/quick-start.md)
-- [Common Workflows][workflows]
-- [Plugin Development Guide][dev-guide]
-- [Capabilities Reference](book/src/reference/capabilities-reference.md)
-- [Tutorials](book/src/tutorials/README.md)
-- [Architecture Decision Records](docs/adr/)
+- [Quick Start](book/src/getting-started/quick-start.md) and
+  [Tutorials](book/src/tutorials/README.md): learn by doing
+- [Common Workflows][workflows]: which command for which task
+- [Safety, network and data][safety]: guards, and what leaves your machine
+- [Plugin Development Guide][dev-guide]: write or change a plugin
+- [Architecture Decision Records](docs/adr/): why things are as they are
 - [CHANGELOG](CHANGELOG.md)
 
-Per-plugin pages are in `book/src/plugins/`.
+## Contributing
 
-## Stewardship and Contributing
-
-Every plugin is entrusted to the community: steward rather than
-own, and think several iterations ahead. Each plugin maintains
-its own tests and docs. Run `make test` at the repo root to
-execute every suite, and `/stewardship-health` to view per-plugin
-health. Contribution guidelines are in the
-[Plugin Development Guide][dev-guide].
+`make test` runs every suite, `make lint` checks, and `make fix` formats.
+Start with the [Plugin Development Guide][dev-guide].
+[CONSTITUTION.md](CONSTITUTION.md) holds the rules that override any skill
+or hook, and [STEWARDSHIP.md](STEWARDSHIP.md) is the maintenance contract.
 
 ## Acknowledgements
 
@@ -319,3 +155,5 @@ human-directed, AI-generated, and meaningfully edited.
 [install]: book/src/getting-started/installation.md
 [move]: book/src/getting-started/installation.md#moving-from-claude-night-market
 [openclaw]: bridge/openclaw/README.md
+[other-agents]: book/src/getting-started/other-agents.md
+[safety]: book/src/reference/safety-and-network.md

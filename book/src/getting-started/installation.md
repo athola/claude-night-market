@@ -2,12 +2,13 @@
 
 This guide walks you through adding Night Market Flow to your Claude Code
 setup, the most complete install path. For other agents, see
-[opkg](#alternative-opkg-openpackage) and
-[skill files only](#alternative-skill-files-only).
+[Using Other Agents](other-agents.md).
 
 ## Prerequisites
 
-- **Claude Code** 2.1.16+ (2.1.32+ for agent teams features)
+- **Claude Code** 2.1.16+ (2.1.32+ for agent teams, 2.1.38+ for security
+  features, 2.1.287+ for the context and loop bands that conserve and
+  egregore draw above the prompt)
 - **Python 3.9+**: required for hook execution.
   macOS ships Python 3.9.6 as the system interpreter;
   hooks run under this rather than virtual environments.

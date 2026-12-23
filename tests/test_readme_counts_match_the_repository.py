@@ -111,22 +111,28 @@ def test_the_plugin_count_in_prose_matches_the_badge() -> None:
     assert int(prose.group(1)) == _actual_plugins()
 
 
-@pytest.mark.parametrize("layer", ["Foundation", "Utility", "Domain", "Meta"])
-def test_every_layer_named_in_whats_inside_still_has_members(layer: str) -> None:
-    """GIVEN the four-layer description of the plugin set.
+def test_the_plugin_table_has_one_row_for_every_plugin() -> None:
+    """GIVEN the "What's Inside" table
 
-    WHEN a layer is named
-    THEN at least one backticked plugin under it exists on disk
-
-    A layer whose plugins were all renamed would otherwise read as
-    current while describing nothing.
+    WHEN a plugin is added, renamed or removed
+    THEN the table must follow, and each row must link to its book page
     """
-    section = re.search(
-        rf"\*\*{layer}\*\*(.+?)(?=\n\n\*\*|\n\n<picture)", _readme(), re.DOTALL
+    rows = re.findall(
+        r"^\| [^|]* \| \[`([a-z-]+)`\]\((book/src/plugins/[a-z-]+\.md)\) \|",
+        _readme(),
+        re.MULTILINE,
     )
-    assert section is not None, f"README no longer describes the {layer} layer"
+    shipped = [
+        path.parents[1].name
+        for path in (REPO_ROOT / "plugins").glob("*/.claude-plugin/plugin.json")
+    ]
 
-    named = re.findall(r"`([a-z-]+)`", section.group(1))
-    existing = [n for n in named if (REPO_ROOT / "plugins" / n).is_dir()]
+    assert sorted(name for name, _ in rows) == sorted(shipped)
+    for name, page in rows:
+        assert page == f"book/src/plugins/{name}.md"
+        assert (REPO_ROOT / page).is_file(), f"{page} is missing"
 
-    assert existing, f"{layer} names no plugin that exists: {named}"
+
+@pytest.mark.parametrize("layer", ["Foundation", "Utility", "Domain", "Meta"])
+def test_every_layer_has_a_group_in_the_table(layer: str) -> None:
+    assert f"| **{layer}** | [`" in _readme()
