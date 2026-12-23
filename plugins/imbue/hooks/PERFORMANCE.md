@@ -22,13 +22,13 @@ The scope-guard UserPromptSubmit hook has been optimized to minimize latency on 
 Scope metrics don't change frequently during active development, so caching provides massive speedups:
 
 The cache file is `${XDG_CACHE_HOME:-~/.cache}/imbue/scope-guard-cache-<hash>.txt`,
-one per repository. A hit skips every git call: the hook reads the cached
-levels and message, applies the per-session announce check, and prints.
+one per repository. A hit launches two programs: git to find the
+repository root, and `date` to age the cache (bash 5 needs only git). The
+hook then applies the per-session announce check and prints.
 
 **Benefits** (measured 2026-12-14, Linux, this repository):
 - First prompt: about 700ms (cache miss, git operations)
-- Subsequent prompts within 60s: about 30ms (cache hit, including the
-  `jq` call that reads `session_id`)
+- Subsequent prompts within 60s: about 30ms (cache hit)
 
 A miss with no uncommitted change reuses the branch diff, kept in
 `scope-guard-diff-<hash>.txt` under the merge base and HEAD it was taken
@@ -82,7 +82,16 @@ fi
 
 **Savings:** ~5-10ms (avoids re-running merge-base)
 
-### 3. Disable Switch
+### 3. Fewer Program Launches
+
+The launch count sets the hook's run time. On a Mac whose security
+software checks every launch, starting any program costs about 0.25 s.
+The hook uses bash builtins where they do the job, and one `git log` for
+the commit count, HEAD and branch age. An uncached run launches at most 12
+programs, down from 33.
+`tests/unit/hooks/test_scope_guard_launch_budget.py` enforces both counts.
+
+### 4. Disable Switch
 
 For users who don't want scope-guard monitoring:
 

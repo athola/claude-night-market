@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 # UserPromptSubmit hook for imbue plugin - ongoing scope-guard monitoring
 # Checks branch thresholds periodically and warns when approaching limits
+#
+# Every program launched here costs about 0.25s on a Mac whose security
+# software checks each launch, on every prompt. Use shell builtins where
+# they do the job. tests/unit/hooks/test_scope_guard_launch_budget.py
+# counts the launches.
 
 set -euo pipefail
 
@@ -28,27 +33,33 @@ readonly GREEN_FILES="${SCOPE_GUARD_GREEN_FILES:-8}"
 readonly YELLOW_FILES="${SCOPE_GUARD_YELLOW_FILES:-12}"
 readonly RED_FILES="${SCOPE_GUARD_RED_FILES:-15}"
 
-# Absolute directory of this script. A bare filename (no slash)
-# resolves against the working directory.
-script_dir() {
-  local src="${BASH_SOURCE[0]:-${0}}"
-  case "${src}" in
-    */*) src="${src%/*}" ;;
-    *) src="." ;;
-  esac
-  (cd "${src:-/}" && pwd)
+# FNV-1a hash of a string, for cache file names. Not for security.
+_hash_str() {
+  local LC_ALL=C text="${1}" hash=-3750763034362895579 i code
+  for ((i = 0; i < ${#text}; i++)); do
+    printf -v code '%d' "'${text:i:1}"
+    hash=$(((hash ^ (code & 255)) * 1099511628211))
+  done
+  printf '%016x' "${hash}"
 }
 
-# Portable hash: md5sum (Linux) or md5 (macOS)
-_hash_str() {
-  if command -v md5sum >/dev/null 2>&1; then
-    printf '%s\n' "${1}" | md5sum | cut -d' ' -f1
-  elif command -v md5 >/dev/null 2>&1; then
-    printf '%s\n' "${1}" | md5 -q
-  else
-    # Fallback: use cksum
-    printf '%s\n' "${1}" | cksum | cut -d' ' -f1
-  fi
+# Write *text* to *dest* through *tmp* and a rename, so a concurrent
+# prompt never reads half a file. The trap in main removes *tmp* when the
+# rename fails.
+_write_file() {
+  local tmp="${1}" dest="${2}" text="${3}"
+  { printf '%s\n' "${text}" >"${tmp}" && mv -f "${tmp}" "${dest}"; } 2>/dev/null
+}
+
+# Remove temp files a failed rename left behind. Launches rm only then.
+# shellcheck disable=SC2317,SC2329  # invoked by the EXIT trap in main
+_remove_temp_files() {
+  local tmp
+  for tmp in "${cache_tmp}" "${state_tmp}" "${diff_tmp}"; do
+    if [ -n "${tmp}" ] && [ -e "${tmp}" ]; then
+      rm -f "${tmp}"
+    fi
+  done
 }
 
 # Per-metric level: 0 under every threshold, 1 yellow, 2 red. Same
@@ -85,7 +96,7 @@ _should_announce() {
   state_file="${CACHE_DIR}/scope-guard-announced-$(_hash_str "${key}").txt"
   local last=""
   if [ -f "${state_file}" ] && ! [ -L "${state_file}" ] && [ -O "${state_file}" ]; then
-    last=$(head -n 1 "${state_file}" 2>/dev/null) || last=""
+    IFS= read -r last 2>/dev/null <"${state_file}" || last=""
   fi
 
   local announce=1 token metric level previous
@@ -114,11 +125,8 @@ _should_announce() {
   done
 
   if [ "${levels}" != "${last}" ]; then
-    if ! {
-      state_tmp=$(mktemp "${CACHE_DIR}/scope-guard-announced.XXXXXX" 2>/dev/null) &&
-        printf '%s\n' "${levels}" >"${state_tmp}" &&
-        mv -f "${state_tmp}" "${state_file}" 2>/dev/null
-    }; then
+    state_tmp="${CACHE_DIR}/scope-guard-announced.$$"
+    if ! _write_file "${state_tmp}" "${state_file}" "${levels}"; then
       # Unwritable state costs repetition, never a missed warning.
       [ "${zone_now}" != "0" ]
       return
@@ -127,18 +135,11 @@ _should_announce() {
   return "${announce}"
 }
 
-# Print the hook's JSON with *context* as additionalContext.
+# Print the hook's JSON with *context*, one line of text, as additionalContext.
 _emit() {
-  local escaped
-  escaped=$(escape_for_json "${1}")
-  cat <<JSON
-{
-  "hookSpecificOutput": {
-    "hookEventName": "UserPromptSubmit",
-    "additionalContext": "${escaped}"
-  }
-}
-JSON
+  local escaped="${1//\\/\\\\}"
+  escaped="${escaped//\"/\\\"}"
+  printf '{"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": "%s"}}\n' "${escaped}"
 }
 
 main() {
@@ -157,12 +158,18 @@ main() {
   # Read stdin (hook protocol sends JSON with prompt content)
   stdin_data=""
   if ! [ -t 0 ]; then
-    stdin_data=$(cat 2>/dev/null || true)
+    # read returns nonzero at end of input, after filling the variable.
+    IFS= read -r -d '' stdin_data || true
   fi
 
   # Only a prompt that starts with the command counts. A bare "/status"
   # match also fired on paths like src/status_page.py.
-  if printf '%s\n' "${stdin_data}" | grep -qiE "\"prompt\"[[:space:]]*:[[:space:]]*\"[[:space:]]*/([a-z0-9-]+:)?(${MAINTENANCE_PATTERNS})([^a-z0-9-]|\$)" 2>/dev/null; then
+  maintenance_prompt="\"prompt\"[[:space:]]*:[[:space:]]*\"[[:space:]]*/([a-z0-9-]+:)?(${MAINTENANCE_PATTERNS})([^a-z0-9-]|\$)"
+  shopt -s nocasematch
+  is_maintenance=0
+  [[ "${stdin_data}" =~ ${maintenance_prompt} ]] && is_maintenance=1
+  shopt -u nocasematch
+  if [ "${is_maintenance}" = 1 ]; then
     printf '%s\n' "${EMPTY_OUTPUT}"
     exit 0
   fi
@@ -177,13 +184,13 @@ main() {
     exit 0
   fi
 
-  # Source vendored JSON utilities (D-01).
-  SCRIPT_DIR="$(script_dir)"
-  PLUGIN_ROOT="${CLAUDE_PLUGIN_ROOT:-$(cd "${SCRIPT_DIR}/.." && pwd)}"
-  # shellcheck source=plugins/imbue/hooks/shared/json_utils.sh
-  source "${PLUGIN_ROOT}/hooks/shared/json_utils.sh"
-
-  session_id=$(get_json_field "${stdin_data}" "session_id")
+  # A quote inside the prompt text arrives escaped, so prompt text that
+  # mentions "session_id" cannot match.
+  session_id=""
+  session_pattern='"session_id"[[:space:]]*:[[:space:]]*"([^"]*)"'
+  if [[ "${stdin_data}" =~ ${session_pattern} ]]; then
+    session_id="${BASH_REMATCH[1]}"
+  fi
   announce_key=""
   if [ -n "${session_id}" ]; then
     announce_key="${session_id}|${repo_root}"
@@ -191,29 +198,33 @@ main() {
 
   # The trap covers every path that does not reach a rename. This hook
   # runs on every prompt submission, so a stranded temp file per failure
-  # accumulates at the rate the failure path is taken. `rm -f` on an empty
-  # variable is a no-op, so the trap is safe before the assignments land.
+  # accumulates at the rate the failure path is taken.
   cache_tmp=""
   state_tmp=""
   diff_tmp=""
-  trap 'rm -f "${cache_tmp}" "${state_tmp}" "${diff_tmp}"' EXIT
+  trap _remove_temp_files EXIT
 
   # Performance optimization: cache the measurement for 60 seconds.
   # A cache in shared /tmp at a predictable name is readable and writable by
   # every user on the host, and its contents land in additionalContext. Keep
   # it under the caller's own cache directory and refuse a file we do not own.
-  # The cache holds the measurement only (line 1 the levels, line 2 the
-  # message), never the per-session decision, so one session's silence is
-  # not replayed to another.
+  # The cache holds the measurement only (line 1 when it was taken, line
+  # 2 the levels, line 3 the message), never the per-session decision, so
+  # one session's silence is not replayed to another.
   CACHE_DIR="${XDG_CACHE_HOME:-${HOME}/.cache}/imbue"
-  mkdir -p "${CACHE_DIR}" 2>/dev/null || true
+  [ -d "${CACHE_DIR}" ] || mkdir -p "${CACHE_DIR}" 2>/dev/null || true
   CACHE_FILE="${CACHE_DIR}/scope-guard-cache-$(_hash_str "${repo_root}").txt"
 
+  # bash 5 knows the time. macOS ships bash 3.2, which has to ask.
+  now="${EPOCHSECONDS:-$(date +%s)}"
+
   if [ -f "${CACHE_FILE}" ] && [ -O "${CACHE_FILE}" ]; then
-    cache_age=$(($(date +%s) - $(stat -c %Y "${CACHE_FILE}" 2>/dev/null || stat -f %m "${CACHE_FILE}" 2>/dev/null || printf '%s\n' 0)))
-    if [ "${cache_age}" -lt "${CACHE_TTL}" ]; then
-      levels=$(sed -n 1p "${CACHE_FILE}")
-      context=$(sed -n 2p "${CACHE_FILE}")
+    measured_at="" levels="" context=""
+    { IFS= read -r measured_at && IFS= read -r levels && IFS= read -r context; } <"${CACHE_FILE}" || true
+    case "${measured_at}" in
+      "" | *[!0-9]*) measured_at=0 ;;
+    esac
+    if [ "$((now - measured_at))" -lt "${CACHE_TTL}" ]; then
       case "${levels}" in
         lines=*zone=[012])
           if _should_announce "${announce_key}" "${levels}"; then
@@ -244,11 +255,24 @@ main() {
     fi
   fi
 
-  # Get metrics. One diff answers both questions: --numstat lines carry
-  # added and deleted counts per file (a dash for binary files), and
-  # --raw lines carry the status letter that says which files are new.
-  # Two diffs cost two git start-ups, which is the whole budget here.
-  lines_changed=0
+  # One log answers three questions: the commit count, HEAD (the first
+  # line) and the author date of the branch's own first commit (the last
+  # line). Not the date of the base it forked from: a branch cut from a
+  # quiet base read RED on its first commit. No commits means HEAD is the
+  # merge base.
+  commits=0
+  head_commit="${merge_base}"
+  first_commit_date="${now}"
+  while read -r commit author_date; do
+    [ "${commits}" -gt 0 ] || head_commit="${commit}"
+    first_commit_date="${author_date}"
+    commits=$((commits + 1))
+  done < <(git log --no-show-signature --format='%H %at' "${base_branch}..HEAD" 2>/dev/null)
+  days_on_branch=$(((now - first_commit_date) / 86400))
+
+  # One diff answers both questions: --numstat lines carry added and
+  # deleted counts per file (a dash for binary files), and --raw lines
+  # carry the status letter that says which files are new.
   # From the merge-base, not the base tip: commits that landed on the base
   # after the fork are not this branch's work.
   #
@@ -257,44 +281,28 @@ main() {
   # either moves. `git diff HEAD --quiet` costs nothing next to the full
   # diff (0.7 s on a 600-file branch). A dirty tree is always diffed.
   diff_cache="${CACHE_DIR}/scope-guard-diff-$(_hash_str "${repo_root}").txt"
-  diff_key="${merge_base} $(git rev-parse HEAD 2>/dev/null)"
+  diff_key="${merge_base} ${head_commit}"
   tree_clean=0
   git diff HEAD --quiet 2>/dev/null && tree_clean=1
-  if [ "${tree_clean}" = 1 ] && [ -f "${diff_cache}" ] && [ -O "${diff_cache}" ] &&
-    [ "$(sed -n 1p "${diff_cache}")" = "${diff_key}" ]; then
-    diff_out=$(sed 1d "${diff_cache}")
-  else
-    diff_out=$(git diff "${merge_base}" --raw --numstat 2>/dev/null) || diff_out=""
-    # Renamed into place, so a concurrent prompt never reads half a diff
-    # under a key that already matches.
-    if [ "${tree_clean}" = 1 ] &&
-      diff_tmp=$(mktemp "${CACHE_DIR}/scope-guard-diff.XXXXXX" 2>/dev/null); then
-      { printf '%s\n%s\n' "${diff_key}" "${diff_out}" >"${diff_tmp}" &&
-        mv -f "${diff_tmp}" "${diff_cache}"; } 2>/dev/null || true
+  cached_key="" diff_totals=""
+  if [ "${tree_clean}" = 1 ] && [ -f "${diff_cache}" ] && [ -O "${diff_cache}" ]; then
+    { IFS= read -r cached_key && IFS= read -r diff_totals; } <"${diff_cache}" || true
+  fi
+  if [ "${cached_key}" != "${diff_key}" ] || [ -z "${diff_totals}" ]; then
+    if diff_totals=$(git diff "${merge_base}" --raw --numstat 2>/dev/null | awk -F'\t' '
+      /^:/ { split($1, raw, " "); if (raw[5] ~ /^A/) added++; next }
+      { if ($1 ~ /^[0-9]+$/) lines += $1; if ($2 ~ /^[0-9]+$/) lines += $2 }
+      END { print lines + 0, added + 0 }'); then
+      if [ "${tree_clean}" = 1 ]; then
+        diff_tmp="${CACHE_DIR}/scope-guard-diff.$$"
+        _write_file "${diff_tmp}" "${diff_cache}" "${diff_key}"$'\n'"${diff_totals}" || true
+      fi
+    else
+      diff_totals="0 0"
     fi
   fi
-  if [ -n "${diff_out}" ]; then
-    insertions=$(printf '%s\n' "${diff_out}" | awk -F'\t' '$0 !~ /^:/ && $1 ~ /^[0-9]+$/ { a += $1 } END { print a + 0 }')
-    deletions=$(printf '%s\n' "${diff_out}" | awk -F'\t' '$0 !~ /^:/ && $2 ~ /^[0-9]+$/ { d += $2 } END { print d + 0 }')
-    lines_changed=$((insertions + deletions))
-  fi
-
-  commits=$(git rev-list --count "${base_branch}"..HEAD 2>/dev/null || printf '%s\n' "0")
-
-  # Optimize: combine merge-base and log into single operation
-  if [ -n "${merge_base}" ]; then
-    # Age of the branch's own first commit, not of the base it forked from:
-    # a branch cut from a quiet base read RED on its first commit. tail, not
-    # head, so pipefail never sees SIGPIPE.
-    merge_base_date=$(git log --format=%at "${merge_base}..HEAD" 2>/dev/null | tail -1)
-    merge_base_date=${merge_base_date:-$(date +%s)}
-  else
-    merge_base_date=$(date +%s)
-  fi
-  current_date=$(date +%s)
-  days_on_branch=$(((current_date - merge_base_date) / 86400))
-
-  new_files=$(printf '%s\n' "${diff_out}" | grep -c '^:[0-7]* [0-7]* [0-9a-f]* [0-9a-f]* A') || new_files=0
+  lines_changed="${diff_totals% *}"
+  new_files="${diff_totals#* }"
 
   # Determine zone and build message
   zone="green"
@@ -359,14 +367,8 @@ main() {
   levels="${levels} zone=${zone_level}"
 
   # Cache the measurement for future invocations (reduces git overhead).
-  # A failed write or rename removes the temp file, which otherwise
-  # stays behind once per prompt.
-  if cache_tmp=$(mktemp "${CACHE_DIR}/scope-guard-cache.XXXXXX" 2>/dev/null); then
-    if ! { printf '%s\n%s\n' "${levels}" "${context}" >"${cache_tmp}" &&
-      mv -f "${cache_tmp}" "${CACHE_FILE}"; } 2>/dev/null; then
-      rm -f "${cache_tmp}"
-    fi
-  fi
+  cache_tmp="${CACHE_DIR}/scope-guard-cache.$$"
+  _write_file "${cache_tmp}" "${CACHE_FILE}" "${now}"$'\n'"${levels}"$'\n'"${context}" || true
 
   if _should_announce "${announce_key}" "${levels}"; then
     _emit "${context}"

@@ -21,8 +21,14 @@ HOOK = Path(__file__).resolve().parents[3] / "hooks" / "user-prompt-submit.sh"
 PLUGIN_ROOT = HOOK.parents[1]
 
 
-def _run(repo: Path, session: str | None, ttl: str = "0", **env: str) -> str:
-    payload: dict[str, str] = {"prompt": "add a feature"}
+def _run(
+    repo: Path,
+    session: str | None,
+    ttl: str = "0",
+    prompt: str = "add a feature",
+    **env: str,
+) -> str:
+    payload: dict[str, str] = {"prompt": prompt}
     if session is not None:
         payload["session_id"] = session
     result = subprocess.run(
@@ -110,3 +116,19 @@ def test_without_a_session_every_prompt_is_announced(red_repo: Path) -> None:
     """No session id means nothing to remember the announcement by."""
     assert "RED ZONE" in _run(red_repo, None)
     assert "RED ZONE" in _run(red_repo, None)
+
+
+@pytest.mark.unit
+def test_a_session_id_quoted_in_the_prompt_is_not_the_session(red_repo: Path) -> None:
+    """The hook reads the payload with a pattern, not a JSON parser."""
+    prompt = 'why is "session_id": "s1" in the payload?'
+    assert "RED ZONE" in _run(red_repo, None, prompt=prompt)
+    assert "RED ZONE" in _run(red_repo, None, prompt=prompt)
+
+
+@pytest.mark.unit
+def test_a_cache_in_another_layout_is_measured_again(red_repo: Path) -> None:
+    assert "RED ZONE" in _run(red_repo, "s1", "600")
+    (cache,) = (red_repo.parent / "cache" / "imbue").glob("scope-guard-cache-*.txt")
+    cache.write_text("lines=0 commits=0 days=0 files=0 zone=0\n\n")
+    assert "RED ZONE" in _run(red_repo, "s2", "600")
