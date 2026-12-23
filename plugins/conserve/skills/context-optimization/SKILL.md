@@ -63,7 +63,10 @@ def select_optimal_modules(context_situation, task_complexity):
 
 ## Large Output Handling (Claude Code 2.1.2+)
 
-**Behavior Change**: Large bash command and tool outputs are saved to disk instead of being truncated, and file references are provided for access.
+**Behavior Change**: Large bash command and tool outputs are saved to disk
+instead of being truncated, and file references are provided for access.
+Other agents may truncate or spill output differently; the practices below
+still apply wherever a large output lands in a file.
 
 ### Impact on Context Optimization
 
@@ -94,7 +97,8 @@ def select_optimal_modules(context_situation, task_complexity):
 - **Context Waiting**: See `modules/context-waiting.md` for deferred loading strategies.
 - **Cache Alignment**: See `modules/cache-aligned-prefixes.md` for ordering context so provider KV caches hit (stable prefix first, volatile last).
 - **Compression Choice**: See `modules/compression-strategies.md` to pick one
-  of `/clear` and `/catchup`, a continuation agent, archive and summarize, or
+  of a context reset and `/catchup` (`/clear` in Claude Code), a
+  continuation agent, archive and summarize, or
   delegation, with savings and risk.
 - **Large Tool Outputs**: See `modules/reversible-compression.md` for
   archiving an oversized output to a retrievable handle.

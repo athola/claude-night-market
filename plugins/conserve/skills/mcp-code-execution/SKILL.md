@@ -18,8 +18,8 @@ dependencies:
 ## Quick Start
 
 This skill is an orchestration hub with no CLI. It activates
-inside a Claude Code session when one of the trigger keywords
-below appears, or when invoked explicitly:
+inside any coding agent session that loads skills when one of
+the trigger keywords below appears, or when invoked explicitly:
 
 ```
 Skill(conserve:mcp-code-execution)
@@ -35,6 +35,10 @@ step or CLI entry point.
 - **Tool Chains**: >3 tools chained sequentially
 - **Data Processing**: Large datasets (>10k rows) or files (>50KB)
 - **Context Pressure**: Current usage >25% of total window (proactive context management)
+
+The notes below describe Claude Code, as one MCP client. Other
+agents load, defer and cache MCP tools in their own ways, so
+check your agent's docs for the equivalent.
 
 > **MCP Tool Search (Claude Code 2.1.7+)**: When MCP tool
 > descriptions exceed 10% of context, tools are automatically

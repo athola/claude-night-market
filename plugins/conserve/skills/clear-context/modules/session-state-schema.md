@@ -38,7 +38,7 @@ Reason: [Context threshold | Manual checkpoint | Task boundary]
 |---------|---------|
 | `## Key Decisions` | Decisions and rationale |
 | `## Active Files` | Files being modified or referenced |
-| `## Pending TodoWrite Items` | Outstanding todo items |
+| `## Pending Progress Items` | Outstanding todo items |
 | `## Existing Task IDs` | Task IDs for deduplication |
 | `## Metadata` | JSON block with handoff count, priority, etc. |
 

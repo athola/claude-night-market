@@ -1,7 +1,7 @@
 {
   "name": "conserve",
   "version": "1.11.0",
-  "description": "Resource optimization and performance monitoring toolkit for efficient Claude Code workflows",
+  "description": "Context, token and resource optimization for any coding agent; hooks and context band are Claude Code extras",
   "skills": [
     "./skills/action-first-output",
     "./skills/agent-expenditure",

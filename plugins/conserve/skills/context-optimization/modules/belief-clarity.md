@@ -100,8 +100,8 @@ gate condition.
 ## Limitation
 
 This check is qualitative. It cannot compute token-level predictive
-entropy (true Belief Entropy from the MMPO paper) because Claude Code
-skills do not expose model log-probabilities. A session-state.md that
+entropy (true Belief Entropy from the MMPO paper) because agent skills
+do not expose model log-probabilities. A session-state.md that
 produces confident but wrong answers to the probes will score as
 "Proceed" incorrectly. Pair this gate with explicit task-state
 verification (imbue:proof-of-work) for high-stakes handoffs.

@@ -28,8 +28,10 @@ modules:
 5. `token-conservation:logging`
 
 ## Step 1 – Quota Check (`quota-check`)
-- Record current session duration and weekly usage (from `/status` or notebook).
-  Note the 5-hour rolling cap and weekly cap highlighted in the Claude community notice.
+- Record current session duration and weekly usage (from your agent's usage
+  readout, such as `/status` in Claude Code, or a notebook). Note any usage
+  caps your plan sets (Claude plans, for example, have a
+  5-hour rolling cap and weekly cap).
 - Capture remaining budget and set a max token target for this task.
 
 ## Step 2 – Context Plan (`context-plan`)
@@ -75,10 +77,10 @@ modules:
     via the message selector to partially summarize the conversation. This preserves
     recent context while compressing older portions
   - If the active workflow is finished and earlier context will not be reused,
-    instruct the user to run `/new`
+    instruct the user to start a fresh session (such as `/new`)
   - If progress requires the existing thread but the window is bloated,
-    prompt them to run `/compact` before continuing
-- **Automatic memory** (Claude Code 2.1.32+): Claude now records and recalls session
+    prompt them to compact it (such as `/compact`) before continuing
+- **Automatic memory** (Claude Code 2.1.32+): Claude Code now records and recalls session
   memories automatically. This adds minor token overhead but improves cross-session
   continuity. No action needed: be aware it contributes to baseline context usage.
 
@@ -86,14 +88,16 @@ modules:
 
 Document the conservation tactics that were applied and note the remaining
 token budget. If the budget is low, explicitly warn the user and propose secondary
-plans. Record any recommendations made regarding the use of `/new` or `/compact`,
-or justify why neither was necessary, to inform future context-handling decisions.
+plans. Record any recommendations made regarding a fresh session or compaction
+(such as `/new` or `/compact`), or justify why neither was necessary, to inform
+future context-handling decisions.
 
 ## Output Expectations
 - A short explanation of token-saving steps, delegated tasks, and remaining runway.
 - Concrete next-action list that keeps the conversation lean (e.g.):
   - "next turn: provide only failing test output lines 40-60"
-- Explicit reminder about `/new` or `/compact` whenever you determine it would save
+- Explicit reminder about a fresh session or compaction (such as `/new` or
+  `/compact`) whenever you determine it would save
   tokens (otherwise state that no reset/compaction is needed yet).
 
 ## Exit Criteria

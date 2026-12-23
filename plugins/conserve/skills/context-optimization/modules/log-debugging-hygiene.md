@@ -1,6 +1,6 @@
 # Log Debugging Hygiene
 
-When pasting logs into a Claude Code session, filter at the
+When pasting logs into a coding agent session, filter at the
 source before you reach for compression. On the committed
 `intake_queue.jsonl` fixture in this repo (a deterministic
 synthetic intake log under `tests/fixtures/`), `tail -n 100` saves
@@ -145,7 +145,7 @@ combinations (tag soup like `&1u:!E!`) that the BPE
 tokenizer was not trained on.
 
 Measure tokens with `tiktoken` (GPT-4 tokenizer, used as
-a proxy for Claude tokenization):
+a proxy for other models' tokenization):
 
 ```bash
 uv run --quiet --with tiktoken python3 -c "

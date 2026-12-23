@@ -14,6 +14,10 @@ This module provides patterns for decomposing complex workflows and delegating t
 
 ## Auto-Compaction (Claude Code 2.1.1+)
 
+Claude Code is the example in this section. Other agents compact subagent
+conversations differently, or not at all, so check yours before relying on
+it.
+
 **Critical Discovery**: Subagent conversations automatically compact when context reaches ~160k tokens.
 
 ### How It Works
@@ -45,7 +49,7 @@ Claude Code v2.1.1+ introduced automatic context compaction for "sidechain" (sub
 2. **No manual checkpointing needed**: System handles context overflow
 3. **Design for continuity**: Ensure subagent state survives compaction
    - Store critical state in files as well as conversation
-   - Use explicit progress markers (TodoWrite, checkpoints)
+   - Use explicit progress markers (your task list, checkpoints)
    - Avoid relying on early conversation context for late decisions
 
 ### Background Agent Permissions (Claude Code 2.1.20+)
@@ -60,21 +64,21 @@ Background agents now **prompt for tool permissions before launching** into the 
 
 ### Session Resume Compaction (Claude Code 2.1.20+)
 
-Fixed: `--resume` now correctly loads the compact summary instead of full history. Previously, resumed sessions could reload the entire uncompacted conversation, negating compaction benefits. Subagent state preservation patterns (TodoWrite checkpoints, file-based state) remain the recommended approach since compaction summaries may omit details.
+Fixed: `--resume` now correctly loads the compact summary instead of full history. Previously, resumed sessions could reload the entire uncompacted conversation, negating compaction benefits. Subagent state preservation patterns (task list checkpoints, file-based state) remain the recommended approach since compaction summaries may omit details.
 
-### Task Tool Metrics (Claude Code 2.1.30+)
+### Subagent Result Metrics (Claude Code 2.1.30+)
 
-Task tool results now include **token count**, **tool uses**, and **duration** metrics. This enables data-driven delegation decisions instead of heuristic estimates.
+Subagent results in Claude Code now include **token count**, **tool uses**, and **duration** metrics. This enables data-driven delegation decisions instead of heuristic estimates.
 
 **Key implications**:
-- The `should_delegate()` decision framework can now incorporate **actual measured efficiency** from prior Task invocations
+- The `should_delegate()` decision framework can now incorporate **actual measured efficiency** from prior subagent runs
 - Coordination metrics (line `track_coordination_metrics`) can use native duration instead of manual timing
 - Post-execution validation can compare estimated vs. actual token spend per subagent
 
-**Using Task metrics for delegation decisions**:
+**Using subagent metrics for delegation decisions**:
 ```python
 def should_delegate_with_metrics(task, prior_task_results):
-    """Enhanced delegation using real Task tool metrics."""
+    """Enhanced delegation using real subagent metrics."""
     # If we have prior data for similar tasks, use actual measurements
     similar = find_similar_prior_results(task, prior_task_results)
     if similar:
@@ -111,7 +115,7 @@ Agents with `isolation: worktree` in their frontmatter run in a temporary git wo
 - **Parallel safety**: Multiple agents can modify the same files without conflicts; each gets its own working directory
 - **Auto-cleanup**: Worktree is removed if the agent makes no changes; preserved with commits if changes exist
 - **Frontmatter**: Add `isolation: worktree` to any agent definition, or use `--worktree` CLI flag
-- **Background agent constraint**: Agents with `background: true` **cannot use MCP tools or AskUserQuestion**: plan tool access accordingly when combining background execution with worktree isolation
+- **Background agent constraint**: Agents with `background: true` **cannot use MCP tools or ask the user questions**: plan tool access accordingly when combining background execution with worktree isolation
 - **First-launch fix (2.1.53+)**: `--worktree` was sometimes silently ignored on first launch, now reliable
 - **Config and memory sharing (2.1.63+)**: Project configs and auto-memory are now shared across git worktrees of the same repository. Worktree-isolated agents inherit the parent repo's `.claude/` settings and memory.
 
@@ -125,7 +129,7 @@ def preserve_subagent_state(progress):
     """
     Write state to files so it survives compaction.
     """
-    # Write to TodoWrite for task state
+    # Write task state to your task list
     todo_state = {
         "completed": progress.completed_tasks,
         "pending": progress.pending_tasks,
@@ -180,7 +184,7 @@ Even though Haiku is ~60x cheaper per token:
 
 ### CRITICAL: Pre-Invocation Check
 
-**The complexity check MUST happen BEFORE calling the Task tool.**
+**The complexity check MUST happen BEFORE you dispatch a subagent.**
 
 Once you invoke a subagent, it has already loaded ~8k+ tokens of system context.
 A subagent that "bails early" still costs nearly the full overhead.
@@ -204,7 +208,7 @@ A subagent that "bails early" still costs nearly the full overhead.
 
 ### Pre-Invocation Checklist (Parent MUST verify)
 
-Before calling ANY subagent via Task tool:
+Before dispatching ANY subagent:
 
 1. **Can I do this in one command?** → Do it directly
 2. **Is the reasoning < 500 tokens?** → Do it directly
@@ -340,10 +344,11 @@ When delegating to a subagent, package:
 
 ```python
 # Launch multiple subagents for independent searches
+# (in Claude Code, Explore-type subagents)
 subagents = [
-    Task(subagent_type="Explore", prompt="Find auth implementations"),
-    Task(subagent_type="Explore", prompt="Find database models"),
-    Task(subagent_type="Explore", prompt="Find API endpoints"),
+    dispatch_subagent(role="explore", prompt="Find auth implementations"),
+    dispatch_subagent(role="explore", prompt="Find database models"),
+    dispatch_subagent(role="explore", prompt="Find API endpoints"),
 ]
 # All run concurrently with fresh context each
 ```
@@ -441,7 +446,7 @@ def synthesize_exploration_results(results):
 ## Agent Teams
 
 Agent teams (experimental, Claude Code 2.1.32+) are a second
-coordination model beside Task-based delegation. See
+coordination model beside plain subagent delegation. See
 `agent-teams.md` for the comparison, limitations, hook events, and
 `Task(agent_type)` spawning restrictions.
 

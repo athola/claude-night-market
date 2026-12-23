@@ -97,6 +97,9 @@ When context exceeds MECW limits:
 
 ### Monitoring Context Usage
 
+Use whatever context readout your agent offers. The notes below describe
+Claude Code's, as one example.
+
 **Native Visibility (Claude Code 2.0.65+)**: The status line displays context window utilization in real-time, providing immediate visibility into your current usage.
 
 **Improved Accuracy (2.0.70+)**: The `current_usage` field in the status line input enables precise context percentage calculations, eliminating estimation variance.
@@ -113,7 +116,8 @@ This complements our MECW thresholds:
 
 ### 1M Context Window
 
-Every current Claude model takes 1M tokens of context:
+Window sizes vary by model and provider. As one example,
+every current Claude model takes 1M tokens of context:
 Fable 5.2, Opus 5.5, Sonnet 5.5, and Haiku 5.5. Haiku 5.5
 is the one that charges more on long prompts, $0.50
 rather than $0.10 per million input tokens above 100K.
@@ -134,8 +138,9 @@ MECW thresholds scale proportionally:
 | **200K** | 60K tokens | 100K tokens | 160K tokens |
 | **1M** | 300K tokens | 500K tokens | 800K tokens |
 
-> **Note**: The statusline reads `context_window_size`
-> dynamically from the Claude Code JSON input, so it
+> **Note**: conserve's statusline (a Claude Code extra)
+> reads `context_window_size` dynamically from the
+> Claude Code JSON input, so it
 > adapts automatically to whatever window the model
 > reports (200K for Sonnet/Haiku, 1M for Opus).
 
@@ -164,9 +169,10 @@ implementation plans without compaction interruptions:
 
 1. **Plan**: Construct the full implementation plan
    (built-in planning, spec-kit, or similar)
-2. **Clear**: `/compact` or `/clear` to start with a
-   clean context (built-in planning does this
-   automatically before implementation)
+2. **Clear**: compact or clear (`/compact` or `/clear`
+   in Claude Code) to start with a clean context (Claude
+   Code's built-in planning does this automatically
+   before implementation)
 3. **Implement**: Execute the plan without compaction,
    maintaining full context of what was done and why
 4. **Iterate**: Make follow-up changes while still on
@@ -177,11 +183,16 @@ This pattern avoids the old cycle of compact, lose
 context, re-explore code, repeat instructions. With
 discipline, automatic compaction becomes rare.
 
-Server-side compaction (Opus 4.6) provides an additional
-safety net: the API automatically summarizes earlier
+Server-side compaction, where a provider's API offers it
+(Anthropic's for Opus 4.6, as one example), provides an
+additional safety net: the API summarizes earlier
 conversation parts when approaching limits. This does not
 replace MECW discipline but reduces catastrophic failure
 risk.
+
+The version notes that follow (numbers such as 2.1.51+)
+track Claude Code releases. Other agents ship their own
+fixes; read these as examples of what to check in yours.
 
 ### Tool Result Disk Persistence (2.1.51+)
 
@@ -399,8 +410,8 @@ hooks benefit most from this fix.
 ### Compression Techniques
 
 These shrink content inside a task. To pick a whole-context move
-(`/clear` and `/catchup`, a continuation agent, archiving, or
-delegation), see `compression-strategies.md`.
+(a context reset and `/catchup`, a continuation agent,
+archiving, or delegation), see `compression-strategies.md`.
 
 1. **Code Summarization**: Replace full code with signatures and descriptions
 2. **Content Chunking**: Process in MECW-compliant segments

@@ -30,13 +30,16 @@ Skill(conserve:clear-context)
 
 - Context usage is under 50% - continue working normally
 - Mid-critical-operation where handoff would lose state
-- **Consider "Summarize from here" first** (Claude Code 2.1.32+): Before full auto-clear,
-  try partial summarization via the message selector. This compresses older context while
-  preserving recent work, often sufficient to relieve pressure without a full handoff.
+- **Consider partial summarization first**: Before full auto-clear, try
+  compressing only older context if your agent offers it (in Claude Code
+  2.1.32+, "Summarize from here" in the message selector). This keeps recent
+  work and is often enough to relieve pressure without a full handoff.
 
 ## The Auto-Clear Pattern
 
-Since `/clear` requires user action, we achieve automatic context clearing without interruption through **subagent delegation**:
+Since clearing context (such as `/clear` in Claude Code) requires user
+action, we achieve automatic context clearing without interruption through
+**subagent delegation**:
 
 ```
 Main Agent (high context)
@@ -75,8 +78,9 @@ Before triggering auto-clear, gather:
 
 **Important**: Before saving state or spawning a continuation agent, reconcile the task list:
 
-1. **Review all tasks** via `TaskList`
-2. **Mark completed tasks** as `completed` via `TaskUpdate`: do NOT leave done work as `in_progress`
+1. **Review all tasks** in your task list (in Claude Code, `TaskList`)
+2. **Mark completed tasks** as `completed` (in Claude Code, `TaskUpdate`):
+   do NOT leave done work as `in_progress`
 3. **Record existing task IDs**: collect all task IDs (pending and in_progress) to pass in the session state so the continuation agent references them instead of creating duplicates
 4. **Include task IDs in session state** under the `existing_task_ids` field (see Step 2)
 
@@ -84,7 +88,10 @@ This prevents the continuation agent from creating duplicate tasks.
 
 ### Step 2: Save Session State
 
-**Important**: If `.claude/session-state.md` already exists, always Read it first before writing (Claude Code requires reading existing files before overwriting). Create the `.claude/` directory if it doesn't exist.
+**Important**: If `.claude/session-state.md` already exists, always read it
+first before writing (some agents, Claude Code among them, refuse to
+overwrite a file they have not read). Create the `.claude/` directory if it
+doesn't exist.
 
 Write to `.claude/session-state.md` (or `$CONSERVE_SESSION_STATE_PATH`):
 
@@ -124,7 +131,7 @@ Reason: Context threshold exceeded (80%+)
 - [ ] Item 2
 
 ## Existing Task IDs
-[List task IDs from TaskList so the continuation agent can reference them
+[List task IDs from your task list so the continuation agent can reference them
 instead of creating duplicates. Example:]
 - Task #1: "Implement feature X" (in_progress)
 - Task #2: "Write tests for feature X" (pending)
@@ -199,7 +206,8 @@ high-stakes handoffs.
 With no subagent tool, write `.claude/session-state.md` as in Step 2,
 then tell the user to start a fresh session that reads it.
 
-Use the Task tool to delegate. **Important**: Include execution mode in the task prompt:
+Otherwise, dispatch a subagent to continue. **Important**: Include
+execution mode in the task prompt:
 
 ```
 Task: Continue the work from session checkpoint
@@ -211,10 +219,11 @@ Instructions:
    - DO NOT pause for user confirmation
    - Continue executing ALL remaining tasks until completion
    - Only stop on actual errors or when all work is done
-4. **TASK LIST**: Do NOT create new tasks via TaskCreate. The parent agent
-   already created the task list. Use TaskList to see existing tasks, and
-   TaskUpdate to mark them in_progress/completed. Check the "Existing Task IDs"
-   section in the session state for the authoritative list.
+4. **TASK LIST**: Do NOT create new tasks. The parent agent already
+   created the task list. Read the existing tasks and mark them
+   in_progress/completed (in Claude Code, TaskList and TaskUpdate). Check
+   the "Existing Task IDs" section in the session state for the
+   authoritative list.
 5. Verify understanding of current task and progress
 6. Continue from where the previous agent left off
 7. If you also approach 80% context, repeat this handoff process
@@ -231,7 +240,7 @@ mode from the session state. If the parent was in dangerous/unattended mode,
 you are also in that mode. Do not ask the user for confirmation.
 
 **Task deduplication**: Do not create duplicate tasks. The parent has already
-populated the task list. Use TaskUpdate on existing task IDs only.
+populated the task list. Update existing task IDs only.
 ```
 
 **For batch/multi-issue workflows** (e.g., `/do-issue 42 43 44`):
@@ -253,30 +262,34 @@ Instructions:
 This is an unattended batch operation. Continue without user prompts.
 ```
 
-**Task Tool Details:**
-- Spawns subagent with fresh 1M context window
+**Subagent details (Claude Code figures, as one example):**
+- Spawns subagent with a fresh context window
 - Up to 10 parallel agents supported
 - ~20k token overhead per subagent
 
 ### Step 3 Fallback: Graceful Wrap-Up
 
-If Task tool is unavailable (permissions, context restrictions):
+If you cannot dispatch a subagent (no subagent tool, permissions, context
+restrictions):
 
 1. **Complete current in-progress work** (finish edits, commits)
 2. **Summarize remaining tasks** in your response
-3. **Let auto-compact handle continuation** - Claude Code compresses context automatically
+3. **Let automatic compaction handle continuation** where your agent has
+   it (Claude Code compresses context automatically)
 4. **Manual continuation options**:
-   - `claude --continue` to resume session
+   - Resume the session if your agent supports it (`claude --continue` in
+     Claude Code)
    - New session and `/catchup` to understand changes
    - Read `.claude/session-state.md` for saved context
 
-> **Fixed in 2.1.63**: `/clear` now properly resets cached skills. Previously, stale skill content could persist into the new conversation. The `/clear` and `/catchup` pattern is now fully reliable.
+> **Fixed in Claude Code 2.1.63**: `/clear` now properly resets cached skills. Previously, stale skill content could persist into the new conversation. The `/clear` and `/catchup` pattern is now fully reliable.
 
-> **Fixed in 2.1.72**: `/clear` now only clears foreground tasks. Background agent and bash tasks continue running. Previously, `/clear` would kill all tasks including background ones, which was problematic for long-running background agents that should survive context resets.
+> **Fixed in Claude Code 2.1.72**: `/clear` now only clears foreground tasks. Background agent and bash tasks continue running. Previously, `/clear` would kill all tasks including background ones, which was problematic for long-running background agents that should survive context resets.
 
 ## Integration with Existing Hooks
 
-This skill works with `context_warning.py` hook:
+In Claude Code, this skill works with conserve's `context_warning.py` hook
+(a Claude Code extra; other agents invoke the skill by hand):
 
 1. Hook fires on PreToolUse
 2. At 80%+ threshold, hook injects emergency guidance
@@ -309,7 +322,8 @@ def long_running_task():
 
 ### Precise (Headless/Batch)
 
-For accurate token breakdown in automation:
+For accurate token breakdown in automation (Claude Code example; use your
+agent's own context report where it has one):
 
 ```bash
 claude -p "/context" --verbose --output-format json
@@ -370,7 +384,8 @@ For hooks where speed matters, use heuristics:
 
 ## Hook Integration
 
-This skill is triggered automatically by the **context_warning hook** (`hooks/context_warning.py`):
+In Claude Code, this skill is triggered automatically by the
+**context_warning hook** (`hooks/context_warning.py`):
 
 - **40% usage**: WARNING - plan optimization soon
 - **50% usage**: CRITICAL - immediate optimization required

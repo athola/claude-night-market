@@ -1,7 +1,7 @@
 ---
 name: agent-teams
 description: |
-  Experimental agent teams compared with Task-based subagent
+  Experimental agent teams compared with plain subagent
   delegation: when to use each, known limitations, hook events,
   and sub-agent spawning restrictions.
 category: conservation
@@ -13,13 +13,14 @@ category: conservation
 
 Claude Code 2.1.32 introduces **agent teams** as a research preview for
 multi-agent collaboration. This is a different coordination model
-from Task-based subagent delegation.
+from plain subagent delegation, which most coding agents offer. Agent
+teams are a Claude Code feature; elsewhere, use subagent dispatch.
 
 **Enable**: Set `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`
 
-### Agent Teams vs Task Tool
+### Agent Teams vs Subagent Dispatch
 
-| Aspect | Task Tool (Current) | Agent Teams (Experimental) |
+| Aspect | Subagent Dispatch | Agent Teams (Experimental) |
 |--------|--------------------|-----------------------------|
 | **Coordination** | Parent dispatches, collects results | Lead assigns, teammates message each other |
 | **Communication** | One-way (parent to child, result back) | Bidirectional (lead↔teammates, teammate↔teammate) |
@@ -34,7 +35,7 @@ from Task-based subagent delegation.
 - Workflows requiring **real-time coordination** between workers
 - Situations where one agent's output directly feeds another's input
 
-### When to Stick with Task Tool
+### When to Stick with Subagent Dispatch
 
 - Independent, parallelizable subtasks (map-reduce patterns)
 - Simple delegation with clear input-to-output contracts
@@ -47,11 +48,11 @@ from Task-based subagent delegation.
   stuck
 - **One team per session**: Clean up before starting a new team
 - **Token-intensive**: Agent teams consume more tokens than
-  Task-based delegation
+  plain subagent delegation
 
 ### Recommendation
 
-Use Task tool patterns for production workflows. Consider agent teams for
+Use plain subagent dispatch for production workflows. Consider agent teams for
 exploratory, complex coordination scenarios where inter-agent communication adds
 clear value. Monitor the experimental feature for stabilization before migrating
 critical workflows.
@@ -67,7 +68,8 @@ Two new hook events enable tighter coordination in agent teams workflows:
   pipeline coordination: chain tasks, aggregate results, or trigger follow-up
   work automatically.
 
-These complement Task tool metrics (2.1.30+) for data-driven orchestration.
+These complement Claude Code's subagent result metrics (2.1.30+) for
+data-driven orchestration.
 Example use case: a `TaskCompleted` hook that logs efficiency metrics and
 triggers the next pipeline stage.
 

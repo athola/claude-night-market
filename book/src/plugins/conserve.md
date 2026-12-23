@@ -4,11 +4,15 @@ Resource optimization and performance monitoring for context window management.
 
 ## Overview
 
-Conserve helps you work efficiently within Claude's context limits.
-It automatically loads optimization guidance at session start
-and provides tools for monitoring and reducing context usage.
+Conserve helps you work efficiently within your coding agent's context
+limits. Its skills teach context and token management in any agent that
+loads skills (Claude Code, Codex, Cursor and others). In Claude Code, it
+also loads optimization guidance at session start and adds hooks and a
+context band for monitoring and reducing context usage.
 
 ## Installation
+
+In Claude Code:
 
 ```bash
 /plugin install conserve@claude-night-market
@@ -45,6 +49,9 @@ and provides tools for monitoring and reducing context usage.
 
 ## Hooks
 
+Hooks and the context band (`hooks/context-band.tsx`) are Claude Code
+extras. Other agents use the skills without them.
+
 | Hook | Type | Description |
 |------|------|-------------|
 | `session-start.sh` | SessionStart | Loads conservation guidance at startup |
@@ -77,7 +84,8 @@ Skill(conserve:context-optimization)
 
 ## Bypass Modes
 
-Control conservation behavior via environment variables:
+In Claude Code, control conservation behavior via an environment variable
+that the SessionStart hook reads:
 
 | Mode | Command | Behavior |
 |------|---------|----------|

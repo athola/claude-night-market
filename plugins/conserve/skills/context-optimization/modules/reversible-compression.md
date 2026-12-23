@@ -2,7 +2,7 @@
 name: reversible-compression
 description: |
   Archive a large tool output to an external cache under a retrievable
-  handle, and fetch the original (or a slice) on demand after /clear or a
+  handle, and fetch the original (or a slice) on demand after a reset or
   handoff. The CCR pattern, after headroomlabs-ai/headroom.
 category: conservation
 ---
@@ -27,9 +27,9 @@ needs it.
 
 ## What is wired up in this plugin
 
-The `tool_output_summarizer` PostToolUse hook archives any single Bash
-or Grep output at or above `CONSERVE_CCR_THRESHOLD` characters (default
-25,000) to:
+In Claude Code, the `tool_output_summarizer` PostToolUse hook (a Claude
+Code extra) archives any single Bash or Grep output at or above
+`CONSERVE_CCR_THRESHOLD` characters (default 25,000) to:
 
 ```
 .claude/context-archive/ccr-<sha256[:12]>.txt
@@ -43,7 +43,7 @@ A Bash result past Claude Code's inline limit (about 30,000 characters) is
 skipped. Claude Code has already saved the whole output to a file and given
 the model its path, and the hook sees only the first 30,000 characters, so
 its archive would be a truncated copy. A Read result is skipped too: it
-is the file it read, which can be read again after `/clear`. Fetch an
+is the file it read, which can be read again after a reset. Fetch an
 archived original later with:
 
 ```bash
@@ -52,14 +52,17 @@ python3 ${CLAUDE_PLUGIN_ROOT}/scripts/context_retrieve.py ccr-<hash> \
 ```
 
 The handle is content-addressed, so identical outputs map to one file
-(natural dedup), and the archive survives `/clear` and continuation-agent
-handoffs.
+(natural dedup), and the archive survives a context reset (`/clear` in
+Claude Code) and continuation-agent handoffs.
+
+Without the hook, any agent can follow the same pattern by hand: write a
+large output to a file, keep its path, and read slices of it later.
 
 ### Worked example (illustrative)
 
 A 67 KB log dump (2,401 lines) is archived to an `ccr-<hash>.txt` handle.
 The handle below is illustrative. Yours is the SHA-256
-prefix of the actual output. After a `/clear`, one command pulls back only
+prefix of the actual output. After a context reset, one command pulls back only
 the line that matters:
 
 ```bash
@@ -88,8 +91,8 @@ three reasons:
   model does not transfer to the next.
 
 The archive's value is the durable copy: a later turn, or a continuation
-agent after `/clear`, reads the handle instead of re-running the command.
-To save tokens in the current turn, use `/clear`, a continuation agent
+agent after a reset, reads the handle instead of re-running the command.
+To save tokens in the current turn, reset the context, use a continuation agent
 (`Skill(conserve:clear-context)`), or do not dump the output at all.
 
 ## Measure before compressing
@@ -152,7 +155,7 @@ command cut what reaches the model before any hook runs.
 ## When compression pays off, and when it does not
 
 Independent measurements put tool-output compression at a few percent of
-a Claude Code bill, and sometimes below zero:
+a coding agent's bill, and sometimes below zero:
 
 | Source | Setup | Result |
 |--------|-------|--------|
@@ -171,7 +174,7 @@ logs at the source (`/conserve:filter-log`) and leave prose alone.
 Two cautions worth stating plainly:
 
 - **Retrieve-on-demand can miss context**, the same failure mode as RAG.
-  After a `/clear` the handle is all that remains, and a model that never
+  After a context reset the handle is all that remains, and a model that never
   expands it proceeds on partial information. The note calls the archive
   verbatim because naming the authoritative output recovered 6.3-7.9
   accuracy points for GPT-5.x models that otherwise answered from their own

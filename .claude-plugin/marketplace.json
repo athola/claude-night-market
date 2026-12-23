@@ -50,7 +50,7 @@
     {
       "name": "conserve",
       "source": "./plugins/conserve",
-      "description": "Context optimization, bloat detection, CPU/GPU monitoring, and token conservation for efficient Claude Code sessions",
+      "description": "Context optimization, bloat detection, CPU/GPU monitoring, and token conservation for any coding agent; hooks are Claude Code extras",
       "version": "1.11.0",
       "keywords": ["optimization", "performance", "bloat-detection", "token-conservation"]
     },
