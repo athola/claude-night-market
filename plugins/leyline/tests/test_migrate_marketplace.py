@@ -1,52 +1,120 @@
 """Tests for moving an install from claude-night-market to night-market-flow.
 
-Claude Code cannot rename a marketplace. Uninstalling a plugin, or removing
-its marketplace, deletes the plugin's data directory, so the script copies
-the data before it touches either. These run the script against a stand-in
-``claude`` that keeps the same rules.
+These run the script and its SessionStart hook against a stand-in ``claude``
+that keeps the rules measured on Claude Code 2.1.347: a plain uninstall and a
+marketplace removal delete a plugin's data, the repository cannot be added
+under its new name while the old name is registered, and a plugin that an
+enabled one needs cannot be disabled.
 """
 
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
 
-SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "migrate_marketplace.py"
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "scripts" / "migrate_marketplace.py"
+HOOK = ROOT / "hooks" / "marketplace_move.py"
 OLD, NEW = "claude-night-market", "night-market-flow"
+DAY_S = 86400
 
-FAKE_CLAUDE = """#!{python}
+FAKE_CLAUDE = '''#!@PYTHON@
+"""A stand-in for ``claude plugin`` over a throwaway config directory."""
 import json, os, shutil, sys
 from pathlib import Path
-home = Path(os.environ["CLAUDE_CONFIG_DIR"]); state = home / "state.json"
-s = json.loads(state.read_text()); a = sys.argv[1:]
-with open(home / "calls.log", "a") as log: log.write(" ".join(a) + "\\n")
-data = home / "plugins" / "data"
-def drop(pid): shutil.rmtree(data / pid.replace("@", "-"), ignore_errors=True)
-known = home / "plugins" / "known_marketplaces.json"
-if a[:3] == ["plugin", "list", "--json"]: print(json.dumps(s["plugins"]))
-elif a[:3] == ["plugin", "marketplace", "update"]: pass
-elif a[:2] == ["plugin", "uninstall"]:
-    pid = a[-1]
-    s["plugins"] = [p for p in s["plugins"] if p["id"] != pid]
-    if "--keep-data" not in a: drop(pid)
-elif a[:3] == ["plugin", "marketplace", "remove"]:
-    for p in [p for p in s["plugins"] if p["id"].endswith("@" + a[3])]: drop(p["id"])
-    s["plugins"] = [p for p in s["plugins"] if not p["id"].endswith("@" + a[3])]
-    k = json.loads(known.read_text()); del k[a[3]]; known.write_text(json.dumps(k))
-elif a[:3] == ["plugin", "marketplace", "add"]:
-    known.write_text(json.dumps({{"night-market-flow": {{"source": a[3]}}}}))
-elif a[:2] == ["plugin", "install"]:
-    if a[-1] == os.environ.get("FAIL_INSTALL"): print("boom", file=sys.stderr); sys.exit(1)
-    s["plugins"].append({{"id": a[-1], "scope": "user", "enabled": True}})
-elif a[:2] == ["plugin", "disable"]:
-    for p in s["plugins"]:
-        if p["id"] == a[-1]: p["enabled"] = False
-state.write_text(json.dumps(s))
-"""
+
+OLD, NEW = "claude-night-market", "night-market-flow"
+home = Path(os.environ["CLAUDE_CONFIG_DIR"])
+plugins = home / "plugins"
+files = {
+    "known": plugins / "known_marketplaces.json",
+    "installed": plugins / "installed_plugins.json",
+    "settings": home / "settings.json",
+}
+state = {name: json.loads(path.read_text()) for name, path in files.items()}
+known, installed = state["known"], state["installed"]["plugins"]
+enabled = state["settings"]["enabledPlugins"]
+args = sys.argv[2:]
+with open(home / "calls.log", "a") as log:
+    log.write(" ".join(args) + "\\n")
+
+
+def fail(message):
+    print(message, file=sys.stderr)
+    sys.exit(1)
+
+
+def delete_data(plugin_id):
+    path = plugins / "data" / plugin_id.replace("@", "-")
+    path.unlink() if path.is_symlink() else shutil.rmtree(path, ignore_errors=True)
+
+
+def needs(name):
+    return {"herald": ["leyline"]}.get(name, [])
+
+
+if os.environ.get("FAIL_ON") and os.environ["FAIL_ON"] in " ".join(args):
+    fail("boom")
+if args[0] == "list":
+    rows = [
+        {"id": i, "scope": r[0]["scope"], "enabled": enabled.get(i, False)}
+        for i, r in installed.items()
+    ]
+    for row in rows:
+        if row["id"] == os.environ.get("BROKEN"):
+            row["errors"] = ["failed to load"]
+    print(json.dumps(rows))
+elif args[:2] == ["marketplace", "update"]:
+    if NEW in known:
+        fail("corrupted installLocation")
+elif args[:2] == ["marketplace", "add"]:
+    local = "--scope" in args
+    source = args[-1] if local else args[2]
+    is_path = source.startswith("/")
+    if OLD in known and not (is_path and source != known[OLD]["source"].get("path")):
+        fail("collides with the registered marketplace")
+    if NEW in state["settings"].get("extraKnownMarketplaces", {}):
+        fail("its source does not match its extraKnownMarketplaces entry")
+    if not local:
+        state["settings"].setdefault("extraKnownMarketplaces", {})[NEW] = source
+    known[NEW] = {"source": {"path": source} if is_path else {"repo": source}}
+elif args[:2] == ["marketplace", "remove"]:
+    for plugin_id in [i for i in installed if i.endswith("@" + args[2])]:
+        delete_data(plugin_id)
+        del installed[plugin_id]
+    del known[args[2]]
+elif args[0] == "install":
+    name, market = args[-1].split("@")
+    if market not in known:
+        fail("no marketplace by that name")
+    for part in [*needs(name), name]:
+        installed.setdefault(part + "@" + market, [{"scope": "user"}])
+        enabled.setdefault(part + "@" + market, True)
+    pairs = [args[n + 1].split("=", 1) for n, a in enumerate(args) if a == "--config"]
+    if pairs:
+        configs = state["settings"].setdefault("pluginConfigs", {})
+        configs[args[-1]] = {"options": {k: json.loads(v) for k, v in pairs}}
+elif args[0] == "disable":
+    name, market = args[-1].split("@")
+    for other in installed:
+        if other.endswith("@" + market) and enabled.get(other):
+            if name in needs(other.split("@")[0]):
+                fail("still required by " + other)
+    enabled[args[-1]] = False
+elif args[0] == "uninstall":
+    if "--keep-data" not in args:
+        delete_data(args[-1])
+    del installed[args[-1]]
+    enabled.pop(args[-1], None)
+for name, path in files.items():
+    path.write_text(json.dumps(state[name]))
+'''
 
 
 class Install:
@@ -54,41 +122,53 @@ class Install:
 
     def __init__(self, tmp_path: Path) -> None:
         self.home = tmp_path / "config"
+        self.state = tmp_path / "state" / NEW
         self.data = self.home / "plugins" / "data"
         self.repo = tmp_path / "checkout"
-        (self.repo / ".claude-plugin").mkdir(parents=True)
-        self.name_repo(NEW)
-        self.data.mkdir(parents=True)
+        self.settings = self.home / "settings.json"
         self.known = self.home / "plugins" / "known_marketplaces.json"
+        self.installed_file = self.home / "plugins" / "installed_plugins.json"
+        self.data.mkdir(parents=True)
+        (self.repo / ".claude-plugin").mkdir(parents=True)
+        (self.repo / "plugins").mkdir()
+        self.name_repo(NEW)
         self.source({"source": "github", "repo": "athola/claude-night-market"})
-        self.plugins(("memory-palace", True), ("herald", False))
+        self.plugins({"herald": True, "leyline": True, "scry": False})
         bin_dir = tmp_path / "bin"
         bin_dir.mkdir()
         fake = bin_dir / "claude"
-        fake.write_text(FAKE_CLAUDE.format(python=sys.executable))
+        fake.write_text(FAKE_CLAUDE.replace("@PYTHON@", sys.executable))
         fake.chmod(0o755)
         self.env = {
             "PATH": f"{bin_dir}:/usr/bin:/bin",
             "HOME": str(tmp_path),
+            "XDG_STATE_HOME": str(tmp_path / "state"),
             "CLAUDE_CONFIG_DIR": str(self.home),
+            "CLAUDE_PLUGIN_DATA": str(self.data / f"leyline-{OLD}"),
+            "CLAUDE_CODE_ENTRYPOINT": "cli",
         }
 
     def name_repo(self, name: str) -> None:
+        offered = [{"name": n} for n in ("herald", "leyline", "scry")]
         (self.repo / ".claude-plugin" / "marketplace.json").write_text(
-            json.dumps({"name": name})
+            json.dumps({"name": name, "plugins": offered})
         )
 
-    def source(self, source: dict) -> None:
-        entry = {"source": source, "installLocation": str(self.repo)}
-        self.known.write_text(json.dumps({OLD: entry}))
+    def source(self, source: dict, **entry: object) -> None:
+        self.known.write_text(
+            json.dumps(
+                {OLD: {"source": source, "installLocation": str(self.repo), **entry}}
+            )
+        )
 
-    def plugins(self, *plugins: tuple[str, bool], scope: str = "user") -> None:
-        rows = [
-            {"id": f"{name}@{OLD}", "scope": scope, "enabled": on}
-            for name, on in plugins
-        ]
-        rows.append({"id": "other@elsewhere", "scope": "user", "enabled": True})
-        (self.home / "state.json").write_text(json.dumps({"plugins": rows}))
+    def plugins(self, plugins: dict[str, bool], scope: str = "user") -> None:
+        ids = {f"{name}@{OLD}": on for name, on in plugins.items()}
+        rows = {i: [{"scope": scope, "projectPath": "/work"}] for i in ids}
+        rows["other@elsewhere"] = [{"scope": "user"}]
+        self.installed_file.write_text(json.dumps({"plugins": rows}))
+        self.settings.write_text(
+            json.dumps({"enabledPlugins": {**ids, "other@elsewhere": True}})
+        )
 
     def store(self, plugin: str, text: str, market: str = OLD) -> Path:
         path = self.data / f"{plugin}-{market}" / "data" / "note.md"
@@ -97,21 +177,48 @@ class Install:
         return path
 
     def run(self, *args: str, **env: str) -> subprocess.CompletedProcess[str]:
+        return self._python(SCRIPT, *args, **env)
+
+    def hook(self, **env: str) -> str:
+        """Start a session and return the message the user sees."""
+        done = self._python(HOOK, **env)
+        assert done.returncode == 0, done.stderr
+        return json.loads(done.stdout)["systemMessage"] if done.stdout else ""
+
+    def _python(self, path: Path, *args: str, **env: str):
         return subprocess.run(
-            [sys.executable, str(SCRIPT), *args],
+            [sys.executable, str(path), *args],
             capture_output=True,
             text=True,
             env={**self.env, **env},
             check=False,
         )
 
-    def installed(self) -> dict[str, bool]:
-        rows = json.loads((self.home / "state.json").read_text())["plugins"]
-        return {row["id"]: row["enabled"] for row in rows}
+    def tomorrow(self) -> None:
+        """Make the hook's wait be over."""
+        progress = self.state / "progress.json"
+        seen = json.loads(progress.read_text())
+        progress.write_text(json.dumps({**seen, "next": time.time() - 1}))
+
+    def enabled(self) -> dict[str, bool]:
+        ids = json.loads(self.installed_file.read_text())["plugins"]
+        states = json.loads(self.settings.read_text())["enabledPlugins"]
+        return {i: states[i] for i in ids}
 
     def calls(self) -> list[str]:
         log = self.home / "calls.log"
         return log.read_text().splitlines() if log.exists() else []
+
+    def changes(self) -> list[str]:
+        return [c for c in self.calls() if c.split()[0] != "list" and "update" not in c]
+
+
+MOVED = {
+    "other@elsewhere": True,
+    f"herald@{NEW}": True,
+    f"leyline@{NEW}": True,
+    f"scry@{NEW}": False,
+}
 
 
 @pytest.fixture
@@ -119,167 +226,288 @@ def install(tmp_path: Path) -> Install:
     return Install(tmp_path)
 
 
-def test_the_default_run_changes_nothing(install: Install) -> None:
-    install.store("memory-palace", "capture")
-    result = install.run()
-    assert result.returncode == 0, result.stderr
-    assert "--apply" in result.stdout
-    assert all("list" in call for call in install.calls())
-    assert not (install.data / f"memory-palace-{NEW}").exists()
+class TestScript:
+    """``migrate_marketplace.py``, run by hand."""
 
+    def test_the_default_run_changes_nothing(self, install: Install) -> None:
+        old = install.store("herald", "capture")
+        result = install.run()
+        assert result.returncode == 0, result.stderr
+        assert "--apply" in result.stdout
+        assert install.changes() == []
+        assert not old.parents[1].is_symlink()
 
-def test_apply_moves_plugins_and_keeps_their_data(install: Install) -> None:
-    """GIVEN an enabled and a disabled plugin, one with saved data
-    WHEN the migration is applied
-    THEN both are installed from the new marketplace in the same state, the
-         data is under the new name, and the old copy is still there
-    """
-    old = install.store("memory-palace", "capture")
-    result = install.run("--apply")
-    assert result.returncode == 0, result.stdout + result.stderr
-    assert install.installed() == {
-        "other@elsewhere": True,
-        f"memory-palace@{NEW}": True,
-        f"herald@{NEW}": False,
-    }
-    copied = install.data / f"memory-palace-{NEW}" / "data" / "note.md"
-    assert copied.read_text() == "capture"
-    assert old.read_text() == "capture"
+    def test_apply_moves_every_plugin_in_its_state(self, install: Install) -> None:
+        result = install.run("--apply")
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert install.enabled() == MOVED
+        assert json.loads(install.known.read_text()) == {
+            NEW: {"source": {"repo": f"athola/{NEW}"}}
+        }
+        assert not (install.state / "stage").exists()
 
+    def test_both_names_reach_the_same_data(self, install: Install) -> None:
+        """A session still open under the old name keeps writing to it."""
+        old = install.store("herald", "capture")
+        assert install.run("--apply").returncode == 0
+        new = install.data / f"herald-{NEW}" / "data" / "note.md"
+        assert new.read_text() == "capture"
+        old.write_text("written by an open session")
+        assert new.read_text() == "written by an open session"
 
-def test_data_already_under_the_new_name_is_not_overwritten(install: Install) -> None:
-    install.store("memory-palace", "old")
-    new = install.store("memory-palace", "newer", market=NEW)
-    result = install.run("--apply")
-    assert result.returncode == 0, result.stderr
-    assert new.read_text() == "newer"
-    assert "already has data" in result.stdout
+    def test_a_plugin_with_no_data_yet_is_linked_too(self, install: Install) -> None:
+        """An open session can write its first file after the move."""
+        assert install.run("--apply").returncode == 0
+        install.store("leyline", "first")
+        assert (install.data / f"leyline-{NEW}" / "data" / "note.md").exists()
 
+    def test_data_under_both_names_is_left_alone(self, install: Install) -> None:
+        old = install.store("herald", "old")
+        new = install.store("herald", "newer", market=NEW)
+        result = install.run("--apply")
+        assert result.returncode == 0, result.stderr
+        assert (old.read_text(), new.read_text()) == ("old", "newer")
+        assert "both names hold data" in result.stdout
 
-def test_a_virtual_environment_is_left_behind(install: Install) -> None:
-    """A venv records its own absolute path, so a copy does not run."""
-    venv = install.data / f"oracle-{OLD}" / "venv"
-    venv.mkdir(parents=True)
-    (venv / "pyvenv.cfg").write_text("home = /usr/bin\n")
-    install.plugins(("oracle", True))
-    result = install.run("--apply")
-    assert result.returncode == 0, result.stderr
-    assert not (install.data / f"oracle-{NEW}" / "venv").exists()
-    assert "oracle" in result.stdout
-    assert "set up again" in result.stdout
+    def test_saved_options_move(self, install: Install) -> None:
+        settings = json.loads(install.settings.read_text())
+        options = {"star_repo": False}
+        settings["pluginConfigs"] = {f"leyline@{OLD}": {"options": options}}
+        install.settings.write_text(json.dumps(settings))
+        assert install.run("--apply").returncode == 0
+        moved = json.loads(install.settings.read_text())["pluginConfigs"]
+        assert moved[f"leyline@{NEW}"] == {"options": options}
 
+    def test_a_plugin_and_the_one_it_needs_are_both_disabled(
+        self, install: Install
+    ) -> None:
+        """The first disable is refused while the other plugin is enabled."""
+        install.plugins({"leyline": False, "herald": False})
+        assert install.run("--apply").returncode == 0
+        states = install.enabled()
+        assert states[f"leyline@{NEW}"] is states[f"herald@{NEW}"] is False
 
-@pytest.mark.parametrize(
-    ("source", "added"),
-    [
-        ({"source": "github", "repo": "athola/claude-night-market"}, f"athola/{NEW}"),
-        ({"source": "directory", "path": "/src/night"}, "/src/night"),
-        (
-            {
-                "source": "git",
-                "url": "https://github.com/athola/claude-night-market.git",
-            },
-            f"https://github.com/athola/{NEW}.git",
-        ),
-        (
-            {"source": "github", "repo": "athola/claude-night-market", "ref": "v2"},
-            f"athola/{NEW}@v2",
-        ),
-        (
-            {
-                "source": "git",
-                "url": "https://github.com/athola/claude-night-market.git",
-                "ref": "v2",
-            },
-            f"https://github.com/athola/{NEW}.git#v2",
-        ),
-        (
-            {
-                "source": "github",
-                "repo": "athola/claude-night-market",
-                "sparsePaths": [".claude-plugin", "plugins"],
-            },
-            f"athola/{NEW} --sparse .claude-plugin plugins",
-        ),
-    ],
-)
-def test_the_new_marketplace_uses_the_same_kind_of_source(
-    install: Install, source: dict, added: str
-) -> None:
-    install.source(source)
-    assert install.run("--apply").returncode == 0
-    assert f"plugin marketplace add {added}" in install.calls()
-
-
-def test_a_source_setting_it_cannot_carry_over_stops_the_run(install: Install) -> None:
-    """Dropping a pin would move the user to code they did not choose."""
-    install.source(
-        {"source": "github", "repo": "athola/claude-night-market", "sha": "abc"}
+    @pytest.mark.parametrize(
+        ("source", "added"),
+        [
+            (
+                {"source": "github", "repo": "athola/claude-night-market"},
+                f"athola/{NEW}",
+            ),
+            ({"source": "directory", "path": "/src/night"}, "/src/night"),
+            (
+                {
+                    "source": "git",
+                    "url": "https://h.test/athola/claude-night-market.git",
+                },
+                f"https://h.test/athola/{NEW}.git",
+            ),
+            (
+                {"source": "github", "repo": f"athola/{OLD}", "ref": "v2"},
+                f"athola/{NEW}@v2",
+            ),
+            (
+                {"source": "git", "url": f"https://h.test/a/{OLD}.git", "ref": "v2"},
+                f"https://h.test/a/{NEW}.git#v2",
+            ),
+            (
+                {
+                    "source": "github",
+                    "repo": f"athola/{OLD}",
+                    "sparsePaths": ["a", "b"],
+                },
+                f"athola/{NEW} --sparse a b",
+            ),
+        ],
     )
-    result = install.run("--apply")
-    assert result.returncode == 1
-    assert "sha" in result.stderr
-    assert not any("uninstall" in c or "remove" in c for c in install.calls())
+    def test_the_source_and_its_pin_carry_over(
+        self, install: Install, source: dict, added: str
+    ) -> None:
+        install.source(source)
+        result = install.run("--apply")
+        assert result.returncode == 0, result.stderr
+        assert install.calls()[-2] == f"marketplace add {added}"
 
-
-def test_a_pin_to_an_old_version_is_named(install: Install) -> None:
-    install.name_repo(OLD)
-    install.source(
-        {"source": "github", "repo": "athola/claude-night-market", "ref": "v1.11.0"}
+    @pytest.mark.parametrize(
+        ("prepare", "said"),
+        [
+            (lambda i: i.name_repo(OLD), "still named"),
+            (
+                lambda i: i.source({"source": "github", "repo": "a/b", "sha": "abc"}),
+                "sha",
+            ),
+            (lambda i: i.plugins({"herald": True}, scope="project"), "/work"),
+            (lambda i: i.plugins({"retired": True}), "retired"),
+        ],
+        ids=["not-renamed-yet", "unknown-setting", "project-install", "plugin-gone"],
     )
-    result = install.run("--apply")
-    assert result.returncode == 1
-    assert "pinned to v1.11.0" in result.stderr
+    def test_what_it_cannot_finish_it_does_not_start(
+        self, install: Install, prepare, said: str
+    ) -> None:
+        prepare(install)
+        before = install.enabled()
+        result = install.run("--apply")
+        assert result.returncode == 1
+        assert said in result.stderr
+        assert install.changes() == []
+        assert install.enabled() == before
+
+    def test_a_pin_from_before_the_rename_is_named(self, install: Install) -> None:
+        install.name_repo(OLD)
+        install.source({"source": "github", "repo": f"a/{OLD}", "ref": "v1.11.0"})
+        assert "pinned to v1.11.0" in install.run("--apply").stderr
+
+    def test_an_old_plugin_stays_until_its_new_one_loads(
+        self, install: Install
+    ) -> None:
+        result = install.run("--apply", BROKEN=f"herald@{NEW}")
+        assert result.returncode == 1
+        assert f"herald@{OLD}" in install.enabled()
+        assert OLD in json.loads(install.known.read_text())
+
+    @pytest.mark.parametrize(
+        "step",
+        [
+            "marketplace add --scope",
+            f"install herald@{NEW}",
+            "disable",
+            f"uninstall --keep-data leyline@{OLD}",
+            "marketplace remove",
+            f"marketplace add athola/{NEW}",
+        ],
+    )
+    def test_a_run_that_stops_anywhere_can_be_finished(
+        self, install: Install, step: str
+    ) -> None:
+        """GIVEN a move that fails at one step
+        THEN every plugin is still installed under one name with its data
+        AND running it again finishes the move
+        """
+        install.store("herald", "capture")
+        assert install.run("--apply", FAIL_ON=step).returncode == 1
+        names = {i.split("@")[0] for i in install.enabled()}
+        assert {"herald", "leyline", "scry"} <= names
+        data = [install.data / f"herald-{m}" / "data" / "note.md" for m in (OLD, NEW)]
+        assert "capture" in [p.read_text() for p in data if p.exists()]
+
+        result = install.run("--apply")
+        assert result.returncode == 0, result.stderr
+        assert install.enabled() == MOVED
+        assert data[1].read_text() == "capture"
+
+    def test_a_second_run_has_nothing_to_do(self, install: Install) -> None:
+        install.run("--apply")
+        result = install.run("--apply")
+        assert result.returncode == 0
+        assert "Nothing to migrate" in result.stdout
+
+    def test_two_runs_do_not_overlap(self, install: Install) -> None:
+        install.state.mkdir(parents=True)
+        (install.state / "lock").write_text(str(os.getpid()))
+        result = install.run("--apply")
+        assert result.returncode == 1
+        assert "Another run" in result.stderr
+        assert install.enabled()[f"herald@{OLD}"]
+
+    def test_a_lock_left_by_a_killed_run_is_taken_over(self, install: Install) -> None:
+        dead = subprocess.Popen([sys.executable, "-c", ""])
+        dead.wait()
+        install.state.mkdir(parents=True)
+        (install.state / "lock").write_text(str(dead.pid))
+        assert install.run("--apply").returncode == 0
+
+    def test_auto_update_is_reported(self, install: Install) -> None:
+        install.source({"source": "github", "repo": f"athola/{OLD}"}, autoUpdate=True)
+        assert "Auto-update" in install.run("--apply").stdout
+
+    def test_claude_codes_records_are_backed_up(self, install: Install) -> None:
+        before = install.settings.read_text()
+        install.run("--apply")
+        assert (install.state / "backup" / "settings.json").read_text() == before
 
 
-def test_auto_update_is_reported(install: Install) -> None:
-    known = json.loads(install.known.read_text())
-    known[OLD]["autoUpdate"] = True
-    install.known.write_text(json.dumps(known))
-    assert "auto-update" in install.run().stdout
+class TestSessionStart:
+    """``marketplace_move.py``, which runs the script without being asked."""
 
+    def _wait_for_the_move(self, install: Install) -> None:
+        deadline = time.monotonic() + 30
+        while not (install.state / "outcome.json").exists():
+            assert time.monotonic() < deadline, (install.state / "log.txt").read_text()
+            time.sleep(0.05)
 
-def test_nothing_changes_until_the_source_has_the_new_name(install: Install) -> None:
-    """Re-adding a source that still has the old name would strand the install."""
-    install.name_repo(OLD)
-    result = install.run("--apply")
-    assert result.returncode == 1
-    assert "still named" in result.stderr
-    assert not any("uninstall" in c or "remove" in c for c in install.calls())
+    def test_it_announces_then_moves_then_reports(self, install: Install) -> None:
+        """GIVEN an install under the old name
+        WHEN sessions start today, tomorrow, and after the move
+        THEN they announce it, start it, and say that it is done
+        """
+        first = install.hook()
+        assert "/leyline:migrate-marketplace" in first
+        assert "NIGHT_MARKET_FLOW_NO_MIGRATE" in first
+        assert install.hook() == ""
+        assert install.changes() == []
 
+        install.tomorrow()
+        assert "in the background" in install.hook()
+        self._wait_for_the_move(install)
+        assert install.enabled() == MOVED
 
-def test_a_failed_install_prints_what_is_left(install: Install) -> None:
-    old = install.store("memory-palace", "capture")
-    result = install.run("--apply", FAIL_INSTALL=f"memory-palace@{NEW}")
-    assert result.returncode == 1
-    assert f"claude plugin install memory-palace@{NEW}" in result.stderr
-    assert f"herald@{NEW}" in install.installed()
-    assert old.exists()
+        moved = {"CLAUDE_PLUGIN_DATA": str(install.data / f"leyline-{NEW}")}
+        assert "moved 3 plugins" in install.hook(**moved)
+        assert install.hook(**moved) == ""
 
+    def test_it_is_registered_where_its_notice_is_visible(self) -> None:
+        """GIVEN that Claude Code 2.1.347 shows no message from an async hook
+        WHEN the hook is registered
+        THEN it is synchronous, so nobody is moved without having been told
+        """
+        entries = json.loads((ROOT / "hooks" / "hooks.json").read_text())
+        hooks = [h for e in entries["hooks"]["SessionStart"] for h in e["hooks"]]
+        (ours,) = [h for h in hooks if "marketplace_move.py" in h["command"]]
+        assert not ours.get("async")
 
-def test_a_project_install_is_reported_and_stops_the_run(install: Install) -> None:
-    """Removing the marketplace would delete a project install's data too."""
-    install.plugins(("herald", True), scope="project")
-    result = install.run("--apply")
-    assert result.returncode == 1
-    assert "project" in result.stderr
-    assert not any("remove" in call for call in install.calls())
+    @pytest.mark.parametrize(
+        "env",
+        [
+            {"NIGHT_MARKET_FLOW_NO_MIGRATE": "1"},
+            {"CI": "true"},
+            {"CLAUDE_CODE_HEADLESS": "1"},
+            {"CLAUDE_CODE_ENTRYPOINT": "sdk-cli"},
+        ],
+        ids=lambda env: next(iter(env)),
+    )
+    def test_it_is_quiet_when_declined_or_unattended(
+        self, install: Install, env: dict[str, str]
+    ) -> None:
+        assert install.hook(**env) == ""
+        assert not install.state.exists()
 
+    def test_it_waits_until_the_new_name_has_arrived(self, install: Install) -> None:
+        install.name_repo(OLD)
+        assert install.hook() == ""
 
-def test_saved_options_are_named(install: Install) -> None:
-    """Options go with the old id, and may hold secrets, so only names print."""
-    config = {"pluginConfigs": {f"memory-palace@{OLD}": {"options": {"k": "s3cret"}}}}
-    (install.home / "settings.json").write_text(json.dumps(config))
-    result = install.run()
-    assert "/plugin configure memory-palace" in result.stdout
-    assert "s3cret" not in result.stdout
+    def test_a_new_install_never_hears_about_it(self, install: Install) -> None:
+        install.known.write_text(json.dumps({NEW: {"source": {"repo": "x"}}}))
+        env = {"CLAUDE_PLUGIN_DATA": str(install.data / f"leyline-{NEW}")}
+        assert install.hook(**env) == ""
 
+    def test_it_finishes_a_move_that_was_cut_short(self, install: Install) -> None:
+        """The new leyline picks up where the old one stopped."""
+        install.run("--apply", FAIL_ON=f"marketplace add athola/{NEW}")
+        env = {"CLAUDE_PLUGIN_DATA": str(install.data / f"leyline-{NEW}")}
+        install.hook(**env)
+        install.tomorrow()
+        install.hook(**env)
+        self._wait_for_the_move(install)
+        source = json.loads(install.known.read_text())[NEW]["source"]
+        assert source == {"repo": f"athola/{NEW}"}
 
-def test_an_install_without_the_old_marketplace_has_nothing_to_do(
-    install: Install,
-) -> None:
-    install.known.write_text(json.dumps({}))
-    install.plugins()
-    result = install.run("--apply")
-    assert result.returncode == 0
-    assert "Nothing to migrate" in result.stdout
+    def test_it_gives_up_after_three_tries(self, install: Install) -> None:
+        install.plugins({"retired": True})
+        install.hook()
+        said = []
+        for _ in range(5):
+            install.tomorrow()
+            said.append(install.hook())
+        assert ["background" in s for s in said] == [True] * 3 + [False] * 2
+        assert "still work" in said[3]
+        assert said[4] == ""

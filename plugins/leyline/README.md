@@ -8,15 +8,15 @@ The 19 skills teach their subject for any coding agent that reads
 SKILL.md files (Claude Code, Codex, OpenClaw, Cursor and others), and
 the Python helpers in `src/leyline` do not need Claude Code.
 
-Two parts are Claude Code extras. The 6 hooks in `hooks/hooks.json`
-detect the git platform, run a supply-chain check, optionally star the
-repository, fetch recent GitHub Discussions, block edits that add
-inline lint suppressions such as `noqa`, and sanitize fetched web
-content. The `/update-all-plugins` and `/reinstall-all-plugins`
-commands drive Claude Code's plugin manager. Both load only when you
-install through Claude Code. `plugin_data.py` and `sibling_plugins.py`
-read Claude Code's plugin layout when it is there and fall back to the
-plugin root in a source checkout.
+Two parts are Claude Code extras. The 7 hooks in `hooks/hooks.json` detect the
+git platform, run a supply-chain check, optionally star the repository, fetch
+recent GitHub Discussions, move an install to the marketplace's new name,
+block edits that add inline lint suppressions such as `noqa`, and sanitize
+fetched web content. The `/update-all-plugins`, `/reinstall-all-plugins` and
+`/migrate-marketplace` commands drive Claude Code's plugin manager. Both load
+only when you install through Claude Code. `plugin_data.py` and
+`sibling_plugins.py` read Claude Code's plugin layout when it is there and
+fall back to the plugin root in a source checkout.
 
 ## Quick Start
 
@@ -63,6 +63,7 @@ communication and system stability.
 
 | Command | Purpose |
 |---------|---------|
+| `/migrate-marketplace` | Move an install from `claude-night-market` to `night-market-flow`. |
 | `/reinstall-all-plugins` | Refresh all Claude Code plugins (fixes cache issues). |
 | `/update-all-plugins` | Update all installed Claude Code plugins. |
 | `/verify-plugin` | Verify a plugin's behavioral contract history via GitHub SLSA attestations. |

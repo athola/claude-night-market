@@ -38,6 +38,7 @@ skills:
 - skills/testing-quality-standards
 - skills/ticket-writing
 commands:
+- commands/migrate-marketplace.md
 - commands/reinstall-all-plugins.md
 - commands/update-all-plugins.md
 - commands/verify-plugin.md

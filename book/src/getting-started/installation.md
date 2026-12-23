@@ -122,13 +122,19 @@ release.
 ## Moving from claude-night-market
 
 The marketplace was called `claude-night-market` before December 2026.
-An install under that name keeps working and keeps getting updates, so
-moving is optional. Claude Code cannot rename a marketplace, and adding
-the repository again keeps the old name.
+An install under that name moves to the new one by itself:
 
-Do not uninstall the plugins to move them. An uninstall deletes the
-plugin's saved data, such as memory-palace captures. The migration
-script copies the data first, then moves each plugin:
+1. The first session after your plugins update tells you about the move.
+2. A session at least a day later moves the plugins in the background.
+3. The session after that reports the result.
+
+Your plugins keep working throughout, and so do sessions that are
+already open. Each plugin keeps its saved data, its options and its
+enabled or disabled state. A version pin carries over, but a pin from
+before the rename holds you on the old name.
+
+**To move now**, run `/leyline:migrate-marketplace`. It shows the plan
+and asks first. Without leyline, run the script yourself:
 
 ```bash
 curl -fsSLO https://raw.githubusercontent.com/athola/night-market-flow/master/plugins/leyline/scripts/migrate_marketplace.py
@@ -136,20 +142,28 @@ python3 migrate_marketplace.py          # Show the plan
 python3 migrate_marketplace.py --apply  # Move the plugins
 ```
 
-A version pin carries over. Restart Claude Code afterward. Then check
-four things:
+**To stay on the old name**, set `NIGHT_MARKET_FLOW_NO_MIGRATE=1` in your
+environment. The old name keeps working and keeps getting updates.
 
-- **Auto-update** is off again for the new marketplace.
-- **Options** do not move. The script names each plugin to configure
-  again.
-- **oracle** needs `/oracle:setup` again if you had set it up.
+Do not uninstall the plugins or remove the marketplace to move by hand.
+Both delete saved data, such as memory-palace captures.
+
+Three things need you:
+
+- **Auto-update** is off again for the new marketplace. Turn it on as
+  described in [Updates](#updates).
 - **Project files** that name `<plugin>@claude-night-market`, such as
   `enabledPlugins` in a repository's `.claude/settings.json`, need the
-  new name. A plugin installed for one project has to be moved from that
-  project, and the script stops when it finds one.
+  new name.
+- **A plugin installed for one project** stops the move, and the script
+  names it. Move it from that project first.
 
-The old data directories stay in `~/.claude/plugins/data/`. Delete them
-when you have checked the new ones.
+The move does not run in CI, in print mode (`claude -p`) or in SDK
+sessions. If you only use those, run the script. In
+`~/.claude/plugins/data/`, each old directory name becomes a link to the
+new one, which you can delete later. The script keeps a copy of your
+plugin settings from before the move, and its log, in
+`~/.local/state/night-market-flow/`.
 
 ## Recommended Plugin Sets
 

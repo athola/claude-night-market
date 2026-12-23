@@ -639,6 +639,18 @@ List installed hooks.
 
 ## Leyline Plugin
 
+### `/leyline:migrate-marketplace`
+Move an install from `claude-night-market` to `night-market-flow`, with its
+saved data and options.
+
+```bash
+# Usage
+/migrate-marketplace [--apply]
+
+# Options
+--apply    Move the plugins without asking first
+```
+
 ### `/leyline:reinstall-all-plugins`
 Refresh all plugins.
 

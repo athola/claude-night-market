@@ -321,6 +321,7 @@ A workflow only runs when it is asked for. None starts implicitly.
 | `/makefile-review` | pensive | Makefile review |
 | `/math-review` | pensive | Mathematical review |
 | `/merge-docs` | sanctum | Consolidate ephemeral docs |
+| `/migrate-marketplace` | leyline | Move an install to the marketplace's new name |
 | `/navigate` | memory-palace | Search palaces |
 | `/optimize-context` | conserve | Context optimization |
 | `/oracle-setup` | oracle | Install and configure the oracle ONNX inference daemon |
@@ -481,6 +482,7 @@ A workflow only runs when it is asked for. None starts implicitly.
 | `homeostatic_monitor.py` | abstract | PostToolUse | Stability gap monitoring, queues degrading skills for improvement |
 | `index_surfacer.py` | memory-palace | SessionStart | Surface promoted captures at session start |
 | `local_doc_processor.py` | memory-palace | PostToolUse | Processes local docs |
+| `marketplace_move.py` | leyline | SessionStart | Announce the marketplace rename, then move the install a day later |
 | `noqa_guard.py` | leyline | PreToolUse | Block inline lint suppression directives |
 | `permission_denied_logger.py` | conserve | PermissionDenied | Log auto-mode permission denials for observability |
 | `permission_request.py` | conserve | PermissionRequest | Permission automation |

@@ -15,11 +15,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `<plugin>@night-market-flow`. The name says what the project holds:
   captured workflows for AI coding agents. Links, `openpackage.yml`
   sources, the ClawHub and A2A metadata, the book and the README follow.
-  - An install under `claude-night-market` keeps working and keeps
-    updating, and GitHub redirects the old repository address.
-  - `plugins/leyline/scripts/migrate_marketplace.py` moves an install and
-    keeps each plugin's saved data, which an uninstall deletes. The
-    installation guide has the steps.
+  - An install under `claude-night-market` moves by itself. The first
+    session after the update says so, and a session at least a day later
+    moves the plugins in the background, with their saved data, options
+    and on/off state. `/leyline:migrate-marketplace` does it at once.
+    `NIGHT_MARKET_FLOW_NO_MIGRATE=1` keeps the old name, which still
+    works and updates. Auto-update has to be turned on again. ADR-0034
+    has the reasons.
+  - GitHub redirects the old repository address.
   - The book is at `athola.github.io/night-market-flow`. The old address
     does not redirect.
   - Kept under the old name: leyline's star marker directory,

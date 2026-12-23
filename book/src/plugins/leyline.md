@@ -9,12 +9,13 @@ Think of it as a standard library for plugin development - error handling,
 authentication, storage, and testing patterns.
 
 Its 19 skills work with any coding agent that reads SKILL.md files
-(Claude Code, Codex, OpenClaw, Cursor and others). The 6 hooks and the
-`/update-all-plugins` and `/reinstall-all-plugins` commands are Claude
-Code extras: the hooks detect the git platform, check the supply chain,
-optionally star the repository, fetch recent GitHub Discussions, block
-edits that add inline lint suppressions and sanitize fetched web
-content, and the two commands drive Claude Code's plugin manager.
+(Claude Code, Codex, OpenClaw, Cursor and others). The 7 hooks and the
+`/update-all-plugins`, `/reinstall-all-plugins` and `/migrate-marketplace`
+commands are Claude Code extras: the hooks detect the git platform, check
+the supply chain, optionally star the repository, fetch recent GitHub
+Discussions, move an install to the marketplace's new name, block edits
+that add inline lint suppressions and sanitize fetched web content, and
+the three commands drive Claude Code's plugin manager.
 
 ## Installation
 
@@ -49,11 +50,12 @@ In Claude Code:
 
 ## Commands
 
-`/reinstall-all-plugins` and `/update-all-plugins` are Claude Code
-extras.
+`/migrate-marketplace`, `/reinstall-all-plugins` and
+`/update-all-plugins` are Claude Code extras.
 
 | Command | Description |
 |---------|-------------|
+| `/migrate-marketplace` | Move an install from `claude-night-market` to `night-market-flow` |
 | `/reinstall-all-plugins` | Uninstall and reinstall all plugins to refresh cache |
 | `/update-all-plugins` | Update all installed plugins from marketplaces |
 | `/verify-plugin` | Verify plugin trust via ERC-8004 Reputation Registry |
@@ -198,6 +200,13 @@ the options when the plugin is enabled and lists them in `/config`.
 - `star_repo`: the async `auto-star-repo.sh` stars the repository once and
   tells the user. A marker stops every later run, it never unstars, and it
   fails silently if no auth method is available.
+
+A third SessionStart hook, `marketplace_move.py`, is on by default for an
+install made under the marketplace's old name. It announces the move to
+`night-market-flow` and makes it a day later. See
+[Moving from claude-night-market][move].
+
+[move]: ../getting-started/installation.md#moving-from-claude-night-market
 
 ## Integration
 

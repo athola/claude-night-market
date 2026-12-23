@@ -37,6 +37,16 @@
             "timeout": 8
           }
         ]
+      },
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/marketplace_move.py\"",
+            "timeout": 5
+          }
+        ]
       }
     ],
     "PreToolUse": [

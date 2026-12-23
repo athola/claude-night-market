@@ -46,9 +46,10 @@ hooks, which is what macOS ships.
 ```
 
 Installed before the rename, with ids that end in
-`@claude-night-market`? Those keep working and updating.
-[Moving from claude-night-market][move] switches them to the new name
-and keeps each plugin's saved data.
+`@claude-night-market`? Those keep working, and they move to the new name
+with their saved data a day after telling you.
+[Moving from claude-night-market][move] says how to do it now or not at
+all.
 
 Run `claude --init-only` once after installing. It runs the plugins'
 Setup hooks, then exits. Updates are not automatic for third-party

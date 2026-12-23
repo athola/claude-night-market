@@ -34,6 +34,12 @@ KEPT = {
     "assets/tapes/skills-showcase.tape": "a local checkout path",
     "README.md": "tells an existing user how to move",
     "book/src/getting-started/installation.md": "tells an existing user how to move",
+    "book/src/plugins/leyline.md": "tells an existing user how to move",
+    "book/src/reference/capabilities-commands-extended.md": "documents the move",
+    "docs/adr/0034-renamed-marketplace-migrates-itself.md": "decides the move",
+    "plugins/leyline/README.md": "documents the move",
+    "plugins/leyline/commands/migrate-marketplace.md": "moves an install",
+    "plugins/leyline/hooks/marketplace_move.py": "moves an install",
     "plugins/leyline/scripts/migrate_marketplace.py": "moves an install",
     "plugins/leyline/tests/test_migrate_marketplace.py": "moves an install",
     "plugins/sanctum/tests/unit/test_update_plugins_modules.py": (

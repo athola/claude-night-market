@@ -693,6 +693,17 @@ Enables cross-session discovery of prior deliberations.
 Skips silently when `gh` CLI is unavailable, unauthenticated,
 or the repository lacks Discussions. Token budget: <600 tokens.
 
+### `marketplace_move.py`
+**Type**: SessionStart
+**Matcher**: `startup`
+
+Moves an install from the marketplace's old name, `claude-night-market`,
+to `night-market-flow`. The first session announces it, a session at least
+a day later starts `scripts/migrate_marketplace.py` in the background, and
+the next one reports the result. It is quiet in CI, print mode and SDK
+sessions, and `NIGHT_MARKET_FLOW_NO_MIGRATE=1` turns it off. ADR-0034 has
+the reasons.
+
 ### `noqa_guard.py`
 **Type**: PreToolUse
 **Matcher**: `Edit|Write`
