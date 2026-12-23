@@ -33,7 +33,7 @@ so the team replicates what worked and avoids what did not.
 | LL-018 | open | A posted review finding and a mutation check both trusted a stale read | 2026-12-13 |
 | LL-019 | open | A claim that every log reader filtered test runs came from a search that cannot see prose commands | 2026-12-21 |
 | LL-020 | open | A coverage gate ordered two files by mtime on a clock that steps | 2026-12-21 |
-| LL-021 | open | A green local gate stood in for a red CI run on three pushes | 2026-12-22 |
+| LL-021 | done | A green local gate stood in for a red CI run on three pushes | 2026-12-22 |
 
 ## Lessons
 
@@ -1035,7 +1035,7 @@ the fix on every run. Owner: maintainer. Status: done.
 
 ## LL-021: A green local gate stood in for a red CI run on three pushes
 
-- Status: open
+- Status: done
 - Date: 2026-12-22
 - Phase: review
 - Category: process
@@ -1082,9 +1082,9 @@ check that the commit hook runs.
 
 After a push to a branch with an open pull request, read the check runs for that
 commit before reporting it done, and say so when they are still running. Before
-committing, run make typecheck beside make lint and make test. Adding both to
-/sanctum:acp would make them part of the command. Owner: maintainer. Status:
-open. The Ctrl-C and ps cases now have tests that fail on any machine.
+committing, run make typecheck beside make lint and make test. /sanctum:acp has
+both as steps, and tests/test_acp_command.py in sanctum pins them. The Ctrl-C and
+ps cases have tests that fail on any machine. Owner: maintainer. Status: done.
 
 ## Archive
 

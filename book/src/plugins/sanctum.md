@@ -48,7 +48,7 @@ It's the plugin you'll use most during active coding.
 | `/update-dependencies` | Update project dependencies |
 | `/create-tag` | Create git tags for releases |
 | `/resolve-threads` | Resolve PR review threads |
-| `/acp` | Stage changes, generate conventional commit message, commit, and push to current branch |
+| `/acp` | Type check, stage, commit, push to the current branch, and read CI for the commit |
 | `/fixit` | Fix broken functionality from pasted error output, stack traces, or failing-behavior descriptions using research, TDD, and proof-of-work evidence |
 | `/prepare-pr` | Prepare a PR end-to-end by updating documentation, running tests, dogfooding checks, and validating with code review |
 | `/sync-capabilities` | Detect and fix drift between plugin.json registrations and capabilities reference documentation |
