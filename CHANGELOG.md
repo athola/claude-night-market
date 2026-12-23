@@ -34,6 +34,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `agent.relaunch_command` or `EGREGORE_AGENT_CMD`; conjure's war room
   fallback takes `WAR_ROOM_FALLBACK_CMD`; abstract, leyline and
   egregore name model tiers rather than Claude models.
+- **Dependency refresh.** All 21 `uv.lock` files take pygments 2.21.1.
+  gauntlet, pensive and phantom take anthropic 2.25, nine plugins take
+  types-pyyaml 6.0.12.20261223, and the root takes hypothesis 6.177.3. No
+  declared range changed. gauntlet and phantom tell mypy to skip one
+  anthropic file that does not parse for Python 3.9.
 
 ### Fixed
 

@@ -79,6 +79,12 @@ warn_unused_configs = true
 disallow_untyped_defs = true
 ignore_missing_imports = true
 
+# anthropic 2.25 uses a match statement here, which does not parse for the
+# 3.9 target. Python 3.9 installs resolve to 0.125, which has no such file.
+[[tool.mypy.overrides]]
+module = "anthropic.lib._resumption"
+follow_imports = "skip"
+
 [[tool.mypy.overrides]]
 module = ["pydantic.json_schema", "pydantic._internal._discriminated_union"]
 # pydantic 2.14 writes `match` statements in these two modules, which mypy
