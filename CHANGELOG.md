@@ -68,6 +68,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   repository's old name finds nothing, so the learning was posted again.
 - **imbue's scope guard measures again when the clock was set back.** It
   replayed its last result, as WSL's clock corrections made it do.
+- **The hook performance guide covers all 71 hooks.** It listed 7, with
+  timeouts that had since changed. `scripts/benchmark_hooks.py` measures
+  them, and a test keeps the table current.
+- **The README's demo is a new recording** under the new name, half as long
+  and a quarter of the size.
 - **CI checks that skipped changes they should have read.** The root
   suite now runs on every pull request. A lock-file change runs the type
   check and the lint check. The Python 3.9 job also covers plugin scripts,
