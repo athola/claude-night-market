@@ -15,7 +15,7 @@ Skills must pass ALL gates before deployment. No exceptions.
 #### RED Phase Verification
 
 - [ ] 3+ baseline scenarios documented
-- [ ] Tests run in fresh Claude instances (no context contamination)
+- [ ] Tests run in fresh agent instances (no context contamination)
 - [ ] Full responses captured verbatim (no editing)
 - [ ] Failures categorized and analyzed
 - [ ] Patterns identified across scenarios
@@ -338,7 +338,7 @@ echo "- Initial release" >> CHANGELOG.md
 ### 4. Deployment
 
 ```bash
-# Copy to deployment location
+# Copy to your agent's skills directory (Claude Code shown)
 cp -r skill-name ~/.claude/skills/
 
 # Or install via package manager
@@ -432,7 +432,7 @@ If issues discovered post-deployment:
 After deployment, track:
 
 1. **Activation Success Rate**: How often skill activates when it should
-2. **Compliance Rate**: How often Claude follows all requirements
+2. **Compliance Rate**: How often the agent follows all requirements
 3. **User Satisfaction**: Feedback and issue reports
 4. **Performance**: Token usage, latency, context efficiency
 5. **Maintenance Cost**: Time spent on updates and fixes

@@ -4,7 +4,7 @@ Skills frequently invoke authenticated tools: GitHub via `gh`,
 GitLab via `glab`, MCP servers that hold OAuth tokens, internal
 APIs that expect bearer tokens. This module covers how to author
 a skill that handles credentials safely. The Iron Law applies:
-write a baseline test where Claude leaks or mishandles a
+write a baseline test where the agent leaks or mishandles a
 credential, then write the skill that prevents it.
 
 ## Scope
@@ -30,7 +30,7 @@ into transcripts.
 ## Pre-authenticated CLI tools
 
 The common case. The user has already run `gh auth login` before
-starting Claude. Your skill should:
+starting the agent. Your skill should:
 
 1. Verify the session at the top of the workflow.
 2. Fail loudly with a remediation step if absent.
@@ -53,7 +53,7 @@ and retry." Do not attempt to log in on the user's behalf.
 ```
 
 Why "do not attempt": running `gh auth login` opens a browser or
-prints a device code. Claude cannot complete either flow and will
+prints a device code. The agent cannot complete either flow and will
 hang or hallucinate a success.
 
 ## MCP server delegation
@@ -88,7 +88,7 @@ in an environment variable or a file the user controls. The
 skill must:
 
 1. Document the variable name in SKILL.md.
-2. Read it via the tool that needs it, not via Claude.
+2. Read it via the tool that needs it, not via the agent.
 3. Refuse to proceed if absent.
 4. Never print the value, even masked.
 
@@ -144,7 +144,7 @@ These show up in baseline tests. Build the skill to prevent each.
 ### Leak by example
 
 A skill that demonstrates auth via `curl -H "Authorization:
-Bearer sk-real-looking-key-12345"` invites Claude to fill the
+Bearer sk-real-looking-key-12345"` invites the agent to fill the
 header with whatever string looks plausible. Use placeholder
 syntax that cannot be mistaken for a real token:
 
@@ -157,8 +157,8 @@ elsewhere.
 
 ### Auth in the conversation
 
-A skill that tells Claude "ask the user for their token" trains
-Claude to collect secrets in the chat window. Always direct
+A skill that tells the agent "ask the user for their token" trains
+the agent to collect secrets in the chat window. Always direct
 secrets through the environment or the harness, never the
 conversation.
 

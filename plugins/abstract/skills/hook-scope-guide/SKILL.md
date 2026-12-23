@@ -8,6 +8,10 @@ category: hook-development
 
 ## Overview
 
+**Claude Code extra.** Hooks are a Claude Code feature, so this skill applies
+only on the Claude Code install path. The other abstract skills work with any
+coding agent.
+
 This skill helps you choose the right location for Claude Code hooks based on their purpose, audience, and persistence needs.
 
 ## When NOT To Use

@@ -98,15 +98,15 @@ loads when expected. Test activation in a fresh session.
 
 ### Check rank for the target prompt
 
-In a fresh Claude Code session, type the prompt that should
-activate the skill. Then run `/skills` and check the rank of
-the target skill.
+In a fresh agent session, type the prompt that should activate
+the skill. Then list the loaded skills (in Claude Code, run
+`/skills`) and check the rank of the target skill.
 
 ```
 User: Review my pull request and check for security issues.
-Claude: [response]
+Agent: [response]
 User: /skills
-Claude: [list of loaded skills with rank]
+Agent: [list of loaded skills with rank]
 ```
 
 If the target skill is not in the top 3, the description does

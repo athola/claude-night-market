@@ -1,7 +1,24 @@
 # Abstract Plugin Infrastructure
 
-Tools for building and evaluating Claude Code skills.
+Tools for building and evaluating agent skills.
 Includes modular patterns, quality checks, and plugin validation.
+
+## Agent Support
+
+The 12 core skills work with any coding agent that reads SKILL.md files
+(Claude Code, Codex, OpenClaw, Cursor and others): skill authoring,
+skills evaluation, subagent testing, friction detection, escalation
+governance, metacognitive self-modification, self-improvement, modular
+skills, scaffolding audit, skill graph audit, plugin review and the
+methodology curator.
+
+Two parts are Claude Code extras. The 4 hook skills (`hook-authoring`,
+`hook-scope-guide`, `hooks-eval-playbook`, `rules-eval-playbook`) cover
+Claude Code hooks and rules. The 7 hooks in `hooks/hooks.json` run the
+skill-improvement loop: they log each skill run, monitor skill
+stability, aggregate learnings daily and post learnings to GitHub
+Discussions. One of them guards subagent dispatch instead. The hooks
+load only when you install through Claude Code.
 
 ## Quick Start
 
@@ -13,7 +30,7 @@ make install-hooks  # Set up git hooks
 
 ## Installation
 
-Add to `marketplace.json`:
+For Claude Code, add to `marketplace.json`:
 
 ```json
 {
@@ -25,7 +42,8 @@ Add to `marketplace.json`:
 }
 ```
 
-Claude loads the plugin on startup.
+Claude Code loads the plugin on startup. For other agents, copy or link
+the skill directories under `skills/` into the agent's skills location.
 
 ## What's Included
 
@@ -61,7 +79,7 @@ and `meta-architect` assist during review.
   patterns
 - **Python Structure**: `docs/python-structure.md` - package organization
 - **Model Optimization**: `docs/model-optimization-guide.md` - which Claude
-  model each plugin task warrants and how `effort` and `model` route it
+  model each plugin task warrants on the Claude Code path and how `effort` and `model` route it
 - **ADRs**: `docs/adr/` - architecture decisions
 - **Multi-Plugin Design**: `docs/multi-plugin-design.md` - composition model
 

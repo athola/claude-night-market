@@ -26,7 +26,7 @@ Test skills with fresh subagent instances to prevent priming bias and validate e
 
 ## Overview
 
-**Fresh instances prevent priming:** Each test uses a new Claude conversation so the
+**Fresh instances prevent priming:** Each test uses a new agent conversation so the
 measurement reflects the skill and excludes conversation history effects.
 
 ## Why Fresh Instances Matter
@@ -96,7 +96,7 @@ For complete testing patterns, examples, and templates:
 
 ## Exit Criteria
 
-- [ ] Baseline (RED) phase documents at least 5 diverse scenarios run in fresh Claude instances
+- [ ] Baseline (RED) phase documents at least 5 diverse scenarios run in fresh agent instances
   without the skill active, with full response text recorded.
 - [ ] With-skill (GREEN) phase uses identical prompts in new fresh instances (not continuations
   of the baseline conversation) and shows >= 50% improvement on skill-related metrics.

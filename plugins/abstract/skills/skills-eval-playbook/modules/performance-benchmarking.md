@@ -240,7 +240,7 @@ class ScalabilityBenchmark:
 
 ```python
 class PerformanceBenchmarkSuite:
-    """detailed performance benchmarking for Claude Skills"""
+    """detailed performance benchmarking for agent skills"""
 
     def benchmark_skill(self, skill_path: str) -> BenchmarkResults:
         """Run complete benchmark suite"""

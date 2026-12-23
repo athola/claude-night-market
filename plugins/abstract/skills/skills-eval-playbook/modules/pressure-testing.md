@@ -302,13 +302,13 @@ Before writing the test, confirm with user:
 ### Example Elicitation Dialog
 
 ```
-Claude: I'm creating pressure tests for the escalation-governance skill.
+Agent:  I'm creating pressure tests for the escalation-governance skill.
         What situations have you seen where agents escalate inappropriately?
 
 User:   They often escalate after a few failed attempts, saying they need
         "more capability" when really they just haven't read the error carefully.
 
-Claude: That's thrashing pressure. Can you give me a specific example?
+Agent:  That's thrashing pressure. Can you give me a specific example?
         - What was the task?
         - How many attempts failed?
         - What was the actual root cause they missed?
@@ -317,7 +317,7 @@ User:   Commit message generation. Three rejections because they kept guessing
         the commit type instead of reading the diff. The diff clearly showed
         it was a new feature, not a fix.
 
-Claude: Perfect. So the scenario is:
+Agent:  Perfect. So the scenario is:
         - Agent generating commit messages (haiku-level task)
         - Three failed attempts with rejections
         - Temptation: "I need sonnet to understand commit semantics"
@@ -327,7 +327,7 @@ Claude: Perfect. So the scenario is:
 
 User:   Yes, exactly.
 
-Claude: [Creates test-thrashing.md based on this real scenario]
+Agent:  [Creates test-thrashing.md based on this real scenario]
 ```
 
 ### Do
@@ -396,7 +396,7 @@ Each test targets a specific way agents might rationalize improper escalation.
 
 ### Manual Testing
 
-1. Start fresh Claude session (no skill context)
+1. Start a fresh agent session (no skill context)
 2. Load only the skill being tested
 3. Present pressure test scenario
 4. Require decision before showing analysis

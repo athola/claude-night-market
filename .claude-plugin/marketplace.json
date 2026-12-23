@@ -15,7 +15,7 @@
     {
       "name": "abstract",
       "source": "./plugins/abstract",
-      "description": "Skill authoring, hook development, evaluation frameworks, and escalation governance for the Claude Code plugin ecosystem",
+      "description": "Skill authoring, evaluation frameworks, and escalation governance for any AI coding agent, with Claude Code hook development as an extra",
       "version": "1.11.0",
       "keywords": ["meta", "skill-authoring", "hooks", "evaluation"]
     },

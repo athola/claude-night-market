@@ -136,7 +136,7 @@ local) or for certain file types. Two mechanisms exist.
 
 ### Path globs for file-scoped skills
 
-The `paths:` field activates a skill only when the conversation
+In Claude Code, the `paths:` field activates a skill only when the conversation
 references matching files. Example for a skill that should only
 load when editing Python tests:
 
@@ -146,7 +146,7 @@ paths:
   - "**/tests/**/*.py"
 ```
 
-This is enforced by the harness rather than by Claude. A skill with a
+This is enforced by the harness rather than by the model. A skill with a
 `paths:` glob will not appear in `/skills` for unrelated edits.
 
 ### Explicit gates inside the skill
@@ -166,7 +166,7 @@ not apply. Do not silently proceed.
 ```
 
 The gate is a behavioral instruction. Pair it with a baseline
-test that runs the skill on `master` and verifies Claude refuses.
+test that runs the skill on `master` and verifies the agent refuses.
 
 ## Shared module extraction
 
@@ -208,7 +208,7 @@ three trigger phrases and test activation against real prompts.
 A gate that says "only use in production environments" is a
 behavioral promise. Without a baseline test that runs the skill
 in development and verifies refusal, the gate is decoration.
-Claude will rationalize past it under pressure. The counter pattern is
+The agent will rationalize past it under pressure. The counter pattern is
 in `../../../shared-modules/skill-selection-judgment.md`.
 
 ### Spoke depth creep

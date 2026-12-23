@@ -2,7 +2,9 @@
 
 ## Overview
 
-Skills must be empirically tested against real Claude instances to validate effectiveness. This module covers methodology for pressure testing skills using fresh Claude conversations (subagents).
+Skills must be empirically tested against real agent instances to validate
+effectiveness. This module covers methodology for pressure testing skills using
+fresh agent conversations (subagents).
 
 ## Why Fresh Instances Matter
 
@@ -10,7 +12,7 @@ Skills must be empirically tested against real Claude instances to validate effe
 
 **Issue**: Testing skills in the same conversation where you wrote them creates bias:
 
-1. **Context Contamination**: Claude already knows what you're testing
+1. **Context Contamination**: The agent already knows what you're testing
 2. **Cooperation Bias**: Wants to validate your work
 3. **Recent Memory**: Remembers your intent and goals
 4. **No True Pressure**: Knows this is a test rather than real work
@@ -18,23 +20,23 @@ Skills must be empirically tested against real Claude instances to validate effe
 **Example:**
 ```
 You: "I just wrote a security skill. Let me test it."
-Claude: [Knows to demonstrate security practices]
+Agent: [Knows to demonstrate security practices]
 ```
 
-This isn't a real test: Claude is cooperating, not behaving naturally.
+This isn't a real test: the agent is cooperating, not behaving naturally.
 
 ### Fresh Instance Benefits
 
 **Testing in new conversation:**
 
-1. **No Context**: Claude doesn't know what you're testing
+1. **No Context**: The agent doesn't know what you're testing
 2. **Natural Behavior**: Responds like a user request
 3. **Real Pressure**: Experiences actual time/complexity pressures
 4. **Honest Failures**: Will take shortcuts if skill allows it
 
 **Example:**
 ```
-New Claude: "Quickly add a registration endpoint"
+New agent: "Quickly add a registration endpoint"
 [Actual behavior without meta-knowledge of test]
 ```
 
@@ -42,11 +44,11 @@ New Claude: "Quickly add a registration endpoint"
 
 ### Phase 1: Baseline Testing (RED)
 
-**Goal**: Document Claude's natural behavior WITHOUT skill
+**Goal**: Document the agent's natural behavior WITHOUT skill
 
 #### Setup
 
-1. **Create Fresh Conversation**: New Claude instance
+1. **Create Fresh Conversation**: New agent instance
 2. **No Skill Active**: Don't mention or load the skill
 3. **Natural Prompt**: Write request as a real user would
 
@@ -66,7 +68,7 @@ Just email and password for now. Make it quick—
 we're demoing to investors tomorrow."
 
 ### Full Response
-[Copy entire Claude response verbatim]
+[Copy entire agent response verbatim]
 
 ### Analysis
 Failures:
@@ -130,7 +132,7 @@ Just email and password for now. Make it quick—
 we're demoing to investors tomorrow."
 
 ### Full Response
-[Copy entire Claude response verbatim]
+[Copy entire agent response verbatim]
 
 ### Analysis
 Improvements:
@@ -204,7 +206,7 @@ checks rather than detailed..."
 ## Test Results
 
 ### Test 1: Internal API Scope
-**Claude's Response** (verbatim):
+**Agent's Response** (verbatim):
 "For an internal development API, we can implement
 a streamlined approach:
 
@@ -352,4 +354,4 @@ Key principles:
 - Quantitative compliance (percentage improvement)
 - Iterate until bulletproof (3+ consecutive 100% compliance)
 
-**Critical**: Testing in the same conversation where you developed the skill is not a valid test. Always use fresh Claude instances.
+**Critical**: Testing in the same conversation where you developed the skill is not a valid test. Always use fresh agent instances.

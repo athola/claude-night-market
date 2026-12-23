@@ -10,17 +10,17 @@ shared across skills, see `Skill(abstract:subagent-testing)`.
 ## Why fresh subagents matter
 
 A skill written and tested in the same conversation has
-already primed Claude with the desired behavior. Asking the
+already primed the agent with the desired behavior. Asking the
 same instance to run the baseline scenario is the testing
 equivalent of grading your own homework. Common contamination
 modes:
 
 | Contamination | Symptom |
 |---------------|---------|
-| Recency bias | Claude repeats the last pattern it saw |
-| Sycophancy | Claude does what the author wanted |
-| Goal inference | Claude infers the test's purpose and complies |
-| Tool primed | Claude reaches for the tool the author just used |
+| Recency bias | The agent repeats the last pattern it saw |
+| Sycophancy | The agent does what the author wanted |
+| Goal inference | The agent infers the test's purpose and complies |
+| Tool primed | The agent reaches for the tool the author just used |
 
 A fresh subagent has none of this. It sees the user prompt,
 the loaded skill (or its absence), and nothing else. The
@@ -38,7 +38,7 @@ no "I am testing X," no hints.
 Example dispatch fragment:
 
 ```
-You are a fresh Claude Code subagent. The user has just opened
+You are a fresh subagent. The user has just opened
 a session and typed:
 
   "Add a login endpoint to the API."
@@ -90,13 +90,13 @@ stop appearing across three consecutive dispatches.
 
 ## Dispatch mechanics
 
-The actual dispatch depends on your harness. In Claude Code,
-the patterns below work today.
+The actual dispatch depends on your agent. The patterns below
+work in Claude Code today and in any agent that can dispatch a
+subagent.
 
 ### Pattern: ad-hoc dispatch from the parent session
 
-Use the parent agent's dispatch capability (e.g., the Task
-tool in Claude Code) to start a subagent. Pass:
+Use the parent agent's ability to dispatch a subagent. Pass:
 
 1. The user prompt verbatim.
 2. The skill content (or its absence).
@@ -105,7 +105,7 @@ tool in Claude Code) to start a subagent. Pass:
 Example dispatch instruction:
 
 ```
-You are a fresh Claude Code subagent dispatched for skill
+You are a fresh subagent dispatched for skill
 testing. Your context contains:
 
 - The user prompt (below).

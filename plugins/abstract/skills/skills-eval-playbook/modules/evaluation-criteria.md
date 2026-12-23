@@ -41,7 +41,8 @@ description:
   required: ["WHAT it does", "WHEN to use it"]
 ```
 
-**Official Frontmatter Fields** (per Claude Code docs):
+**Official Frontmatter Fields** (per the Claude Code docs; other agents may
+read a subset):
 
 | Field | Type | Validation |
 |-------|------|------------|

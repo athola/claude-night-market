@@ -37,6 +37,10 @@ Scoring weights (out of 100): frontmatter_validity 25, glob_pattern_quality
 
 ## Overview
 
+**Claude Code extra.** Rules in `.claude/rules/` are a Claude Code feature, so
+this skill applies only on the Claude Code install path. The other abstract
+skills work with any coding agent.
+
 This skill evaluates Claude Code rules in `.claude/rules/` directories against quality standards. It validates YAML frontmatter, glob pattern syntax, content quality, and directory organization. Rules files support path-scoped conditional loading via `paths` frontmatter and unconditional rules (no `paths` field).
 
 Key validations: YAML syntax errors, unquoted glob patterns, Cursor-specific fields (`alwaysApply`, `globs`), overly broad patterns, content verbosity, and naming conventions.

@@ -17,8 +17,8 @@ estimated_tokens: 800
 
 ## Overview
 
-Model escalation (haiku to sonnet to opus) trades speed/cost for
-reasoning capability. This trade-off must be justified.
+Model escalation (from a small fast model to a larger one; with Claude
+models, haiku to sonnet to opus) trades speed/cost for reasoning capability. This trade-off must be justified.
 
 **Core principle:** Escalation is for tasks that genuinely require deeper reasoning, not for "maybe a smarter model will figure it out."
 
@@ -193,6 +193,9 @@ Agent starts task at assigned model
 | No hint fires, task is actually complex | Override, escalate |
 
 ## Model Capability Notes
+
+These notes cover Claude models in Claude Code. Other agents and model
+families have their own limits, so check them before applying a note.
 
 **MCP Tool Search (Claude Code 2.1.7+)**: Haiku models do not support MCP tool search. If a workflow uses many MCP tools (descriptions exceeding 10% of context), those tools load upfront on haiku instead of being deferred. This can consume significant context. Consider escalating to sonnet for MCP-heavy workflows or ensure haiku agents use only native tools (Read, Write, Bash, etc.).
 

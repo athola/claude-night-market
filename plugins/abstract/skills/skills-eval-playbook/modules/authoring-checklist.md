@@ -22,7 +22,7 @@ Quick-reference validation checklist for skill authors.
 ## Content Quality
 
 - [ ] SKILL.md body under 500 lines
-- [ ] Only context Claude doesn't already have
+- [ ] Only context the agent doesn't already have
 - [ ] Consistent terminology throughout
 - [ ] No time-sensitive information
 - [ ] Concrete examples, not abstract
@@ -54,7 +54,7 @@ Quick-reference validation checklist for skill authors.
 
 ## Scripts (if applicable)
 
-- [ ] Scripts solve problems, don't punt to Claude
+- [ ] Scripts solve problems, don't punt to the agent
 - [ ] Error handling is explicit
 - [ ] No "voodoo constants"
 - [ ] Required packages listed

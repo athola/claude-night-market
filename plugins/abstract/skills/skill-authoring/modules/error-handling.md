@@ -3,7 +3,7 @@
 Skills run in environments that fail in many ways: tools missing,
 commands timing out, partial subagent results, network errors,
 permission denials. This module covers how the SKILL.md should
-direct Claude when failures occur. The goal is a skill that
+direct the agent when failures occur. The goal is a skill that
 fails loudly and recoverably rather than one that drifts into
 hallucinated success.
 
@@ -22,7 +22,7 @@ problems.
 ## Tool failures
 
 The most common failure. A shell command exits non-zero, an MCP
-tool returns an error payload, a script raises. Claude tends to
+tool returns an error payload, a script raises. The agent tends to
 narrate around the error ("I'll try a different approach") and
 proceeds without the data the next step needs.
 
@@ -45,7 +45,7 @@ same command with different arguments unless the error message
 explicitly suggests an argument fix.
 ```
 
-This blocks the most expensive rationalization: Claude deciding
+This blocks the most expensive rationalization: the agent deciding
 that a failure is "minor" and continuing into a state where the
 next failure is much more expensive to diagnose.
 
@@ -77,7 +77,7 @@ dependency is missing, the failure surface is:
 
 1. Script invocation fails with `command not found` or
    `ModuleNotFoundError`.
-2. Claude reads the error and tries to install the dependency.
+2. The agent reads the error and tries to install the dependency.
 3. Install fails for an unrelated reason (no sudo, wrong python).
 4. Two failures stacked, neither diagnosed.
 
@@ -184,7 +184,7 @@ If anything fails, try the alternative approach in
 modules/<fallback-name>.md.
 ```
 
-This trains Claude to swallow errors. Every failure becomes a
+This trains the agent to swallow errors. Every failure becomes a
 detour into the fallback module, hiding the original problem.
 Specify which error classes route to which fallback.
 

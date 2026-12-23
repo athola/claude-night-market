@@ -2,8 +2,9 @@
 
 ## Overview
 
-This module tests that a skill works with Claude Agent SDK features, its
-tool integrations, and context management, in realistic usage.
+This module tests that a skill works with the agent runtime you target (the
+examples use the Claude Agent SDK), its tool integrations, and context
+management, in realistic usage.
 
 ## Testing Categories
 
@@ -127,9 +128,10 @@ def test_context_management(skill_path: str) -> ContextResults:
     return results
 ```
 
-### 4. Claude SDK API Compliance
+### 4. Agent SDK API Compliance
 
-**Purpose:** validate compatibility with Claude Agent SDK standards
+**Purpose:** validate compatibility with the target agent SDK's standards
+(here, the Claude Agent SDK)
 
 **Test Cases:**
 - Metadata follows SDK specifications
@@ -141,7 +143,7 @@ def test_context_management(skill_path: str) -> ContextResults:
 **Compliance Checks:**
 ```python
 def test_sdk_compliance(skill_path: str) -> ComplianceResults:
-    """Test Claude SDK API compliance"""
+    """Test agent SDK API compliance"""
     results = ComplianceResults()
 
     frontmatter = parse_frontmatter(skill_path)
@@ -173,7 +175,7 @@ def test_sdk_compliance(skill_path: str) -> ComplianceResults:
 
 ```python
 class IntegrationTester:
-    """detailed integration testing for Claude Skills"""
+    """detailed integration testing for agent skills"""
 
     def test_skill_integration(self, skill_path: str) -> IntegrationTestResults:
         """Run complete integration test suite"""
@@ -257,7 +259,7 @@ in the integration module listed in `SKILL.md`.
 
 ### Subagent-Based Testing
 
-Use Claude Code subagents for specialized testing:
+Dispatch specialist subagents for specialized testing:
 
 ```python
 def test_with_specialist_agents(skill_path: str) -> Dict:

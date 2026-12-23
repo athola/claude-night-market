@@ -1,7 +1,7 @@
 [project]
 name = "abstract"
 version = "1.11.0"
-description = "Abstract Claude Code plugin - meta-skills infrastructure"
+description = "Abstract plugin - meta-skills for AI coding agents"
 authors = [{name = "Alex Thola", email = "alexthola@gmail.com"}]
 license = {text = "MIT"}
 readme = "README.md"
