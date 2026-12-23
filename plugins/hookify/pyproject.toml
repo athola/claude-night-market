@@ -1,7 +1,7 @@
 [project]
 name = "hookify"
 version = "1.11.0"
-description = "Hook generation and pattern matching utilities for Claude Code"
+description = "Behavioral rules and pattern matching for any coding agent, with a Claude Code hook"
 requires-python = ">=3.9"
 dependencies = [
     "pyyaml>=6.0.3",

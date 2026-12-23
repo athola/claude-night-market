@@ -699,6 +699,9 @@ class TestMainEmitsTheDecisionContract:
         THEN stdout is {} and stderr names the event and the interpreter
         """
         monkeypatch.setitem(sys.modules, "core.config_loader", None)
+        # The hook reaches the loader through core.runner, which an
+        # earlier test may already have imported.
+        monkeypatch.setitem(sys.modules, "core.runner", None)
         _install_rule(tmp_path, "unit-block-frobnicate", _DENY_RULE)
 
         out, err = _run_main(

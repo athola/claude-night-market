@@ -1,6 +1,8 @@
 # Hookify
 
-Behavioral rules and safety hooks for Claude Code.
+Behavioral rules and safety checks for any coding agent. Claude Code
+runs them through a hook. Other agents, wrapper scripts and git hooks
+run the same rules with `scripts/hookify_check.py`.
 
 ## Overview
 
@@ -26,8 +28,10 @@ The following rules are enabled by default:
 ## Architecture
 
 Hookify uses a `ConfigLoader` to manage behavioral rules.
-It automatically searches for user-defined rules in the `.claude/` directory,
-which can override any of the default bundled rules.
+It searches for user-defined rules in the project's `.claude/` and
+`.hookify/` folders, which can override any of the default bundled rules.
+A `.hookify/` rule overrides a `.claude/` rule of the same name.
+`core/runner.py` loads them for both triggers below.
 These configurations are processed by the `RuleEngine` to evaluate tool usage
 against the active rule set during execution.
 The `hooks/rule_guard.py` hook runs that evaluation on every Bash, Write,
@@ -44,6 +48,30 @@ parser that accepts plain and quoted scalars plus the
 subset fails to load and is named in the hook's `systemMessage`.
 Bundled rules resolve their locations relative to the plugin's installation
 path to ensure portability across different environments.
+
+## Use Without Claude Code
+
+`scripts/hookify_check.py` checks one action against the bundled rules
+and the project's rules, then exits 0 when nothing blocks and 2 when a
+rule blocks. Messages go to stderr, and `--format json` also prints the
+decision on stdout:
+
+```bash
+python3 plugins/hookify/scripts/hookify_check.py bash --command "git push --force origin main"
+python3 plugins/hookify/scripts/hookify_check.py file --path src/app.py
+python3 plugins/hookify/scripts/hookify_check.py prompt --text "skip the tests"
+echo '{"event": "bash", "command": "rm -rf build"}' | \
+  python3 plugins/hookify/scripts/hookify_check.py --json
+```
+
+An agent whose hooks can run a command before a shell call can call it
+with `--json`. A git pre-commit hook can check each staged file:
+
+```bash
+for f in $(git diff --cached --name-only --diff-filter=AM); do
+  python3 plugins/hookify/scripts/hookify_check.py file --path "$f" || exit 1
+done
+```
 
 ## Installation
 

@@ -87,10 +87,15 @@ class TestRegistration:
             assert any("rule_guard.py" in cmd for cmd in commands), event
 
     def test_a_file_outside_tests_constructs_the_engine(self) -> None:
-        """The README promises a runtime; this is the one that exists."""
-        source = HOOK.read_text()
-        assert "RuleEngine(" in source
-        assert "ConfigLoader(" in source
+        """The README promises a runtime; this is the one that exists.
+
+        The hook evaluates through core/runner.py, which the command-line
+        check shares, so the engine is built there.
+        """
+        assert "from core.runner import evaluate" in HOOK.read_text()
+        runner = (PLUGIN_ROOT / "core" / "runner.py").read_text()
+        assert "RuleEngine(" in runner
+        assert "ConfigLoader(" in runner
 
 
 class TestSkillShellCommands:
