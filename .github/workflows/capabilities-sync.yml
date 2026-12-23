@@ -4,11 +4,13 @@ on:
   pull_request:
     paths:
       - 'plugins/**/.claude-plugin/plugin.json'
+      - 'plugins/**/openpackage.yml'
       - 'plugins/*/skills/**'
       - 'plugins/*/commands/**'
       - 'plugins/*/agents/**'
       - 'plugins/*/hooks/**'
       - 'book/src/reference/capabilities-reference.md'
+      - 'scripts/capabilities-sync-check.sh'
       - '.github/workflows/capabilities-sync.yml'
 
 jobs:

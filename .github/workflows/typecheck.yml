@@ -20,6 +20,8 @@ on:
     paths:
       - "plugins/**/*.py"
       - "plugins/**/pyproject.toml"
+      - "plugins/**/uv.lock"
+      - "pyproject.toml"
       - "plugins/**/Makefile"
       - "plugins/abstract/config/make/**"
       - "scripts/run-plugin-typecheck.sh"
@@ -30,6 +32,8 @@ on:
     paths:
       - "plugins/**/*.py"
       - "plugins/**/pyproject.toml"
+      - "plugins/**/uv.lock"
+      - "pyproject.toml"
       - "plugins/**/Makefile"
       - "plugins/abstract/config/make/**"
       - "scripts/run-plugin-typecheck.sh"

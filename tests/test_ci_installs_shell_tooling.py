@@ -19,6 +19,7 @@ sweep.
 
 from __future__ import annotations
 
+import importlib.util
 import re
 from pathlib import Path
 
@@ -98,6 +99,19 @@ ROOT_SHELL_GATES = {
 }
 
 
+def _load_glob_translator():
+    """Reuse the GitHub ``paths:`` translator the ecosystem guard defines."""
+    path = Path(__file__).parent / "test_ci_covers_ecosystem_gates.py"
+    spec = importlib.util.spec_from_file_location("_ecosystem_gates", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module._github_glob_to_regex
+
+
+_github_glob_to_regex = _load_glob_translator()
+
+
 def _ecosystem_workflow() -> dict:
     return yaml.safe_load((WORKFLOW_DIR / "ecosystem-tests.yml").read_text())
 
@@ -113,12 +127,19 @@ def test_ecosystem_job_installs_what_its_shell_gates_need(tool: str) -> None:
 
 @pytest.mark.parametrize("event", ["push", "pull_request"])
 @pytest.mark.parametrize(
-    "path", ["**/*.sh", ".github/workflows/**", "scripts/**", "plugins/*/scripts/**"]
+    "path",
+    [
+        "plugins/leyline/hooks/auto-star-repo.sh",
+        ".github/workflows/lint.yml",
+        "scripts/slop_score.py",
+        "plugins/leyline/scripts/migrate_marketplace.py",
+    ],
 )
 def test_ecosystem_workflow_runs_when_a_shell_or_workflow_file_changes(
     event: str, path: str
 ) -> None:
     """The shell gates and this workflow guard read these files."""
+    assert (REPO_ROOT / path).is_file(), f"{path} moved"
     # PyYAML reads the bare key `on` as the boolean True.
-    triggers = _ecosystem_workflow()[True]
-    assert path in triggers[event]["paths"]
+    patterns = _ecosystem_workflow()[True][event]["paths"]
+    assert any(_github_glob_to_regex(p).match(path) for p in patterns)

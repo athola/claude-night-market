@@ -214,3 +214,74 @@ def test_drift_workflow_triggers_on_every_copy(event: str) -> None:
         watched = ["scripts/shared/json_utils.sh", *_vendored_json_utils()]
         missed = [p for p in watched if not any(f.match(p) for f in filters)]
         assert not missed, f"{path.name} {event} filter misses {missed}"
+
+
+# --------------------------------------------------------------------------
+# 2e: a gate runs when any file it reads changes
+# --------------------------------------------------------------------------
+
+READ_BY_WORKFLOW = [
+    # tests/unit/test_project_rename.py greps every tracked file.
+    ("ecosystem-tests.yml", "README.md"),
+    ("ecosystem-tests.yml", "docs/api-overview.md"),
+    ("ecosystem-tests.yml", "book/src/getting-started/installation.md"),
+    ("ecosystem-tests.yml", ".claude-plugin/marketplace.json"),
+    ("ecosystem-tests.yml", "plugins/leyline/.claude-plugin/plugin.json"),
+    ("ecosystem-tests.yml", ".pre-commit-config.yaml"),
+    # A lock file decides which stubs mypy reads and which ruff runs.
+    ("typecheck.yml", "plugins/gauntlet/uv.lock"),
+    ("typecheck.yml", "pyproject.toml"),
+    ("lint.yml", "uv.lock"),
+    # Hooks import these, and users run them under system Python.
+    ("python39-compat.yml", "plugins/leyline/scripts/migrate_marketplace.py"),
+    ("python39-compat.yml", "plugins/hookify/core/runner.py"),
+    ("python39-compat.yml", "tests/test_hooks_import_without_project_deps.py"),
+    ("python39-compat.yml", "plugins/leyline/tests/test_migrate_marketplace.py"),
+    ("capabilities-sync.yml", "scripts/capabilities-sync-check.sh"),
+]
+
+
+@pytest.mark.parametrize("event", ["push", "pull_request"])
+@pytest.mark.parametrize(("name", "path"), READ_BY_WORKFLOW)
+def test_a_workflow_runs_when_a_file_it_reads_changes(
+    name: str, path: str, event: str
+) -> None:
+    workflow = _workflow(WORKFLOWS / name)
+    if event not in (workflow.get("on") or workflow[True]):
+        pytest.skip(f"{name} has no {event} trigger")
+    assert (REPO_ROOT / path).is_file(), f"{path} moved"
+    assert any(f.match(path) for f in _trigger_paths(workflow, event)), (
+        f"a {event} touching {path} does not trigger {name}"
+    )
+
+
+@pytest.mark.parametrize(
+    ("hook_id", "path"),
+    [
+        ("run-plugin-tests", "plugins/leyline/hooks/hooks.json"),
+        ("run-plugin-tests", "plugins/egregore/scripts/watchdog.sh"),
+        ("run-plugin-tests", "plugins/gauntlet/uv.lock"),
+        ("run-plugin-typecheck", "plugins/gauntlet/uv.lock"),
+    ],
+)
+def test_a_commit_hook_runs_when_a_file_it_reads_changes(
+    hook_id: str, path: str
+) -> None:
+    hook = next(h for h in _precommit_hooks() if h["id"] == hook_id)
+    assert (REPO_ROOT / path).is_file(), f"{path} moved"
+    assert re.search(hook["files"], path), f"{hook_id} does not fire on {path}"
+
+
+@pytest.mark.parametrize(
+    ("plugin", "test_file"),
+    [
+        ("leyline", "tests/test_migrate_marketplace.py"),
+        ("hookify", "tests/test_hookify_check.py"),
+    ],
+)
+def test_scripts_users_run_directly_are_tested_on_python39(
+    plugin: str, test_file: str
+) -> None:
+    matrix = _workflow(PY39_WORKFLOW)["jobs"]["hook-tests"]["strategy"]["matrix"]
+    (entry,) = [e for e in matrix["include"] if e["plugin"] == plugin]
+    assert test_file in entry["hook_test_path"].split()

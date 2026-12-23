@@ -57,6 +57,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **abstract resolves a configured `target_repo` through GitHub** before it
   searches for an existing Discussion. A search under a renamed
   repository's old name finds nothing, so the learning was posted again.
+- **CI checks that skipped changes they should have read.** The root
+  suite now runs on every pull request. A lock-file change runs the type
+  check and the lint check. The Python 3.9 job also covers plugin scripts,
+  the marketplace migration and `hookify_check.py`. The commit hook runs a
+  plugin's tests for any of its files, not only `.py` and `.md`.
 
 ## [1.11.0] - 2026-12-21
 

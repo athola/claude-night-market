@@ -25,11 +25,19 @@ on:
     paths:
       - "plugins/*/hooks/**"
       - "plugins/*/src/**"
+      - "plugins/*/scripts/**"
+      - "plugins/*/core/**"
+      - "plugins/*/tests/**"
+      - "tests/test_hooks_import_without_project_deps.py"
       - ".github/workflows/python39-compat.yml"
   pull_request:
     paths:
       - "plugins/*/hooks/**"
       - "plugins/*/src/**"
+      - "plugins/*/scripts/**"
+      - "plugins/*/core/**"
+      - "plugins/*/tests/**"
+      - "tests/test_hooks_import_without_project_deps.py"
       - ".github/workflows/python39-compat.yml"
   workflow_dispatch:
 
@@ -65,7 +73,7 @@ jobs:
       - name: Install ruff
         run: uv tool install ruff
 
-      - name: Check hook files for 3.10+ union syntax (FA102)
+      - name: Check hooks and scripts for 3.10+ union syntax (FA102)
         # FA102 flags a PEP 604 union in a module targeting py39 without the
         # future import. UP007 cannot stand in for it: UP007 rewrites
         # Optional[X] into X | Y and exits 0 on `int | None` at py39.
@@ -75,7 +83,9 @@ jobs:
           ruff check \
             --select FA102 \
             --target-version py39 \
-            plugins/*/hooks/
+            plugins/*/hooks/ \
+            plugins/*/scripts/ \
+            plugins/*/core/
 
   # ------------------------------------------------------------------ #
   # Gate 2: Runtime hook tests under Python 3.9                         #
@@ -102,11 +112,11 @@ jobs:
           - plugin: herald
             hook_test_path: tests/unit/test_double_shot_latte.py
           - plugin: hookify
-            hook_test_path: tests/test_rule_guard_hook.py
+            hook_test_path: tests/test_rule_guard_hook.py tests/test_hookify_check.py
           - plugin: imbue
             hook_test_path: tests/unit/hooks
           - plugin: leyline
-            hook_test_path: tests/hooks
+            hook_test_path: tests/hooks tests/test_migrate_marketplace.py
           - plugin: memory-palace
             hook_test_path: tests/hooks
           - plugin: oracle
