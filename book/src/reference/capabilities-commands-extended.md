@@ -652,38 +652,24 @@ saved data and options.
 ```
 
 ### `/leyline:reinstall-all-plugins`
-Refresh all plugins.
+Uninstall and reinstall every plugin, to repair the cache. Saved data and
+options are kept.
 
 ```bash
 # Usage
-/reinstall-all-plugins [--force] [--clean]
+/reinstall-all-plugins [--list-only] [--generate-script] [--dry-run]
 
 # Options
---force    Force reinstall even if up-to-date
---clean    Clean install (remove then reinstall)
---verify   Verify installation after reinstall
-
-# Examples
-/reinstall-all-plugins
-/reinstall-all-plugins --clean --verify
+--list-only        Print the commands to run by hand
+--generate-script  Write a script to run in a terminal
+--dry-run          Show what would be done
 ```
 
 ### `/leyline:update-all-plugins`
-Update all plugins.
+Update every installed plugin from its marketplace. It takes no options.
 
 ```bash
-# Usage
-/update-all-plugins [--check] [--exclude PLUGINS]
-
-# Options
---check           Check for updates only
---exclude PLUGINS Comma-separated plugins to skip
---major           Include major version updates
-
-# Examples
 /update-all-plugins
-/update-all-plugins --check
-/update-all-plugins --exclude "experimental,beta"
 ```
 
 ---

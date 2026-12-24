@@ -56,7 +56,9 @@ def _workflow(path: Path) -> dict:
 def _trigger_paths(workflow: dict, event: str) -> list[re.Pattern[str]]:
     # PyYAML reads a bare `on:` key as the boolean True.
     triggers = workflow.get("on") or workflow[True]
-    return [_github_glob_to_regex(p) for p in triggers[event].get("paths", [])]
+    # An event with no filter runs for every path.
+    patterns = (triggers[event] or {}).get("paths", ["**"])
+    return [_github_glob_to_regex(p) for p in patterns]
 
 
 def _precommit_hooks() -> list[dict]:
@@ -154,6 +156,17 @@ def test_python39_syntax_gate_lints_every_python_hooks_dir(plugin: str) -> None:
     )
 
 
+@pytest.mark.parametrize("kind", ["scripts", "core"])
+def test_python39_syntax_gate_lints_what_hooks_import_and_users_run(kind: str) -> None:
+    steps = _workflow(PY39_WORKFLOW)["jobs"]["syntax-check"]["steps"]
+    command = next(s["run"] for s in steps if "ruff check" in str(s.get("run", "")))
+    directories = [p for p in (REPO_ROOT / "plugins").glob(f"*/{kind}") if p.is_dir()]
+    assert directories
+    for path in directories:
+        name = f"{path.relative_to(REPO_ROOT)}/"
+        assert any(fnmatch(name, target) for target in command.split()), name
+
+
 def test_python39_matrix_names_exactly_the_plugins_with_python_hooks() -> None:
     """The matrix carries a per-plugin test path, so it stays hand-kept.
 
@@ -247,8 +260,10 @@ def test_a_workflow_runs_when_a_file_it_reads_changes(
     name: str, path: str, event: str
 ) -> None:
     workflow = _workflow(WORKFLOWS / name)
-    if event not in (workflow.get("on") or workflow[True]):
-        pytest.skip(f"{name} has no {event} trigger")
+    triggers = workflow.get("on") or workflow[True]
+    if (name, event) == ("capabilities-sync.yml", "push"):
+        assert event not in triggers, "it comments on a pull request"
+        return
     assert (REPO_ROOT / path).is_file(), f"{path} moved"
     assert any(f.match(path) for f in _trigger_paths(workflow, event)), (
         f"a {event} touching {path} does not trigger {name}"

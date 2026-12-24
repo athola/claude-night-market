@@ -41,18 +41,28 @@ skill or command was removed or renamed.
     achievements in the book. The ClawHub package names did not change.
 - **Skills and tools work with other agents and models.** Claude Code
   stays the default install path, and Claude Code-only hooks are
-  labelled as extras. phantom takes `--provider openai-compatible`;
+  labelled as extras. phantom takes `--provider openai-compatible`, with
+  http and https endpoints alone and no redirects. It reads
+  `PHANTOM_API_KEY`, and `OPENAI_API_KEY` only for api.openai.com;
   hookify rules run from `scripts/hookify_check.py`; herald's and
   egregore's judges take `DOUBLE_SHOT_LATTE_JUDGE_CMD` and
   `EGREGORE_JUDGE_CMD`; egregore's watchdog relaunches the command in
   `agent.relaunch_command` or `EGREGORE_AGENT_CMD`; conjure's war room
-  fallback takes `WAR_ROOM_FALLBACK_CMD`; abstract, leyline and
-  egregore name model tiers rather than Claude models.
+  fallback takes `WAR_ROOM_FALLBACK_CMD`. A command that is set and cannot
+  be used is reported, and Claude never answers in its place. abstract,
+  leyline and egregore name model tiers rather than Claude models.
 - **Dependency refresh.** All 21 `uv.lock` files take pygments 2.21.1.
   gauntlet, pensive and phantom take anthropic 2.25, nine plugins take
   types-pyyaml 6.0.12.20261223, and the root takes hypothesis 6.177.3. No
   declared range changed. gauntlet and phantom tell mypy to skip one
   anthropic file that does not parse for Python 3.9.
+
+### Added
+
+- **hookify blocks `rm -rf` on root and the home directory**
+  (`block-root-home-delete`), on by default. It also runs through
+  `scripts/hookify_check.py`, so other agents get it. `rm -rf build`
+  passes.
 
 ### Fixed
 
@@ -63,33 +73,43 @@ skill or command was removed or renamed.
   at most 12 programs to measure a branch instead of 33, and 2 to reuse
   its cache.
 - **`/leyline:reinstall-all-plugins` keeps saved data.** It ran a plain
-  `claude plugin uninstall`, which deletes the plugin's data directory. It
-  now passes `--keep-data`.
+  `claude plugin uninstall`, which deletes the plugin's data directory and
+  options. It now keeps the data and sets the options again, and it reports
+  a plugin that could not be removed. `/leyline:update-all-plugins` no
+  longer ignores an unknown flag and updates anyway.
+- **leyline's `star_repo` says when it has starred.** Claude Code does not
+  show a message from an async hook, so the hook is now synchronous.
+- **phantom's `zoom` returns the region.** A capture of the whole screen
+  replaced it, so the model never saw the detail it asked for.
 - **Install commands that failed.** The release notes, the OpenClaw bridge
   README and `framework_detect.py` said `claude plugin install
-  athola/...`, and conjure's README installed `athola`. Each now adds the
-  marketplace and names a plugin.
-- **phantom's `--base-url` accepts http and https alone.** A `file:` URL
-  was read as a reply, and a redirect was followed with the API key.
+  athola/...`, and conjure's README installed `athola`. hookify,
+  memory-palace and spec-kit used `claude install` or `claude plugins add`.
+  Each now adds the marketplace and names a plugin, and a test rejects all
+  of these forms.
 - **abstract resolves a configured `target_repo` through GitHub** before it
   searches for an existing Discussion. A search under a renamed
   repository's old name finds nothing, so the learning was posted again.
+  When GitHub cannot answer, nothing is posted and the next session tries
+  again.
 - **imbue's scope guard measures again when the clock was set back.** It
   replayed its last result, as WSL's clock corrections made it do.
 - **The hook performance guide covers all 71 hooks.** It listed 7, with
   timeouts that had since changed. `scripts/benchmark_hooks.py` measures
   them, and a test keeps the table current.
-- **The README is an index of 159 lines, down from 321.** One table lists
+- **The README is an index of about 160 lines, down from 258.** One table lists
   every plugin with a command to start with. The network settings and the
   notes for other agents moved to the book, in "Safety, Network and Data"
   and "Using Other Agents".
 - **The README's demo is a new recording** under the new name, half as long
   and a quarter of the size.
 - **CI checks that skipped changes they should have read.** The root
-  suite now runs on every pull request. A lock-file change runs the type
-  check and the lint check. The Python 3.9 job also covers plugin scripts,
-  the marketplace migration and `hookify_check.py`. The commit hook runs a
-  plugin's tests for any of its files, not only `.py` and `.md`.
+  suite now runs on every pull request. A plugin's lock file runs the
+  type check, and the root lock file runs lint. The Python 3.9 job also
+  covers plugin scripts, the marketplace migration and
+  `hookify_check.py`. The commit hook runs a plugin's tests for any of its
+  files, not only `.py` and `.md`. The release page starts with the
+  changelog section of its version.
 
 ## [1.11.0] - 2026-12-21
 

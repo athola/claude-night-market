@@ -157,7 +157,8 @@ enabled or disabled state. A version pin carries over, but a pin from
 before the rename holds you on the old name.
 
 **To move now**, run `/leyline:migrate-marketplace`. It shows the plan
-and asks first. Without leyline, run the script yourself:
+and asks first. A fork or a mirror stays on its own address. Without
+leyline, run the script yourself:
 
 ```bash
 curl -fsSLO https://raw.githubusercontent.com/athola/night-market-flow/master/plugins/leyline/scripts/migrate_marketplace.py
@@ -179,14 +180,17 @@ Three things need you:
   `enabledPlugins` in a repository's `.claude/settings.json`, need the
   new name.
 - **A plugin installed for one project** stops the move, and the script
-  names it. Move it from that project first.
+  names it. From that project, uninstall it with
+  `claude plugin uninstall --keep-data --scope project`, then run the move
+  and install it again under the new name.
 
 The move does not run in CI, in print mode (`claude -p`) or in SDK
 sessions. If you only use those, run the script. In
 `~/.claude/plugins/data/`, each old directory name becomes a link to the
-new one, which you can delete later. The script keeps a copy of your
-plugin settings from before the move, and its log, in
-`~/.local/state/night-market-flow/`.
+new one, which you can delete later. The script keeps its log, and your
+plugin settings from before the move, in
+`~/.local/state/night-market-flow/`. The copy holds plugin names, options
+and sources, and none of your other settings.
 
 ## Recommended Plugin Sets
 

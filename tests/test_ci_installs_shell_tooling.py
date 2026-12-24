@@ -141,5 +141,5 @@ def test_ecosystem_workflow_runs_when_a_shell_or_workflow_file_changes(
     """The shell gates and this workflow guard read these files."""
     assert (REPO_ROOT / path).is_file(), f"{path} moved"
     # PyYAML reads the bare key `on` as the boolean True.
-    patterns = _ecosystem_workflow()[True][event]["paths"]
+    patterns = (_ecosystem_workflow()[True][event] or {}).get("paths", ["**"])
     assert any(_github_glob_to_regex(p).match(path) for p in patterns)

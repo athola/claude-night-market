@@ -19,9 +19,11 @@ opkg i gh@athola/night-market-flow --plugins sanctum,pensive
 openclaw skills install night-market
 ```
 
-Where a guide says to run a slash command, ask your agent to follow the
-skill of the same name. The same applies in Claude Code when the `Skill`
-tool is unavailable: read the `SKILL.md` file directly.
+Where a guide says to run a slash command, such as `/prepare-pr`, have
+your agent read the command's file and follow it:
+`plugins/<plugin>/commands/<command>.md`. The command names the skills it
+uses. Each is at `plugins/<plugin>/skills/<skill>/SKILL.md`, which also
+works in Claude Code when the `Skill` tool is unavailable.
 
 ## Parts that run without Claude Code
 
@@ -37,6 +39,7 @@ These have their own entry points and work with any agent or model:
   `WAR_ROOM_FALLBACK_CMD` names the CLI for its fallback seat.
 - **egregore:** `agent.relaunch_command` and `agent.judge_command` in
   `.egregore/config.json` name the agent the watchdog restarts and the
-  model that judges each task.
-- **herald:** `DOUBLE_SHOT_LATTE_JUDGE_CMD` picks the CLI for the
-  Stop-hook second opinion.
+  model that judges each task. Give that agent the flags it needs to
+  write files and run unattended; the egregore README has an example.
+- **herald:** `plugins/herald/scripts/notify.py` sends alerts to a GitHub
+  issue or a webhook. Its Stop-hook judge is a Claude Code extra.

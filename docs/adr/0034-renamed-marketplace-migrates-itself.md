@@ -50,8 +50,18 @@ source.
 **Each step reads the current state instead of a journal.** A run that
 was killed is finished by running it again. This was tested by killing
 the process group at 21 points, for a GitHub source and for a directory
-source. All 42 installs worked at the moment of the kill, and all 42
-finished on the next run.
+source, on 2.1.347 and again on 2.1.357. Every install worked at the
+moment of the kill, and every one finished on the next run with its
+options.
+
+**One run at a time, for each configuration directory.** An operating
+system lock is taken before the state is read, and a killed run frees it.
+A work profile and a personal profile are two installs, with two notices.
+
+**Only the upstream repository is renamed.** A fork that syncs from
+upstream gets the new marketplace name and keeps its own address. The
+script updates the old marketplace before the first change, which also
+proves that the address it carries over can be reached.
 
 **A SessionStart hook runs it, one day after saying so.** The first
 session under the old name says what will happen, how to do it now and
@@ -98,6 +108,8 @@ would push users off the old name by breaking it.
 ## Consequences
 
 - Auto-update does not carry over. The script and the hook say so.
+- The script keeps a copy of the plugin keys from the user's settings.
+  Other keys, such as `env`, can hold credentials and are left out.
 - Where links are not allowed, data is copied without its virtual
   environments, and oracle needs `/oracle:setup` again. With links,
   nothing is copied.

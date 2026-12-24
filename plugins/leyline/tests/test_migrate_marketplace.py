@@ -80,6 +80,13 @@ elif args[:2] == ["marketplace", "add"]:
     is_path = source.startswith("/")
     if OLD in known and not (is_path and source != known[OLD]["source"].get("path")):
         fail("collides with the registered marketplace")
+    declared = Path.cwd() / ".claude" / "settings.local.json"
+    stale = Path(known.get(NEW, {}).get("source", {}).get("path", "/x")).parent
+    if local:
+        declared.parent.mkdir(exist_ok=True)
+        declared.write_text("{}")
+    elif (stale / ".claude").exists():
+        fail("still declared in a local settings file")
     if NEW in state["settings"].get("extraKnownMarketplaces", {}):
         fail("its source does not match its extraKnownMarketplaces entry")
     if not local and os.environ.get("IGNORE_ADD"):

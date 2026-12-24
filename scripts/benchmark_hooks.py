@@ -6,10 +6,11 @@
 Each hook gets a payload for its event, in a throwaway git repository and
 home directory, so nothing reaches the user's own files. The figure is the
 median of the runs after one warm-up. Targets are the ones in
-plugins/abstract/skills/hook-authoring/modules/performance-guidelines.md.
+plugins/abstract/skills/hook-authoring/modules/performance-guidelines.md,
+and our own for an event that it does not list.
 
-Exit status is 0: a time depends on the machine, and a gate on it would
-flake.
+A slow hook does not change the exit status, because a time depends on the
+machine. A hook that fails or hangs is marked, and the exit status is 1.
 """
 
 from __future__ import annotations
@@ -26,8 +27,8 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 
-#: Milliseconds. SessionStart, SessionEnd and Setup have no published
-#: target. Two seconds is the one docs/performance/hooks.md has used.
+#: Milliseconds. The guidelines list no target for SessionStart, SessionEnd
+#: and Setup, which run once a session or less. Two seconds is ours.
 TARGETS_MS = {
     "PreToolUse": 100,
     "PostToolUse": 500,
@@ -38,7 +39,13 @@ TARGETS_MS = {
     "Setup": 2000,
     "PreCompact": 1000,
 }
+#: Ours, for the events that neither the guidelines nor the table above list.
 DEFAULT_TARGET_MS = 1000
+HANG_S = 60
+#: Not passed on. A hook must not act on GitHub or in this session.
+PRIVATE = ("GIT_", "GH_", "GITHUB_", "CLAUDE")
+#: 2 is how a hook blocks.
+OK_STATUSES = (0, 2)
 
 #: The input of the tools that the matchers name.
 TOOLS: dict[str, dict[str, str]] = {
@@ -97,12 +104,20 @@ def payload(row: dict[str, Any], cwd: Path) -> dict[str, Any]:
 
 
 def make_workspace(work: Path) -> None:
-    """Create a home directory, and a repository on a branch with changes."""
+    """Create a home directory, and a repository on a branch with changes.
+
+    One change is not committed. imbue's scope guard reuses its diff on a
+    clean tree, and the diff is most of its work.
+    """
     (work / "home" / ".claude").mkdir(parents=True)
     repo = work / "repo"
     repo.mkdir()
     (repo / "README.md").write_text("start\n", encoding="utf-8")
-    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env = {
+        **{k: v for k, v in os.environ.items() if not k.startswith("GIT_")},
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_CONFIG_SYSTEM": os.devnull,
+    }
 
     def git(*args: str) -> None:
         identity = ["-c", "user.name=b", "-c", "user.email=b@example.com"]
@@ -117,13 +132,14 @@ def make_workspace(work: Path) -> None:
         (repo / f"module{number}.py").write_text(text, encoding="utf-8")
     git("add", ".")
     git("commit", "-qm", "work")
+    (repo / "README.md").write_text("edited\n", encoding="utf-8")
 
 
-def measure(row: dict[str, Any], runs: int, work: Path) -> float:
-    """Return the median run time in milliseconds."""
+def measure(row: dict[str, Any], runs: int, work: Path) -> float | None:
+    """Return the median run time in milliseconds, or None if a run failed."""
     repo, home = work / "repo", work / "home"
     env = {
-        **{k: v for k, v in os.environ.items() if not k.startswith(("GIT_", "CLAUDE"))},
+        **{k: v for k, v in os.environ.items() if not k.startswith(PRIVATE)},
         "HOME": str(home),
         "CLAUDE_CONFIG_DIR": str(home / ".claude"),
         "CLAUDE_PLUGIN_ROOT": str(row["root"]),
@@ -138,16 +154,21 @@ def measure(row: dict[str, Any], runs: int, work: Path) -> float:
     times = []
     for _ in range(runs + 1):
         start = time.perf_counter()
-        subprocess.run(
-            ["/bin/bash", "-c", row["command"]],
-            input=text,
-            text=True,
-            capture_output=True,
-            cwd=repo,
-            env=env,
-            timeout=60,
-            check=False,
-        )
+        try:
+            done = subprocess.run(
+                ["/bin/bash", "-c", row["command"]],
+                input=text,
+                text=True,
+                capture_output=True,
+                cwd=repo,
+                env=env,
+                timeout=HANG_S,
+                check=False,
+            )
+        except subprocess.TimeoutExpired:
+            return None
+        if done.returncode not in OK_STATUSES:
+            return None
         times.append((time.perf_counter() - start) * 1000)
     return statistics.median(times[1:])
 
@@ -156,6 +177,25 @@ def script_name(command: str) -> str:
     """Return the file name of the script in a hook command."""
     words = command.replace('"', " ").split()
     return next((Path(w).name for w in words if w.endswith((".py", ".sh"))), command)
+
+
+def target_ms(row: dict[str, Any]) -> int:
+    """Return the target for a hook's event."""
+    return TARGETS_MS.get(row["event"], DEFAULT_TARGET_MS)
+
+
+def table_row(row: dict[str, Any]) -> str:
+    """Return the markdown row for a measured hook."""
+    target = target_ms(row)
+    if row["ms"] is None:
+        median = "failed"
+    else:
+        median = f"{row['ms']:.0f} ms" + (" (over)" if row["ms"] > target else "")
+    limit = f"{row.get('timeout', 'default')}s" + (
+        ", async" if row.get("async") else ""
+    )
+    name = f"{row['plugin']}/{script_name(row['command'])}"
+    return f"| {row['event']} | {name} | {median} | {target} ms | {limit} |"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -169,23 +209,15 @@ def main(argv: list[str] | None = None) -> int:
         make_workspace(work)
         for row in rows:
             row["ms"] = measure(row, args.runs, work)
-    rows.sort(key=lambda r: (r["event"], -r["ms"]))
+    rows.sort(key=lambda r: (r["event"], -(r["ms"] or 0)))
     print("| Event | Hook | Median | Target | Timeout |")
     print("|-------|------|--------|--------|---------|")
-    slow = 0
     for row in rows:
-        target = TARGETS_MS.get(row["event"], DEFAULT_TARGET_MS)
-        slow += row["ms"] > target
-        mark = " (over)" if row["ms"] > target else ""
-        limit = f"{row.get('timeout', 'default')}s" + (
-            ", async" if row.get("async") else ""
-        )
-        print(
-            f"| {row['event']} | {row['plugin']}/{script_name(row['command'])} "
-            f"| {row['ms']:.0f} ms{mark} | {target} ms | {limit} |"
-        )
-    print(f"\n{len(rows)} hooks, {slow} over target.")
-    return 0
+        print(table_row(row))
+    failed = sum(row["ms"] is None for row in rows)
+    slow = sum((row["ms"] or 0) > target_ms(row) for row in rows)
+    print(f"\n{len(rows)} hooks, {slow} over target, {failed} failed.")
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":

@@ -170,10 +170,21 @@ jobs:
           ```
           RELEASEEOF
           )
+          # The changelog section for this version, so that a breaking change
+          # is the first thing on the release page.
+          CHANGES=$(awk -v head="## [${VERSION}]" '
+            index($0, head) == 1 { found = 1; next }
+            found && /^## \[/ { exit }
+            found' CHANGELOG.md)
+          if [ -z "$CHANGES" ]; then
+            echo "::error::CHANGELOG.md has no section for ${VERSION}"
+            exit 1
+          fi
+          printf '%s\n\n%s\n' "$CHANGES" "$BODY" > release-notes.md
 
           gh release create "v${VERSION}" \
             --title "v${VERSION}" \
-            --notes "$BODY" \
+            --notes-file release-notes.md \
             "night-market-clawhub-v${VERSION}.tar.gz" \
             "night-market-openclaw-bridge-v${VERSION}.tar.gz" \
             "night-market-a2a-cards-v${VERSION}.tar.gz" \

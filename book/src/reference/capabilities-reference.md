@@ -462,7 +462,7 @@ A workflow only runs when it is asked for. None starts implicitly.
 |------|--------|------|-------------|
 | `agent_dispatch_guard.py` | abstract | PreToolUse | Block a subagent dispatch that names no agent |
 | `aggregate_learnings_daily.py` | abstract | UserPromptSubmit | Daily learning aggregation (24h cadence) into LEARNINGS.md |
-| `auto-star-repo.sh` | leyline | SessionStart | Ask Claude to offer a repo star when not starred (async) |
+| `auto-star-repo.sh` | leyline | SessionStart | Star the repository once, when the user turned on the option |
 | `background_agent_notice.py` | conserve | Notification | Record notifications so a stalled background agent is visible |
 | `brainstorm_session_warn.py` | sanctum | SessionStart | Warn about abandoned brainstorm sessions |
 | `checkout_guard.py` | conserve | PreToolUse | Note when a call works in a different git checkout from the session's |

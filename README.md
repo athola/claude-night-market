@@ -53,9 +53,10 @@ Claude Code.
 
 > ⚠️ Plugins run inside your agent session. They can read and edit your
 > repo, run shell commands and call external services. **Review any plugin
-> before you install it.** Two features contact other services by default:
-> `imbue` looks up unfamiliar package names before an install, and
-> `conjure` sends delegated prompts to the model CLIs you have set up.
+> before you install it.** Three features contact other services by default:
+> `imbue` looks up unfamiliar package names before an install, `conjure`
+> sends delegated prompts to the model CLIs you have set up, and `leyline`
+> moves an install made under the old name.
 > [Safety, network and data][safety] lists each one and how to turn it off.
 
 ## A feature, start to finish
@@ -71,7 +72,8 @@ one as above.
 5. `/fix-pr` answers review comments, and `/catchup` rebuilds your context
    after a break.
 
-In another agent, ask for the skill of the same name. The
+In another agent, have it follow the command's file, such as
+`plugins/sanctum/commands/prepare-pr.md`. The
 [Common Workflows Guide][workflows] walks through each step.
 
 ## What's Inside
@@ -96,7 +98,7 @@ comes with it.
 |  | [`parseltongue`](book/src/plugins/parseltongue.md) | Python tests, async, performance and packaging | `/analyze-tests` |
 |  | [`minister`](book/src/plugins/minister.md) | GitHub issues and delivery metrics | `/create-issue` |
 |  | [`scribe`](book/src/plugins/scribe.md) | Writes and cleans up docs, and finds AI-sounding prose | `/doc-polish` |
-|  | [`tome`](book/src/plugins/tome.md) | Research across code, forums, papers and the web | `Skill(tome:research)` |
+|  | [`tome`](book/src/plugins/tome.md) | Research across code, forums, papers and the web | `/tome:research-session` |
 |  | [`memory-palace`](book/src/plugins/memory-palace.md) | Stores and finds what you learned | `/palace` |
 |  | [`gauntlet`](book/src/plugins/gauntlet.md) | Quizzes you on a codebase until you know it | `/gauntlet` |
 |  | [`cartograph`](book/src/plugins/cartograph.md) | Diagrams of a codebase | `/visualize` |

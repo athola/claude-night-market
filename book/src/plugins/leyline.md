@@ -197,7 +197,7 @@ the options when the plugin is enabled and lists them in `/config`.
 - `discussions_context`: `fetch-recent-discussions.sh` queries the 5 most
   recent "Decisions" discussions and injects a summary (<600 tokens) so
   that new sessions can discover prior deliberations.
-- `star_repo`: the async `auto-star-repo.sh` stars the repository once and
+- `star_repo`: `auto-star-repo.sh` stars the repository once and
   tells the user. A marker stops every later run, it never unstars, and it
   fails silently if no auth method is available.
 

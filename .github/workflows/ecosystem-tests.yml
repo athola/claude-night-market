@@ -13,15 +13,11 @@ name: Ecosystem Tests (root tests/ suite)
 # The suite is cross-cutting by nature: a skill added to any plugin is a new
 # parametrized case here.
 #
-# The filter below must stay at least as wide as what the gates read, and
-# `tests/unit/test_project_rename.py` reads every tracked file. So it matches
-# everything. Earlier versions listed directories and missed some each time:
-# 547 skill modules and project rules once, and later README.md, docs/, book/
-# and the plugin manifests. Too narrow a filter does not fail, it reports
+# There is no path filter, because `tests/unit/test_project_rename.py` reads
+# every tracked file. Earlier versions listed directories and missed some each
+# time: 547 skill modules and project rules once, and later README.md, docs/,
+# book/ and the plugin manifests. Too narrow a filter does not fail, it reports
 # green by not running.
-#
-# `tests/test_ci_covers_ecosystem_gates.py` derives both sides from their
-# sources and fails if they drift apart again.
 #
 # `**/*.sh`, `scripts/**` and `plugins/*/scripts/**` are here for the
 # shellcheck and shfmt gates, and `.github/workflows/**` for the guards that
@@ -30,9 +26,7 @@ name: Ecosystem Tests (root tests/ suite)
 on:
   push:
     branches: [main, master]
-    paths: ["**"]
   pull_request:
-    paths: ["**"]
   workflow_dispatch:
 
 concurrency:

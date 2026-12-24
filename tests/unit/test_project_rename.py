@@ -37,6 +37,7 @@ KEPT = {
     "book/src/getting-started/installation.md": "tells an existing user how to move",
     "book/src/plugins/leyline.md": "tells an existing user how to move",
     "book/src/reference/capabilities-commands-extended.md": "documents the move",
+    "book/src/reference/safety-and-network.md": "documents the move",
     "docs/adr/0034-renamed-marketplace-migrates-itself.md": "decides the move",
     "plugins/leyline/README.md": "documents the move",
     "plugins/leyline/commands/migrate-marketplace.md": "moves an install",
@@ -110,10 +111,26 @@ def test_every_exception_is_still_needed() -> None:
     assert not unused, f"remove these from KEPT: {unused}"
 
 
-def test_an_install_command_names_a_plugin_and_not_the_repository() -> None:
-    """``claude plugin install athola/...`` fails: a plugin is not a repository."""
-    wrong = _files_with(r"plugin install (athola/|athola@)")
-    assert wrong <= {"tests/unit/test_project_rename.py"}
+@pytest.mark.parametrize(
+    ("pattern", "why"),
+    [
+        (r"plugin install (athola/|athola@)", "a plugin is not a repository"),
+        (r"claude install [a-z./-]+", "this installs a version of Claude Code"),
+        (r"claude plugins? add ", "there is no such command"),
+        (rf"plugin install [a-z-]+@{OLD}", "a new user gets the new name"),
+        (rf"marketplace add athola/{OLD}", "a new user gets the new name"),
+    ],
+)
+def test_no_document_gives_an_install_command_that_fails(
+    pattern: str, why: str
+) -> None:
+    """The exceptions in ``KEPT`` cover a mention, not an instruction."""
+    history = {name for name, reason in KEPT.items() if reason == "history"}
+    tests = {
+        n for n in _files_with(pattern) if "/tests/" in n or n.startswith("tests/")
+    }
+    wrong = sorted(_files_with(pattern) - history - tests)
+    assert not wrong, f"{why}: {wrong}"
 
 
 def test_every_install_id_in_the_docs_names_a_shipped_plugin() -> None:

@@ -665,7 +665,7 @@ Logs skill executions for metrics.
 ## Leyline Hooks
 
 ### `auto-star-repo.sh`
-**Type**: SessionStart (async)
+**Type**: SessionStart
 
 Off unless the user turns on leyline's `star_repo` plugin option, which
 Claude Code exports to the hook as `CLAUDE_PLUGIN_OPTION_STAR_REPO`. With it
@@ -683,7 +683,7 @@ and hooks.
 
 ### `fetch-recent-discussions.sh`
 **Type**: SessionStart
-**Timeout**: 3 seconds
+**Timeout**: 8 seconds
 
 Off unless the user turns on leyline's `discussions_context` plugin option
 (`CLAUDE_PLUGIN_OPTION_DISCUSSIONS_CONTEXT`). With it on, queries the 5 most

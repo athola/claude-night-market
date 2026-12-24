@@ -79,6 +79,14 @@ def test_version_badge_matches_the_shipped_plugin_manifests() -> None:
     assert match.group(1) == _actual_version()
 
 
+def test_the_openclaw_bridge_has_the_shipped_version() -> None:
+    """It said 1.7.1 and 142 skills while 2.0.0 shipped 202."""
+    bridge = REPO_ROOT / "bridge" / "openclaw" / "openclaw.plugin.json"
+    manifest = json.loads(bridge.read_text(encoding="utf-8"))
+    assert manifest["version"] == _actual_version()
+    assert not re.search(r"\d+ curated skills", manifest["description"])
+
+
 def test_plugin_badge_matches_the_plugin_directories() -> None:
     """GIVEN the plugins the repository ships.
 

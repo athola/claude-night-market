@@ -1,6 +1,6 @@
 # Night Market Flow for OpenClaw
 
-142 curated skills from the [Night Market Flow][nm] ecosystem,
+Curated skills from the [Night Market Flow][nm] ecosystem,
 packaged for OpenClaw and NemoClaw users.
 
 [nm]: https://github.com/athola/night-market-flow
