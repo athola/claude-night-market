@@ -24,7 +24,6 @@ from scripts.delegation_services import (
     refused_credential_output,
 )
 from scripts.war_room import experts as _experts_mod
-from scripts.war_room.config import CLAUDE_HAIKU
 from scripts.war_room.delphi import (
     compute_convergence,
     convene_delphi,
@@ -34,6 +33,7 @@ from scripts.war_room.experts import (
     EXPERT_CONFIGS,
     _haiku_fallback_notices,
     clear_availability_cache,
+    fallback_label,
     fallback_model,
     get_expert_command,
     get_fallback_notice,
@@ -272,12 +272,11 @@ class WarRoomOrchestrator:
         else:
             # Fall back to Claude Haiku, or to WAR_ROOM_FALLBACK_CMD's model.
             actual_model = fallback_model()
-            label = "Haiku" if actual_model == CLAUDE_HAIKU else actual_model
             reason = unavailable_reason(expert)
             because = f" ({reason})" if reason else ""
             notice = (
                 f"{expert.role} ({expert.model}) unavailable{because}, "
-                f"using {label} as fallback"
+                f"using {fallback_label()} as fallback"
             )
             if notice not in _haiku_fallback_notices:
                 _haiku_fallback_notices.append(notice)
@@ -318,6 +317,9 @@ class WarRoomOrchestrator:
         try:
             proc = await asyncio.create_subprocess_exec(
                 *cmd,
+                # The prompt is in argv. A CLI such as llm also reads stdin
+                # when it is not a terminal, and an open pipe never ends.
+                stdin=asyncio.subprocess.DEVNULL,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 env=inherited_environment(service) if service is not None else None,
@@ -357,7 +359,7 @@ class WarRoomOrchestrator:
             return ExpertFailureNote(f"[{label} error: {e}]")
 
     async def _invoke_haiku_fallback(self, expert: Any, prompt: str) -> str:
-        """Invoke Haiku as fallback for unavailable external expert.
+        """Invoke the fallback model for an unavailable external expert.
 
         Prefixes prompt with role context to maintain expert perspective.
         """
@@ -366,16 +368,17 @@ class WarRoomOrchestrator:
             f"Your expertise: {expert.description}\n\n"
         )
         full_prompt = role_prefix + prompt
+        label = f"{expert.role} ({fallback_label()} fallback)"
 
         try:
             cmd = get_haiku_command()
         except FileNotFoundError as e:
-            return ExpertFailureNote(f"[{expert.role} (Haiku fallback) error: {e}]")
+            return ExpertFailureNote(f"[{label} error: {e}]")
         cmd.append(full_prompt)
         return await self._run_subprocess(
             cmd,
-            f"{expert.role} (Haiku fallback)",
-            f"[{expert.role} fallback failed: fallback CLI not found]",
+            label,
+            f"[{label} failed: CLI not found]",
         )
 
     async def _invoke_external(self, expert: Any, prompt: str) -> str:

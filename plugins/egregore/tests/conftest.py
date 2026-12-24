@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -13,6 +14,18 @@ import pytest
 # collection time, before any test module in this directory is imported.
 HOOKS_DIR = Path(__file__).resolve().parent.parent / "hooks"
 sys.path.insert(0, str(HOOKS_DIR))
+
+
+@pytest.fixture(autouse=True)
+def _no_inherited_settings(monkeypatch):
+    """Clear the developer's own egregore settings for every test.
+
+    An exported ``EGREGORE_AGENT_CMD`` reaches the watchdog through
+    ``os.environ``, and a tick then starts that agent for real.
+    """
+    for name in list(os.environ):
+        if name.startswith("EGREGORE_") or name == "HERALD_NOTIFY_PATH":
+            monkeypatch.delenv(name)
 
 
 @pytest.fixture

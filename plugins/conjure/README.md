@@ -175,7 +175,9 @@ cannot be reached is reported as unavailable, never filled, unless
 the `claude` CLI, unless `WAR_ROOM_FALLBACK_CMD` names another model
 CLI, such as `llm -m gpt-4o-mini` or `ollama run llama3.2`; the prompt
 is appended as its last argument. `WAR_ROOM_FALLBACK_MODEL` names that
-model for the audit record.
+model for the audit record; without it the record holds the whole
+command line. A `WAR_ROOM_FALLBACK_CMD` that cannot be used is reported
+as that seat's failure, and Haiku does not answer in its place.
 
 ```bash
 # Seats for a mode, and whether each can answer (no model call)

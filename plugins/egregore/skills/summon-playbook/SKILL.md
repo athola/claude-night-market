@@ -48,11 +48,24 @@ Each pipeline step delegates to an existing skill via
 Summon only manages state transitions, retries, and budget
 guards.
 
-Under an agent other than Claude Code, read each
-`Skill(plugin:name)` as the file
-`plugins/<plugin>/skills/<name>/SKILL.md`, and set
+Under an agent other than Claude Code, set
 `CLAUDE_PLUGIN_ROOT` to the egregore plugin directory before
-running the commands below. Claude Code sets it for you.
+running the commands below. That is the directory two levels
+above the one holding this file. Claude Code sets it for you.
+
+Such an agent also has no `Skill()` loader, so read each
+`plugin:name` here and in the other skills as a file. The
+plugin is at `${CLAUDE_PLUGIN_ROOT}/../<plugin>` in a checkout
+and at `${CLAUDE_PLUGIN_ROOT}/../../<plugin>/<version>` when
+installed. Inside it, read the first of these that exists:
+
+1. `skills/<name>/SKILL.md`
+2. `skills/<name>-playbook/SKILL.md`
+3. `commands/<name>.md`
+
+For example, `pensive:unified-review` is a Claude Code
+workflow, and its steps are in the `unified-review-playbook`
+skill.
 
 ## When To Use
 

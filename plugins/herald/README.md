@@ -96,7 +96,7 @@ rather than re-tripping the limit.
 | `DOUBLE_SHOT_LATTE_MAX_CONTINUATIONS` | `10` | Consecutive auto-continue cycles allowed before a check-in. A non-positive-integer value falls back to the default. |
 | `DOUBLE_SHOT_LATTE_LLM` | unset | Set to `1` to consult an LLM as a tiebreaker on ambiguous turns. |
 | `DOUBLE_SHOT_LATTE_MODEL` | `haiku` | Model used for the optional LLM tiebreaker when it runs through the `claude` CLI. |
-| `DOUBLE_SHOT_LATTE_JUDGE_CMD` | unset | Another command for the tiebreaker, such as `llm -m gpt-4o-mini` or `ollama run llama3.2`. It reads the prompt on stdin and prints `{"should_continue": ..., "reasoning": ...}`; prose around the object is ignored. |
+| `DOUBLE_SHOT_LATTE_JUDGE_CMD` | unset | Another command for the tiebreaker, such as `llm -m gpt-4o-mini` or `ollama run llama3.2`. It reads the prompt on stdin and prints `{"should_continue": true, "reasoning": "..."}`, alone or as the last line or closing fenced block of its reply. A command that is set but cannot be used is reported on stderr and never replaced by `claude`. |
 
 The judge is pure Python standard library and needs no `jq`,
 `claude` CLI, or `/tmp`, so it behaves the same on Linux, macOS,

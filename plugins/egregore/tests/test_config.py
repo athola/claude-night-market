@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
 from config import (
     AgentConfig,
     AlertsConfig,
@@ -234,3 +235,39 @@ def test_agent_commands_round_trip(tmp_path: Path) -> None:
 def test_agent_defaults_to_empty(tmp_path: Path) -> None:
     """No agent section means the Claude Code defaults."""
     assert load_config(tmp_path / "missing.json").agent.relaunch_command == []
+
+
+@pytest.mark.parametrize(
+    "agent",
+    [
+        "myagent",
+        ["myagent"],
+        {"judge_command": "llm -m local"},
+        {"judge_command": ["llm", 3]},
+        {"judge_command": [""]},
+        {"judge_command": False},
+        {"relaunch_command": {"cmd": "x"}},
+    ],
+)
+def test_an_agent_command_that_is_not_a_list_of_strings_is_refused(
+    tmp_path: Path, agent: object
+) -> None:
+    """A string would become a list of letters, each one an argv word."""
+    path = tmp_path / "config.json"
+    path.write_text(json.dumps({"agent": agent}))
+    with pytest.raises(ValueError, match="agent"):
+        load_config(path)
+
+
+@pytest.mark.parametrize("agent", [None, {}, {"judge_command": None}])
+def test_a_null_agent_setting_is_unset(tmp_path: Path, agent: object) -> None:
+    path = tmp_path / "config.json"
+    path.write_text(json.dumps({"agent": agent}))
+    assert load_config(path).agent == AgentConfig()
+
+
+def test_a_config_that_is_not_an_object_is_refused(tmp_path: Path) -> None:
+    path = tmp_path / "config.json"
+    path.write_text("[]")
+    with pytest.raises(ValueError, match="JSON object"):
+        load_config(path)

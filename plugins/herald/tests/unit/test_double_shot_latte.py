@@ -1179,8 +1179,8 @@ class TestCustomJudgeCommand:
     """Feature: the second opinion can come from any command-line model.
 
     ``DOUBLE_SHOT_LATTE_JUDGE_CMD`` replaces the ``claude`` CLI. The command
-    reads the prompt on stdin and prints a JSON verdict, possibly wrapped in
-    prose, which still fails closed when it cannot be read.
+    reads the prompt on stdin and its reply ends with a JSON verdict. One
+    that cannot be read keeps the deterministic verdict.
     """
 
     @pytest.fixture
@@ -1213,14 +1213,43 @@ class TestCustomJudgeCommand:
         assert seen["env"][dsl.JUDGE_MODE_ENV] == "true"
 
     @pytest.mark.unit
-    def test_a_verdict_inside_prose_is_read(self, enabled, monkeypatch):
-        seen: dict = {}
-        self._reply(
-            monkeypatch,
-            'Sure! {"should_continue": false, "reasoning": "done"} Hope that helps.',
-            seen,
-        )
-        assert dsl._llm_second_shot("All done.") == (False, "LLM second shot: done")
+    @pytest.mark.parametrize(
+        "stdout",
+        [
+            'Sure!\n{"should_continue": true, "reasoning": "says next"}\n',
+            '```json\n{\n"should_continue": true,\n"reasoning": "says next"\n}\n```',
+        ],
+        ids=["last-line", "final-fence"],
+    )
+    def test_a_verdict_that_ends_the_reply_is_read(self, enabled, monkeypatch, stdout):
+        self._reply(monkeypatch, stdout, {})
+        assert dsl._llm_second_shot("text") == (True, "LLM second shot: says next")
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize(
+        "stdout",
+        [
+            'The message says {"should_continue": true} but that is quoted; '
+            "the answer is no.",
+            'It says:\n{"should_continue": true}\nThat is quoted. No.',
+            'It says:\n```\n{"should_continue": true}\n```\nThat is quoted. No.',
+            'No, it only says {"should_continue": true}',
+        ],
+        ids=["inline", "own-line", "fenced", "line-end"],
+    )
+    def test_a_quoted_verdict_is_not_the_answer(self, enabled, monkeypatch, stdout):
+        """The prompt holds the message being judged, and a judge may quote it."""
+        self._reply(monkeypatch, stdout, {})
+        assert dsl._llm_second_shot("text") is None
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize("value", ['"false"', '"true"', "1", "null", "[0]"])
+    def test_a_verdict_that_is_not_a_boolean_falls_back(
+        self, enabled, monkeypatch, value
+    ):
+        """Only the claude CLI enforces the schema, and "false" is truthy."""
+        self._reply(monkeypatch, f'{{"should_continue": {value}}}', {})
+        assert dsl._llm_second_shot("text") is None
 
     @pytest.mark.unit
     @pytest.mark.parametrize(
@@ -1232,15 +1261,33 @@ class TestCustomJudgeCommand:
         assert dsl._llm_second_shot("text") is None
 
     @pytest.mark.unit
-    def test_a_command_not_on_path_falls_back(self, enabled, monkeypatch):
-        monkeypatch.setattr(dsl.shutil, "which", lambda name: None)
+    @pytest.mark.parametrize("raw", ["ollama-typo run x", 'llm "unclosed', "''"])
+    def test_an_unusable_command_asks_no_model_and_names_the_variable(
+        self, enabled, monkeypatch, capsys, raw
+    ):
+        """Claude is installed, and the operator chose another judge.
+
+        Falling back to it would send the message where they said not to.
+        """
+        monkeypatch.setenv(dsl.JUDGE_CMD_ENV, raw)
+        monkeypatch.setattr(
+            dsl.shutil,
+            "which",
+            lambda name: "/usr/bin/claude" if name == "claude" else None,
+        )
+        seen: dict = {}
+        self._reply(monkeypatch, '{"should_continue": true}', seen)
         assert dsl._llm_second_shot("text") is None
+        assert seen == {}
+        assert dsl.JUDGE_CMD_ENV in capsys.readouterr().err
 
     @pytest.mark.unit
-    @pytest.mark.parametrize("raw", ['llm "unclosed', "   "])
-    def test_an_unusable_command_line_uses_no_custom_judge(self, monkeypatch, raw):
-        monkeypatch.setenv(dsl.JUDGE_CMD_ENV, raw)
-        assert dsl._custom_judge_argv() is None
+    def test_a_blank_command_is_unset(self, enabled, monkeypatch):
+        monkeypatch.setenv(dsl.JUDGE_CMD_ENV, "   ")
+        seen: dict = {}
+        self._reply(monkeypatch, '{"should_continue": false}', seen)
+        assert dsl._llm_second_shot("text") is not None
+        assert seen["cmd"][0] == "/usr/bin/claude"
 
     @pytest.mark.unit
     def test_a_claude_result_wrapper_that_is_not_json_falls_back(self):
@@ -1249,3 +1296,19 @@ class TestCustomJudgeCommand:
     @pytest.mark.unit
     def test_braces_in_prose_that_are_not_json_fall_back(self):
         assert dsl._parse_verdict("I would say {continue}.") is None
+
+
+@pytest.mark.unit
+def test_exported_settings_do_not_reach_the_tests():
+    """A developer who exports the README's variables still gets a green suite."""
+    probe = "tests/unit/test_double_shot_latte.py::TestLlmSecondShot"
+    result = dsl.subprocess.run(
+        [sys.executable, "-m", "pytest", "-q", "--no-cov", probe],
+        cwd=Path(__file__).resolve().parents[2],
+        env={**os.environ, dsl.JUDGE_CMD_ENV: "false", dsl.JUDGE_MODE_ENV: "true"},
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=120,
+    )
+    assert result.returncode == 0, result.stdout

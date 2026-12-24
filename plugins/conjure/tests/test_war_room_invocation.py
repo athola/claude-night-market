@@ -10,6 +10,9 @@ Tests expert invocation:
 from __future__ import annotations
 
 import asyncio
+import os
+import subprocess
+import sys
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
@@ -664,10 +667,73 @@ class TestFallbackWithoutClaude:
         monkeypatch.delenv(experts.FALLBACK_CMD_ENV, raising=False)
         assert experts.fallback_model() == experts.CLAUDE_HAIKU
 
-    def test_a_command_without_a_model_name_is_labelled_fallback(
+    def test_a_command_without_a_model_name_is_recorded_as_itself(
         self, monkeypatch
     ) -> None:
-        """A command with no model name is recorded as fallback."""
-        monkeypatch.setenv(experts.FALLBACK_CMD_ENV, "llm")
-        monkeypatch.delenv(experts.FALLBACK_MODEL_ENV, raising=False)
-        assert experts.fallback_model() == "fallback"
+        """The record says what answered, not that something did."""
+        monkeypatch.setenv(experts.FALLBACK_CMD_ENV, " ollama run llama3.2 ")
+        assert experts.fallback_model() == "ollama run llama3.2"
+
+    async def test_the_fallback_model_is_recorded_as_the_author(
+        self, tmp_path: Path, monkeypatch
+    ) -> None:
+        """Crediting Haiku with another model's answer falsifies the record."""
+        monkeypatch.setenv(experts.FALLBACK_CMD_ENV, "echo -n")
+        monkeypatch.setenv(experts.FALLBACK_MODEL_ENV, "small-model")
+        clear_availability_cache()
+        orchestrator = WarRoomOrchestrator(strategeion_path=tmp_path)
+        session = WarRoomSession(session_id="custom", problem_statement="x")
+        with patch(
+            "scripts.war_room.experts.check_expert_availability",
+            new=AsyncMock(return_value=False),
+        ):
+            result = await orchestrator._invoke_expert("scout", "p", session, "intel")
+
+        assert result is not None and "acting as the Scout" in result
+        (node,) = session.merkle_dag.nodes.values()
+        assert node.expert_model == "small-model"
+        assert "using small-model as fallback" in get_fallback_notice()
+
+    @pytest.mark.parametrize("command", ["false", "nosuch-cli-12345", 'x "unclosed'])
+    async def test_a_failure_note_names_the_fallback_that_failed(
+        self, tmp_path: Path, monkeypatch, command: str
+    ) -> None:
+        """A note saying Haiku sends the reader to the wrong CLI."""
+        monkeypatch.setenv(experts.FALLBACK_CMD_ENV, command)
+        monkeypatch.setenv(experts.FALLBACK_MODEL_ENV, "small-model")
+        orchestrator = WarRoomOrchestrator(strategeion_path=tmp_path)
+        note = await orchestrator._invoke_haiku_fallback(EXPERT_CONFIGS["scout"], "p")
+        assert isinstance(note, ExpertFailureNote)
+        assert "small-model fallback" in note
+        assert "Haiku" not in note
+
+
+async def test_an_expert_cli_does_not_inherit_an_open_stdin(tmp_path: Path) -> None:
+    """``llm`` reads stdin when it is not a terminal, and a pipe may never close."""
+    orchestrator = WarRoomOrchestrator(strategeion_path=tmp_path)
+    read_end, write_end = os.pipe()
+    saved = os.dup(0)
+    os.dup2(read_end, 0)
+    try:
+        with patch("scripts.war_room.orchestrator._SUBPROCESS_TIMEOUT_SECONDS", 5):
+            result = await orchestrator._run_subprocess(["cat"], "x", "missing")
+    finally:
+        os.dup2(saved, 0)
+        for fd in (saved, read_end, write_end):
+            os.close(fd)
+    assert result == ""
+
+
+def test_exported_settings_do_not_reach_the_tests() -> None:
+    """A developer who exports the README's variables still gets a green suite."""
+    probe = f"{__file__}::TestHaikuFallback"
+    result = subprocess.run(
+        [sys.executable, "-m", "pytest", "-q", "--no-cov", probe],
+        cwd=Path(__file__).resolve().parents[1],
+        env={**os.environ, experts.FALLBACK_CMD_ENV: "false"},
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=120,
+    )
+    assert result.returncode == 0, result.stdout

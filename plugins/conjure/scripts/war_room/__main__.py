@@ -20,8 +20,8 @@ every time. This module exposes those parts:
   deliberation mode it routes to
 
 An unavailable seat is reported, not filled. The playbook says a panel
-that could not reach external models is not a panel, so the Haiku
-fallback the orchestrator uses runs only under ``--allow-haiku-fallback``
+that could not reach external models is not a panel, so the fallback
+model the orchestrator uses runs only under ``--allow-haiku-fallback``
 and every answer it produces is labeled with the model that gave it.
 """
 
@@ -244,7 +244,11 @@ def build_parser() -> argparse.ArgumentParser:
     consult.add_argument(
         "--allow-haiku-fallback",
         action="store_true",
-        help="answer unavailable seats with Claude Haiku, labeled as such",
+        # argparse expands "%" in help text.
+        help=(
+            f"answer unavailable seats with {_experts.fallback_model()}, "
+            "labeled as such"
+        ).replace("%", "%%"),
     )
     consult.set_defaults(func=_cmd_consult)
 

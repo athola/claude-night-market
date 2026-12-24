@@ -6,13 +6,13 @@ dead process, and only the watchdog wrote that file. An interactive
 started a second session on the same manifest. The SessionStart hook now
 records the session that will resume the pipeline.
 
-This runs from a Claude Code hook, so it looks for claude. The watchdog
-also accepts a configured agent by name (``names_agent``), but only a
-Claude Code session records its own pid this way.
+This runs from a Claude Code hook, so it looks for claude and writes the
+bare pid. The watchdog adds a second line, the start mark, for the agent
+it launched, which may have any name.
 
-``names_claude`` mirrors the function of the same name in
-``watchdog.sh``. The watchdog accepts a recorded pid only by that rule,
-so the two must agree or a pid written here is discarded there.
+``names_claude`` and ``start_mark`` mirror the functions of the same name
+in ``watchdog.sh``. The watchdog accepts a recorded pid only by those
+rules, so the two must agree or a pid written here is discarded there.
 
 IMPORTANT: Must use Python 3.9 compatible syntax.
 """
@@ -22,6 +22,7 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 from typing import Callable
 
@@ -60,6 +61,36 @@ def ps_probe(pid: int) -> ProcessInfo | None:
         return None
 
 
+def start_mark(pid: int) -> str:
+    """Return the watchdog's mark for when ``pid`` started, or "" if gone.
+
+    Linux counts clock ticks since boot; elsewhere ps prints the start time.
+    """
+    if sys.platform.startswith("linux"):
+        try:
+            stat = Path(f"/proc/{pid}/stat").read_text(errors="replace")
+            boot = Path("/proc/sys/kernel/random/boot_id").read_text().strip()
+        except OSError:
+            return ""
+        # Field 22, counted from the ")" that closes the command name.
+        return f"{boot} {stat.rpartition(') ')[2].split()[19]}"
+    ps = shutil.which("ps")
+    if ps is None:
+        return ""
+    try:
+        completed = subprocess.run(
+            [ps, "-p", str(pid), "-o", "lstart="],
+            capture_output=True,
+            text=True,
+            timeout=1,
+            check=False,
+            env={**os.environ, "TZ": "UTC", "LC_ALL": "C"},
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    return completed.stdout.strip()
+
+
 def names_claude(word: str) -> bool:
     """Report whether a program word is claude.
 
@@ -96,18 +127,29 @@ def find_claude_ancestor(
     return None
 
 
-def record_session_pid(pidfile: Path) -> None:
-    """Write this session's claude pid unless a live session owns the file.
+def _owned_by_live_session(pidfile: Path) -> bool:
+    """Apply the watchdog's test to the recorded session.
 
-    A recorded pid counts only while it names a claude process. After a
-    reboot it can name anything, and the watchdog discards it by that rule.
+    A pid with a start mark counts while the mark still matches. A bare pid
+    counts only while it names a claude process. After a reboot either can
+    name anything, and the watchdog discards it by the same rule.
     """
     try:
-        recorded = int(pidfile.read_text().strip())
+        recorded, _, mark = pidfile.read_text().strip().partition("\n")
+        pid = int(recorded)
     except (OSError, ValueError):
-        recorded = 0
-    owner = ps_probe(recorded) if recorded > 0 else None
-    if owner is not None and is_claude(*owner[1:]):
+        return False
+    if pid <= 0:
+        return False
+    if mark:
+        return start_mark(pid) == mark.strip()
+    owner = ps_probe(pid)
+    return owner is not None and is_claude(*owner[1:])
+
+
+def record_session_pid(pidfile: Path) -> None:
+    """Write this session's claude pid unless a live session owns the file."""
+    if _owned_by_live_session(pidfile):
         return
     session = find_claude_ancestor(os.getppid())
     if session is None:

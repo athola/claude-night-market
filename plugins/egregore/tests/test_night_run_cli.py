@@ -8,7 +8,9 @@ does not admit.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+import subprocess
+import sys
+from pathlib import Path
 
 import handoff_gate
 import night_run
@@ -16,9 +18,6 @@ import pytest
 
 from tests.test_handoff_gate import _DROP, _handoff_doc, write_item
 from tests.test_night_run import FakeRunner
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 def _scripted(**_: object) -> tuple[str, str, str]:
@@ -114,7 +113,6 @@ def test_the_judge_comes_from_the_environment_then_config(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """EGREGORE_JUDGE_CMD wins; config.json is next; else the claude CLI."""
-    monkeypatch.delenv("EGREGORE_JUDGE_CMD", raising=False)
     assert night_run._configured_judge(tmp_path) is None
     (tmp_path / ".egregore").mkdir()
     (tmp_path / ".egregore" / "config.json").write_text(
@@ -123,3 +121,72 @@ def test_the_judge_comes_from_the_environment_then_config(
     assert night_run._configured_judge(tmp_path) == ["llm", "-m", "local"]
     monkeypatch.setenv("EGREGORE_JUDGE_CMD", "other-judge")
     assert night_run._configured_judge(tmp_path) == ["other-judge"]
+
+
+def _walk_with_the_configured_judge(tmp_path: Path) -> tuple[FakeRunner, str]:
+    """Walk one item with no babysitter injected. Returns the runner and proof."""
+    item = write_item(tmp_path)
+    runner = FakeRunner({"uv run pytest": (1, "1 failed")})
+    night_run.main(
+        ["--item-dir", str(item), "--root", str(tmp_path)],
+        runner=runner,
+    )
+    return runner, (item / "proof.md").read_text()
+
+
+def _judge_calls(runner: FakeRunner) -> list[list[str]]:
+    return [argv for argv in runner.argv if "You are verifying one task" in argv[-1]]
+
+
+def test_the_configured_judge_is_the_one_the_walk_calls(tmp_path: Path) -> None:
+    (tmp_path / ".egregore").mkdir()
+    (tmp_path / ".egregore" / "config.json").write_text(
+        '{"agent": {"judge_command": ["llm", "-m", "local"]}}'
+    )
+    runner, _ = _walk_with_the_configured_judge(tmp_path)
+    calls = _judge_calls(runner)
+    assert calls
+    assert all(argv[:-1] == ["llm", "-m", "local"] for argv in calls)
+
+
+@pytest.mark.parametrize(
+    ("config", "env", "named"),
+    [
+        ("{not json", None, "config.json"),
+        ('{"agent": {"judge_command": "llm -m local"}}', None, "judge_command"),
+        ("[]", None, "config.json"),
+        ('{"agent": {"judge_command": ["ok"]}}', 'llm "x', "EGREGORE_JUDGE_CMD"),
+    ],
+)
+def test_an_unusable_judge_setting_blocks_and_calls_no_model(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    config: str,
+    env: str | None,
+    named: str,
+) -> None:
+    """Falling back to Claude would send the diff where the operator said not to."""
+    (tmp_path / ".egregore").mkdir()
+    (tmp_path / ".egregore" / "config.json").write_text(config)
+    if env is not None:
+        monkeypatch.setenv("EGREGORE_JUDGE_CMD", env)
+    runner, proof = _walk_with_the_configured_judge(tmp_path)
+    assert _judge_calls(runner) == []
+    assert "BLOCKED" in proof
+    assert named in proof
+
+
+def test_a_command_does_not_wait_on_an_inherited_stdin(tmp_path: Path) -> None:
+    """``llm`` reads stdin when it is not a terminal, and an open pipe never ends."""
+    script = "import night_run, sys; r = night_run.SubprocessRunner(); "
+    script += "sys.exit(r.run(['cat'], timeout=5).returncode)"
+    proc = subprocess.Popen(
+        [sys.executable, "-c", script],
+        cwd=Path(night_run.__file__).parent,
+        stdin=subprocess.PIPE,
+    )
+    try:
+        assert proc.wait(timeout=60) == 0
+    finally:
+        proc.kill()
+        proc.communicate()

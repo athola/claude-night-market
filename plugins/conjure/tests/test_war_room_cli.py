@@ -157,6 +157,16 @@ class TestConsult:
         assert out["answers"]["scout"]["model"].startswith("claude-haiku")
         assert "Haiku as fallback" in out["fallback_notice"]
 
+    def test_the_help_names_the_configured_fallback(
+        self, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The flag keeps its name, and its help says which model answers."""
+        monkeypatch.setenv("WAR_ROOM_FALLBACK_CMD", "local-llm --top 90%s")
+        monkeypatch.setenv("COLUMNS", "200")
+        with pytest.raises(SystemExit):
+            cli.main(["consult", "--help"])
+        assert "local-llm --top 90%s" in " ".join(capsys.readouterr().out.split())
+
     def test_a_failed_provider_is_a_failure_not_an_answer(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
     ) -> None:

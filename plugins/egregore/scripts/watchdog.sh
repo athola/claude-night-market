@@ -44,7 +44,8 @@ usage() {
   printf '  -x, -t      Enable xtrace (set -x) for debugging\n'
   printf '\nEnvironment overrides:\n'
   printf '  EGREGORE_DIR        (default: .egregore)\n'
-  printf '  EGREGORE_AGENT_CMD  agent command; the prompt is appended last\n'
+  printf '  EGREGORE_AGENT_CMD  agent command line, quotes honored; the\n'
+  printf '                      prompt is appended last\n'
   printf '                      (default: Claude Code, print mode, JSON output)\n'
 }
 
@@ -62,39 +63,51 @@ resolve_paths() {
   readonly EGREGORE_DIR MANIFEST BUDGET PIDFILE LOG RELAUNCH_STATE CONFIG
 }
 
-# Fills AGENT_CMD from EGREGORE_AGENT_CMD (split on whitespace) or from
-# the agent.relaunch_command array in config.json. A timer's unit sets
-# only PATH, so the config file is how an unattended relaunch learns the
-# agent. Left empty, the relaunch starts Claude Code as before.
+# Fills AGENT_CMD from EGREGORE_AGENT_CMD (split like a shell line,
+# nothing expanded) or from the agent.relaunch_command list in
+# config.json. A timer's unit sets only PATH, so the config file is how an
+# unattended relaunch learns the agent. When neither is set the relaunch
+# starts Claude Code; one that is set and unusable stops the tick, because
+# the operator chose another agent.
 resolve_agent() {
-  AGENT_CMD=()
-  if [ -n "${EGREGORE_AGENT_CMD:-}" ]; then
-    read -r -a AGENT_CMD <<<"${EGREGORE_AGENT_CMD}"
-  elif [ -f "${CONFIG}" ] && command -v jq >/dev/null 2>&1; then
-    if ! _ra_words="$(jq -r '(.agent.relaunch_command // []) | .[]' "${CONFIG}" 2>/dev/null)"; then
-      wlog "ERROR: ${CONFIG} does not parse; agent unknown, not relaunching"
+  _ra_line="${EGREGORE_AGENT_CMD:-}"
+  if [ -n "${_ra_line//[[:space:]]/}" ]; then
+    # xargs applies the quoting rules and expands nothing. The x keeps an
+    # empty word from being lost with the trailing newlines.
+    if ! _ra_words="$(printf '%s\n' "${_ra_line}" | xargs printf 'x%s\n' 2>/dev/null)"; then
+      wlog "ERROR: EGREGORE_AGENT_CMD cannot be split into words (unclosed quote?); not relaunching"
       exit 1
     fi
     while IFS= read -r _ra_word; do
-      if [ -n "${_ra_word}" ]; then
-        AGENT_CMD+=("${_ra_word}")
-      fi
+      AGENT_CMD+=("${_ra_word#x}")
     done <<WORDS
 ${_ra_words}
 WORDS
+  elif [ -e "${CONFIG}" ] && command -v jq >/dev/null 2>&1; then
+    # Same rule as AgentConfig in scripts/config.py. -s because jq reads
+    # an empty file as no input at all and exits 0.
+    if ! _ra_words="$(jq -rs '
+      if length == 1 then .[0].agent.relaunch_command else error("not one JSON value") end
+      | if . == null then []
+        elif type == "array" and all(type == "string") and .[0] != "" then .
+        else error("wrong type") end
+      | @sh' "${CONFIG}" 2>&1)"; then
+      wlog "ERROR: agent.relaunch_command in ${CONFIG} is not a list of strings (${_ra_words}); not relaunching"
+      exit 1
+    fi
+    # @sh single-quotes every word, so eval only rebuilds the list.
+    eval "AGENT_CMD=(${_ra_words})"
   fi
   if [ "${#AGENT_CMD[@]}" -gt 0 ]; then
     AGENT_BIN="${AGENT_CMD[0]}"
   fi
-  REQUIRED_DEPENDENCIES="jq ${AGENT_BIN}"
-  readonly REQUIRED_DEPENDENCIES
 }
 
 # Reports to the watchdog log, not stderr: nobody reads a timer's
 # stderr, and the log is where every other refusal is recorded.
 depcheck() {
   _dc_missing=""
-  for _dc_util in ${REQUIRED_DEPENDENCIES}; do
+  for _dc_util in jq "${AGENT_BIN}"; do
     command -v "${_dc_util}" >/dev/null 2>&1 || _dc_missing="${_dc_missing} ${_dc_util}"
   done
   case "${_dc_missing}" in
@@ -140,18 +153,21 @@ check_cooldown() {
   fi
 }
 
-# Exits 0 when the word names the session's agent. Claude always counts,
-# because a Claude Code session records its own pid through the
-# SessionStart hook; a configured agent counts by its basename.
-names_agent() {
-  names_claude "${1}" && return 0
-  case "${AGENT_BIN}" in
-    claude) return 1 ;;
+# Prints a mark for a pid's start, which a later process given the same pid
+# does not share. Linux counts clock ticks since boot, because the start
+# time ps prints there moves whenever the wall clock is stepped. Elsewhere
+# ps prints the start time. start_mark in session_identity.py computes the
+# same value.
+start_mark() {
+  case "$(uname)" in
+    Linux)
+      # The command name in field 2 may hold spaces, so count from its ")".
+      _sm_stat="$(cat "/proc/${1}/stat" 2>/dev/null)" || return 0
+      read -r -a _sm_fields <<<"${_sm_stat##*) }"
+      printf '%s %s\n' "$(cat /proc/sys/kernel/random/boot_id)" "${_sm_fields[19]}"
+      ;;
+    *) TZ=UTC LC_ALL=C ps -p "${1}" -o lstart= 2>/dev/null || return 0 ;;
   esac
-  case "${1##*/}" in
-    "${AGENT_BIN##*/}"*) return 0 ;;
-  esac
-  return 1
 }
 
 # Exits 0 when the word names claude: its basename starts with claude, or
@@ -168,15 +184,29 @@ names_claude() {
 }
 
 # Exits 0 when the recorded session is still alive. A pidfile survives a
-# reboot, and by then its pid may name any process, so a live pid counts
-# only when it is the agent. Only the program and its first operand are
+# reboot, and by then its pid may name any process.
+#
+# The watchdog writes the start mark as the pidfile's second line, and that
+# settles it whatever the process is called: a launcher such as env or npx
+# gives ps another name than the configured one.
+#
+# A pidfile with no mark was written by the SessionStart hook, so its pid
+# counts only when it is claude. Only the program and its first operand are
 # consulted: an npm install runs `node /path/to/claude`, and the native
 # installer runs a version-named binary ps reports as e.g. 2.1.346. A
 # claude path later in the arguments says nothing about the process.
 check_running() {
   [ -f "${PIDFILE}" ] || return 0
-  pid=$(cat "${PIDFILE}")
-  if kill -0 "${pid}" 2>/dev/null; then
+  pid="$(sed -n 1p "${PIDFILE}")"
+  mark="$(sed -n 2p "${PIDFILE}")"
+  if ! kill -0 "${pid}" 2>/dev/null; then
+    wlog "Stale pid ${pid} detected (crash). Cleaning up."
+  elif [ -n "${mark}" ]; then
+    if [ "$(start_mark "${pid}")" = "${mark}" ]; then
+      exit 0 # session alive
+    fi
+    wlog "pid ${pid} is alive but is not the agent launched here: the pid was reused. Cleaning up."
+  else
     # The pid can exit between kill -0 and ps; under set -e a failed ps
     # would abort the tick with no log line.
     comm="$(ps -p "${pid}" -o comm= 2>/dev/null)" || comm=""
@@ -185,13 +215,11 @@ check_running() {
 ${args}
 ARGS
     for word in "${comm}" "${argv0:-}" "${argv1:-}"; do
-      if [ -n "${word}" ] && names_agent "${word}"; then
+      if [ -n "${word}" ] && names_claude "${word}"; then
         exit 0 # session alive
       fi
     done
-    wlog "pid ${pid} is alive but is '${comm}', not ${AGENT_BIN##*/}: the pid was reused. Cleaning up."
-  else
-    wlog "Stale pid ${pid} detected (crash). Cleaning up."
+    wlog "pid ${pid} is alive but is '${comm}', not claude: the pid was reused. Cleaning up."
   fi
   rm -f "${PIDFILE}"
 }
@@ -269,7 +297,7 @@ relaunch() {
     # when the Stop hook blocks the stop, leaving no record of the run.
     nohup claude -p "${prompt_content}" --output-format json </dev/null >>"${LOG}" 2>&1 &
   fi
-  printf '%s\n' "${!}" >"${PIDFILE}"
+  printf '%s\n%s\n' "${!}" "$(start_mark "${!}")" >"${PIDFILE}"
   wlog "Launched with PID ${!}"
 }
 

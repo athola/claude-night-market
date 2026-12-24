@@ -2,8 +2,8 @@
 
 The default judge is the ``claude`` CLI. ``EGREGORE_JUDGE_CMD`` names any
 other command instead: it is split like a shell line, the prompt is
-appended as its last argument, and it must print a JSON object with a
-``verdict`` field, which may sit inside surrounding prose.
+appended as its last argument, and its reply must be, or end with, one JSON
+object with a ``verdict`` field.
 
 This is the only place a model's opinion enters a night run, and the only
 on-plan cost of any size. Both facts shape the design.
@@ -27,7 +27,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import shlex
 from collections.abc import Mapping, Sequence
 from typing import Any
@@ -106,15 +105,36 @@ def render_prompt(
 
 
 def judge_command_from_env() -> list[str] | None:
-    """Return the ``EGREGORE_JUDGE_CMD`` argv, or None when it is unset."""
+    """Return the ``EGREGORE_JUDGE_CMD`` argv, or None when it is blank.
+
+    Raises ``ValueError`` when the value cannot be split into words.
+    """
     raw = os.environ.get(JUDGE_CMD_ENV, "").strip()
     if not raw:
         return None
     try:
-        words = shlex.split(raw)
-    except ValueError:
-        return None
-    return words or None
+        return shlex.split(raw)
+    except ValueError as exc:
+        raise ValueError(f"{JUDGE_CMD_ENV} cannot be split: {exc}") from exc
+
+
+def _final_json(reply: str) -> Any:
+    """Return the JSON value that is the reply or ends it, else None.
+
+    The end is the last line, or a closing fenced block. JSON anywhere else
+    may be the judge quoting the diff, which can hold a planted verdict.
+    """
+    lines = [line.strip() for line in reply.strip().split("\n")]
+    ending = lines[-1]
+    if ending == "```":
+        fences = [n for n, line in enumerate(lines[:-1]) if line.startswith("```")]
+        ending = "\n".join(lines[fences[-1] + 1 : -1]) if fences else ""
+    for candidate in (reply, ending):
+        try:
+            return json.loads(candidate)
+        except json.JSONDecodeError:
+            continue
+    return None
 
 
 class ClaudeBabysitter:
@@ -192,7 +212,7 @@ class ClaudeBabysitter:
             # it parked one task and the next item ran into the same limit.
             _raise_if_usage_limited(result)
             return ("BLOCKED", self._why_it_failed(result), "")
-        return self._read(result.answer)
+        return self._read(result)
 
     @staticmethod
     def _why_it_failed(result: Completed) -> str:
@@ -217,43 +237,28 @@ class ClaudeBabysitter:
         return f"the babysitter call exited {result.returncode}: {detail}"
 
     @staticmethod
-    def _read(output: str) -> tuple[str, str, str]:
-        """Read the CLI's answer, refusing anything that is not one.
+    def _read(result: Completed) -> tuple[str, str, str]:
+        """Read the judge's answer, refusing anything that is not one."""
 
-        Another model may wrap the object in prose, so the outermost
-        ``{...}`` span is tried when the whole output does not parse.
-        """
-        try:
-            payload: Any = json.loads(output)
-        except json.JSONDecodeError:
-            match = re.search(r"\{.*\}", output, re.DOTALL)
-            if match is None:
-                return ("BLOCKED", "could not parse the babysitter's answer", "")
-            try:
-                payload = json.loads(match.group(0))
-            except json.JSONDecodeError:
-                return ("BLOCKED", "could not parse the babysitter's answer", "")
+        def blocked(problem: str) -> tuple[str, str, str]:
+            printed = result.output.strip()[-_ERROR_TAIL_CHARS:] or "(nothing)"
+            return ("BLOCKED", f"{problem}; it printed: {printed}", "")
 
+        payload = _final_json(result.answer)
         if isinstance(payload, dict) and "result" in payload:
-            inner = payload["result"]
-            if isinstance(inner, str):
+            payload = payload["result"]
+            if isinstance(payload, str):
                 try:
-                    payload = json.loads(inner)
+                    payload = json.loads(payload)
                 except json.JSONDecodeError:
-                    return (
-                        "BLOCKED",
-                        "could not parse the babysitter's result field",
-                        "",
-                    )
-            else:
-                payload = inner
+                    return blocked("could not parse the babysitter's result field")
 
         if not isinstance(payload, dict):
-            return ("BLOCKED", "could not parse the babysitter's answer", "")
+            return blocked("could not parse the babysitter's answer")
 
         verdict = str(payload.get("verdict", ""))
         if verdict not in VALID_VERDICTS:
-            return ("BLOCKED", f"unrecognized verdict {verdict!r}", "")
+            return blocked(f"unrecognized verdict {verdict!r}")
         return (
             verdict,
             str(payload.get("reason", "")),
