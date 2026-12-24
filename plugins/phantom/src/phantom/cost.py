@@ -103,6 +103,8 @@ class CostTracker:
         self.model = model
         self._budget_usd = budget_usd
         self.iterations: list[IterationCost] = []
+        #: Set when a reply did not report its tokens, so the total is short.
+        self.usage_missing = False
 
     @property
     def iteration_count(self) -> int:
@@ -126,9 +128,10 @@ class CostTracker:
 
     @property
     def budget_exceeded(self) -> bool:
+        """Whether a set budget is spent, or can no longer be checked."""
         if self._budget_usd is None:
             return False
-        return self.total_cost_usd > self._budget_usd
+        return self.usage_missing or self.total_cost_usd > self._budget_usd
 
     def record(
         self,

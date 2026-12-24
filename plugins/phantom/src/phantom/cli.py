@@ -3,7 +3,7 @@
 Usage:
     uv run python -m phantom.cli "Open Firefox and search for cats"
     uv run python -m phantom.cli --provider openai-compatible \
-        --base-url http://localhost:11434/v1 --model qwen2.5vl "..."
+        --base-url http://localhost:11434/v1 --model qwen3-vl "..."
     uv run python -m phantom.cli --check  # check environment
 """
 
@@ -17,19 +17,27 @@ from typing import Any
 
 from phantom.display import DisplayConfig, check_display_environment
 from phantom.loop import LoopConfig, LoopHooks, LoopSetup, run_loop
-from phantom.providers import PROVIDERS
+from phantom.providers import DEFAULT_BASE_URL, PROVIDERS, is_openai_url
 
 
-def _api_key(provider: str) -> str | None:
-    """Read the key for ``provider``; None when a required key is missing.
+def _api_key(config: LoopConfig) -> str:
+    """Read the key for ``config``'s endpoint; exit when a required one is unset.
 
-    Anthropic always needs ANTHROPIC_API_KEY. An OpenAI-compatible server
-    reads PHANTOM_API_KEY, then OPENAI_API_KEY, and may take none at all
-    (a local Ollama or vLLM server), so an empty key is allowed there.
+    Anthropic needs ANTHROPIC_API_KEY. OpenAI needs PHANTOM_API_KEY or
+    OPENAI_API_KEY. Any other server reads PHANTOM_API_KEY alone, so an
+    OpenAI key is never sent to it, and may take none (a local Ollama).
     """
-    if provider == "anthropic":
-        return os.environ.get("ANTHROPIC_API_KEY", "") or None
-    return os.environ.get("PHANTOM_API_KEY") or os.environ.get("OPENAI_API_KEY", "")
+    if config.provider == "anthropic":
+        names = ["ANTHROPIC_API_KEY"]
+    elif is_openai_url(config.base_url):
+        names = ["PHANTOM_API_KEY", "OPENAI_API_KEY"]
+    else:
+        return os.environ.get("PHANTOM_API_KEY", "")
+    for name in names:
+        if os.environ.get(name):
+            return os.environ[name]
+    print(f"Error: {' or '.join(names)} environment variable not set")
+    sys.exit(1)
 
 
 def check_environment() -> bool:
@@ -56,15 +64,6 @@ def check_environment() -> bool:
 
 def run_task(args: argparse.Namespace) -> None:
     """Run a computer use task."""
-    api_key = _api_key(args.provider)
-    if api_key is None:
-        print("Error: ANTHROPIC_API_KEY environment variable not set")
-        sys.exit(1)
-    if args.provider != "anthropic" and args.model == LoopConfig.model:
-        # The default names a Claude model; another provider needs its own.
-        print(f"Error: --provider {args.provider} needs --model")
-        sys.exit(1)
-
     task = " ".join(args.task)
     if not task:
         print("Error: No task provided")
@@ -74,18 +73,23 @@ def run_task(args: argparse.Namespace) -> None:
         width=args.width,
         height=args.height,
     )
-    loop_config = LoopConfig(
-        model=args.model,
-        provider=args.provider,
-        base_url=args.base_url,
-        max_iterations=args.max_iterations,
-        max_tokens=args.max_tokens,
-        thinking_budget=args.thinking_budget,
-        system_prompt=args.system_prompt,
-        budget_usd=args.budget_usd,
-        include_bash=not args.no_bash,
-        include_text_editor=not args.no_editor,
-    )
+    try:
+        loop_config = LoopConfig(
+            model=args.model,
+            provider=args.provider,
+            base_url=args.base_url,
+            max_iterations=args.max_iterations,
+            max_tokens=args.max_tokens,
+            thinking_budget=args.thinking_budget,
+            system_prompt=args.system_prompt,
+            budget_usd=args.budget_usd,
+            include_bash=not args.no_bash,
+            include_text_editor=not args.no_editor,
+        )
+    except ValueError as e:
+        print(f"Error: {e}")
+        sys.exit(1)
+    api_key = _api_key(loop_config)
 
     def on_action(action_type: str, action: dict[str, Any]) -> None:
         if not args.quiet:
@@ -93,6 +97,8 @@ def run_task(args: argparse.Namespace) -> None:
 
     print(f"Task: {task}")
     print(f"Model: {loop_config.model} ({loop_config.provider})")
+    if loop_config.provider == "openai-compatible":
+        print(f"Endpoint: {loop_config.base_url or DEFAULT_BASE_URL}")
     print(f"Max iterations: {loop_config.max_iterations}")
     print()
 

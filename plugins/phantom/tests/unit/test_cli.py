@@ -118,15 +118,17 @@ class TestMain:
         Scenario: No API key
         Given ANTHROPIC_API_KEY is not set
         When main() runs with a task
-        Then it exits with error
+        Then it exits with error and starts no run
         """
         with (
             patch("sys.argv", ["phantom", "do something"]),
             patch.dict("os.environ", {}, clear=True),
+            patch("phantom.cli.run_loop") as loop,
             pytest.raises(SystemExit) as exc,
         ):
             main()
         assert exc.value.code == 1
+        loop.assert_not_called()
 
 
 class TestModelDefault:
@@ -168,6 +170,7 @@ class TestRunTask:
 
     def test_missing_api_key_names_the_variable(self, capsys, monkeypatch):
         monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+        monkeypatch.setattr("phantom.cli.run_loop", MagicMock())
         monkeypatch.setattr("sys.argv", ["phantom", "do something"])
         with pytest.raises(SystemExit):
             main()
@@ -428,7 +431,7 @@ class TestOtherProviders:
                 "--base-url",
                 "http://localhost:11434/v1",
                 "--model",
-                "qwen2.5vl",
+                "qwen3-vl",
                 "open",
                 "firefox",
             ]
@@ -436,24 +439,69 @@ class TestOtherProviders:
         assert seen["api_key"] == "pk"
         assert seen["config"].provider == "openai-compatible"
         assert seen["config"].base_url == "http://localhost:11434/v1"
-        assert seen["config"].model == "qwen2.5vl"
+        assert seen["config"].model == "qwen3-vl"
 
-    def test_a_local_server_runs_without_a_key(self, monkeypatch):
+    _LOCAL = ("--base-url", "http://localhost:11434/v1")
+
+    @pytest.mark.parametrize(
+        ("where", "keys", "used"),
+        [
+            ((), {"PHANTOM_API_KEY": "pk", "OPENAI_API_KEY": "ok"}, "pk"),
+            ((), {"OPENAI_API_KEY": "ok"}, "ok"),
+            (_LOCAL, {"PHANTOM_API_KEY": "pk", "OPENAI_API_KEY": "ok"}, "pk"),
+            (_LOCAL, {"OPENAI_API_KEY": "ok"}, ""),
+            (_LOCAL, {}, ""),
+            (
+                ("--base-url", "https://api.openai.com.evil.example/v1"),
+                {"OPENAI_API_KEY": "ok"},
+                "",
+            ),
+        ],
+    )
+    def test_the_key_depends_on_the_endpoint(self, monkeypatch, where, keys, used):
+        """An OpenAI key goes to OpenAI alone, and PHANTOM_API_KEY wins."""
+        seen = self._capture_loop(monkeypatch)
+        for name in ("PHANTOM_API_KEY", "OPENAI_API_KEY"):
+            monkeypatch.delenv(name, raising=False)
+        for name, value in keys.items():
+            monkeypatch.setenv(name, value)
+        main(["--provider", "openai-compatible", *where, "--model", "m", "go"])
+        assert seen["api_key"] == used
+
+    def test_openai_without_a_key_stops_before_the_run(self, monkeypatch, capsys):
         seen = self._capture_loop(monkeypatch)
         monkeypatch.delenv("PHANTOM_API_KEY", raising=False)
         monkeypatch.delenv("OPENAI_API_KEY", raising=False)
-        main(["--provider", "openai-compatible", "--model", "m", "go"])
-        assert seen["api_key"] == ""
+        with pytest.raises(SystemExit) as exc:
+            main(["--provider", "openai-compatible", "--model", "m", "go"])
+        assert exc.value.code == 1
+        assert "PHANTOM_API_KEY or OPENAI_API_KEY" in capsys.readouterr().out
+        assert seen == {}
 
-    def test_openai_key_is_the_fallback(self, monkeypatch):
+    @pytest.mark.parametrize("provider", ["anthropic", "openai-compatible"])
+    def test_an_empty_base_url_is_refused(self, monkeypatch, capsys, provider):
+        """`--base-url "$OLLAMA_URL"` with the variable unset."""
         seen = self._capture_loop(monkeypatch)
-        monkeypatch.delenv("PHANTOM_API_KEY", raising=False)
-        monkeypatch.setenv("OPENAI_API_KEY", "ok")
-        main(["--provider", "openai-compatible", "--model", "m", "go"])
-        assert seen["api_key"] == "ok"
+        monkeypatch.setenv("ANTHROPIC_API_KEY", "ak")
+        monkeypatch.setenv("PHANTOM_API_KEY", "pk")
+        with pytest.raises(SystemExit) as exc:
+            main(["--provider", provider, "--base-url", "", "--model", "m", "go"])
+        assert exc.value.code == 1
+        assert "base URL" in capsys.readouterr().out
+        assert seen == {}
+
+    @pytest.mark.parametrize(
+        ("where", "endpoint"),
+        [((), "https://api.openai.com/v1"), (_LOCAL, _LOCAL[1])],
+    )
+    def test_the_endpoint_is_printed(self, monkeypatch, capsys, where, endpoint):
+        self._capture_loop(monkeypatch)
+        monkeypatch.setenv("PHANTOM_API_KEY", "pk")
+        main(["--provider", "openai-compatible", *where, "--model", "m", "go"])
+        assert f"Endpoint: {endpoint}\n" in capsys.readouterr().out
 
     def test_another_provider_needs_a_model(self, monkeypatch, capsys):
         self._capture_loop(monkeypatch)
         with pytest.raises(SystemExit):
             main(["--provider", "openai-compatible", "go"])
-        assert "needs --model" in capsys.readouterr().out
+        assert "needs its own model (--model)" in capsys.readouterr().out

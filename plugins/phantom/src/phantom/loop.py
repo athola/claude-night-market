@@ -14,12 +14,13 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import anthropic
 
 from phantom.cost import CostTracker
 from phantom.display import ActionResult, DisplayConfig, DisplayToolkit
-from phantom.providers import ProviderError, make_client
+from phantom.providers import InvalidToolUse, ProviderError, make_client
 from phantom.safety import ActionFilter, ConfirmationGate, no_confirm
 from phantom.stuck import ScreenshotTracker, StuckPolicy
 
@@ -104,7 +105,12 @@ def get_beta_flag(tool_version: str) -> str:
 
 @dataclass
 class LoopConfig:
-    """Configuration for the agent loop."""
+    """Configuration for the agent loop.
+
+    Raises ValueError for a ``base_url`` that is not an http(s) URL, and
+    for a provider other than Anthropic with no model of its own or with a
+    ``thinking_budget``, which only Anthropic's API takes.
+    """
 
     model: str = "claude-sonnet-5"
     #: "anthropic" or "openai-compatible"; see phantom.providers.
@@ -127,6 +133,24 @@ class LoopConfig:
     # Budget: max USD to spend (None = unlimited)
     budget_usd: float | None = None
 
+    def __post_init__(self) -> None:
+        if self.base_url is not None:
+            url = urlsplit(self.base_url)
+            if url.scheme not in ("http", "https") or not url.hostname:
+                raise ValueError(
+                    f"The base URL must start with http:// or https:// and "
+                    f"name a host, got {self.base_url!r}"
+                )
+        if self.provider == "anthropic":
+            return
+        # The default names a Claude model.
+        if self.model == LoopConfig.model:
+            raise ValueError(f"Provider {self.provider} needs its own model (--model)")
+        if self.thinking_budget is not None:
+            raise ValueError(
+                f"Provider {self.provider} takes no thinking budget (--thinking-budget)"
+            )
+
 
 #: API stop reasons that end a turn without finishing the task.
 _UNFINISHED_STOPS = ("max_tokens", "refusal")
@@ -146,20 +170,23 @@ class LoopResult:
     error: str = ""
 
 
+def _tool_version(config: LoopConfig) -> str:
+    """Return the Anthropic tool version for ``config``.
+
+    Other providers receive the tools as plain functions, which carry no
+    version, so the model check does not apply to them.
+    """
+    if config.provider == "anthropic":
+        return resolve_tool_version(config.model)
+    return "20251124"
+
+
 def build_tools(
     config: LoopConfig,
     display: DisplayConfig,
 ) -> list[dict[str, Any]]:
-    """Build the tools list for the API request.
-
-    Tool versions and the toolset check apply to Anthropic models only.
-    Other providers receive the same tools as plain functions, which
-    carry no version.
-    """
-    if config.provider == "anthropic":
-        tool_version = resolve_tool_version(config.model)
-    else:
-        tool_version = "20251124"
+    """Build the tools list for the API request."""
+    tool_version = _tool_version(config)
     versions = LATEST_TOOL_VERSIONS.get(tool_version, LATEST_TOOL_VERSIONS["20251124"])
 
     computer_tool: dict[str, Any] = {
@@ -279,6 +306,8 @@ def _run_tool_block(
         return None, False
     if block.type != "tool_use":
         return None, False
+    if isinstance(block, InvalidToolUse):
+        return _tool_result(block.id, block.error, is_error=True), False
 
     # Every tool passes both gates. Only ``computer`` carries coordinates,
     # so the region filter is a no-op for bash and the editor; the
@@ -337,6 +366,10 @@ def _process_iteration(
     """
     if ctx.cost_tracker.budget_exceeded:
         logger.warning("Budget exceeded: %s", ctx.cost_tracker.summary())
+        if ctx.cost_tracker.usage_missing:
+            result.error = (
+                "The provider reported no token usage, so the budget cannot be checked"
+            )
         return "budget_exceeded"
 
     loop_config = cfg.loop_config
@@ -345,9 +378,8 @@ def _process_iteration(
         "max_tokens": loop_config.max_tokens,
         "messages": messages,
         "tools": client_setup.tools,
+        "betas": [client_setup.beta_flag],
     }
-    if client_setup.beta_flag:
-        kwargs["betas"] = [client_setup.beta_flag]
     if loop_config.system_prompt:
         kwargs["system"] = loop_config.system_prompt
     if loop_config.thinking_budget:
@@ -370,6 +402,8 @@ def _process_iteration(
     # input_tokens already counts the screenshots sent in this request,
     # so no screenshot estimate is added on top of reported usage.
     usage = getattr(response, "usage", None)
+    if usage is None:
+        ctx.cost_tracker.usage_missing = True
     ctx.cost_tracker.record(
         input_tokens=getattr(usage, "input_tokens", 0) if usage else 0,
         output_tokens=getattr(usage, "output_tokens", 0) if usage else 0,
@@ -451,11 +485,7 @@ def run_loop(
 
     client = make_client(config.provider, api_key, config.base_url)
     tools = build_tools(config, d_config)
-    beta_flag = (
-        get_beta_flag(resolve_tool_version(config.model))
-        if config.provider == "anthropic"
-        else ""
-    )
+    beta_flag = get_beta_flag(_tool_version(config))
 
     iter_config = _IterationConfig(loop_config=config, display_config=d_config)
     ctx = _IterationContext(
@@ -507,8 +537,9 @@ def _execute_tool(
 
         action_result = display.execute(tool_input)
 
-        # Always take a screenshot after non-screenshot actions
-        if tool_input.get("action") != "screenshot" and action_result.success:
+        # Show the model the result of an action. These two return their own image.
+        captures = ("screenshot", "zoom")
+        if tool_input.get("action") not in captures and action_result.success:
             screenshot = display.take_screenshot()
             if screenshot.success and screenshot.screenshot_b64:
                 action_result.screenshot_b64 = screenshot.screenshot_b64
@@ -526,6 +557,7 @@ def _execute_tool(
                 ["bash", "-c", command],
                 capture_output=True,
                 text=True,
+                errors="replace",
                 timeout=30,
             )
             output = proc.stdout
@@ -544,7 +576,8 @@ def _execute_tool(
             return _tool_result(
                 tool_use_id, "Command timed out after 30s", is_error=True
             )
-        except OSError as e:
+        except (OSError, ValueError) as e:
+            # ValueError: the command holds a NUL or a lone surrogate.
             return _tool_result(
                 tool_use_id, f"Could not run the command: {e}", is_error=True
             )

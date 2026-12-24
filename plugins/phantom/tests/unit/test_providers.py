@@ -13,16 +13,25 @@ import io
 import json
 import threading
 import urllib.error
+from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from unittest.mock import MagicMock
 
 import pytest
 
 from phantom.display import ActionResult, DisplayConfig, DisplayToolkit
-from phantom.loop import LoopConfig, LoopSetup, build_tools, run_loop
+from phantom.loop import (
+    LoopConfig,
+    LoopHooks,
+    LoopSetup,
+    _execute_tool,
+    build_tools,
+    run_loop,
+)
 from phantom.providers import (
     DEFAULT_BASE_URL,
     PROVIDERS,
+    InvalidToolUse,
     OpenAICompatClient,
     ProviderError,
     make_client,
@@ -46,6 +55,22 @@ def _call(call_id, name, arguments):
         "type": "function",
         "function": {"name": name, "arguments": arguments},
     }
+
+
+def _functions(**config):
+    """The functions the client sends, zoom included."""
+    return oc.to_chat_tools(
+        build_tools(
+            LoopConfig(
+                provider="openai-compatible", model="m", enable_zoom=True, **config
+            ),
+            DisplayConfig(),
+        )
+    )
+
+
+def _parse(payload):
+    return oc.from_chat_response(payload, _functions())
 
 
 class _Recorder:
@@ -228,7 +253,7 @@ class TestResponseTranslation:
     """Scenario: a Chat Completions reply becomes the loop's response."""
 
     def test_text_and_tool_calls(self):
-        response = oc.from_chat_response(
+        response = _parse(
             _chat_reply(
                 content="Looking",
                 tool_calls=[_call("c1", "computer", '{"action": "screenshot"}')],
@@ -243,19 +268,64 @@ class TestResponseTranslation:
         assert response.content[1].model_dump()["id"] == "c1"
 
     @pytest.mark.parametrize(
-        ("raw", "expected"),
+        ("name", "raw", "why"),
         [
-            ("not json", {}),
-            ('["a"]', {}),
-            ({"action": "wait"}, {"action": "wait"}),
-            (None, {}),
+            ("bash", '{"command": "rm -rf build && ma', "not valid JSON"),
+            ("bash", "", "not valid JSON"),
+            ("bash", None, "not valid JSON"),
+            ("bash", '["ls"]', "not a JSON object"),
+            ("bash", "{}", "'command' is missing"),
+            ("bash", '{"command": null}', "'command' is missing"),
+            ("bash", '{"command": ["ls"]}', "'command' must be a string"),
+            ("computer", '{"action": "type", "text": 5}', "'text' must be a string"),
+            ("teleport", "{}", "no tool named 'teleport'"),
         ],
     )
-    def test_arguments_that_are_not_an_object_become_empty(self, raw, expected):
-        response = oc.from_chat_response(
-            _chat_reply(tool_calls=[_call("c1", "computer", raw)])
+    def test_arguments_that_do_not_fit_the_tool_make_an_invalid_call(
+        self, name, raw, why
+    ):
+        block = _parse(_chat_reply(tool_calls=[_call("c1", name, raw)])).content[0]
+        assert isinstance(block, InvalidToolUse)
+        assert why in block.error
+        assert block.model_dump() == {
+            "type": "tool_use",
+            "id": "c1",
+            "name": name,
+            "input": {},
+        }
+
+    @pytest.mark.parametrize(
+        "raw",
+        [
+            {"action": "wait"},
+            '{"action": "wait"}',
+            '{"action": "wait", "text": null}',
+        ],
+    )
+    def test_arguments_that_fit_the_tool_make_a_call(self, raw):
+        block = _parse(_chat_reply(tool_calls=[_call("c1", "computer", raw)])).content[
+            0
+        ]
+        assert not isinstance(block, InvalidToolUse)
+        assert block.input["action"] == "wait"
+
+    def test_a_call_in_a_cut_off_reply_is_invalid_even_when_it_parses(self):
+        """A server may close the JSON of a call the token limit cut short."""
+        response = _parse(
+            _chat_reply(
+                tool_calls=[_call("c1", "bash", '{"command": "rm -rf build"}')],
+                finish="length",
+            )
         )
-        assert response.content[0].input == expected
+        assert isinstance(response.content[0], InvalidToolUse)
+        assert "output token limit" in response.content[0].error
+
+    def test_calls_without_an_id_get_one_each(self):
+        calls = [_call(i, "bash", '{"command": "ls"}') for i in (None, "", None)]
+        del calls[2]["id"]
+        ids = [b.id for b in _parse(_chat_reply(tool_calls=calls)).content]
+        assert len(set(ids)) == 3
+        assert all(ids) and "None" not in ids
 
     @pytest.mark.parametrize(
         ("finish", "stop"),
@@ -263,22 +333,200 @@ class TestResponseTranslation:
             ("length", "max_tokens"),
             ("content_filter", "refusal"),
             ("stop", "end_turn"),
-            ("other", "other"),
+            (None, "end_turn"),
         ],
     )
     def test_finish_reasons_map_to_loop_stop_reasons(self, finish, stop):
-        assert (
-            oc.from_chat_response(_chat_reply("x", finish=finish)).stop_reason == stop
-        )
+        assert _parse(_chat_reply("x", finish=finish)).stop_reason == stop
 
-    def test_a_reply_without_choices_is_a_provider_error(self):
+    def test_a_refusal_field_is_a_refusal_and_runs_nothing(self):
+        payload = _chat_reply(tool_calls=[_call("c1", "bash", '{"command": "ls"}')])
+        payload["choices"][0]["message"]["refusal"] = "I cannot help"
+        response = _parse(payload)
+        assert response.stop_reason == "refusal"
+        assert [b.text for b in response.content] == ["I cannot help"]
+
+    def test_a_filtered_reply_runs_nothing(self):
+        calls = [_call("c1", "bash", '{"command": "ls"}')]
+        response = _parse(_chat_reply(tool_calls=calls, finish="content_filter"))
+        assert response.stop_reason == "refusal"
+        assert response.content == []
+
+    def test_a_reply_cut_off_before_any_output_is_max_tokens(self):
+        response = _parse(_chat_reply(finish="length"))
+        assert response.stop_reason == "max_tokens"
+
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            None,
+            [],
+            {"error": "nope"},
+            {"choices": []},
+            {"choices": [None]},
+            {"choices": [{"message": None}]},
+            _chat_reply("x", tool_calls={"id": "c1"}),
+            _chat_reply(tool_calls=[None]),
+            _chat_reply(tool_calls=[{"id": "c1", "function": None}]),
+            _chat_reply(tool_calls=[{"id": "c1", "function": {"arguments": "{}"}}]),
+            _chat_reply(tool_calls=[_call("c1", None, "{}")]),
+            _chat_reply("partial", finish="error"),
+            _chat_reply("partial", finish={"reason": "error"}),
+            _chat_reply("Clicking", finish="tool_calls"),
+            _chat_reply(None),
+            _chat_reply(""),
+            {
+                "choices": [
+                    {
+                        "message": {"content": "x", "function_call": {"name": "bash"}},
+                        "finish_reason": "stop",
+                    }
+                ]
+            },
+        ],
+    )
+    def test_a_malformed_failed_or_empty_reply_is_a_provider_error(self, payload):
         with pytest.raises(ProviderError):
-            oc.from_chat_response({"error": "nope"})
+            _parse(payload)
 
-    def test_missing_usage_counts_zero(self):
+    @pytest.mark.parametrize(
+        "usage",
+        [None, "many", {}, {"prompt_tokens": 5}, {"prompt_tokens": "5"}],
+    )
+    def test_usage_without_both_counts_is_missing(self, usage):
         payload = _chat_reply("x")
-        payload["usage"] = None
-        assert oc.from_chat_response(payload).usage.output_tokens == 0
+        payload["usage"] = usage
+        assert _parse(payload).usage is None
+
+
+class _ShellRecorder:
+    """Stands in for ``phantom.display._run`` and keeps each command line."""
+
+    def __init__(self):
+        self.lines = []
+
+    def __call__(self, cmd, check=True):
+        self.lines.append(" ".join(cmd))
+        return MagicMock(stdout="X=1\nY=2")
+
+
+class TestSchemasMatchTheExecutor:
+    """Scenario: a model that follows the schema gets the action it asked for.
+
+    Each call is built from the keys the schema offers, then run by the
+    real executor, so a key the executor does not read fails here.
+    """
+
+    @staticmethod
+    def _schema(name):
+        functions = {f["function"]["name"]: f["function"] for f in _functions()}
+        return functions[name]["parameters"]
+
+    def _run(self, name, display=None, **values):
+        """Run ``name`` with those of ``values`` its schema offers."""
+        schema = self._schema(name)
+        arguments = {k: v for k, v in values.items() if k in schema["properties"]}
+        assert oc._argument_error(arguments, schema) == ""
+        return _execute_tool(name, arguments, "c1", display or MagicMock())
+
+    def test_bash(self):
+        assert self._run("bash", command="echo ran")["content"] == "ran\n"
+
+    def test_editor(self, tmp_path):
+        target = tmp_path / "f.txt"
+        values = {
+            "path": str(target),
+            "file_text": "old",
+            "old_str": "old",
+            "new_str": "new",
+        }
+        for command, expected in [
+            ("create", "old"),
+            ("str_replace", "new"),
+            ("view", "new"),
+        ]:
+            result = self._run("str_replace_based_edit_tool", command=command, **values)
+            assert "is_error" not in result
+            assert target.read_text() == expected
+        offered = self._schema("str_replace_based_edit_tool")
+        assert set(offered["properties"]["command"]["enum"]) == {
+            "create",
+            "str_replace",
+            "view",
+        }
+
+    @pytest.mark.parametrize(
+        ("action", "expected"),
+        [
+            ("screenshot", "scrot -o "),
+            ("left_click", "xdotool mousemove 30 40 click --repeat 1 1"),
+            ("right_click", "xdotool mousemove 30 40 click --repeat 1 3"),
+            ("middle_click", "xdotool mousemove 30 40 click --repeat 1 2"),
+            ("double_click", "xdotool mousemove 30 40 click --repeat 2 1"),
+            ("triple_click", "xdotool mousemove 30 40 click --repeat 3 1"),
+            ("mouse_move", "xdotool mousemove 30 40"),
+            ("cursor_position", "xdotool getmouselocation"),
+            ("left_click_drag", "xdotool mousemove 10 20"),
+            ("left_mouse_down", "xdotool mousemove 30 40"),
+            ("left_mouse_up", "xdotool mousemove 30 40"),
+            ("type", "xdotool type --clearmodifiers -- shift"),
+            ("key", "xdotool key shift"),
+            ("hold_key", "xdotool keydown shift"),
+            ("scroll", "xdotool click --repeat 7 4"),
+            ("wait", None),
+            ("zoom", "scrot -o -a 1,2,10,20"),
+        ],
+    )
+    def test_computer(self, monkeypatch, action, expected):
+        shell = _ShellRecorder()
+        sleeps = []
+        monkeypatch.setattr("phantom.display._run", shell)
+        monkeypatch.setattr("phantom.display._check_command", lambda name: True)
+        monkeypatch.setattr("phantom.display.time.sleep", sleeps.append)
+        result = self._run(
+            "computer",
+            DisplayToolkit(config=DisplayConfig(action_delay_ms=0)),
+            action=action,
+            coordinate=[30, 40],
+            start_coordinate=[10, 20],
+            text="shift",
+            scroll_direction="up",
+            scroll_amount=7,
+            duration=2.5,
+            region=[1, 2, 11, 22],
+        )
+        assert "is_error" not in result
+        if expected:
+            assert any(line.startswith(expected) for line in shell.lines)
+        if action in ("wait", "hold_key"):
+            assert 2.5 in sleeps
+
+    def test_every_offered_action_is_run_above(self):
+        offered = self._schema("computer")["properties"]["action"]["enum"]
+        marks = type(self).test_computer.pytestmark
+        assert {case[0] for case in marks[0].args[1]} == set(offered)
+
+    def test_every_scroll_direction_uses_its_own_button(self, monkeypatch):
+        shell = _ShellRecorder()
+        monkeypatch.setattr("phantom.display._run", shell)
+        monkeypatch.setattr("phantom.display._check_command", lambda name: True)
+        directions = self._schema("computer")["properties"]["scroll_direction"]["enum"]
+        for direction in directions:
+            self._run(
+                "computer",
+                DisplayToolkit(config=DisplayConfig(action_delay_ms=0)),
+                action="scroll",
+                coordinate=[1, 1],
+                scroll_direction=direction,
+                scroll_amount=1,
+            )
+        clicks = [ln[-1] for ln in shell.lines if ln.startswith("xdotool click")]
+        assert dict(zip(directions, clicks)) == {
+            "up": "4",
+            "down": "5",
+            "left": "6",
+            "right": "7",
+        }
 
 
 class TestClient:
@@ -289,7 +537,9 @@ class TestClient:
         client = OpenAICompatClient(
             api_key="k", base_url="http://localhost:11434/v1/", transport=transport
         )
-        tools = build_tools(LoopConfig(provider="openai-compatible"), DisplayConfig())
+        tools = build_tools(
+            LoopConfig(provider="openai-compatible", model="llava"), DisplayConfig()
+        )
         client.beta.messages.create(
             model="llava",
             max_tokens=99,
@@ -318,9 +568,69 @@ class TestClient:
         assert "Authorization" not in request["headers"]
         assert "tools" not in request["body"]
 
+    @pytest.mark.parametrize(
+        ("base_url", "sent", "not_sent"),
+        [
+            (None, "max_completion_tokens", "max_tokens"),
+            ("https://api.openai.com/v1/", "max_completion_tokens", "max_tokens"),
+            ("http://localhost:11434/v1", "max_tokens", "max_completion_tokens"),
+            ("https://api.openai.com.evil.example/v1", "max_tokens", "max_completion"),
+        ],
+    )
+    def test_openai_gets_the_new_name_of_the_token_limit(
+        self, base_url, sent, not_sent
+    ):
+        """OpenAI documents max_tokens as incompatible with o-series models."""
+        transport = _Recorder(_chat_reply("done"))
+        client = OpenAICompatClient(base_url=base_url, transport=transport)
+        client.create(model="m", max_tokens=99, messages=[])
+        body = transport.requests[0]["body"]
+        assert body[sent] == 99
+        assert not_sent not in body
+
+    def test_a_key_is_sent_without_the_whitespace_around_it(self):
+        """A CRLF .env file leaves a carriage return on the key."""
+        transport = _Recorder(_chat_reply("done"))
+        OpenAICompatClient(api_key="k\r\n", transport=transport).create(
+            model="m", messages=[]
+        )
+        assert transport.requests[0]["headers"]["Authorization"] == "Bearer k"
+
+    @pytest.mark.parametrize("key", ["dummy\rsecret", "dummy\nsecret", "dummy\u2019"])
+    def test_a_key_no_header_can_carry_is_refused_without_naming_it(self, key):
+        client = OpenAICompatClient(api_key=key, base_url="http://127.0.0.1:9/v1")
+        with pytest.raises(ProviderError, match="API key") as caught:
+            client.create(model="m", messages=[])
+        assert "dummy" not in str(caught.value)
+
+    def test_an_empty_base_url_does_not_mean_openai(self):
+        """An unset shell variable must not send screenshots to OpenAI."""
+        assert OpenAICompatClient(base_url="").base_url == ""
+
 
 class TestUrllibTransport:
     """Scenario: network failures become ProviderError."""
+
+    @pytest.fixture(autouse=True)
+    def _no_waiting(self, monkeypatch):
+        monkeypatch.setattr(oc.time, "sleep", lambda seconds: None)
+
+    def test_a_header_error_does_not_carry_the_header(self):
+        """http.client puts the header value in its message."""
+        with pytest.raises(ProviderError) as caught:
+            oc._urllib_transport(
+                "http://127.0.0.1:9/v1", {"Authorization": "Bearer dummy\r"}, b"{}", 1.0
+            )
+        assert "dummy" not in str(caught.value)
+        assert caught.value.__cause__ is None
+        assert caught.value.__suppress_context__
+
+    @pytest.mark.parametrize(
+        "url", ["localhost/v1", "/chat/completions", "http://[/v1"]
+    )
+    def test_a_url_that_cannot_be_requested_is_a_provider_error(self, url):
+        with pytest.raises(ProviderError):
+            oc._urllib_transport(url, {}, b"{}", 1.0)
 
     def test_success_returns_parsed_json(self, monkeypatch):
         class _Resp(io.BytesIO):
@@ -408,7 +718,7 @@ class TestRunLoopOnAnotherProvider:
         )
         return display
 
-    def _run(self, monkeypatch, transport):
+    def _run(self, monkeypatch, transport, hooks=None, **config):
         monkeypatch.setattr(
             "phantom.providers.OpenAICompatClient",
             lambda api_key, base_url: OpenAICompatClient(
@@ -421,10 +731,14 @@ class TestRunLoopOnAnotherProvider:
             api_key="",
             setup=LoopSetup(
                 loop_config=LoopConfig(
-                    provider="openai-compatible", model="gpt-x", base_url="http://h/v1"
+                    provider="openai-compatible",
+                    model="gpt-x",
+                    base_url="http://h/v1",
+                    **config,
                 ),
                 toolkit=display,
             ),
+            hooks=hooks,
         )
         return result, display
 
@@ -445,6 +759,9 @@ class TestRunLoopOnAnotherProvider:
         result, display = self._run(monkeypatch, transport)
         assert result.stopped_reason == "completed"
         assert result.final_text == "Clicked it"
+        assert [r["url"] for r in transport.requests] == [
+            "http://h/v1/chat/completions"
+        ] * 2
         display.execute.assert_called_once_with(
             {"action": "left_click", "coordinate": [5, 6]}
         )
@@ -458,11 +775,214 @@ class TestRunLoopOnAnotherProvider:
         assert result.stopped_reason == "api_error"
         assert "HTTP 500" in result.error
 
+    def test_a_cut_off_command_is_not_run_and_the_run_goes_on(self, monkeypatch):
+        """Read as {}, it ran as an empty command that reported success."""
+        transport = _Recorder(
+            _chat_reply(
+                tool_calls=[_call("c1", "bash", '{"command": "rm -rf build && ma')],
+                finish="tool_calls",
+            ),
+            _chat_reply("Sorry, giving up"),
+        )
+        asked = MagicMock(return_value=True)
+        run = MagicMock()
+        monkeypatch.setattr("phantom.loop.subprocess.run", run)
+        result, _display = self._run(
+            monkeypatch, transport, hooks=LoopHooks(confirm_callback=asked)
+        )
+        run.assert_not_called()
+        asked.assert_not_called()
+        assert result.actions_taken == 0
+        assert result.stopped_reason == "completed"
+        answer = result.messages[2]["content"][0]
+        assert answer["tool_use_id"] == "c1"
+        assert answer["is_error"] is True
+        assert "not valid JSON" in answer["content"]
+        sent = transport.requests[1]["body"]["messages"][-1]
+        assert sent["role"] == "tool"
+        assert "not valid JSON" in sent["content"]
+
+    def test_a_withheld_shell_does_not_run(self, monkeypatch):
+        transport = _Recorder(
+            _chat_reply(tool_calls=[_call("c1", "bash", '{"command": "ls"}')]),
+            _chat_reply("ok"),
+        )
+        result, _display = self._run(monkeypatch, transport, include_bash=False)
+        assert result.actions_taken == 0
+        assert "no tool named 'bash'" in result.messages[2]["content"][0]["content"]
+
+    def test_a_broken_reply_keeps_the_history_and_the_cost(self, monkeypatch):
+        transport = _Recorder(
+            _chat_reply(tool_calls=[_call("c1", "computer", '{"action": "wait"}')]),
+            {"choices": [{"message": None}]},
+        )
+        result, _display = self._run(monkeypatch, transport)
+        assert result.stopped_reason == "api_error"
+        assert len(result.messages) == 3
+        assert "100" in result.cost_summary
+
+    def test_a_budget_stops_a_provider_that_reports_no_usage(self, monkeypatch):
+        reply = _chat_reply(tool_calls=[_call("c1", "computer", '{"action": "wait"}')])
+        del reply["usage"]
+        result, display = self._run(monkeypatch, _Recorder(reply), budget_usd=5.0)
+        assert result.stopped_reason == "budget_exceeded"
+        assert "no token usage" in result.error
+        assert display.execute.call_count == 1
+
+    def test_no_usage_is_fine_without_a_budget(self, monkeypatch):
+        reply = _chat_reply("done")
+        del reply["usage"]
+        result, _display = self._run(monkeypatch, _Recorder(reply))
+        assert result.stopped_reason == "completed"
+
+
+class TestLoopConfigChecks:
+    """Scenario: a configuration that cannot work is refused when built."""
+
+    @pytest.mark.parametrize(
+        ("config", "why"),
+        [
+            ({"provider": "openai-compatible"}, "needs its own model"),
+            (
+                {"provider": "openai-compatible", "model": "m", "thinking_budget": 9},
+                "takes no thinking budget",
+            ),
+            ({"base_url": ""}, "base URL"),
+            ({"base_url": "localhost:11434/v1"}, "base URL"),
+            ({"base_url": "file:///etc/passwd"}, "base URL"),
+        ],
+    )
+    def test_refused(self, config, why):
+        with pytest.raises(ValueError, match=why):
+            LoopConfig(**config)
+
+    def test_anthropic_takes_a_thinking_budget(self):
+        assert LoopConfig(thinking_budget=1024).thinking_budget == 1024
+
+
+@pytest.mark.parametrize("command", ["echo a\0b", "echo \ud800"])
+def test_a_command_the_system_cannot_take_goes_back_to_the_model(command):
+    result = _execute_tool("bash", {"command": command}, "c1", MagicMock())
+    assert result["is_error"] is True
+    assert "Could not run the command" in result["content"]
+
+
+def test_command_output_that_is_not_utf8_is_returned():
+    result = _execute_tool("bash", {"command": r"printf 'a\377b'"}, "c1", MagicMock())
+    assert result["content"] == "a\ufffdb"
+
 
 def test_loop_config_defaults_stay_on_anthropic():
     config = LoopConfig()
     assert config.provider == "anthropic"
     assert config.base_url is None
+
+
+@contextmanager
+def _server(respond):
+    """Serve ``respond(handler)`` on a loopback port; yield (url, requests)."""
+    requests = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.rfile.read(int(self.headers.get("Content-Length", 0)))
+            requests.append((self.path, self.headers.get("Authorization")))
+            respond(self, len(requests))
+
+        do_GET = do_POST
+
+        def log_message(self, *args):
+            pass
+
+    with HTTPServer(("127.0.0.1", 0), Handler) as server:
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            yield f"http://127.0.0.1:{server.server_port}", requests
+        finally:
+            server.shutdown()
+            thread.join()
+
+
+def _send(handler, status, body=b'{"ok": 1}', **headers):
+    handler.send_response(status)
+    for name, value in headers.items():
+        handler.send_header(name.replace("_", "-"), value)
+    handler.end_headers()
+    handler.wfile.write(body)
+
+
+class TestTransportAgainstAServer:
+    """Scenario: the transport meets a real server's answers."""
+
+    @pytest.fixture(autouse=True)
+    def sleeps(self, monkeypatch):
+        waited: list = []
+        monkeypatch.setattr(oc.time, "sleep", waited.append)
+        return waited
+
+    def test_a_redirect_is_not_followed_with_the_key(self):
+        def respond(handler, count):
+            if count == 1:
+                _send(handler, 302, Location="/elsewhere")
+            else:
+                _send(handler, 200)
+
+        with (
+            _server(respond) as (url, requests),
+            pytest.raises(ProviderError, match="HTTP 302"),
+        ):
+            oc._urllib_transport(
+                f"{url}/v1", {"Authorization": "Bearer dummy"}, b"{}", 5
+            )
+        assert requests == [("/v1", "Bearer dummy")]
+
+    @pytest.mark.parametrize("status", [200, 400])
+    def test_a_connection_dropped_mid_body_is_a_provider_error(self, status):
+        def respond(handler, count):
+            _send(handler, status, b"{", Content_Length="100")
+
+        with (
+            _server(respond) as (url, _requests),
+            pytest.raises(ProviderError, match="Could not reach"),
+        ):
+            oc._urllib_transport(url, {}, b"{}", 5)
+
+    @pytest.mark.parametrize("status", [429, 503])
+    def test_a_rate_limit_or_server_error_is_tried_again(self, status, sleeps):
+        def respond(handler, count):
+            _send(handler, status if count == 1 else 200)
+
+        with _server(respond) as (url, requests):
+            assert oc._urllib_transport(url, {}, b"{}", 5) == {"ok": 1}
+        assert len(requests) == 2
+        assert sleeps == [1]
+
+    def test_retry_after_sets_the_wait(self, sleeps):
+        def respond(handler, count):
+            if count == 1:
+                _send(handler, 429, Retry_After="17")
+            else:
+                _send(handler, 200)
+
+        with _server(respond) as (url, _requests):
+            oc._urllib_transport(url, {}, b"{}", 5)
+        assert sleeps == [17]
+
+    @pytest.mark.parametrize(
+        ("status", "retry_after", "attempts"),
+        [(503, "0", 3), (429, "3600", 1), (400, "0", 1), (401, "0", 1)],
+    )
+    def test_attempts_are_bounded(self, status, retry_after, attempts):
+        def respond(handler, count):
+            _send(handler, status, b"why", Retry_After=retry_after)
+
+        with (
+            _server(respond) as (url, requests),
+            pytest.raises(ProviderError, match=f"HTTP {status} .*why"),
+        ):
+            oc._urllib_transport(url, {}, b"{}", 5)
+        assert len(requests) == attempts
 
 
 class TestTransportSchemes:

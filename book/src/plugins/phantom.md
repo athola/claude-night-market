@@ -11,6 +11,8 @@ an autonomous agent loop.
 It runs on Anthropic's computer-use API by default, or on any
 OpenAI-compatible endpoint that takes function calls and images
 (`--provider openai-compatible --base-url <url> --model <name>`).
+The key comes from `PHANTOM_API_KEY`. `OPENAI_API_KEY` is used only for
+api.openai.com.
 
 ## Security Precautions
 

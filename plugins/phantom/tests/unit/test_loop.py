@@ -249,6 +249,26 @@ class TestExecuteTool:
         # The follow-up screenshot is what Claude sees after the click.
         assert result["content"][0]["source"]["data"] == "fakepng"
 
+    def test_a_zoom_returns_the_region_and_not_the_screen(self):
+        """
+        Scenario: The model zooms into a region
+        Given a display whose full capture differs from the region
+        When the tool is executed
+        Then the model gets the region it asked for
+        """
+        mock_display = MagicMock(spec=DisplayToolkit)
+        mock_display.execute.return_value = ActionResult(
+            success=True, screenshot_b64="region"
+        )
+        mock_display.take_screenshot.return_value = ActionResult(
+            success=True, screenshot_b64="screen"
+        )
+        result = _execute_tool(
+            "computer", {"action": "zoom", "region": [0, 0, 9, 9]}, "t", mock_display
+        )
+        assert "region" in str(result["content"])
+        assert "screen'" not in str(result["content"])
+
     def test_bash_failure_is_flagged_as_an_error(self):
         """
         Scenario: A bash command exits nonzero and prints nothing

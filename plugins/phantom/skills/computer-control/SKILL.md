@@ -77,21 +77,30 @@ uv run python -m phantom.cli "Open Firefox and search for cats"
 ```
 
 On another model, name the provider, endpoint and model. The key
-comes from `PHANTOM_API_KEY`, then `OPENAI_API_KEY`, and a local
-server may need none:
+comes from `PHANTOM_API_KEY`, and a local server may need none.
+`OPENAI_API_KEY` is read only for `https://api.openai.com`, which is
+the endpoint when `--base-url` is left out:
 
 ```bash
 uv run python -m phantom.cli --provider openai-compatible \
-  --base-url http://localhost:11434/v1 --model qwen2.5vl \
+  --base-url http://localhost:11434/v1 --model qwen3-vl \
   "Open Firefox and search for cats"
 ```
 
 The OpenAI-compatible provider sends the computer, shell and editor
 tools as plain functions and returns each screenshot as an image in
 a user message. It needs a model that handles both function calls
-and images. The cost estimate prices unknown models at the highest
-rate in `phantom.cost`, so `--budget-usd` stops early rather than
-late on them.
+and images: on Ollama, one whose page is tagged both `vision` and
+`tools`.
+
+A request that meets a rate limit (429) or a server error is tried
+twice more. It waits as long as `Retry-After` asks, and a wait over 60
+seconds ends the run instead.
+
+The cost estimate prices unknown models at the highest rate in
+`phantom.cost`, so `--budget-usd` stops early rather than late on them.
+With a budget set, a reply that reports no token `usage` stops the run
+before the next request, because its cost is unknown.
 
 `--confirm` asks before each action and runs it only on a reply that
 starts with `y` or `Y`. Any other reply, or a closed stdin, rejects it.
@@ -105,11 +114,11 @@ reason exits 1, because the task did not finish:
 
 | Stop reason | Cause |
 |-------------|-------|
-| `api_error` | An API call failed. The cause is printed, and is on `LoopResult.error` in Python |
+| `api_error` | An API call failed, or its reply was malformed or empty. The cause is printed, and is on `LoopResult.error` in Python |
 | `max_tokens` | A reply was cut off at the output limit |
 | `refusal` | The model refused |
 | `stuck` | Consecutive screenshots stayed identical |
-| `budget_exceeded` | The estimated cost passed `--budget-usd` |
+| `budget_exceeded` | The estimated cost passed `--budget-usd`, or a reply reported no token usage to check it with |
 | `max_iterations` | The iteration cap was reached |
 
 ### Use in Python

@@ -71,7 +71,7 @@ result = run_loop(
     ),
 )
 # Another model: LoopConfig(provider="openai-compatible",
-#     base_url="http://localhost:11434/v1", model="qwen2.5vl")
+#     base_url="http://localhost:11434/v1", model="qwen3-vl")
 ```
 
 ## Safety Rules

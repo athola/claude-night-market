@@ -21,15 +21,19 @@ import anthropic
 
 from phantom.providers.openai_compat import (
     DEFAULT_BASE_URL,
+    InvalidToolUse,
     OpenAICompatClient,
     ProviderError,
+    is_openai_url,
 )
 
 __all__ = [
     "DEFAULT_BASE_URL",
     "PROVIDERS",
+    "InvalidToolUse",
     "OpenAICompatClient",
     "ProviderError",
+    "is_openai_url",
     "make_client",
 ]
 
