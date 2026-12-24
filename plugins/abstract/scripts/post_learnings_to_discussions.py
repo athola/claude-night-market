@@ -307,7 +307,8 @@ def detect_target_repo() -> tuple[str, str] | None:
     A configured ``target_repo`` wins over the current checkout. Either is
     resolved through ``gh repo view``, which follows a rename. The search
     for an existing discussion does not: under an old name it finds nothing
-    and the learning would be posted again.
+    and the learning would be posted again. So when ``gh`` cannot answer,
+    the reason is printed and nothing is posted until a later run.
 
     Returns:
         Tuple of (owner, name) or None if detection fails.
@@ -317,7 +318,7 @@ def detect_target_repo() -> tuple[str, str] | None:
     config_path = get_config_dir() / "config.json"
     if config_path.exists():
         try:
-            configured = json.loads(config_path.read_text()).get("target_repo", "")
+            configured = json.loads(config_path.read_text()).get("target_repo") or ""
         except (json.JSONDecodeError, OSError):
             pass
 
@@ -333,14 +334,13 @@ def detect_target_repo() -> tuple[str, str] | None:
             timeout=10,
             check=False,
         )
-        if result.returncode == 0:
-            resolved = _split_repo(result.stdout.strip())
-            if resolved:
-                return resolved
-    except (FileNotFoundError, subprocess.TimeoutExpired):
-        pass
-
-    return _split_repo(configured)
+    except (FileNotFoundError, subprocess.TimeoutExpired) as exc:
+        print(f"gh repo view failed: {exc}", file=sys.stderr)
+        return None
+    if result.returncode != 0:
+        print(f"gh repo view failed: {result.stderr.strip()}", file=sys.stderr)
+        return None
+    return _split_repo(result.stdout.strip())
 
 
 def resolve_category_id(

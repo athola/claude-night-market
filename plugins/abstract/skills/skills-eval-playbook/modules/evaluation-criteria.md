@@ -52,7 +52,7 @@ read a subset):
 | `user-invocable` | boolean | `true` or `false` |
 | `allowed-tools` | string | Comma-separated tool names |
 | `model` | string | Valid model name |
-| `effort` | string | `low`, `medium`, `high`, `xhigh` and `max` (Opus 4.7 only, in Claude Code) |
+| `effort` | string | `low`, `medium`, `high`, `xhigh` or `max` (support varies by model) |
 | `context` | string | Only `fork` supported |
 | `agent` | string | Subagent type (with `context: fork`) |
 | `argument-hint` | string | Shown in autocomplete |

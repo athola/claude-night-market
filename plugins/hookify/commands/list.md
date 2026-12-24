@@ -11,7 +11,9 @@ examples:
 
 # Hookify List Command
 
-Displays all hookify rules in the project.
+Displays all hookify rules in the project, from `.claude/` and `.hookify/`.
+When both hold a rule of the same name, only the `.hookify/` file counts, so
+list that one.
 
 ## Usage
 
@@ -41,7 +43,7 @@ Hookify Rules
    Pattern: console\.log\(
 
 ❌ require-tests (stop, warn) [DISABLED]
-   Location: .claude/hookify.require-tests.local.md
+   Location: .hookify/hookify.require-tests.local.md
    Conditions: 1 condition(s)
 
 Total: 3 rules (2 enabled, 1 disabled)

@@ -38,7 +38,10 @@ Hookify enables creation of custom behavioral rules through markdown configurati
 
 ## Rule Files
 
-Rules are stored in `.claude/hookify.{name}.local.md`
+Rules are stored in `.claude/hookify.{name}.local.md` or
+`.hookify/hookify.{name}.local.md`. To disable a rule, set
+`enabled: false` in its file. When both folders hold a rule of that name,
+only the `.hookify/` file counts, so change that one.
 
 ### Example Rule
 

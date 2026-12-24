@@ -124,7 +124,7 @@ class PromotionConfig:
                 return cls(
                     promotion_threshold=data.get("promotion_threshold", 3),
                     promotion_emoji=data.get("promotion_emoji", "\U0001f44d"),
-                    target_repo=data.get("target_repo", TARGET_REPO),
+                    target_repo=data.get("target_repo") or TARGET_REPO,
                 )
             except (json.JSONDecodeError, OSError) as e:
                 print(

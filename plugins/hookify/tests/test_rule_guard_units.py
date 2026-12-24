@@ -6,10 +6,10 @@ coverage for the module. These tests import the module's pure decision
 functions and exercise the branches the subprocess suite never reaches:
 the MultiEdit context mapping, a transcript path that does not exist, a
 ``tool_input`` that is not a dict, stdin that is not a JSON object, and
-each of decide's output shapes.
+each of ``_shape``'s outputs.
 
-Nothing is mocked. ``classify`` and ``decide`` take a payload and a
-result list, so the real functions run against real inputs. The two
+Nothing is mocked. ``classify`` takes a payload and ``_shape`` a decision,
+so the real functions run against real inputs. The two
 boundaries are stubbed where they are unavoidable: the transcript tail
 reads a tmp_path file, and ``_read_payload`` reads a StringIO stdin.
 
@@ -28,21 +28,12 @@ from pathlib import Path
 
 import pytest
 
-from hookify.core.config_loader import RuleConfig
-from hookify.core.rule_engine import RuleEngine, RuleResult
-
 PLUGIN_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PLUGIN_ROOT / "hooks"))
 
 # Imported through importlib because the hooks directory only joins
 # sys.path on the line above; a plain import statement here is an E402.
 rule_guard = importlib.import_module("rule_guard")
-
-
-def _result(action: str, message: str, name: str = "r") -> RuleResult:
-    """Build a matched RuleResult carrying the given action."""
-    rule = RuleConfig(name=name, enabled=True, event="bash", pattern="x", action=action)
-    return RuleResult(matched=True, rule=rule, action=action, message=message)
 
 
 class TestClassifyMapsPayloadsOntoHookifyEvents:
@@ -314,9 +305,9 @@ class TestReadPayloadRefusesWhatItCannotUse:
         assert rule_guard._read_payload() == {"tool_name": "Bash"}
 
 
-class TestDecideShapesTheDecisionPerEvent:
+class TestShapeWritesTheDecisionPerEvent:
     """
-    Feature: matched rules to Claude Code decision JSON
+    Feature: decision to Claude Code JSON
 
     As the hookify runtime
     I want each event's decision written in the shape that event
@@ -324,95 +315,49 @@ class TestDecideShapesTheDecisionPerEvent:
     So that a block rule actually denies the call it matched.
     """
 
-    def test_no_matches_produces_an_empty_decision(self) -> None:
-        """
-        GIVEN no rule matched
-        WHEN decide runs
-        THEN the decision is empty and the event proceeds
-        """
-        engine = RuleEngine([])
-
-        assert rule_guard.decide("bash", [], engine) == {}
-
     @pytest.mark.parametrize("event", ["prompt", "stop"])
-    def test_blocking_rule_on_a_session_event_uses_the_decision_key(
-        self, event: str
-    ) -> None:
+    def test_a_block_on_a_session_event_uses_the_decision_key(self, event: str) -> None:
         """
-        GIVEN a matched block rule on the prompt or stop event
-        WHEN decide runs
+        GIVEN a block on the prompt or stop event
+        WHEN _shape writes it
         THEN the output uses decision/reason, not permissionDecision
 
         These two events do not accept hookSpecificOutput, so emitting
         the tool shape here blocks nothing at all.
         """
-        engine = RuleEngine([])
+        assert rule_guard._shape(event, "stop that", True) == {
+            "decision": "block",
+            "reason": "stop that",
+        }
 
-        decision = rule_guard.decide(event, [_result("block", "stop that")], engine)
-
-        assert decision["decision"] == "block"
-        assert "stop that" in decision["reason"]
-        assert "hookSpecificOutput" not in decision
-
-    def test_blocking_rule_on_a_tool_event_denies_the_call(self) -> None:
+    @pytest.mark.parametrize("event", ["bash", "file"])
+    def test_a_block_on_a_tool_event_denies_the_call(self, event: str) -> None:
         """
-        GIVEN a matched block rule on a tool event
-        WHEN decide runs
-        THEN the PreToolUse deny shape carries the formatted message
+        GIVEN a block on a tool event
+        WHEN _shape writes it
+        THEN the PreToolUse deny shape carries the message
         """
-        engine = RuleEngine([])
-
-        decision = rule_guard.decide(
-            "bash", [_result("block", "no frobnicate")], engine
-        )
-
-        specific = decision["hookSpecificOutput"]
-        assert specific["hookEventName"] == "PreToolUse"
-        assert specific["permissionDecision"] == "deny"
-        assert "no frobnicate" in specific["permissionDecisionReason"]
+        assert rule_guard._shape(event, "no frobnicate", True) == {
+            "hookSpecificOutput": {
+                "hookEventName": "PreToolUse",
+                "permissionDecision": "deny",
+                "permissionDecisionReason": "no frobnicate",
+            }
+        }
 
     @pytest.mark.parametrize("event", ["bash", "file", "prompt", "stop"])
-    def test_warn_only_matches_attach_a_system_message_on_every_event(
-        self, event: str
-    ) -> None:
+    def test_a_warning_is_a_system_message_on_every_event(self, event: str) -> None:
         """
-        GIVEN matched rules that all warn
-        WHEN decide runs
+        GIVEN a message that blocks nothing
+        WHEN _shape writes it
         THEN the decision is a systemMessage and nothing is denied
 
-        A warn rule that reached the deny branch would turn advice into
+        A warning that reached the deny branch would turn advice into
         a hard stop, which is the failure a user notices first.
         """
-        engine = RuleEngine([])
-
-        decision = rule_guard.decide(event, [_result("warn", "heads up")], engine)
-
-        assert "heads up" in decision["systemMessage"]
-        assert "decision" not in decision
-        assert "hookSpecificOutput" not in decision
-
-    def test_one_blocking_rule_among_warnings_still_blocks(self) -> None:
-        """
-        GIVEN a warn rule and a block rule both matched
-        WHEN decide runs
-        THEN the call is denied and both messages are reported
-
-        Order must not decide this: a block that lost to an earlier
-        warn would silently downgrade the strictest rule in the
-        catalog.
-        """
-        engine = RuleEngine([])
-
-        decision = rule_guard.decide(
-            "file",
-            [_result("warn", "soft note", "w"), _result("block", "hard stop", "b")],
-            engine,
-        )
-
-        reason = decision["hookSpecificOutput"]["permissionDecisionReason"]
-        assert decision["hookSpecificOutput"]["permissionDecision"] == "deny"
-        assert "hard stop" in reason
-        assert "soft note" in reason
+        assert rule_guard._shape(event, "heads up", False) == {
+            "systemMessage": "heads up"
+        }
 
 
 _DENY_RULE = """---
@@ -535,6 +480,33 @@ class TestMainEmitsTheDecisionContract:
 
         assert "discouraged" in out["systemMessage"]
         assert "hookSpecificOutput" not in out
+
+    def test_one_blocking_rule_among_warnings_still_blocks(
+        self, tmp_path, monkeypatch, capsys
+    ) -> None:
+        """
+        GIVEN a warn rule and a block rule that both match
+        WHEN main runs
+        THEN the call is denied and both messages are reported
+
+        Order must not decide this: a block that lost to an earlier
+        warn would silently downgrade the strictest rule in the
+        catalog.
+        """
+        _install_rule(tmp_path, "unit-warn-frobnicate", _WARN_RULE)
+        _install_rule(tmp_path, "unit-block-frobnicate", _DENY_RULE)
+
+        out, _err = _run_main(
+            monkeypatch,
+            capsys,
+            tmp_path,
+            _bash("frobnicate --soft x; frobnicate --hard x"),
+        )
+
+        decision = out["hookSpecificOutput"]
+        assert decision["permissionDecision"] == "deny"
+        assert "forbidden" in decision["permissionDecisionReason"]
+        assert "discouraged" in decision["permissionDecisionReason"]
 
     def test_non_matching_command_passes_with_an_empty_object(
         self, tmp_path, monkeypatch, capsys

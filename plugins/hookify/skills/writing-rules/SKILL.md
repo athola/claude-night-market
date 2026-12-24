@@ -217,11 +217,12 @@ Requires review.
 ## Management
 
 **Enable/Disable:**
-Edit `.local.md` file: `enabled: false`
+Edit `.local.md` file: `enabled: false`. If `.claude/` and `.hookify/` both
+hold the rule, edit the one in `.hookify/`: the other is ignored.
 
 **Delete:**
 ```bash
-rm .claude/hookify.my-rule.local.md
+rm -f .claude/hookify.my-rule.local.md .hookify/hookify.my-rule.local.md
 ```
 
 **List:**

@@ -39,9 +39,9 @@ usage_patterns:
 
 ## Overview
 
-**Claude Code extra.** Hooks are a Claude Code and Claude Agent SDK feature, so
-this skill applies only there. The other abstract skills work with any coding
-agent.
+**Claude Code extra.** This skill covers the hook events and schema of
+Claude Code and the Claude Agent SDK. Other agents have their own hook
+systems, with different names and formats.
 
 Hooks are event interceptors that allow you to extend Claude Code and Claude Agent SDK behavior by executing custom logic at specific points in the agent lifecycle. They enable validation before tool use, logging after actions, context injection, workflow automation, and security enforcement.
 

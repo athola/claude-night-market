@@ -21,12 +21,17 @@ Optimization techniques for writing fast, efficient hooks that don't degrade age
 |-----------|--------|---------|-----------|
 | **PreToolUse** | < 100ms | 1s | Blocks tool execution |
 | **PostToolUse** | < 500ms | 5s | Blocks output processing |
-| **UserPromptSubmit** | < 200ms | 2s | Blocks message processing |
+| **UserPromptSubmit** | < 200ms | 15s | Blocks message processing |
 | **Stop** | < 2s | 10s | Final cleanup, less critical |
 | **SubagentStop** | < 1s | 5s | May have multiple instances |
 | **TeammateIdle** | < 1s | 5s | Agent teams coordination |
 | **TaskCompleted** | < 1s | 5s | Task completion handling |
 | **PreCompact** | < 1s | 3s | Blocks context compaction |
+
+The target is how long the hook should take on a quiet machine. For
+UserPromptSubmit, the maximum is the least `timeout` to declare: a hook
+that takes 0.8 s was killed at 5.4 s while a session was starting, and a
+killed hook's output is discarded.
 
 ### Measuring Hook Performance
 

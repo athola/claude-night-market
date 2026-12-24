@@ -43,23 +43,12 @@ _hash_str() {
   printf '%016x' "${hash}"
 }
 
-# Write *text* to *dest* through *tmp* and a rename, so a concurrent
-# prompt never reads half a file. The trap in main removes *tmp* when the
-# rename fails.
+# Write *text* to *dest* through temp_file and a rename, so a concurrent
+# prompt never reads half a file. A failed rename leaves temp_file for the
+# next write to reuse, or for the trap in main to remove.
 _write_file() {
-  local tmp="${1}" dest="${2}" text="${3}"
-  { printf '%s\n' "${text}" >"${tmp}" && mv -f "${tmp}" "${dest}"; } 2>/dev/null
-}
-
-# Remove temp files a failed rename left behind. Launches rm only then.
-# shellcheck disable=SC2317,SC2329  # invoked by the EXIT trap in main
-_remove_temp_files() {
-  local tmp
-  for tmp in "${cache_tmp}" "${state_tmp}" "${diff_tmp}"; do
-    if [ -n "${tmp}" ] && [ -e "${tmp}" ]; then
-      rm -f "${tmp}"
-    fi
-  done
+  local dest="${1}" text="${2}"
+  { printf '%s\n' "${text}" >"${temp_file}" && mv -f "${temp_file}" "${dest}"; } 2>/dev/null
 }
 
 # Per-metric level: 0 under every threshold, 1 yellow, 2 red. Same
@@ -125,8 +114,7 @@ _should_announce() {
   done
 
   if [ "${levels}" != "${last}" ]; then
-    state_tmp="${CACHE_DIR}/scope-guard-announced.$$"
-    if ! _write_file "${state_tmp}" "${state_file}" "${levels}"; then
+    if ! _write_file "${state_file}" "${levels}"; then
       # Unwritable state costs repetition, never a missed warning.
       [ "${zone_now}" != "0" ]
       return
@@ -158,8 +146,12 @@ main() {
   # Read stdin (hook protocol sends JSON with prompt content)
   stdin_data=""
   if ! [ -t 0 ]; then
-    # read returns nonzero at end of input, after filling the variable.
-    IFS= read -r -d '' stdin_data || true
+    # read takes a pipe one byte at a time, about 0.6 s per MB, so cat
+    # reads what a large paste leaves after the first 64 KB. read returns
+    # nonzero at end of input, after filling the variable.
+    if IFS= read -r -d '' -n 65536 stdin_data; then
+      stdin_data="${stdin_data}$(cat)"
+    fi
   fi
 
   # Only a prompt that starts with the command counts. A bare "/status"
@@ -196,14 +188,6 @@ main() {
     announce_key="${session_id}|${repo_root}"
   fi
 
-  # The trap covers every path that does not reach a rename. This hook
-  # runs on every prompt submission, so a stranded temp file per failure
-  # accumulates at the rate the failure path is taken.
-  cache_tmp=""
-  state_tmp=""
-  diff_tmp=""
-  trap _remove_temp_files EXIT
-
   # Performance optimization: cache the measurement for 60 seconds.
   # A cache in shared /tmp at a predictable name is readable and writable by
   # every user on the host, and its contents land in additionalContext. Keep
@@ -213,6 +197,10 @@ main() {
   # one session's silence is not replayed to another.
   CACHE_DIR="${XDG_CACHE_HOME:-${HOME}/.cache}/imbue"
   [ -d "${CACHE_DIR}" ] || mkdir -p "${CACHE_DIR}" 2>/dev/null || true
+  # This hook runs on every prompt, so a stranded temp file per failure
+  # would add up. rm is launched only when there is one.
+  temp_file="${CACHE_DIR}/scope-guard.$$"
+  trap '[ ! -e "${temp_file}" ] || rm -f "${temp_file}"' EXIT
   CACHE_FILE="${CACHE_DIR}/scope-guard-cache-$(_hash_str "${repo_root}").txt"
 
   # bash 5 knows the time. macOS ships bash 3.2, which has to ask.
@@ -296,8 +284,7 @@ main() {
       { if ($1 ~ /^[0-9]+$/) lines += $1; if ($2 ~ /^[0-9]+$/) lines += $2 }
       END { print lines + 0, added + 0 }'); then
       if [ "${tree_clean}" = 1 ]; then
-        diff_tmp="${CACHE_DIR}/scope-guard-diff.$$"
-        _write_file "${diff_tmp}" "${diff_cache}" "${diff_key}"$'\n'"${diff_totals}" || true
+        _write_file "${diff_cache}" "${diff_key}"$'\n'"${diff_totals}" || true
       fi
     else
       diff_totals="0 0"
@@ -369,8 +356,7 @@ main() {
   levels="${levels} zone=${zone_level}"
 
   # Cache the measurement for future invocations (reduces git overhead).
-  cache_tmp="${CACHE_DIR}/scope-guard-cache.$$"
-  _write_file "${cache_tmp}" "${CACHE_FILE}" "${now}"$'\n'"${levels}"$'\n'"${context}" || true
+  _write_file "${CACHE_FILE}" "${now}"$'\n'"${levels}"$'\n'"${context}" || true
 
   if _should_announce "${announce_key}" "${levels}"; then
     _emit "${context}"

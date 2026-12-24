@@ -32,13 +32,10 @@ import json
 import os
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 PLUGIN_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PLUGIN_ROOT))
-
-if TYPE_CHECKING:
-    from core.rule_engine import RuleEngine, RuleResult
 
 # How much of the transcript a stop rule sees. The whole file can run to
 # megabytes. The rules in the catalog look for what the session just did.
@@ -113,15 +110,6 @@ def classify(payload: dict[str, Any]) -> tuple[str, dict[str, Any]] | None:
     if tool_name in _FILE_TOOLS:
         return "file", _file_context(tool_name, tool_input)
     return None
-
-
-def decide(event: str, results: list[RuleResult], engine: RuleEngine) -> dict[str, Any]:
-    """Turn matched rules into the JSON Claude Code expects for this event."""
-    if not results:
-        return {}
-    return _shape(
-        event, engine.format_messages(results), engine.has_blocking_results(results)
-    )
 
 
 def _shape(event: str, message: str, blocked: bool) -> dict[str, Any]:

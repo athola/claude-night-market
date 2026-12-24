@@ -561,6 +561,12 @@ class TestTheConfiguredRepositoryIsTheOneScanned:
         assert config.target_repo == "me/fork"
 
     @pytest.mark.unit
+    def test_a_null_target_repo_keeps_the_default(self, tmp_path: Path) -> None:
+        (tmp_path / "config.json").write_text('{"target_repo": null}')
+        with patch.object(promote_module, "get_config_dir", return_value=tmp_path):
+            assert PromotionConfig.load().target_repo == promote_module.TARGET_REPO
+
+    @pytest.mark.unit
     @patch("promote_discussion_to_issue.promote_discussion")
     @patch("promote_discussion_to_issue.get_repo_node_id")
     @patch("promote_discussion_to_issue.fetch_learnings_discussions")

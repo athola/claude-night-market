@@ -2,7 +2,7 @@
 
 Starting a program costs about 0.25 s on a Mac whose security software
 checks each launch, and more while a session starts. The hook launched
-about 28 programs to measure a branch and 13 to replay its cache, so it
+33 programs to measure a branch and 15 to replay its cache, so it
 took 8-12 s on a quiet machine and was killed at its 30 s cap on a busy
 one. A killed hook's output is discarded.
 
@@ -26,6 +26,8 @@ HOOK = Path(__file__).resolve().parents[3] / "hooks" / "user-prompt-submit.sh"
 
 # git to find the repository root, date to age the cache.
 CACHED_BUDGET = 2
+# One `cat` for the part of a prompt past the first 64 KB.
+LARGE_PROMPT_LAUNCHES = 1
 # Six git calls, awk, date, mkdir, and one mv for each of three files.
 MEASURED_BUDGET = 12
 
@@ -56,16 +58,20 @@ def _shim_every_program(root: Path) -> tuple[Path, Path]:
 
 @pytest.fixture
 def launches(tmp_path: Path):
-    """Run the hook in a red-zone repository and return (context, launches)."""
+    """Run the hook in a red-zone repository and return (context, launches).
+
+    Each run leaves its cache dated 30 s back. WSL's clock steps back a few
+    seconds at a time, and the hook does not reuse a cache from the future.
+    """
     repo = forked_repo(tmp_path)
     commit_lines(repo, "feature.txt", 2500)
     shims, log = _shim_every_program(tmp_path)
 
-    def run(session: str) -> tuple[str, list[str]]:
+    def run(session: str, prompt: str = "add a feature") -> tuple[str, list[str]]:
         log.write_text("")
         completed = subprocess.run(
             ["/bin/bash", str(HOOK)],
-            input=json.dumps({"session_id": session, "prompt": "add a feature"}),
+            input=json.dumps({"prompt": prompt, "session_id": session}),
             cwd=repo,
             env=git_env(
                 tmp_path,
@@ -80,6 +86,9 @@ def launches(tmp_path: Path):
             check=False,
         )
         assert completed.returncode == 0, completed.stderr
+        (cache,) = (tmp_path / "cache" / "imbue").glob("scope-guard-cache-*.txt")
+        measured_at, rest = cache.read_text().split("\n", 1)
+        cache.write_text(f"{int(measured_at) - 30}\n{rest}")
         output = json.loads(completed.stdout)["hookSpecificOutput"]
         return output["additionalContext"], log.read_text().split()
 
@@ -100,3 +109,21 @@ def test_launches_stay_within_budget(launches) -> None:
     context, cached = launches("s1")
     assert context == ""
     assert len(cached) <= CACHED_BUDGET, cached
+
+
+@pytest.mark.unit
+def test_a_large_paste_is_read_whole_for_one_launch(launches) -> None:
+    """Scenario: a prompt too long for `read`, which takes a byte at a time
+    Given a 200 KB prompt with the session id after it
+    When the hook runs twice for that session
+    Then one extra program reads the rest, and the session is recognized.
+    """
+    paste = "x" * 200_000
+    context, measured = launches("s1", paste)
+    assert "RED ZONE" in context
+    assert measured.count("cat") == LARGE_PROMPT_LAUNCHES
+    assert len(measured) <= MEASURED_BUDGET + LARGE_PROMPT_LAUNCHES, measured
+
+    context, cached = launches("s1", paste)
+    assert context == ""
+    assert len(cached) <= CACHED_BUDGET + LARGE_PROMPT_LAUNCHES, cached

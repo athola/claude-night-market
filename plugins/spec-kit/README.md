@@ -15,7 +15,8 @@ This plugin is part of the
 
 ```bash
 # Add to your Claude Code plugins
-claude plugins add spec-kit
+claude plugin marketplace add athola/night-market-flow
+claude plugin install spec-kit@night-market-flow
 ```
 
 **Requires**: `abstract` plugin for infrastructure.

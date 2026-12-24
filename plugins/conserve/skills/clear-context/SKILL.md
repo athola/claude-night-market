@@ -263,7 +263,7 @@ This is an unattended batch operation. Continue without user prompts.
 ```
 
 **Subagent details (Claude Code figures, as one example):**
-- Spawns subagent with a fresh context window
+- Spawns subagent with a fresh 1M context window
 - Up to 10 parallel agents supported
 - ~20k token overhead per subagent
 

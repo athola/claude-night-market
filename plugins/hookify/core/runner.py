@@ -78,7 +78,7 @@ def evaluate(event: str, context: dict[str, Any], project_dir: Path) -> Evaluati
     results = engine.evaluate_event(event, context)
     return Evaluation(
         results=results,
-        message=engine.format_messages(results) if results else "",
-        blocked=engine.has_blocking_results(results) if results else False,
+        message=engine.format_messages(results),
+        blocked=engine.has_blocking_results(results),
         load_errors=load_errors,
     )

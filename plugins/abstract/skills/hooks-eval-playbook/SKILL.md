@@ -42,9 +42,9 @@ role: entrypoint
 
 ## Overview
 
-**Claude Code extra.** Hooks are a Claude Code and Claude Agent SDK feature, so
-this skill applies only there. The other abstract skills work with any coding
-agent.
+**Claude Code extra.** This skill covers the hook events and schema of
+Claude Code and the Claude Agent SDK. Other agents have their own hook
+systems, with different names and formats.
 
 This skill provides a detailed framework for evaluating, auditing, and implementing Claude Code hooks across all scopes (plugin, project, global) and both JSON-based and programmatic (Python SDK) hooks.
 

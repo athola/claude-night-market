@@ -6,6 +6,7 @@ Part of Issue #69 Phase 6a: Collective Intelligence Loop
 from __future__ import annotations
 
 import json
+import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -326,15 +327,42 @@ class TestConfiguredTargetRepo:
         assert run.call_args.args[0][:4] == ["gh", "repo", "view", "o/old"]
 
     @pytest.mark.unit
-    def test_the_configured_name_is_used_when_gh_cannot_answer(
-        self, tmp_path: Path
+    @pytest.mark.parametrize(
+        ("gh", "reason"),
+        [
+            ({"side_effect": FileNotFoundError("no gh")}, "no gh"),
+            ({"side_effect": subprocess.TimeoutExpired("gh", 10)}, "timed out"),
+            (
+                {"return_value": MagicMock(returncode=1, stdout="", stderr="HTTP 502")},
+                "HTTP 502",
+            ),
+        ],
+        ids=["missing", "timeout", "error"],
+    )
+    def test_nothing_is_posted_when_gh_cannot_answer(
+        self, tmp_path: Path, capsys, gh: dict, reason: str
     ) -> None:
+        """The configured name may be an old one, which would post a duplicate."""
         self._configure(tmp_path)
         with (
             patch.object(mod, "get_config_dir", return_value=tmp_path),
-            patch.object(mod.subprocess, "run", side_effect=FileNotFoundError),
+            patch.object(mod.subprocess, "run", **gh),
         ):
-            assert mod.detect_target_repo() == ("o", "old")
+            assert mod.detect_target_repo() is None
+        assert reason in capsys.readouterr().err
+
+    @pytest.mark.unit
+    def test_a_null_target_repo_means_the_current_checkout(
+        self, tmp_path: Path
+    ) -> None:
+        (tmp_path / "config.json").write_text('{"target_repo": null}')
+        reply = MagicMock(returncode=1, stdout="", stderr="not a repository")
+        with (
+            patch.object(mod, "get_config_dir", return_value=tmp_path),
+            patch.object(mod.subprocess, "run", return_value=reply) as run,
+        ):
+            assert mod.detect_target_repo() is None
+        assert run.call_args.args[0][:4] == ["gh", "repo", "view", "--json"]
 
 
 class TestRunGhGraphql:
@@ -1023,7 +1051,7 @@ class TestBoundaryErrorPaths:
             ),
             patch(
                 "post_learnings_to_discussions.subprocess.run",
-                return_value=MagicMock(returncode=1, stdout=""),
+                return_value=MagicMock(returncode=0, stdout="o/r\n"),
             ) as run,
         ):
             assert mod.detect_target_repo() == ("o", "r")
