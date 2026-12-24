@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import importlib.util
 import json
-import os
 import subprocess
 import sys
 import time
@@ -83,6 +82,8 @@ elif args[:2] == ["marketplace", "add"]:
         fail("collides with the registered marketplace")
     if NEW in state["settings"].get("extraKnownMarketplaces", {}):
         fail("its source does not match its extraKnownMarketplaces entry")
+    if not local and os.environ.get("IGNORE_ADD"):
+        sys.exit(0)
     if not local:
         state["settings"].setdefault("extraKnownMarketplaces", {})[NEW] = source
     known[NEW] = {"source": {"path": source} if is_path else {"repo": source}}
@@ -123,7 +124,7 @@ class Install:
     """A throwaway Claude config directory with the old marketplace in it."""
 
     def __init__(self, tmp_path: Path) -> None:
-        self.home = tmp_path / "config"
+        self.home = tmp_path / ".claude"
         self.state = tmp_path / "state" / NEW
         self.data = self.home / "plugins" / "data"
         self.repo = tmp_path / "checkout"
@@ -178,6 +179,16 @@ class Install:
         path.write_text(text)
         return path
 
+    def set_options(self, plugin: str, options: dict, market: str = OLD) -> None:
+        settings = json.loads(self.settings.read_text())
+        configs = settings.setdefault("pluginConfigs", {})
+        configs[f"{plugin}@{market}"] = {"options": options}
+        self.settings.write_text(json.dumps(settings))
+
+    def options(self, plugin_id: str) -> dict:
+        configs = json.loads(self.settings.read_text()).get("pluginConfigs", {})
+        return configs.get(plugin_id, {}).get("options", {})
+
     def run(self, *args: str, **env: str) -> subprocess.CompletedProcess[str]:
         return self._python(SCRIPT, *args, **env)
 
@@ -215,6 +226,15 @@ class Install:
     def changes(self) -> list[str]:
         return [c for c in self.calls() if c.split()[0] != "list" and "update" not in c]
 
+
+#: Takes the lock the way the script does, says so, and waits to be killed.
+HOLD_LOCK = """
+import fcntl, sys, time
+handle = open(sys.argv[1], "a")
+fcntl.flock(handle, fcntl.LOCK_EX)
+print("held", flush=True)
+time.sleep(60)
+"""
 
 MOVED = {
     "other@elsewhere": True,
@@ -301,9 +321,9 @@ class TestScript:
             (
                 {
                     "source": "git",
-                    "url": "https://h.test/athola/claude-night-market.git",
+                    "url": "https://github.com/athola/claude-night-market.git",
                 },
-                f"https://h.test/athola/{NEW}.git",
+                f"https://github.com/athola/{NEW}.git",
             ),
             (
                 {"source": "github", "repo": f"athola/{OLD}", "ref": "v2"},
@@ -311,8 +331,14 @@ class TestScript:
             ),
             (
                 {"source": "git", "url": f"https://h.test/a/{OLD}.git", "ref": "v2"},
-                f"https://h.test/a/{NEW}.git#v2",
+                f"https://h.test/a/{OLD}.git#v2",
             ),
+            (
+                {"source": "git", "url": f"git@github.com:athola/{OLD}.git"},
+                f"git@github.com:athola/{NEW}.git",
+            ),
+            ({"source": "github", "repo": f"bob/{OLD}"}, f"bob/{OLD}"),
+            ({"source": "github", "repo": f"athola/{OLD}-fork"}, f"athola/{OLD}-fork"),
             (
                 {
                     "source": "github",
@@ -329,7 +355,7 @@ class TestScript:
         install.source(source)
         result = install.run("--apply")
         assert result.returncode == 0, result.stderr
-        assert install.calls()[-2] == f"marketplace add {added}"
+        assert install.calls()[-1] == f"marketplace add {added}"
 
     @pytest.mark.parametrize(
         ("prepare", "said"),
@@ -406,33 +432,142 @@ class TestScript:
 
     def test_two_runs_do_not_overlap(self, install: Install) -> None:
         install.state.mkdir(parents=True)
-        (install.state / "lock").write_text(str(os.getpid()))
-        result = install.run("--apply")
-        assert result.returncode == 1
-        assert "Another run" in result.stderr
-        assert install.enabled()[f"herald@{OLD}"]
-
-    def test_a_lock_left_by_a_killed_run_is_taken_over(self, install: Install) -> None:
-        dead = subprocess.Popen([sys.executable, "-c", ""])
-        dead.wait()
-        install.state.mkdir(parents=True)
-        (install.state / "lock").write_text(str(dead.pid))
-        assert install.run("--apply").returncode == 0
-
-    def test_an_old_lock_is_taken_over_whoever_has_its_pid(
-        self, install: Install
-    ) -> None:
-        """A pid is reused after a restart."""
-        install.state.mkdir(parents=True)
-        lock = install.state / "lock"
-        lock.write_text(str(os.getpid()))
-        os.utime(lock, (1, 1))
-        assert install.run("--apply").returncode == 0
+        holder = subprocess.Popen(
+            [sys.executable, "-c", HOLD_LOCK, str(install.state / "lock")],
+            stdout=subprocess.PIPE,
+        )
+        assert holder.stdout is not None
+        holder.stdout.readline()
+        try:
+            result = install.run("--apply")
+            assert result.returncode == 1
+            assert "Another run" in result.stderr
+            assert install.calls() == [], "the plan is read under the lock"
+        finally:
+            holder.kill()
+            holder.wait()
+            holder.stdout.close()
+        assert install.run("--apply").returncode == 0, "a killed run frees it"
 
     def test_a_missing_claude_is_named(self, install: Install) -> None:
         result = install.run("--apply", PATH="/nonexistent")
         assert result.returncode == 1
         assert "not on PATH" in result.stderr
+
+    def test_the_old_marketplace_is_updated_first(self, install: Install) -> None:
+        install.run("--apply")
+        assert install.calls()[1] == f"marketplace update {OLD}"
+
+    def test_a_preview_of_an_outdated_copy_is_not_an_error(
+        self, install: Install
+    ) -> None:
+        """--apply updates the copy, and the preview must not."""
+        install.name_repo(OLD)
+        result = install.run()
+        assert result.returncode == 0, result.stderr
+        assert "--apply updates it first" in result.stdout
+        assert "Plugins to move (3)" in result.stdout
+        assert install.calls() == ["list --json"]
+
+    def test_a_resumed_run_still_sets_the_options(self, install: Install) -> None:
+        """GIVEN a plugin that arrived as a dependency before the run stopped
+        WHEN the run is finished
+        THEN it has the user's options, and was installed by name
+        """
+        install.set_options("leyline", {"star_repo": True})
+        assert install.run("--apply", FAIL_ON="install --config").returncode == 1
+        assert f"leyline@{NEW}" in install.enabled(), "herald brought it in"
+        assert install.run("--apply").returncode == 0
+        assert install.options(f"leyline@{NEW}") == {"star_repo": True}
+
+    def test_an_option_already_set_under_the_new_name_is_kept(
+        self, install: Install
+    ) -> None:
+        install.set_options("leyline", {"star_repo": True, "discussions_context": True})
+        install.set_options("leyline", {"star_repo": False}, market=NEW)
+        assert install.run("--apply").returncode == 0
+        call = next(c for c in install.calls() if "--config" in c)
+        assert "star_repo" not in call
+        assert "discussions_context=true" in call
+
+    def test_two_profiles_do_not_share_state(
+        self, install: Install, tmp_path: Path
+    ) -> None:
+        """A person with a work and a personal profile has two installs."""
+        (tmp_path / "work").mkdir()
+        other = Install(tmp_path / "work")
+        shared = {"HOME": str(tmp_path), "XDG_STATE_HOME": str(tmp_path / "state")}
+        assert install.run("--apply", **shared).returncode == 0
+        assert "From tomorrow" in other.hook(**shared)
+        assert other.run("--apply", **shared).returncode == 0
+        assert len(list((tmp_path / "state").glob(f"{NEW}*/backup"))) == 2
+
+    def test_the_message_says_which_name_works(self, install: Install) -> None:
+        early = install.run("--apply", FAIL_ON="disable")
+        assert "Both names still work" in early.stderr
+        late = install.run("--apply", FAIL_ON=f"marketplace add athola/{NEW}")
+        assert "Both names" not in late.stderr
+        assert "gets no updates" in late.stderr
+
+    def test_the_reason_a_step_failed_is_printed(self, install: Install) -> None:
+        assert "boom" in install.run("--apply", FAIL_ON="disable").stderr
+        broken = install.run("--apply", BROKEN=f"herald@{NEW}")
+        assert "herald (failed to load)" in broken.stderr
+
+    def test_a_note_survives_a_failed_last_step(self, install: Install) -> None:
+        """The run that finishes has no plugins left to look at."""
+        install.store("herald", "old")
+        install.store("herald", "newer", market=NEW)
+        step = f"marketplace add athola/{NEW}"
+        assert install.run("--apply", FAIL_ON=step).returncode == 1
+        assert "both names hold data" in install.run("--apply").stdout
+        assert "both names hold data" in install.hook()
+
+    def test_a_link_the_user_made_is_repeated(self, install: Install) -> None:
+        elsewhere = install.repo.parent / "synced"
+        elsewhere.mkdir()
+        (elsewhere / "note.md").write_text("capture")
+        (install.data / f"herald-{OLD}").symlink_to(elsewhere)
+        assert install.run("--apply").returncode == 0
+        new = install.data / f"herald-{NEW}" / "note.md"
+        assert new.read_text() == "capture"
+
+    def test_a_link_the_user_made_beside_new_data_is_reported(
+        self, install: Install
+    ) -> None:
+        elsewhere = install.repo.parent / "synced"
+        elsewhere.mkdir()
+        (install.data / f"herald-{OLD}").symlink_to(elsewhere)
+        new = install.store("herald", "newer", market=NEW)
+        assert str(elsewhere) in install.run("--apply").stdout
+        assert new.read_text() == "newer"
+
+    def test_a_leftover_copy_is_cleaned_up(self, install: Install) -> None:
+        """A kill can come after the last step and before the cleanup."""
+        assert install.run("--apply").returncode == 0
+        install.hook()
+        (install.state / "stage").mkdir()
+        (install.state / "source.json").write_text("{}")
+        assert install.run("--apply").returncode == 0
+        assert not (install.state / "stage").exists()
+        assert not (install.state / "source.json").exists()
+        moved = {"CLAUDE_PLUGIN_DATA": str(install.data / f"leyline-{NEW}")}
+        assert "now under" in install.hook(**moved)
+        assert install.hook(**moved) == ""
+
+    def test_a_missing_source_record_says_what_to_run(self, install: Install) -> None:
+        step = f"marketplace add athola/{NEW}"
+        assert install.run("--apply", FAIL_ON=step).returncode == 1
+        (install.state / "source.json").unlink()
+        result = install.run("--apply")
+        assert result.returncode == 1
+        assert f"claude plugin marketplace add athola/{NEW}" in result.stderr
+
+    def test_the_real_source_is_checked(self, install: Install) -> None:
+        """An add that changed nothing would leave the frozen local copy."""
+        result = install.run("--apply", IGNORE_ADD="1")
+        assert result.returncode == 1
+        assert "still reads from" in result.stderr
 
     def test_auto_update_is_reported(self, install: Install) -> None:
         install.source({"source": "github", "repo": f"athola/{OLD}"}, autoUpdate=True)
@@ -493,15 +628,22 @@ class TestScript:
             assert "t0ken" not in result.stdout + result.stderr
 
     def test_only_the_user_can_read_its_files(self, install: Install) -> None:
-        """They hold the marketplace URL and a copy of the user's settings."""
+        """They hold the marketplace URL and plugin options."""
         install.state.mkdir(parents=True, mode=0o755)
         install.run("--apply")
         assert install.state.stat().st_mode & 0o077 == 0
 
     def test_claude_codes_records_are_backed_up(self, install: Install) -> None:
-        before = install.settings.read_text()
+        """GIVEN a backup that a killed run left half made
+        THEN it is made again, without settings that can hold credentials
+        """
+        settings = json.loads(install.settings.read_text())
+        install.settings.write_text(json.dumps({**settings, "env": {"KEY": "s3cret"}}))
+        (install.state / "backup.part").mkdir(parents=True)
         install.run("--apply")
-        assert (install.state / "backup" / "settings.json").read_text() == before
+        backup = install.state / "backup"
+        assert json.loads((backup / "settings.json").read_text()) == settings
+        assert OLD in (backup / "known_marketplaces.json").read_text()
 
 
 class TestDataWithoutLinks:
@@ -513,7 +655,9 @@ class TestDataWithoutLinks:
         assert spec is not None and spec.loader is not None
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
-        monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(install.home))
+        for name in ("HOME", "XDG_STATE_HOME", "CLAUDE_CONFIG_DIR"):
+            monkeypatch.setenv(name, install.env[name])
+        module.make_state_dir()
 
         def refuse(*args: object, **kwargs: object) -> None:
             raise OSError("A required privilege is not held by the client")
@@ -528,16 +672,43 @@ class TestDataWithoutLinks:
         venv = install.data / f"oracle-{OLD}" / "venv"
         venv.mkdir()
         (venv / "pyvenv.cfg").write_text("home = /usr/bin")
-        assert "copied" in move.share_data("oracle")
-        assert old.read_text() == "capture"
+        move.share_data("oracle")
+        old.write_text("written after a failed try")
+        move.share_data("oracle")
+        move.settle_data("oracle")
+        assert "data copied" in (install.state / "notes.txt").read_text()
+        assert old.read_text() == "written after a failed try"
         new = install.data / f"oracle-{NEW}"
-        assert (new / "data" / "note.md").read_text() == "capture"
+        assert (new / "data" / "note.md").read_text() == "written after a failed try"
         assert not (new / "venv").exists(), "a virtual environment cannot be moved"
 
     def test_a_plugin_with_no_data_needs_no_note(
         self, install: Install, move: ModuleType
     ) -> None:
-        assert move.share_data("herald") is None
+        move.share_data("herald")
+        move.settle_data("herald")
+        assert not (install.state / "notes.txt").exists()
+
+    def test_a_directory_an_open_session_made_again_is_kept(
+        self, install: Install, move: ModuleType, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """GIVEN a session that writes between the rename and the link
+        THEN neither directory is lost, and the user is told where both are
+        """
+        install.store("herald", "capture")
+
+        def recreate(link: Path, *args: object, **kwargs: object) -> None:
+            (link / "data").mkdir(parents=True)
+            (link / "data" / "late.md").write_text("late")
+            raise FileExistsError(link)
+
+        monkeypatch.setattr(move.Path, "symlink_to", recreate)
+        move.share_data("herald")
+        move.settle_data("herald")
+        old, new = (install.data / f"herald-{m}" / "data" for m in (OLD, NEW))
+        assert (old / "late.md").read_text() == "late"
+        assert (new / "note.md").read_text() == "capture"
+        assert "both names hold data" in (install.state / "notes.txt").read_text()
 
     def test_a_copy_that_was_cut_short_is_made_again(
         self, install: Install, move: ModuleType, monkeypatch: pytest.MonkeyPatch
@@ -556,8 +727,8 @@ class TestDataWithoutLinks:
         with monkeypatch.context() as cut_short:
             cut_short.setattr(move.shutil, "copytree", stop)
             with pytest.raises(KeyboardInterrupt):
-                move.share_data("herald")
-        move.share_data("herald")
+                move.settle_data("herald")
+        move.settle_data("herald")
         new = install.data / f"herald-{NEW}"
         assert (new / "data" / "note.md").read_text() == "capture"
         assert not (new / "part").exists()
@@ -597,7 +768,7 @@ class TestSessionStart:
         assert install.enabled() == MOVED
 
         moved = {"CLAUDE_PLUGIN_DATA": str(install.data / f"leyline-{NEW}")}
-        assert "moved 3 plugins" in install.hook(**moved)
+        assert f"now under {NEW}" in install.hook(**moved)
         assert install.hook(**moved) == ""
 
     def test_it_is_registered_where_its_notice_is_visible(self) -> None:
@@ -646,18 +817,24 @@ class TestSessionStart:
         source = json.loads(install.known.read_text())[NEW]["source"]
         assert source == {"repo": f"athola/{NEW}"}
 
-    @pytest.mark.parametrize("name", ["known", "outcome"])
-    def test_a_half_written_record_is_left_for_the_next_session(
-        self, install: Install, name: str
+    def test_a_half_written_list_is_left_for_the_next_session(
+        self, install: Install
     ) -> None:
-        """A session can open while a move is writing these files."""
-        install.state.mkdir(parents=True)
-        path = {"known": install.known, "outcome": install.state / "outcome.json"}[name]
-        whole = path.read_text() if path.exists() else '{"plugins": 3, "notes": []}'
-        path.write_text(whole[: len(whole) // 2])
+        """A session can open while Claude Code is writing this file."""
+        whole = install.known.read_text()
+        install.known.write_text(whole[: len(whole) // 2])
         assert install.hook() == ""
-        path.write_text(whole)
+        install.known.write_text(whole)
         assert install.hook() != ""
+
+    def test_a_damaged_record_does_not_silence_it(self, install: Install) -> None:
+        """Nothing rewrites these files later, so waiting would be for good."""
+        install.hook()
+        (install.state / "progress.json").write_text("")
+        assert "From tomorrow" in install.hook()
+        (install.state / "outcome.json").write_text("")
+        assert "now under" in install.hook()
+        assert not (install.state / "outcome.json").exists()
 
     def test_it_gives_up_after_three_tries(self, install: Install) -> None:
         install.plugins({"retired": True})

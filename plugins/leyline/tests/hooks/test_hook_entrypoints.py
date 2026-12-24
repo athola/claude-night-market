@@ -47,28 +47,26 @@ def test_hook_entrypoints_are_executable() -> None:
         assert first_line.startswith("#!"), f"Hook entrypoint missing shebang: {rel}"
 
 
-def test_auto_star_does_not_hold_up_session_start() -> None:
-    """auto-star-repo.sh makes network calls when the user opted in.
+def test_auto_star_is_registered_where_its_message_is_visible() -> None:
+    """auto-star-repo.sh tells the user that it starred the repository.
 
-    Claude's first response waits for every synchronous SessionStart hook,
-    so this one could hold it up to its 5 s timeout. With `async: true`
-    its systemMessage arrives once the process exits
-    (https://code.claude.com/docs/en/hooks, "How async hooks execute").
-    A message one turn late is the accepted cost. The hook prints its JSON
-    on one line because a multi-line async response needs Claude Code
-    v2.1.295 or later; test_hook_host_and_jq_edges.py pins that.
+    Claude Code 2.1.347 writes the systemMessage of an async SessionStart
+    hook to its debug log and never shows it. A synchronous hook can hold up
+    the first response for as long as its network calls take, up to 5 s.
+    That happens only after the user turned the option on, and ends with the
+    session that stars it.
     """
     manifest = json.loads(
         (Path(__file__).parents[2] / "hooks" / "hooks.json").read_text()
     )
-    handlers = [
+    (handler,) = [
         handler
         for group in manifest["hooks"]["SessionStart"]
         for handler in group["hooks"]
         if "auto-star-repo.sh" in handler["command"]
     ]
-    assert len(handlers) == 1
-    assert handlers[0].get("async") is True
+    assert not handler.get("async")
+    assert handler["timeout"] == 5
 
 
 @pytest.mark.parametrize(

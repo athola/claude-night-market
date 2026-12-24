@@ -99,7 +99,7 @@ def test_star_message_is_emitted_without_jq(tmp_path: Path) -> None:
 
 
 def test_star_hook_prints_each_response_on_one_line(tmp_path: Path) -> None:
-    """The hook runs async, so its JSON must sit on one stdout line.
+    """The JSON sits on one stdout line, which an async hook would need too.
 
     Claude Code reads a multi-line async response only from v2.1.295 on
     (https://code.claude.com/docs/en/hooks, "How async hooks execute").

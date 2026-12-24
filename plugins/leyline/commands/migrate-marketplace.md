@@ -29,7 +29,8 @@ does, now, instead of waiting for the session hook to do it.
    python3 "${CLAUDE_PLUGIN_ROOT}/scripts/migrate_marketplace.py"
    ```
 
-2. If the output says `Nothing to migrate`, report that and stop.
+2. If the output says `Nothing to migrate`, continue with step 5. It
+   removes what an interrupted move left behind.
 3. If the command exits with 1, report its message and stop. It names
    what blocks the move, and nothing was changed.
 4. Show the plan to the user. Ask for confirmation unless the arguments
@@ -44,7 +45,7 @@ does, now, instead of waiting for the session hook to do it.
    to restart Claude Code.
 
 If the move stops partway, run the same command again. It continues from
-the current state, and the plugins work under both names until it is done.
+the current state, and the plugins keep working until it is done.
 
 Do not uninstall a plugin or remove the marketplace by hand to finish the
 move. Both delete saved data.
@@ -53,7 +54,8 @@ move. Both delete saved data.
 
 - Every plugin, its options, and its enabled or disabled state
 - Its saved data. The old directory name stays as a link to the new one.
-- The marketplace source, with a pinned ref or a sparse checkout
+- The marketplace source, with a pinned ref or a sparse checkout. A fork
+  or a mirror stays on its own address.
 
 Auto-update does not move. Turn it on again in `/plugin`, under
 **Marketplaces**.

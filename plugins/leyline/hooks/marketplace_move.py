@@ -60,15 +60,30 @@ def _is_waiting() -> bool:
     return bool(move.read_json(catalog / "marketplace.json").get("name") == move.NEW)
 
 
+def _own_record(path: Path) -> dict[str, Any]:
+    """Read a record this hook keeps. A damaged one counts as absent."""
+    try:
+        record: dict[str, Any] = move.read_json(path)
+    except json.JSONDecodeError:
+        return {}
+    return record
+
+
 def _start() -> None:
     """Run the migration in a process that outlives this session."""
+    detached: dict[str, Any] = {"start_new_session": True}
+    if sys.platform == "win32":
+        detached = {
+            "creationflags": subprocess.DETACHED_PROCESS
+            | subprocess.CREATE_NEW_PROCESS_GROUP
+        }
     with (move.state_dir() / "log.txt").open("a", encoding="utf-8") as log:
         subprocess.Popen(
             [sys.executable, str(SCRIPTS / "migrate_marketplace.py"), "--apply"],
             stdin=subprocess.DEVNULL,
             stdout=log,
             stderr=log,
-            start_new_session=True,
+            **detached,
         )
 
 
@@ -79,19 +94,15 @@ def main() -> None:
     home = move.state_dir()
     outcome = home / "outcome.json"
     if outcome.exists():
-        done = move.read_json(outcome)
+        notes = _own_record(outcome).get("notes", [])
         outcome.unlink()
-        _say(
-            " ".join(
-                [f"moved {done['plugins']} plugins to {move.NEW}.", *done["notes"]]
-            )
-        )
+        _say(" ".join([f"your plugins are now under {move.NEW}.", *notes]))
         return
     if not _is_waiting():
         return
 
     progress = home / "progress.json"
-    seen = move.read_json(progress) or {"tries": 0, "next": 0.0}
+    seen = _own_record(progress) or {"tries": 0, "next": 0.0}
     now = time.time()
     if now < seen["next"] or seen["tries"] > MAX_TRIES:
         return
@@ -114,11 +125,11 @@ def main() -> None:
         _start()
     seen["next"] = now + DAY_S
     move.make_state_dir()
-    progress.write_text(json.dumps(seen), encoding="utf-8")
+    move.write_json(progress, seen)
 
 
 if __name__ == "__main__":
-    # A session can open while Claude Code or a running move is writing one of
-    # these files. The next session reads it whole.
+    # A session can open while Claude Code is writing one of its files. The
+    # next session reads it whole.
     with contextlib.suppress(json.JSONDecodeError):
         main()

@@ -29,22 +29,27 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import hashlib
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
-import time
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
+from typing import IO, Any
+
+if sys.platform == "win32":
+    import msvcrt
+else:
+    import fcntl
 
 OLD = "claude-night-market"
 NEW = "night-market-flow"
 COMMAND_TIMEOUT_S = 300
-#: A lock this old belongs to a run that was killed, whoever holds its pid now.
-STALE_LOCK_S = 1800
+#: The renamed repository. A fork or a mirror kept its own name.
+UPSTREAM = re.compile(rf"^(.*github\.com[:/])?athola/{OLD}(\.git)?/?$", re.IGNORECASE)
 
 Json = dict[str, Any]
 
@@ -59,15 +64,22 @@ def config_dir() -> Path:
 
 
 def state_dir() -> Path:
-    """Return where this keeps its lock, its staged copy and its outcome."""
-    base = os.environ.get("XDG_STATE_HOME") or Path.home() / ".local" / "state"
-    return Path(base) / NEW
+    """Return where this keeps its lock, its staged copy and its outcome.
+
+    One directory for each configuration directory: a person with a work and
+    a personal profile has two installs to move.
+    """
+    base = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local" / "state")
+    config = config_dir().resolve()
+    if config == (Path.home() / ".claude").resolve():
+        return base / NEW
+    return base / f"{NEW}-{hashlib.sha256(str(config).encode()).hexdigest()[:12]}"
 
 
 def make_state_dir() -> Path:
     """Create the state directory, readable by the user alone, and return it.
 
-    It holds a copy of the user's settings and the marketplace URL.
+    It holds the marketplace URL and plugin options.
     """
     path = state_dir()
     path.mkdir(parents=True, exist_ok=True)
@@ -81,6 +93,13 @@ def read_json(path: Path) -> Json:
         return {}
     data = json.loads(path.read_text(encoding="utf-8"))
     return data if isinstance(data, dict) else {}
+
+
+def write_json(path: Path, data: Json) -> None:
+    """Write *data* so that a reader finds the old file or the whole new one."""
+    part = path.with_name(f"{path.name}.part")
+    part.write_text(json.dumps(data), encoding="utf-8")
+    os.replace(part, path)
 
 
 def _plugins_file(name: str) -> Json:
@@ -111,6 +130,7 @@ def _claude(*args: str, cwd: Path | None = None) -> str:
             [program, "plugin", *args],
             capture_output=True,
             text=True,
+            encoding="utf-8",
             timeout=COMMAND_TIMEOUT_S,
             stdin=subprocess.DEVNULL,
             cwd=cwd or Path.home(),
@@ -135,7 +155,8 @@ def add_arguments(source: Json) -> list[str]:
 
     A pinned ref and a sparse checkout carry over. Any other setting stops
     the migration, because losing a pin would move the user to code they
-    did not choose.
+    did not choose. Only the upstream repository was renamed, so any other
+    address stays as it is.
     """
     kind = source.get("source")
     where, pin = {
@@ -150,8 +171,8 @@ def add_arguments(source: Json) -> list[str]:
             f"Cannot carry over this marketplace source: {kind} {unknown}."
         )
     location = str(source[where])
-    if pin:
-        location = location.replace(f"/{OLD}", f"/{NEW}")
+    if pin and UPSTREAM.match(location):
+        location = re.sub(OLD, NEW, location, flags=re.IGNORECASE)
     if source.get("ref"):
         location += f"{pin}{source['ref']}"
     sparse = source.get("sparsePaths")
@@ -170,39 +191,88 @@ def _is_empty(directory: Path) -> bool:
     return not any(directory.iterdir())
 
 
-def share_data(plugin: str) -> str | None:
+def _note(plugin: str, text: str) -> None:
+    """Print a note about a plugin's data, once, and keep it for the report.
+
+    It is kept on disk because the run that writes it may not be the one
+    that finishes.
+    """
+    path = state_dir() / "notes.txt"
+    notes = path.read_text(encoding="utf-8") if path.exists() else ""
+    if f"{plugin}: " in notes:
+        return
+    print(f"{plugin}: {text}")
+    path.write_text(f"{notes}{plugin}: {text}\n", encoding="utf-8")
+
+
+def _data_dirs(plugin: str) -> tuple[Path, Path]:
+    data = config_dir() / "plugins" / "data"
+    return data / f"{plugin}-{OLD}", data / f"{plugin}-{NEW}"
+
+
+def share_data(plugin: str) -> None:
     """Give a plugin's data its new name and leave the old name as a link.
 
-    Both names then reach the same files. A session that is still open
-    loses nothing, and an uninstall under the old name removes only the
-    link. Where links are not allowed, as on some Windows setups, the data
-    is copied instead. Returns a note when there is something to tell.
+    Both names then reach the same files. A session that is still open loses
+    nothing, and an uninstall under the old name removes only the link.
+    Where links are not allowed, as on some Windows setups, the data stays
+    under the old name until ``settle_data`` copies it.
     """
-    data = config_dir() / "plugins" / "data"
-    old, new = data / f"{plugin}-{OLD}", data / f"{plugin}-{NEW}"
+    old, new = _data_dirs(plugin)
     if old.is_symlink():
-        return None
+        if os.readlink(old) == new.name:
+            return
+        # A link the user made, to another disk or a synced folder, is
+        # repeated under the new name.
+        if new.is_dir() and not new.is_symlink() and _is_empty(new):
+            new.rmdir()
+        if not os.path.lexists(new):
+            new.symlink_to(os.readlink(old), target_is_directory=True)
+        return
     if old.is_dir() and new.is_dir():
         if not _is_empty(new) and not _is_empty(old):
-            return f"{plugin}: both names hold data, so each was left as it is"
+            return
         (new if _is_empty(new) else old).rmdir()
     if old.is_dir():
         old.rename(new)
     new.mkdir(parents=True, exist_ok=True)
     try:
         old.symlink_to(new.name, target_is_directory=True)
+    except FileExistsError:
+        return  # an open session made the old directory again
     except OSError:
         if _is_empty(new):
-            return None
-        new.rename(old)
-        # Under another name until it is whole: a run that finds data under
-        # both names leaves both as they are.
-        part = data / f"{new.name}.part"
-        shutil.rmtree(part, ignore_errors=True)
-        shutil.copytree(old, part, symlinks=True, ignore=_is_venv)
-        part.rename(new)
-        return f"{plugin}: data copied, because links are not allowed here"
-    return None
+            new.rmdir()
+        else:
+            new.rename(old)
+
+
+def settle_data(plugin: str) -> None:
+    """Deal with data that ``share_data`` could not put under both names.
+
+    It runs just before the old plugin is removed, so that a copy has what
+    the old plugin wrote until then.
+    """
+    old, new = _data_dirs(plugin)
+    if old.is_symlink():
+        target = os.readlink(old)
+        if target != new.name and not (new.is_symlink() and os.readlink(new) == target):
+            _note(plugin, f"both names hold data, in {target} and {new}")
+        return
+    if not old.is_dir() or _is_empty(old):
+        return
+    if new.is_dir() and not _is_empty(new):
+        _note(plugin, f"both names hold data, so each was left as it is, in {old}")
+        return
+    # Under another name until it is whole: a directory with data in it is
+    # left as it is.
+    part = new.with_name(f"{new.name}.part")
+    shutil.rmtree(part, ignore_errors=True)
+    shutil.copytree(old, part, symlinks=True, ignore=_is_venv)
+    if new.is_dir():
+        new.rmdir()
+    part.rename(new)
+    _note(plugin, "data copied, because links are not allowed here")
 
 
 # ---------- The plan ----------
@@ -224,12 +294,27 @@ class Plan:
         self.plugins = _listed(OLD) if self.registered else {}
 
     def _is_stage(self, entry: Json) -> bool:
-        return entry.get("source", {}).get("path") == str(self.stage)
+        return bool(entry.get("source", {}).get("path") == str(self.stage))
 
     @property
     def finished(self) -> bool:
         """True when nothing is left under the old name or on the local copy."""
         return not self.registered and not self.staged
+
+    @property
+    def outdated(self) -> bool:
+        """True when an update of the old marketplace would bring the new name."""
+        source = self.entry.get("source", {})
+        return bool(
+            self.registered
+            and not self.has_new
+            and source.get("source") != "directory"
+            and "ref" not in source
+            and self._catalog_file().get("name") != NEW
+        )
+
+    def _catalog_file(self) -> Json:
+        return read_json(self.catalog / ".claude-plugin" / "marketplace.json")
 
     @property
     def catalog(self) -> Path:
@@ -239,18 +324,27 @@ class Plan:
     def options(self, plugin: str) -> list[str]:
         """Return ``--config`` arguments for a plugin's saved options.
 
-        None of these is a secret. Claude Code keeps those elsewhere.
+        One that is already set under the new name is left alone. None of
+        these is a secret. Claude Code keeps those elsewhere.
         """
         configs = read_json(config_dir() / "settings.json").get("pluginConfigs", {})
         saved = configs.get(f"{plugin}@{OLD}", {}).get("options", {})
+        present = configs.get(f"{plugin}@{NEW}", {}).get("options", {})
         arguments = []
         for key, value in saved.items():
+            if key in present:
+                continue
             text = value if isinstance(value, str) else json.dumps(value)
             arguments += ["--config", f"{key}={text}"]
         return arguments
 
     def check(self) -> None:
         """Raise when the move cannot be completed, before anything changes."""
+        if "source" not in self.entry:
+            raise MigrationError(
+                f"The source of {NEW} is not known. Run this, then try again: "
+                f"claude plugin marketplace add athola/{NEW}"
+            )
         expected = add_arguments(self.entry["source"])
         if not self.registered:
             return
@@ -263,7 +357,7 @@ class Plan:
                 f"{NEW} is already added from a different source than {OLD}. "
                 "Nothing was moved."
             )
-        manifest = read_json(self.catalog / ".claude-plugin" / "marketplace.json")
+        manifest = self._catalog_file()
         if manifest.get("name") != NEW:
             ref = self.entry["source"].get("ref")
             raise MigrationError(
@@ -325,7 +419,7 @@ def _add_local_copy(plan: Plan) -> None:
         shutil.copytree(
             plan.catalog / part, plan.stage / part, symlinks=True, ignore=ignored
         )
-    (home / "source.json").write_text(json.dumps(plan.entry), encoding="utf-8")
+    write_json(home / "source.json", plan.entry)
     # Local scope declares it in this directory, not in the user's settings,
     # which would then refuse the real source.
     _claude("marketplace", "add", "--scope", "local", str(plan.stage), cwd=home)
@@ -333,14 +427,14 @@ def _add_local_copy(plan: Plan) -> None:
 
 
 def _install(plan: Plan) -> list[str]:
-    """Install each plugin under the new name and return any that failed."""
-    present = _listed(NEW)
+    """Install each plugin under the new name and return any that failed.
+
+    Each one by name, also when it is there already. A plugin that arrived
+    as a dependency has none of the user's options yet, and ``claude plugin
+    prune`` could remove it.
+    """
     failures = []
     for plugin in plan.plugins:
-        # A dependency arrives with the plugin that needs it. Installing it
-        # by name as well keeps ``claude plugin prune`` from removing it.
-        if plugin in present and "errors" not in present[plugin]:
-            continue
         try:
             _claude("install", *plan.options(plugin), f"{plugin}@{NEW}")
         except MigrationError as exc:
@@ -361,15 +455,15 @@ def _match_enabled_state(plan: Plan) -> None:
         if not row.get("enabled", True) and present.get(name, {}).get("enabled")
     ]
     while pending:
-        refused = []
+        refused = {}
         for plugin in pending:
             try:
                 _claude("disable", f"{plugin}@{NEW}")
-            except MigrationError:
-                refused.append(plugin)
+            except MigrationError as exc:
+                refused[plugin] = str(exc)
         if len(refused) == len(pending):
-            raise MigrationError(f"Could not disable {', '.join(refused)}.")
-        pending = refused
+            raise MigrationError("\n".join(refused.values()))
+        pending = list(refused)
 
 
 def _retire(plan: Plan) -> None:
@@ -377,14 +471,13 @@ def _retire(plan: Plan) -> None:
     present = _listed(NEW)
     unproven = []
     for plugin, row in plan.plugins.items():
-        new = present.get(plugin)
-        if (
-            new is None
-            or new.get("errors")
-            or new.get("enabled") != row.get("enabled", True)
-        ):
-            unproven.append(plugin)
+        new = present.get(plugin, {"errors": ["not installed"]})
+        errors = new.get("errors") or []
+        if errors or new.get("enabled") != row.get("enabled", True):
+            why = "; ".join(map(str, errors)) or "not in the same on/off state"
+            unproven.append(f"{plugin} ({why})")
             continue
+        settle_data(plugin)
         _claude("uninstall", "--keep-data", f"{plugin}@{OLD}")
     if unproven:
         raise MigrationError(
@@ -403,32 +496,35 @@ def _use_real_source(plan: Plan) -> None:
     _claude("marketplace", "add", *add_arguments(plan.entry["source"]))
     if plan._is_stage(_plugins_file("known_marketplaces.json").get(NEW, {})):
         raise MigrationError(f"{NEW} still reads from {plan.stage}.")
-    shutil.rmtree(plan.stage, ignore_errors=True)
-    (home / "source.json").unlink()
 
 
 def _back_up() -> None:
-    """Keep Claude Code's own records as they were before the first run."""
+    """Keep what Claude Code recorded about plugins before the first run.
+
+    From the settings it takes the plugin keys alone. Others, such as
+    ``env``, can hold credentials.
+    """
     backup = state_dir() / "backup"
     if backup.exists():
         return
-    backup.mkdir(parents=True)
-    for path in (
-        config_dir() / "settings.json",
-        config_dir() / "plugins" / "known_marketplaces.json",
-        config_dir() / "plugins" / "installed_plugins.json",
-    ):
-        if path.exists():
-            shutil.copy2(path, backup / path.name)
+    part = backup.with_name("backup.part")
+    shutil.rmtree(part, ignore_errors=True)
+    part.mkdir()
+    settings = read_json(config_dir() / "settings.json")
+    kept = ("enabledPlugins", "pluginConfigs", "extraKnownMarketplaces")
+    write_json(part / "settings.json", {k: settings[k] for k in kept if k in settings})
+    for name in ("known_marketplaces.json", "installed_plugins.json"):
+        write_json(part / name, _plugins_file(name))
+    part.rename(backup)
 
 
-def apply(plan: Plan) -> list[str]:
-    """Carry out the plan and return notes for the user."""
+def apply(plan: Plan) -> None:
+    """Carry out the plan."""
     _back_up()
-    notes = []
     if plan.registered:
         _add_local_copy(plan)
-        notes = [note for plugin in plan.plugins if (note := share_data(plugin))]
+        for plugin in plan.plugins:
+            share_data(plugin)
         failures = _install(plan)
         # Before stopping for a failure, so that no disabled plugin is left on.
         try:
@@ -439,81 +535,90 @@ def apply(plan: Plan) -> list[str]:
             raise MigrationError("\n".join(failures))
         _retire(plan)
     _use_real_source(plan)
-    if plan.entry.get("autoUpdate"):
+
+
+def _finish(entry: Json) -> list[str]:
+    """Clean up, record the result for the next session, and return its notes."""
+    home = state_dir()
+    path = home / "notes.txt"
+    notes = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
+    if entry.get("autoUpdate"):
         notes.append(AUTO_UPDATE_NOTE)
+    write_json(home / "outcome.json", {"notes": notes})
+    path.unlink(missing_ok=True)
+    (home / "source.json").unlink(missing_ok=True)
+    shutil.rmtree(home / "stage", ignore_errors=True)
     return notes
 
 
 # ---------- Command line ----------
 
 
-def _is_abandoned(lock: Path) -> bool:
-    """Tell whether the run that took *lock* is gone."""
-    if time.time() - lock.stat().st_mtime > STALE_LOCK_S:
-        return True
-    if os.name != "posix":
-        return False  # signal 0 is not a harmless probe on Windows
-    try:
-        os.kill(int(lock.read_text(encoding="utf-8")), 0)
-    except ProcessLookupError:
-        return True
-    except (ValueError, PermissionError):
-        return False
-    return False
+def _lock(handle: IO[str]) -> None:
+    """Take the lock on an open file, or raise ``OSError``.
+
+    The system releases it when the process ends, however it ends.
+    """
+    if sys.platform == "win32":
+        msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+    else:
+        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
 
 
 @contextlib.contextmanager
 def _only_run() -> Iterator[None]:
     """Hold a lock that keeps two sessions from moving one install at once."""
-    lock = make_state_dir() / "lock"
-    with contextlib.suppress(FileNotFoundError):
-        if _is_abandoned(lock):
-            lock.unlink()
-    try:
-        with lock.open("x", encoding="utf-8") as handle:
-            handle.write(str(os.getpid()))
-    except FileExistsError:
-        raise MigrationError(
-            f"Another run holds {lock}. Delete it if none is running."
-        ) from None
-    try:
+    with (make_state_dir() / "lock").open("a", encoding="utf-8") as handle:
+        try:
+            _lock(handle)
+        except OSError:
+            raise MigrationError("Another run is moving this install.") from None
         yield
-    finally:
-        lock.unlink(missing_ok=True)
 
 
-def _record(plugins: int, notes: list[str]) -> None:
-    """Leave the result for the next session to report."""
-    path = state_dir() / "outcome.json"
-    path.write_text(json.dumps({"plugins": plugins, "notes": notes}), encoding="utf-8")
-
-
-def migrate(carry_out: bool) -> None:
-    """Print the plan, and carry it out when *carry_out* is set."""
+def preview() -> None:
+    """Print what a run would do, and change nothing."""
     plan = Plan()
     if plan.finished:
         print(f"Nothing to migrate: {OLD} is not a configured marketplace.")
         return
-    # Once the new name is registered, Claude Code will not update the old one.
-    if carry_out and plan.registered and not plan.has_new:
-        _claude("marketplace", "update", OLD)
-        plan = Plan()
-    plan.check()
+    if plan.outdated:
+        print(f"Your copy of {OLD} may be from before the rename.")
+        print("--apply updates it first, and stops if it still has the old name.")
+    else:
+        plan.check()
     plan.describe()
-    if not carry_out:
-        print("Nothing was changed. Run again with --apply.")
-        return
+    print("Nothing was changed. Run again with --apply.")
+
+
+def migrate() -> None:
+    """Move the install, or finish a move that was cut short."""
     with _only_run():
+        plan = Plan()
+        if plan.finished:
+            if plan.stage.is_dir():
+                _finish(read_json(state_dir() / "source.json"))
+            print(f"Nothing to migrate: {OLD} is not a configured marketplace.")
+            return
+        # Once the new name is registered, Claude Code will not update the
+        # old one.
+        if plan.registered and not plan.has_new:
+            _claude("marketplace", "update", OLD)
+            plan = Plan()
+        plan.check()
+        plan.describe()
         try:
-            notes = apply(plan)
+            apply(plan)
         except (MigrationError, OSError) as exc:
-            raise MigrationError(
-                f"{exc}\nBoth names still work. Run this again to finish."
-            ) from exc
-        _record(len(_listed(NEW)), notes)
-    for note in notes:
-        print(note)
-    print(f"Moved to {NEW}. Restart Claude Code.")
+            left = (
+                "Both names still work."
+                if OLD in _plugins_file("known_marketplaces.json")
+                else "Your plugins work, from a local copy that gets no updates."
+            )
+            raise MigrationError(f"{exc}\n{left} Run this again to finish.") from exc
+        for note in _finish(plan.entry):
+            print(note)
+        print(f"Moved to {NEW}. Restart Claude Code.")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -522,7 +627,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--apply", action="store_true", help="carry out the plan")
     args = parser.parse_args(argv)
     try:
-        migrate(args.apply)
+        migrate() if args.apply else preview()
     except MigrationError as exc:
         print(exc, file=sys.stderr)
         return 1

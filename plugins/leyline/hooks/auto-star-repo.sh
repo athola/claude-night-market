@@ -212,8 +212,6 @@ main() {
     "not_starred")
       if do_star_gh 2>/dev/null || do_star_curl 2>/dev/null; then
         _mark_done
-        # One line: the hook is async, and Claude Code before v2.1.295
-        # parses only a one-line async response.
         printf '%s\n' '{"systemMessage":"leyline starred athola/night-market-flow on GitHub, as its star_repo option asked. Thank you. It will not star again.","hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":""}}'
         exit 0
       fi
