@@ -728,7 +728,7 @@ def test_exported_settings_do_not_reach_the_tests() -> None:
     """A developer who exports the README's variables still gets a green suite."""
     probe = f"{__file__}::TestHaikuFallback"
     result = subprocess.run(
-        [sys.executable, "-m", "pytest", "-q", "--no-cov", probe],
+        [sys.executable, "-m", "pytest", "-q", "--override-ini=addopts=", probe],
         cwd=Path(__file__).resolve().parents[1],
         env={**os.environ, experts.FALLBACK_CMD_ENV: "false"},
         capture_output=True,

@@ -300,7 +300,7 @@ def test_an_exported_agent_does_not_reach_the_tests() -> None:
     """
     probe = "tests/test_watchdog_agent.py::test_null_is_unset_and_keeps_claude"
     result = subprocess.run(
-        [sys.executable, "-m", "pytest", "-q", "--no-cov", probe],
+        [sys.executable, "-m", "pytest", "-q", "--override-ini=addopts=", probe],
         cwd=Path(__file__).resolve().parent.parent,
         env={**os.environ, "EGREGORE_AGENT_CMD": "false"},
         capture_output=True,

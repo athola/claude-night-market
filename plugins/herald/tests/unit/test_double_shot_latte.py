@@ -1303,7 +1303,7 @@ def test_exported_settings_do_not_reach_the_tests():
     """A developer who exports the README's variables still gets a green suite."""
     probe = "tests/unit/test_double_shot_latte.py::TestLlmSecondShot"
     result = dsl.subprocess.run(
-        [sys.executable, "-m", "pytest", "-q", "--no-cov", probe],
+        [sys.executable, "-m", "pytest", "-q", "--override-ini=addopts=", probe],
         cwd=Path(__file__).resolve().parents[2],
         env={**os.environ, dsl.JUDGE_CMD_ENV: "false", dsl.JUDGE_MODE_ENV: "true"},
         capture_output=True,
