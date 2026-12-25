@@ -6,16 +6,19 @@ recovery.
 
 ## Overview
 
-Egregore spawns autonomous Claude Code sessions that
-execute multi-step development tasks without human input.
-It manages session budgets, provides crash recovery via
-a watchdog daemon, and validates output quality before
-merging.
+Egregore spawns autonomous agent sessions that execute
+multi-step development tasks without human input. It
+manages session budgets, provides crash recovery via a
+watchdog daemon, and validates output quality before
+merging. Claude Code is the default agent; the `agent`
+section of `.egregore/config.json` names another CLI for
+the watchdog's relaunch and for the night run's judge. The
+hooks that keep a session looping are Claude Code extras.
 
 ## Installation
 
 ```bash
-/plugin install egregore@claude-night-market
+/plugin install egregore@night-market-flow
 ```
 
 ## Skills

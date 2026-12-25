@@ -20,9 +20,13 @@ plugins/my-plugin/
 ├── commands/       # Slash command definitions
 ├── agents/         # Specialized sub-agent configurations
 ├── hooks/          # Event-driven automation scripts
+├── workflows/      # Scripts that run several subagents, only when asked
 ├── scripts/        # Python utility logic
 └── plugin.json     # Metadata and entry points
 ```
+
+Skills use the open `SKILL.md` format, which other agents read too. Keep
+tool names in a skill as examples, not the only way.
 
 ### Design Standards
 
@@ -294,6 +298,8 @@ except Exception as e:
 
 ```bash
 make validate-all          # Check plugin structure (from repo root)
+make lint && make test     # Checks only; rewrites nothing
+make fix                   # ruff format + ruff check --fix
 uv pip list                # Verify installed dependencies
 ```
 

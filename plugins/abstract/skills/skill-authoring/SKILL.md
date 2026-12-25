@@ -1,6 +1,6 @@
 ---
 name: skill-authoring
-description: 'Guide creating Claude Code skills with TDD and persuasion principles. Use for new skill development.'
+description: 'Guide creating agent skills with TDD and persuasion principles. Use for new skill development.'
 alwaysApply: false
 category: skill-development
 tags:
@@ -39,7 +39,12 @@ estimated_tokens: 1500
 
 ## Overview
 
-Writing effective Claude Code skills requires Test-Driven Development (TDD) and persuasion principles from compliance research. We treat skill writing as process documentation that needs empirical validation rather than just theoretical instruction. Skills are behavioral interventions designed to change model behavior in measurable ways.
+Writing effective agent skills requires Test-Driven Development (TDD) and
+persuasion principles from compliance research. A skill is a SKILL.md file in
+the open Agent Skills format, which several coding agents read (Claude Code,
+Codex, Cursor and others). We treat skill writing as process documentation that
+needs empirical validation rather than just theoretical instruction. Skills are
+behavioral interventions designed to change model behavior in measurable ways.
 
 By using TDD, we ensure skills address actual failure modes identified through testing. Optimized descriptions improve discovery, while a modular structure supports progressive disclosure to manage token usage. It states intent, constraints and exit criteria, and leaves the path between them to the session doing the work. `modules/persuasion-principles.md` carries the strength budget that decides which of the three each statement is.
 
@@ -47,7 +52,11 @@ By using TDD, we ensure skills address actual failure modes identified through t
 
 **NO SKILL WITHOUT A FAILING TEST FIRST**
 
-Every skill must begin with documented evidence of Claude failing without it. This validates that you are solving a real problem. No implementation should proceed without a failing test, and no completion claim should be accepted without evidence. Detailed enforcement patterns for adversarial verification and coverage gates are available in `imbue:proof-of-work`.
+Every skill must begin with documented evidence of the agent failing without it.
+This validates that you are solving a real problem. No implementation should
+proceed without a failing test, and no completion claim should be accepted
+without evidence. Detailed enforcement patterns for adversarial verification and
+coverage gates are available in `imbue:proof-of-work`.
 
 ## Skill Types
 
@@ -77,18 +86,20 @@ Skill descriptions must be optimized for semantic search and explicit triggering
 
 ### Skill Character Budget (Claude Code 2.1.32+)
 
-Skill description character budgets now **scale with context window** at 2% of available context. This means:
+Agents cap how much skill description text they load. In Claude Code, the
+description character budget **scales with context window** at 2% of available
+context. This means:
 
 | Context Window | Description Budget |
 |---------------|-------------------|
-| 200K (Sonnet/Haiku) | ~4,000 characters |
-| 1M (Opus 4.6 GA) | ~20,000 characters |
+| 200K tokens | ~4,000 characters |
+| 1M tokens | ~20,000 characters |
 
 Previously constrained skills can use more descriptive text on larger windows. However, keep descriptions concise regardless: longer is not better. The scaling primarily prevents truncation for skills with legitimately complex trigger conditions, not as an invitation to add verbose content.
 
 ### Plugin Name Auto-Display (Claude Code 2.1.33+)
 
-Plugin names are now automatically shown alongside skill descriptions in the `/skills` menu. Do not repeat the plugin name in skill descriptions: it is redundant and wastes character budget. Focus descriptions on what the skill does and when to use it.
+In Claude Code, plugin names are shown alongside skill descriptions in the `/skills` menu. Do not repeat the plugin name in skill descriptions: it is redundant and wastes character budget. Focus descriptions on what the skill does and when to use it.
 
 ## The TDD Cycle for Skills
 
@@ -99,11 +110,11 @@ Establish empirical evidence that an intervention is needed. Create at least thr
 Create the smallest intervention that addresses the documented failures. Write the `SKILL.md` with required frontmatter and content that directly counters the baseline failures. Include one example of correct behavior and verify that the same pressure scenarios now show measurable improvement.
 
 ### REFACTOR Phase: Sharpen the Triggers
-Eliminate the ability for Claude to explain away requirements. Run pressure scenarios with the skill active to identify common rationalizations, such as claiming a task is "too simple" for the full process. Add explicit counters, such as exception tables and red flag lists, until rationalizations stop.
+Eliminate the ability for the agent to explain away requirements. Run pressure scenarios with the skill active to identify common rationalizations, such as claiming a task is "too simple" for the full process. Add explicit counters, such as exception tables and red flag lists, until rationalizations stop.
 
 ## Deciding Whether a Skill Applies
 
-Skills must explicitly counter patterns where Claude attempts to bypass requirements. Common excuses include claiming a task is "too simple" or that a "spirit vs letter of the law" approach is sufficient. Skills should include red flag lists for self-checking, such as "Stop if you think: this is too simple for the full process." When exceptions are necessary, document them explicitly to prevent unauthorized shortcuts.
+Skills must explicitly counter patterns where the agent attempts to bypass requirements. Common excuses include claiming a task is "too simple" or that a "spirit vs letter of the law" approach is sufficient. Skills should include red flag lists for self-checking, such as "Stop if you think: this is too simple for the full process." When exceptions are necessary, document them explicitly to prevent unauthorized shortcuts.
 
 ## Module References
 
@@ -157,12 +168,12 @@ Individual skills are created using `skill-authoring`, while `modular-skills` ha
 ### Companion Skills
 
 - `Skill(superpowers:writing-skills)`: the upstream superpowers take on
-  authoring Claude Code skills. Load it as a complementary reference for
+  authoring agent skills. Load it as a complementary reference for
   skill structure and craft alongside this guide's TDD cycle.
 
-## Skill Directory Variable (2.1.69+)
+## Skill Directory Variable (Claude Code 2.1.69+)
 
-Skills can reference their own directory using
+In Claude Code, skills can reference their own directory using
 `${CLAUDE_SKILL_DIR}` in SKILL.md content. This
 variable resolves to the absolute path of the
 directory containing the SKILL.md file. Use it for
@@ -181,7 +192,7 @@ alongside scripts or data files and need portable
 path references that work regardless of where the
 plugin is installed.
 
-### Description Colon Fix (2.1.69+)
+### Description Colon Fix (Claude Code 2.1.69+)
 
 Skill descriptions containing colons (e.g.,
 `description: "Triggers include: X, Y, Z"`) previously
@@ -208,10 +219,10 @@ Verify module paths in SKILL.md are correct
 
 ## Exit Criteria
 
-- [ ] The RED phase is documented with at least three pressure scenarios showing Claude failing
+- [ ] The RED phase is documented with at least three pressure scenarios showing the agent failing
   without the skill, with exact failure descriptions recorded before implementation begins.
 - [ ] The GREEN phase produces a SKILL.md with valid YAML frontmatter (quoted description,
-  required `name` field) that loads without error in Claude Code.
+  required `name` field) that loads without error in your coding agent.
 - [ ] REFACTOR phase documents at least one discovered rationalization pattern and adds an
   explicit counter to the skill (exception table, red-flag list, or banned excuse list).
 - [ ] `python scripts/skill_validator.py --path SKILL.md` exits 0 and SKILL.md is under 500 lines.

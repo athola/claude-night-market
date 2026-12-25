@@ -211,7 +211,7 @@ The relative path may not exist in the user's install. The
 Third person throughout. No "you" or "your." This is not a
 style preference. It is an activation issue. Skills written
 in second person ("you should validate inputs") read as
-direct address and Claude treats them as user-facing
+direct address and the agent treats them as user-facing
 documentation rather than instructions to itself.
 
 ### Good
@@ -255,7 +255,7 @@ If either check fails, see troubleshooting.md.
 ```
 
 Without a verification section, the skill ends in narrative
-("the work is complete") and Claude rationalizes incomplete
+("the work is complete") and the agent rationalizes incomplete
 output as complete. See
 `Skill(imbue:proof-of-work)` for the underlying pattern.
 
@@ -273,7 +273,7 @@ These are the patterns that consistently score below 50.
 | Abstract Quick Start | Reader cannot copy-paste | Use literal commands |
 | Relative cross-refs | Breaks across installs | Use `Skill()` form |
 | Second-person voice | Treated as user docs | Convert to third person |
-| No verification section | Claude declares done early | Add explicit checks |
+| No verification section | The agent declares done early | Add explicit checks |
 | Stale cited paths | Hallucinated content | Re-verify on each release |
 
 ## How to use this module

@@ -11,7 +11,7 @@ Comparative feature extraction using SICO Phase 1 methodology.
 
 ## Baseline Generation
 
-For each sample, generate Claude's default output on a
+For each sample, generate the model's default output on a
 matched topic. The baseline reveals what the model does
 naturally so the extraction can identify divergences.
 

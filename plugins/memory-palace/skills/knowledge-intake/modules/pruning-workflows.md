@@ -168,7 +168,7 @@ tidying_session:
 
 ## The Tidying Prompt
 
-When initiating a knowledge review, Claude should ask:
+When initiating a knowledge review, the agent should ask:
 
 > "Before we tidy, tell me:
 > 1. What kind of developer are you becoming?
@@ -193,17 +193,17 @@ These answers guide all subsequent decisions. The curator's aspirations are the 
 
 > **CRITICAL: All tidying actions require explicit human approval.**
 
-Claude's role in tidying:
+The agent's role in tidying:
 - **CAN**: Identify candidates for tidying, suggest actions, prompt with questions
 - **CANNOT**: Archive, delete, deprecate, or modify knowledge without explicit approval
 
 ### The Approval Flow
 
 ```
-1. Claude DETECTS    → Signs of clutter or misalignment
-2. Claude SUGGESTS   → "I notice X may no longer serve your aspirations. Would you like to review it?"
+1. Agent DETECTS     → Signs of clutter or misalignment
+2. Agent SUGGESTS    → "I notice X may no longer serve your aspirations. Would you like to review it?"
 3. Curator DECIDES   → Human reviews and approves/rejects
-4. Claude EXECUTES   → Only after explicit "yes, proceed"
+4. Agent EXECUTES    → Only after explicit "yes, proceed"
 ```
 
 ### Approval Prompts
@@ -231,7 +231,7 @@ Even with clear staleness indicators:
 - **Don't** delete under any circumstances without explicit permission
 - **Don't** assume the curator wants to tidy
 
-The master curator may have reasons for keeping knowledge that Claude cannot perceive.
+The master curator may have reasons for keeping knowledge that the agent cannot perceive.
 
 ## Sources
 

@@ -7,7 +7,7 @@ Execute sequential tasks and finalize the workflow.
 For tasks with dependencies, execute sequentially:
 
 ```
-Task tool (general-purpose):
+Dispatch a subagent (general-purpose):
   description: "Issue #42 - Task 2: Add login endpoint"
   prompt: |
     You are implementing Task 2 from Issue #42.
@@ -26,7 +26,7 @@ Review after each sequential task following the subagent-driven-development patt
 Dispatch detailed review of all changes:
 
 ```
-Task tool (superpowers:requesting-code-review):
+Dispatch a subagent (superpowers:requesting-code-review):
   description: "Final review: Issues #42, #43, #44"
   prompt: |
     Review complete implementation for issues: #42, #43, #44
@@ -94,7 +94,7 @@ After completing the workflow, reflect on the *tooling itself*
   manual intervention?
 - Did a hook fire incorrectly or miss a case?
 
-**If yes**, post to https://github.com/athola/claude-night-market/discussions
+**If yes**, post to https://github.com/athola/night-market-flow/discussions
 (Learnings category) using the pattern from `fix-pr`
 Step 6.7. Always target the night-market repo, not the
 current working repo.
@@ -103,7 +103,7 @@ current working repo.
 
 > Repo-specific learnings stay in the current repo. Tooling
 > learnings always go to
-> https://github.com/athola/claude-night-market/discussions
+> https://github.com/athola/night-market-flow/discussions
 > so the framework can improve.
 
 ### Record Lessons Learned (decision journal)

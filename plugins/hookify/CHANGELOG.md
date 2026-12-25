@@ -17,7 +17,7 @@ For implementation details, see:
 ## Credits
 
 Inspired by the original [hookify plugin](https://github.com/anthropics/claude-code/tree/main/plugins/hookify)
-by Daisy Hollman at Anthropic. Enhanced for the claude-night-market ecosystem.
+by Daisy Hollman at Anthropic. Enhanced for the Night Market Flow ecosystem.
 
 ---
 

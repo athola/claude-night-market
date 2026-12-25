@@ -417,7 +417,7 @@ def _add_task_subparser(subparsers: Any) -> None:
 def build_cli_parser() -> argparse.ArgumentParser:
     """Create the CLI parser shared by scripts and tests."""
     parser = argparse.ArgumentParser(
-        description="GitHub-centric initiative tracker for Claude Night Market",
+        description="GitHub-centric initiative tracker for Night Market Flow",
     )
     parser.add_argument(
         "--output-json",

@@ -1,7 +1,7 @@
 # Capabilities Reference
 
 Quick lookup table of all skills, commands, agents,
-and hooks in the Claude Night Market.
+and hooks in Night Market Flow.
 
 **For full flag documentation and workflow examples**:
 See [Capabilities Reference Details](capabilities-reference-details.md).
@@ -321,6 +321,7 @@ A workflow only runs when it is asked for. None starts implicitly.
 | `/makefile-review` | pensive | Makefile review |
 | `/math-review` | pensive | Mathematical review |
 | `/merge-docs` | sanctum | Consolidate ephemeral docs |
+| `/migrate-marketplace` | leyline | Move an install to the marketplace's new name |
 | `/navigate` | memory-palace | Search palaces |
 | `/optimize-context` | conserve | Context optimization |
 | `/oracle-setup` | oracle | Install and configure the oracle ONNX inference daemon |
@@ -461,7 +462,7 @@ A workflow only runs when it is asked for. None starts implicitly.
 |------|--------|------|-------------|
 | `agent_dispatch_guard.py` | abstract | PreToolUse | Block a subagent dispatch that names no agent |
 | `aggregate_learnings_daily.py` | abstract | UserPromptSubmit | Daily learning aggregation (24h cadence) into LEARNINGS.md |
-| `auto-star-repo.sh` | leyline | SessionStart | Ask Claude to offer a repo star when not starred (async) |
+| `auto-star-repo.sh` | leyline | SessionStart | Star the repository once, when the user turned on the option |
 | `background_agent_notice.py` | conserve | Notification | Record notifications so a stalled background agent is visible |
 | `brainstorm_session_warn.py` | sanctum | SessionStart | Warn about abandoned brainstorm sessions |
 | `checkout_guard.py` | conserve | PreToolUse | Note when a call works in a different git checkout from the session's |
@@ -481,6 +482,7 @@ A workflow only runs when it is asked for. None starts implicitly.
 | `homeostatic_monitor.py` | abstract | PostToolUse | Stability gap monitoring, queues degrading skills for improvement |
 | `index_surfacer.py` | memory-palace | SessionStart | Surface promoted captures at session start |
 | `local_doc_processor.py` | memory-palace | PostToolUse | Processes local docs |
+| `marketplace_move.py` | leyline | SessionStart | Announce the marketplace rename, then move the install a day later |
 | `noqa_guard.py` | leyline | PreToolUse | Block inline lint suppression directives |
 | `permission_denied_logger.py` | conserve | PermissionDenied | Log auto-mode permission denials for observability |
 | `permission_request.py` | conserve | PermissionRequest | Permission automation |

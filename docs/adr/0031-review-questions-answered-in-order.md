@@ -2,7 +2,7 @@
 
 **Date**: 2026-11-24
 **Status**: Accepted
-**Deciders**: Claude Night Market maintainers
+**Deciders**: Night Market Flow maintainers
 **Related**: ADR-0021 (PR descriptions), ADR-0029 (PRs as the human gate)
 
 ## Context

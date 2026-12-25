@@ -448,7 +448,7 @@ declare -A AUTH_LOGIN_COMMANDS=(
 
 ## License
 
-Part of the claude-night-market ecosystem.
+Part of the Night Market Flow ecosystem.
 
 ## See Also
 

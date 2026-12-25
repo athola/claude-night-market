@@ -81,10 +81,10 @@ Skill(sanctum:pr-prep)
 
 ```bash
 # Minimal foundation
-/plugin install imbue@claude-night-market
+/plugin install imbue@night-market-flow
 
 # Full foundation
-/plugin install imbue@claude-night-market
-/plugin install sanctum@claude-night-market
-/plugin install leyline@claude-night-market
+/plugin install imbue@night-market-flow
+/plugin install sanctum@night-market-flow
+/plugin install leyline@night-market-flow
 ```

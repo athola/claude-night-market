@@ -7,6 +7,9 @@ disable-model-invocation: true
 
 # Update All Plugins
 
+This command is a Claude Code extra: it drives Claude Code's plugin
+manager and has no meaning under other agents.
+
 One-shot command that upgrades every installed plugin from all configured marketplaces and syncs memory palace knowledge. This command reads the installed plugins configuration, updates each plugin individually, and processes any queued research into palaces.
 
 ## When To Use

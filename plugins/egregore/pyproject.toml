@@ -7,8 +7,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "egregore-dev"
-version = "1.11.0"
-description = "Autonomous agent orchestrator plugin for Claude Code"
+version = "2.0.0"
+description = "Autonomous agent orchestrator for AI coding agents"
 authors = [
     {name = "Alex Thola", email = "alexthola@gmail.com"}
 ]

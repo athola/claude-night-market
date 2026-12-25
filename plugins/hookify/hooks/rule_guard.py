@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """Evaluate hookify rules against the event Claude Code is about to run.
 
+This is the Claude Code trigger. Other agents and git hooks run the same
+rules through ``scripts/hookify_check.py``; both go through
+``core/runner.py``.
+
 This is the runtime the rule catalog exists for. ``install_rule.py``
 writes ``.claude/hookify.<name>.local.md``; ``ConfigLoader`` reads those
 and the bundled catalog; ``RuleEngine`` decides. Without this hook the
@@ -28,13 +32,10 @@ import json
 import os
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 PLUGIN_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PLUGIN_ROOT))
-
-if TYPE_CHECKING:
-    from core.rule_engine import RuleEngine, RuleResult
 
 # How much of the transcript a stop rule sees. The whole file can run to
 # megabytes. The rules in the catalog look for what the session just did.
@@ -111,12 +112,9 @@ def classify(payload: dict[str, Any]) -> tuple[str, dict[str, Any]] | None:
     return None
 
 
-def decide(event: str, results: list[RuleResult], engine: RuleEngine) -> dict[str, Any]:
-    """Turn matched rules into the JSON Claude Code expects for this event."""
-    if not results:
-        return {}
-    message = engine.format_messages(results)
-    if engine.has_blocking_results(results):
+def _shape(event: str, message: str, blocked: bool) -> dict[str, Any]:
+    """Write one decision in the shape Claude Code accepts for ``event``."""
+    if blocked:
         if event in ("prompt", "stop"):
             return {"decision": "block", "reason": message}
         return {
@@ -144,8 +142,7 @@ def main() -> None:
     # below instead of a traceback before the payload is read. PyYAML is
     # optional: the loader parses rule frontmatter without it.
     try:
-        from core.config_loader import ConfigLoader
-        from core.rule_engine import RuleEngine
+        from core.runner import evaluate
     except ImportError as exc:
         # Same contract as the crash path below: say so on stderr and let
         # the event through, naming the interpreter that failed.
@@ -157,13 +154,19 @@ def main() -> None:
         print(json.dumps({}))
         return
 
+    # Rules come from the project's .claude/ and .hookify/ folders; see
+    # core/runner.py. The command-line check reads the same folders.
     project_dir = os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()
-    loader = ConfigLoader(user_rules_dir=Path(project_dir) / ".claude")
-    engine = RuleEngine(loader.load_all_rules())
-    results = engine.evaluate_event(event, context)
-    output = decide(event, results, engine)
-    if loader.load_errors:
-        skipped = "hookify skipped unreadable rules: " + "; ".join(loader.load_errors)
+    evaluation = evaluate(event, context, Path(project_dir))
+    output = (
+        _shape(event, evaluation.message, evaluation.blocked)
+        if evaluation.results
+        else {}
+    )
+    if evaluation.load_errors:
+        skipped = "hookify skipped unreadable rules: " + "; ".join(
+            evaluation.load_errors
+        )
         existing = output.get("systemMessage")
         output["systemMessage"] = f"{existing}\n{skipped}" if existing else skipped
     print(json.dumps(output))

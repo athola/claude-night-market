@@ -21,7 +21,9 @@ and systemd installation steps and the troubleshooting.
 
 - `jq` must be installed (used to parse manifest and
   budget files).
-- The `claude` CLI must be on your PATH.
+- The agent CLI must be on your PATH: `claude` by default,
+  or the first word of `agent.relaunch_command` in
+  `.egregore/config.json`.
 
 ## Options
 

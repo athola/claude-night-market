@@ -130,6 +130,9 @@ class SubprocessRunner:
             proc = subprocess.Popen(
                 argv,
                 cwd=cwd,
+                # Nothing here sends input, and a CLI such as llm reads an
+                # inherited pipe until it closes.
+                stdin=subprocess.DEVNULL,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 text=True,
@@ -1036,6 +1039,34 @@ def write_proof(item_dir: Path, result: ItemResult) -> Path:
     return path
 
 
+def _configured_judge(root: Path) -> list[str] | None:
+    """Return the judge argv: the environment first, then config.json.
+
+    None leaves the babysitter on the claude CLI. A setting that is
+    present and unusable raises ``ValueError``.
+    """
+    sitter_module = importlib.import_module("claude_babysitter")
+    from_env = sitter_module.judge_command_from_env()
+    if from_env:
+        return list(from_env)
+    config_module = importlib.import_module("config")
+    path = root / ".egregore" / "config.json"
+    try:
+        cfg = config_module.load_config(path)
+    except (OSError, ValueError) as exc:
+        raise ValueError(f"cannot read the judge from {path}: {exc}") from exc
+    return list(cfg.agent.judge_command) or None
+
+
+def _blocking_babysitter(reason: str) -> Babysitter:
+    """Return a babysitter that blocks every task without calling a model."""
+
+    def blocked(**_: Any) -> tuple[str, str, str]:
+        return ("BLOCKED", reason, "")
+
+    return blocked
+
+
 def main(
     argv: Sequence[str] | None = None,
     *,
@@ -1080,9 +1111,18 @@ def main(
     runner = runner or SubprocessRunner()
     if babysitter is None:
         babysitter_module = importlib.import_module("claude_babysitter")
-        babysitter = babysitter_module.ClaudeBabysitter(
-            runner=runner, model=args.model, timeout=args.timeout
-        )
+        try:
+            babysitter = babysitter_module.ClaudeBabysitter(
+                runner=runner,
+                model=args.model,
+                timeout=args.timeout,
+                judge_cmd=_configured_judge(args.root),
+            )
+        except ValueError as exc:
+            # The operator chose a judge that cannot be used. Claude is not
+            # asked in its place, because the diff would go to it.
+            print(f"BLOCKED: {exc}", file=sys.stderr)
+            babysitter = _blocking_babysitter(str(exc))
     budget_path = args.budget_path or args.root / ".egregore" / "budget.json"
 
     result = run_item(

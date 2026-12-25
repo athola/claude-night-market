@@ -116,7 +116,7 @@ Markdown and config files have testable structure, so they get tests.
 ### Execution markdown is code
 
 Markdown files under `skills/`, `agents/`, `modules/`, and `commands/`
-directories are execution markdown: Claude reads them as behavioral
+directories are execution markdown: the agent reads them as behavioral
 instructions. They take content assertions from the L1/L2/L3 taxonomy
 in `leyline:testing-quality-standards/modules/content-assertion-levels.md`.
 These levels measure assertion depth, and are unrelated to the five
@@ -125,7 +125,7 @@ check levels in [iron-law-enforcement.md](iron-law-enforcement.md).
 - **L1 assertions** (keyword presence) are the minimum for any skill or
   module change.
 - **L2 assertions** (code example validity) are required when the file
-  contains JSON, YAML, or code blocks that Claude will copy as
+  contains JSON, YAML, or code blocks that the agent will copy as
   templates.
 - **L3 assertions** (behavioral contracts) are required when the file
   defines decision frameworks, version gates, or behavioral guidance

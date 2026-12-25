@@ -1,5 +1,5 @@
 name: sanctum
-version: 1.11.0
+version: 2.0.0
 description: Git and workspace operations for active development workflows - commit messages, PR prep, documentation updates,
   and version management
 keywords:
@@ -18,12 +18,12 @@ author:
 license: MIT
 dependencies:
   leyline:
-    source: gh@athola/claude-night-market
+    source: gh@athola/night-market-flow
     path: plugins/leyline
     skills:
     - git-platform
   abstract:
-    source: gh@athola/claude-night-market
+    source: gh@athola/night-market-flow
     path: plugins/abstract
 skills:
 - skills/commit-messages

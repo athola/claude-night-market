@@ -6,7 +6,7 @@ VHS tape files for generating tutorial GIFs.
 
 | Tape | Output | Description | Duration | Strategy |
 |------|--------|-------------|----------|----------|
-| [skills-showcase.tape](skills-showcase.tape) | [skills-showcase.gif](../gifs/skills-showcase.gif) | Skill discovery and workflow demonstration | ~23s | Demo script |
+| [skills-showcase.tape](skills-showcase.tape) | [skills-showcase.gif](../gifs/skills-showcase.gif) | A real Claude Code session asks about a plugin | ~63s | Live session |
 
 ## Post-Processing
 
@@ -22,6 +22,11 @@ when the tape changes.
 
 - **VHS** (Charmbracelet): `brew install vhs` or `go install github.com/charmbracelet/vhs@latest`
 - **ffmpeg**: Usually pre-installed with VHS
+
+- **Claude Code**, signed in, with network access. The tape runs a real
+  session with this checkout's `parseltongue` plugin and read-only tools.
+  Your settings, status line and connectors are left out. The recording
+  still shows your plan name and the folder name.
 
 ### Generate GIF
 

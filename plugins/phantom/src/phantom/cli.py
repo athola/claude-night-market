@@ -2,6 +2,8 @@
 
 Usage:
     uv run python -m phantom.cli "Open Firefox and search for cats"
+    uv run python -m phantom.cli --provider openai-compatible \
+        --base-url http://localhost:11434/v1 --model qwen3-vl "..."
     uv run python -m phantom.cli --check  # check environment
 """
 
@@ -15,6 +17,27 @@ from typing import Any
 
 from phantom.display import DisplayConfig, check_display_environment
 from phantom.loop import LoopConfig, LoopHooks, LoopSetup, run_loop
+from phantom.providers import DEFAULT_BASE_URL, PROVIDERS, is_openai_url
+
+
+def _api_key(config: LoopConfig) -> str:
+    """Read the key for ``config``'s endpoint; exit when a required one is unset.
+
+    Anthropic needs ANTHROPIC_API_KEY. OpenAI needs PHANTOM_API_KEY or
+    OPENAI_API_KEY. Any other server reads PHANTOM_API_KEY alone, so an
+    OpenAI key is never sent to it, and may take none (a local Ollama).
+    """
+    if config.provider == "anthropic":
+        names = ["ANTHROPIC_API_KEY"]
+    elif is_openai_url(config.base_url):
+        names = ["PHANTOM_API_KEY", "OPENAI_API_KEY"]
+    else:
+        return os.environ.get("PHANTOM_API_KEY", "")
+    for name in names:
+        if os.environ.get(name):
+            return os.environ[name]
+    print(f"Error: {' or '.join(names)} environment variable not set")
+    sys.exit(1)
 
 
 def check_environment() -> bool:
@@ -41,11 +64,6 @@ def check_environment() -> bool:
 
 def run_task(args: argparse.Namespace) -> None:
     """Run a computer use task."""
-    api_key = os.environ.get("ANTHROPIC_API_KEY", "")
-    if not api_key:
-        print("Error: ANTHROPIC_API_KEY environment variable not set")
-        sys.exit(1)
-
     task = " ".join(args.task)
     if not task:
         print("Error: No task provided")
@@ -55,23 +73,32 @@ def run_task(args: argparse.Namespace) -> None:
         width=args.width,
         height=args.height,
     )
-    loop_config = LoopConfig(
-        model=args.model,
-        max_iterations=args.max_iterations,
-        max_tokens=args.max_tokens,
-        thinking_budget=args.thinking_budget,
-        system_prompt=args.system_prompt,
-        budget_usd=args.budget_usd,
-        include_bash=not args.no_bash,
-        include_text_editor=not args.no_editor,
-    )
+    try:
+        loop_config = LoopConfig(
+            model=args.model,
+            provider=args.provider,
+            base_url=args.base_url,
+            max_iterations=args.max_iterations,
+            max_tokens=args.max_tokens,
+            thinking_budget=args.thinking_budget,
+            system_prompt=args.system_prompt,
+            budget_usd=args.budget_usd,
+            include_bash=not args.no_bash,
+            include_text_editor=not args.no_editor,
+        )
+    except ValueError as e:
+        print(f"Error: {e}")
+        sys.exit(1)
+    api_key = _api_key(loop_config)
 
     def on_action(action_type: str, action: dict[str, Any]) -> None:
         if not args.quiet:
             print(f"  Action: {action_type}", flush=True)
 
     print(f"Task: {task}")
-    print(f"Model: {loop_config.model}")
+    print(f"Model: {loop_config.model} ({loop_config.provider})")
+    if loop_config.provider == "openai-compatible":
+        print(f"Endpoint: {loop_config.base_url or DEFAULT_BASE_URL}")
     print(f"Max iterations: {loop_config.max_iterations}")
     print()
 
@@ -142,7 +169,7 @@ def build_parser() -> argparse.ArgumentParser:
     how ``--model`` kept a default the library had already moved off.
     """
     parser = argparse.ArgumentParser(
-        description="Phantom: Claude Computer Use toolkit",
+        description="Phantom: computer use with any vision model",
     )
     parser.add_argument(
         "--check",
@@ -156,7 +183,21 @@ def build_parser() -> argparse.ArgumentParser:
         # library moved to Sonnet 5, so a run's model depended on which
         # entry point it came through.
         default=LoopConfig.model,
-        help=f"Claude model to use (default: {LoopConfig.model})",
+        help=f"Model to use (default: {LoopConfig.model})",
+    )
+    parser.add_argument(
+        "--provider",
+        choices=PROVIDERS,
+        default=LoopConfig.provider,
+        help=(
+            "Model API: anthropic, or openai-compatible for any Chat "
+            "Completions endpoint with function calls and images"
+        ),
+    )
+    parser.add_argument(
+        "--base-url",
+        default=None,
+        help="API base URL, such as http://localhost:11434/v1 for Ollama",
     )
     parser.add_argument(
         "--width",
@@ -229,7 +270,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "task",
         nargs="*",
-        help="Task description for Claude",
+        help="Task description for the model",
     )
 
     return parser

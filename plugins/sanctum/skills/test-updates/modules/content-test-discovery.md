@@ -12,7 +12,7 @@ Files matching ALL of these criteria are execution markdown:
 
 ```python
 def is_execution_markdown(file_path: str) -> bool:
-    """Markdown that Claude interprets as behavioral instructions."""
+    """Markdown that the agent interprets as behavioral instructions."""
     path = Path(file_path)
     exec_dirs = {"skills", "agents", "modules", "commands"}
     skip_names = {"README.md", "CHANGELOG.md"}
@@ -30,11 +30,11 @@ Override the default test-discovery priority scoring for execution markdown:
 
 | Change Type | Priority | Rationale |
 |---|---|---|
-| `SKILL.md` modified | **High** | Directly drives Claude's behavior |
+| `SKILL.md` modified | **High** | Directly drives the agent's behavior |
 | Module `.md` modified | **Medium** | Loaded on-demand, affects specific workflows |
 | Agent `.md` modified | **Medium** | Defines agent behavior and constraints |
 | Command `.md` modified | **Low-Medium** | Affects slash command documentation |
-| README, CHANGELOG | Low | Not interpreted by Claude as instructions |
+| README, CHANGELOG | Low | Not interpreted by the agent as instructions |
 
 ## Test Gap Detection
 

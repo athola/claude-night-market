@@ -7,7 +7,9 @@ and their corresponding CLI command arguments.
 
 from __future__ import annotations
 
-# Native Claude models (served by the orchestrating Claude process)
+# Native seats are answered by the session running the War Room, whatever
+# model that is; WAR_ROOM_NATIVE_MODEL records the one actually used. These
+# ids name the Claude models a Claude Code session runs as the default.
 #
 # Named by tier rather than generation on purpose. The previous names
 # encoded the version (CLAUDE_OPUS_48, CLAUDE_SONNET_46), which meant
@@ -48,7 +50,8 @@ MUSE_GLIMMER = "muse-glimmer:30b"
 GLM_52 = "glm-5.2"
 GLM_53 = "glm-5.3"
 
-# Haiku fallback (used when external LLMs are unavailable)
+# Haiku fallback (used when external LLMs are unavailable and
+# WAR_ROOM_FALLBACK_CMD names no other model)
 CLAUDE_HAIKU = "claude-haiku-5-5"
 
 

@@ -91,7 +91,7 @@ marketplace version, so do not "fix" it to 1.9.15 during a bump. The
 Cross-framework manifest consumed by the export pipeline
 (`make cross-framework`, `scripts/clawhub_export.py`). Lists the skills
 exported outside Claude Code and dependency sources in
-`gh@athola/claude-night-market` form. Its `version` is also lockstep.
+`gh@athola/night-market-flow` form. Its `version` is also lockstep.
 
 ## SKILL.md contract
 
@@ -251,8 +251,8 @@ the forbidden calls and the refuse-with-`next` convention are in
 - Registry: root `.claude-plugin/marketplace.json`. Top-level `name`,
   `version`, `description`, `owner`, and a `plugins` array of
   `{name, source: "./plugins/<dir>", description, version, keywords}`.
-- Install: `/plugin marketplace add athola/claude-night-market`
-  (README quick start), then `/plugin install <name>@claude-night-market`.
+- Install: `/plugin marketplace add athola/night-market-flow`
+  (README quick start), then `/plugin install <name>@night-market-flow`.
   The install form is documented in the book's getting-started pages.
   Re-verify there if it fails.
 - Version lockstep: one ecosystem version fans out from marketplace.json
@@ -391,6 +391,6 @@ rg -n 'create-plugin' Makefile docs/plugin-development-guide.md
 ```
 
 Unverified/candidate items are labeled inline: the
-`/plugin install <name>@claude-night-market` form (book-documented, not
+`/plugin install <name>@night-market-flow` form (book-documented, not
 exercised here) and the explanation that metadata.json dependency ranges
 form a separate semver namespace (observed, not specified anywhere).

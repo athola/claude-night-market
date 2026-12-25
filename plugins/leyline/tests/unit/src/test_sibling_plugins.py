@@ -38,7 +38,7 @@ def test_repo_layout_resolves_to_plugins_sibling(tmp_path: Path) -> None:
 
 @pytest.mark.unit
 def test_cache_layout_resolves_to_newest_installed_version(tmp_path: Path) -> None:
-    market = tmp_path / "cache" / "claude-night-market"
+    market = tmp_path / "cache" / "night-market-flow"
     script = _plugin(market / "abstract" / "1.10.0")
     for version in ("1.9.21", "1.10.0", "1.2.0"):
         (market / "leyline" / version / ".claude-plugin").mkdir(parents=True)
@@ -96,7 +96,7 @@ def test_add_src_puts_repo_sibling_src_first_on_sys_path(tmp_path: Path) -> None
 @pytest.mark.unit
 @pytest.mark.usefixtures("isolated_sys_path")
 def test_add_src_uses_newest_cached_version_in_install_layout(tmp_path: Path) -> None:
-    market = tmp_path / "cache" / "claude-night-market"
+    market = tmp_path / "cache" / "night-market-flow"
     script = _plugin(market / "abstract" / "1.10.0")
     for version in ("1.9.21", "1.10.0"):
         (market / "leyline" / version / ".claude-plugin").mkdir(parents=True)
@@ -166,7 +166,7 @@ def test_add_src_outside_any_plugin_inserts_path_beside_the_file(
 def test_cache_pick_orders_prereleases_and_named_versions(
     tmp_path: Path, installed: tuple[str, ...], expected: str
 ) -> None:
-    market = tmp_path / "cache" / "claude-night-market"
+    market = tmp_path / "cache" / "night-market-flow"
     script = _plugin(market / "abstract" / "1.10.0")
     for version in installed:
         (market / "leyline" / version / ".claude-plugin").mkdir(parents=True)

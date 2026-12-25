@@ -1,11 +1,14 @@
 # Installation
 
-This guide walks you through adding the Claude Night Market to your Claude Code
-setup.
+This guide walks you through adding Night Market Flow to your Claude Code
+setup, the most complete install path. For other agents, see
+[Using Other Agents](other-agents.md).
 
 ## Prerequisites
 
-- **Claude Code** 2.1.16+ (2.1.32+ for agent teams features)
+- **Claude Code** 2.1.16+ (2.1.32+ for agent teams, 2.1.38+ for security
+  features, 2.1.287+ for the context and loop bands that conserve and
+  egregore draw above the prompt)
 - **Python 3.9+**: required for hook execution.
   macOS ships Python 3.9.6 as the system interpreter;
   hooks run under this rather than virtual environments.
@@ -16,7 +19,7 @@ setup.
 Open Claude Code and run:
 
 ```bash
-/plugin marketplace add athola/claude-night-market
+/plugin marketplace add athola/night-market-flow
 ```
 
 This registers the marketplace, making all plugins available for installation.
@@ -48,16 +51,16 @@ Install plugins based on your needs:
 
 ```bash
 # Git and workspace operations
-/plugin install sanctum@claude-night-market
+/plugin install sanctum@night-market-flow
 
 # Specification-driven development
-/plugin install spec-kit@claude-night-market
+/plugin install spec-kit@night-market-flow
 
 # Code review toolkit
-/plugin install pensive@claude-night-market
+/plugin install pensive@night-market-flow
 
 # Python development
-/plugin install parseltongue@claude-night-market
+/plugin install parseltongue@night-market-flow
 ```
 
 ## Step 4: Verify Installation
@@ -79,15 +82,15 @@ For enhanced methodology integration:
 ```
 
 Superpowers provides TDD, debugging,
-and review patterns that enhance Night Market plugins.
+and review patterns that enhance Night Market Flow plugins.
 
 ## Alternative: opkg (OpenPackage)
 
 Each plugin ships an `openpackage.yml` manifest for installation via opkg:
 
 ```bash
-opkg i gh@athola/claude-night-market --plugins sanctum
-opkg i gh@athola/claude-night-market --plugins pensive,spec-kit
+opkg i gh@athola/night-market-flow --plugins sanctum
+opkg i gh@athola/night-market-flow --plugins pensive,spec-kit
 ```
 
 Plugins that depend on shared runtime skills (attune, conjure, imbue,
@@ -100,7 +103,7 @@ On Claude Code 2.1.275 or later, one command adds the marketplace and
 installs a plugin:
 
 ```bash
-claude plugin install sanctum --marketplace athola/claude-night-market
+claude plugin install sanctum --marketplace athola/night-market-flow
 ```
 
 ## Alternative: Skill Files Only
@@ -112,37 +115,109 @@ installed. Without hooks, the TDD gates and safety guards do not run.
 ## Updates
 
 Auto-update is off for third-party marketplaces until you turn it on.
-Open `/plugin`, go to **Marketplaces**, select `claude-night-market`,
+Open `/plugin`, go to **Marketplaces**, select `night-market-flow`,
 and choose **Enable auto-update**. Without it, run
-`claude plugin update <plugin>@claude-night-market` to pick up a
+`claude plugin update <plugin>@night-market-flow` to pick up a
 release.
+
+## Moving from claude-night-market
+
+The project was Claude Night Market until December 2026. The new name
+says what it holds, captured workflows, for any AI coding agent and not
+Claude Code alone.
+
+| What | Old | New |
+|------|-----|-----|
+| Repository | `athola/claude-night-market` | `athola/night-market-flow` |
+| Marketplace | `claude-night-market` | `night-market-flow` |
+| Install id | `<plugin>@claude-night-market` | `<plugin>@night-market-flow` |
+| Book | `athola.github.io/claude-night-market` | `athola.github.io/night-market-flow` |
+
+GitHub redirects the old repository address. The old book address does
+not redirect, so update bookmarks. To update a clone:
+
+```bash
+git remote set-url origin https://github.com/athola/night-market-flow.git
+```
+
+These names did not change: every plugin, skill and command, the
+`night-market` package on ClawHub, and leyline's
+`CLAUDE_NIGHT_MARKET_NO_STAR_PROMPT` setting.
+
+An install under the old name moves to the new one by itself when it
+includes leyline, which 14 of the other plugins bring in:
+
+1. The first session after your plugins update tells you about the move.
+2. A session at least a day later moves the plugins in the background.
+3. The session after that reports the result.
+
+Your plugins keep working throughout, and so do sessions that are
+already open. Each plugin keeps its saved data, its options and its
+enabled or disabled state. A version pin carries over, but a pin from
+before the rename holds you on the old name.
+
+**To move now**, run `/leyline:migrate-marketplace`. It shows the plan
+and asks first. A fork or a mirror stays on its own address. Without
+leyline, run the script yourself:
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/athola/night-market-flow/master/plugins/leyline/scripts/migrate_marketplace.py
+python3 migrate_marketplace.py          # Show the plan
+python3 migrate_marketplace.py --apply  # Move the plugins
+```
+
+**To stay on the old name**, set `NIGHT_MARKET_FLOW_NO_MIGRATE=1` in your
+environment. The old name keeps working and keeps getting updates.
+
+Do not uninstall the plugins or remove the marketplace to move by hand.
+Both delete saved data, such as memory-palace captures.
+
+Three things need you:
+
+- **Auto-update** is off again for the new marketplace. Turn it on as
+  described in [Updates](#updates).
+- **Project files** that name `<plugin>@claude-night-market`, such as
+  `enabledPlugins` in a repository's `.claude/settings.json`, need the
+  new name.
+- **A plugin installed for one project** stops the move, and the script
+  names it. From that project, uninstall it with
+  `claude plugin uninstall --keep-data --scope project`, then run the move
+  and install it again under the new name.
+
+The move does not run in CI, in print mode (`claude -p`) or in SDK
+sessions. If you only use those, run the script. In
+`~/.claude/plugins/data/`, each old directory name becomes a link to the
+new one, which you can delete later. The script keeps its log, and your
+plugin settings from before the move, in
+`~/.local/state/night-market-flow/`. The copy holds plugin names, options
+and sources, and none of your other settings.
 
 ## Recommended Plugin Sets
 
 ### Minimal Setup
 For basic git workflows:
 ```bash
-/plugin install sanctum@claude-night-market
+/plugin install sanctum@night-market-flow
 ```
 
 ### Development Setup
 For active feature development:
 ```bash
-/plugin install sanctum@claude-night-market
-/plugin install imbue@claude-night-market
-/plugin install spec-kit@claude-night-market
+/plugin install sanctum@night-market-flow
+/plugin install imbue@night-market-flow
+/plugin install spec-kit@night-market-flow
 ```
 
 ### Full Setup
 For detailed workflow coverage:
 ```bash
-/plugin install abstract@claude-night-market
-/plugin install imbue@claude-night-market
-/plugin install sanctum@claude-night-market
-/plugin install leyline@claude-night-market
-/plugin install conserve@claude-night-market
-/plugin install pensive@claude-night-market
-/plugin install spec-kit@claude-night-market
+/plugin install abstract@night-market-flow
+/plugin install imbue@night-market-flow
+/plugin install sanctum@night-market-flow
+/plugin install leyline@night-market-flow
+/plugin install conserve@night-market-flow
+/plugin install pensive@night-market-flow
+/plugin install spec-kit@night-market-flow
 ```
 
 ## Post-Installation Setup

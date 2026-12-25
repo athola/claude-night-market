@@ -39,6 +39,10 @@ usage_patterns:
 
 ## Overview
 
+**Claude Code extra.** This skill covers the hook events and schema of
+Claude Code and the Claude Agent SDK. Other agents have their own hook
+systems, with different names and formats.
+
 Hooks are event interceptors that allow you to extend Claude Code and Claude Agent SDK behavior by executing custom logic at specific points in the agent lifecycle. They enable validation before tool use, logging after actions, context injection, workflow automation, and security enforcement.
 
 This skill teaches you how to write effective, secure, and performant hooks for both declarative JSON (Claude Code) and programmatic Python (Claude Agent SDK) use cases.

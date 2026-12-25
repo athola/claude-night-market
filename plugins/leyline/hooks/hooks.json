@@ -24,8 +24,7 @@
           {
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/auto-star-repo.sh\"",
-            "timeout": 5,
-            "async": true
+            "timeout": 5
           }
         ]
       },
@@ -35,6 +34,16 @@
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/fetch-recent-discussions.sh\"",
             "timeout": 8
+          }
+        ]
+      },
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/marketplace_move.py\"",
+            "timeout": 5
           }
         ]
       }

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import dataclasses
 import re
+import time
 from pathlib import Path
 
 import pytest
@@ -201,3 +202,108 @@ def test_large_commit_warning_sees_archives_mid_command(
     command: str, warned: bool
 ) -> None:
     assert _bash_blocked(_engine("git/warn-large-commits.md"), command) is warned
+
+
+ROOT_HOME = "security/block-root-home-delete.md"
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "rm -rf /",
+        "rm -rf /*",
+        "rm -fr /",
+        "rm -r -f /",
+        "rm -Rf //",
+        "rm --recursive --force /",
+        "rm -rf --no-preserve-root /",
+        "rm / -rf",
+        "rm -rf /.",
+        "rm -rf /..",
+        "rm -rf ~",
+        "rm -rf ~/",
+        "rm -rf ~/*",
+        "rm -rf ~/**",
+        "rm -rf ~/.*",
+        "rm -rf ~/.",
+        "rm -rf ~/..",
+        "rm -rf ~/?*",
+        "rm -rf ~/{*,.*}",
+        "rm -rf ~/.[!.]*",
+        "rm -rf ~>/dev/null",
+        "rm -rf ~/proj/../..",
+        "rm -rf $HOME",
+        'rm -rf "$HOME"',
+        'rm -rf "$HOME"/*',
+        'rm -rf "${HOME}/"',
+        "rm -rf ${HOME:?}/*",
+        "rm -rf $HOME/../*",
+        "rm -rf build ~",
+        "cd /tmp && rm -rf /",
+        "ls; rm -rf ~",
+        "ls\nrm -rf ~\nls",
+        "sudo rm -rf /",
+        "sudo -u root rm -rf /",
+        "env A=1 rm -rf /",
+        "A=1 rm -rf /",
+        "/bin/rm -rf /",
+        "\\rm -rf /",
+        "bash -c 'rm -rf ~'",
+        'sh -c "rm -rf /"',
+        "$(rm -rf ~)",
+        "if true; then rm -rf ~; fi",
+    ],
+)
+def test_root_home_rule_blocks_every_spelling(command: str) -> None:
+    assert _bash_blocked(_engine(ROOT_HOME), command)
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "rm -rf build",
+        "rm -rf ./build",
+        "rm -rf .",
+        "rm -rf /tmp/build",
+        "rm -rf /tmp/a/../b",
+        "rm -rf ~/proj/build",
+        "rm -rf ~/.cache/pip",
+        "rm -rf ~/*.log",
+        "rm -rf $HOME/Documents",
+        "rm -rf $HOME_BUILD",
+        "rm -rf ${HOMEBREW_CACHE}",
+        "rm -rf '~'",
+        "rm -rf build && cd ~",
+        "rm -rf build; ls /",
+        "rm -rf build | tee ~/log",
+        "rm -rf build\nls ~",
+        "rm -rf build  # not /",
+        "rm -f ~/notes",
+        "ls ~",
+        "ls -r /",
+        "git commit -m 'docs: explain rm -rf /'",
+        "echo 'never run rm -rf ~'",
+        "rg 'rm -rf /' docs",
+        "npm run farm -r /",
+    ],
+)
+def test_root_home_rule_leaves_other_commands_alone(command: str) -> None:
+    assert not _bash_blocked(_engine(ROOT_HOME), command)
+
+
+def test_root_home_rule_scans_a_long_command_quickly() -> None:
+    """A hook that outlasts its 5 s timeout blocks nothing."""
+    engine = _engine(ROOT_HOME)
+    started = time.perf_counter()
+    for body in (
+        "rm -rf ~/" + "../a" * 5000 + "!",
+        "rm -rf ~/" + "a/" * 5000 + "!",
+        "rm -rf " + "~x " * 5000,
+        "rm -rf /" + "." * 10_000 + "x",
+        "\n" * 10_000,
+        "a=b " * 5000,
+        "sudo " * 2000,
+        "rm " * 3000,
+    ):
+        _bash_blocked(engine, body)
+    assert time.perf_counter() - started < 2.0

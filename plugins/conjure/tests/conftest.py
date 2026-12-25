@@ -1,6 +1,7 @@
 """Pytest configuration and shared fixtures for conjure tests."""
 
 import json
+import os
 import sys
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -30,6 +31,18 @@ def _delegation_policy_unset(monkeypatch: pytest.MonkeyPatch) -> None:
     watch the chain tests fail on a machine where nothing is wrong.
     """
     monkeypatch.delenv("CONJURE_DELEGATION", raising=False)
+
+
+@pytest.fixture(autouse=True)
+def _war_room_settings_unset(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep a developer's own fallback command and model names out of the run.
+
+    With ``WAR_ROOM_FALLBACK_CMD`` exported, a fallback test would start
+    that command.
+    """
+    for name in list(os.environ):
+        if name.startswith("WAR_ROOM_"):
+            monkeypatch.delenv(name)
 
 
 @pytest.fixture(autouse=True)

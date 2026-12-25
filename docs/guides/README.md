@@ -1,4 +1,4 @@
-# Claude Night Market Guides
+# Night Market Flow Guides
 
 Guides for advanced topics in the plugin ecosystem.
 

@@ -1,6 +1,6 @@
 # Quick Start Guide
 
-Common workflows and patterns for Claude Night Market plugins.
+Common workflows and patterns for Night Market Flow plugins.
 
 ## Workflow Recipes
 
@@ -179,8 +179,8 @@ MEMORY_PALACE_EMBEDDINGS_PROVIDER=hash  # or local
 
 Install foundation plugins first:
 ```bash
-/plugin install imbue@claude-night-market
-/plugin install sanctum@claude-night-market
+/plugin install imbue@night-market-flow
+/plugin install sanctum@night-market-flow
 ```
 
 Then add domain specialists as needed.

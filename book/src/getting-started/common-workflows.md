@@ -66,7 +66,7 @@ and supports consistent progress tracking.
 
 Optional enhancements:
 - Install spec-kit for spec-driven artifacts:
-  `/plugin install spec-kit@claude-night-market`
+  `/plugin install spec-kit@night-market-flow`
 - Install superpowers for rigorous methodology loops:
 
 ```bash
@@ -365,7 +365,7 @@ Skill(spec-kit:task-planning)
 
 ## Meta-Development
 
-**When**: Improving claude-night-market itself (skills, commands, templates,
+**When**: Improving Night Market Flow itself (skills, commands, templates,
 orchestration).
 
 When improving the system itself,
@@ -459,7 +459,7 @@ Skill(memory-palace:knowledge-intake)
 
 ## Plugin Development
 
-**When**: Creating or maintaining Night Market plugins.
+**When**: Creating or maintaining Night Market Flow plugins.
 
 ### Create a New Plugin
 

@@ -11,7 +11,7 @@ and detailed implementation guides for 13 architectural patterns.
 ## Installation
 
 ```bash
-/plugin install archetypes@claude-night-market
+/plugin install archetypes@night-market-flow
 ```
 
 ## Skills

@@ -36,7 +36,13 @@ _TOML_VERSION_TABLES = frozenset(
 # inside a .claude-plugin directory. __init__.py is matched everywhere and
 # kept only when it declares __version__.
 _ANY_DIR_MANIFESTS = frozenset(
-    {"pyproject.toml", "Cargo.toml", "package.json", "openpackage.yml"}
+    {
+        "pyproject.toml",
+        "Cargo.toml",
+        "package.json",
+        "openpackage.yml",
+        "openclaw.plugin.json",
+    }
 )
 _PLUGIN_MANIFESTS = _ANY_DIR_MANIFESTS | {
     "plugin.json",
@@ -150,6 +156,7 @@ _UPDATERS = {
     "Cargo.toml": update_pyproject_version,
     "package.json": update_package_json_version,
     "plugin.json": update_package_json_version,
+    "openclaw.plugin.json": update_package_json_version,
     "metadata.json": update_package_json_version,
     "marketplace.json": update_package_json_version,
     "__init__.py": update_init_py_version,

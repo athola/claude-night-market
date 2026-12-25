@@ -1,6 +1,6 @@
 # Testing Guide
 
-This guide covers testing in the Claude Night Market ecosystem,
+This guide covers testing in the Night Market Flow ecosystem,
 including pre-commit testing, test development, and troubleshooting.
 
 ## Table of Contents

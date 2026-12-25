@@ -22,9 +22,6 @@ _DEPS = re.compile(r'REQUIRED_DEPENDENCIES="([^"]+)"')
 #: Scripts that reach depcheck only after a guard that is correct to hit
 #: first. Each reason must still hold, or the entry should go.
 SKIPPED = {
-    "plugins/egregore/scripts/watchdog.sh": (
-        "a timer with no manifest exits 0 before checking tools, by design"
-    ),
     "plugins/leyline/scripts/interactive_auth.sh": (
         "refuses bash below 4 first, and main never calls depcheck"
     ),

@@ -4,25 +4,31 @@
 
 ### Skills Not Triggering (System Prompt Budget Exceeded)
 
-**Issue**: Skills exist but Claude doesn't invoke them, even when obviously relevant
+**Issue**: Skills exist but the agent doesn't invoke them, even when obviously
+relevant
 
-**Root Cause**: Claude Code learns about available skills through a system prompt that includes skill names and descriptions. When you have too many skills or lengthy descriptions, the system prompt becomes too large, and Claude stops receiving information about some skills. Since Claude is instructed never to use skills not listed in the prompt, it simply won't deploy them.
+**Root Cause**: Agents learn about available skills through a system prompt that
+includes skill names and descriptions. When you have too many skills or lengthy
+descriptions, the system prompt becomes too large, and the agent stops receiving
+information about some skills. Since the agent uses only skills listed in the
+prompt, it simply won't deploy them. The limits below are Claude Code's; other
+agents set their own.
 
 **Symptoms**:
 - Skills are installed and visible in file system
 - Skills worked previously but stopped triggering
 - No error messages or warnings
-- Claude appears to "forget" certain skills exist
+- The agent appears to "forget" certain skills exist
 - More prevalent with large skill ecosystems (10+ skills)
 
 **Technical Limits**:
 - **Default budget**: Skill description budget scales at 2% of context window (~20,000 chars for 1M context)
 - **No warning system**: There's currently no notification when you exceed this threshold
-- **Silent failure**: Skills beyond the budget are simply not included in Claude's system prompt
+- **Silent failure**: Skills beyond the budget are simply not included in the agent's system prompt
 
 **Solutions**:
 
-1. **Increase System Prompt Budget** (Recommended immediate fix):
+1. **Increase System Prompt Budget** (Claude Code; recommended immediate fix):
 ```bash
 # Set before launching Claude Code
 SLASH_COMMAND_TOOL_CHAR_BUDGET=30000 claude
@@ -40,7 +46,7 @@ export SLASH_COMMAND_TOOL_CHAR_BUDGET=30000
 
 3. **Audit Skill Count and Size**:
 ```bash
-# Count total skills
+# Count total skills (Claude Code's user skills directory shown)
 find ~/.claude/skills -name "SKILL.md" | wc -l
 
 # Measure description field sizes
@@ -91,6 +97,7 @@ uv run python scripts/skills_auditor.py skills/
 **Issue**: No skills found during discovery
 ```bash
 # Solution: point the auditor at the directory that holds the skills
+# (Claude Code's user skills directory shown)
 ls ~/.claude/skills/
 python3 scripts/skills_auditor.py ~/.claude/skills
 ```
@@ -184,7 +191,7 @@ python3 scripts/compliance_checker.py --help
 ### Support Channels
 - **Documentation**: Check detailed guides in `modules/` directory
 - **Tools**: Use built-in diagnostic tools for troubleshooting
-- **Community**: Share issues and solutions with the Claude Skills community
+- **Community**: Share issues and solutions with the Agent Skills community
 
 ## Preventive Measures
 

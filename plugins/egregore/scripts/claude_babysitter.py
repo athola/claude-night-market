@@ -1,4 +1,9 @@
-"""The real babysitter: a structured, capped call to the claude CLI.
+"""The real babysitter: a structured, capped call to a model CLI.
+
+The default judge is the ``claude`` CLI. ``EGREGORE_JUDGE_CMD`` names any
+other command instead: it is split like a shell line, the prompt is
+appended as its last argument, and its reply must be, or end with, one JSON
+object with a ``verdict`` field.
 
 This is the only place a model's opinion enters a night run, and the only
 on-plan cost of any size. Both facts shape the design.
@@ -22,13 +27,23 @@ from __future__ import annotations
 
 import json
 import os
-from collections.abc import Mapping
+import shlex
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 import window
 from night_run import SubprocessRunner, _raise_if_usage_limited
 from verdict import babysitter_schema
 from worktree_git import Completed, Runner
+
+#: Environment variable naming a judge command other than the claude CLI.
+JUDGE_CMD_ENV = "EGREGORE_JUDGE_CMD"
+
+#: Appended to the prompt for a judge that has no --json-schema flag.
+JSON_INSTRUCTION = """
+Reply with one JSON object and nothing else, with the keys "verdict" \
+(PASS, FAIL or BLOCKED), "reason" and "next_instruction".
+"""
 
 #: Environment marker that stops a judge session from spawning a judge.
 JUDGE_MODE_ENV = "EGREGORE_BABYSITTER_MODE"
@@ -89,8 +104,45 @@ def render_prompt(
     )
 
 
+def judge_command_from_env() -> list[str] | None:
+    """Return the ``EGREGORE_JUDGE_CMD`` argv, or None when it is blank.
+
+    Raises ``ValueError`` when the value cannot be split into words.
+    """
+    raw = os.environ.get(JUDGE_CMD_ENV, "").strip()
+    if not raw:
+        return None
+    try:
+        return shlex.split(raw)
+    except ValueError as exc:
+        raise ValueError(f"{JUDGE_CMD_ENV} cannot be split: {exc}") from exc
+
+
+def _final_json(reply: str) -> Any:
+    """Return the JSON value that is the reply or ends it, else None.
+
+    The end is the last line, or a closing fenced block. JSON anywhere else
+    may be the judge quoting the diff, which can hold a planted verdict.
+    """
+    lines = [line.strip() for line in reply.strip().split("\n")]
+    ending = lines[-1]
+    if ending == "```":
+        fences = [n for n, line in enumerate(lines[:-1]) if line.startswith("```")]
+        ending = "\n".join(lines[fences[-1] + 1 : -1]) if fences else ""
+    for candidate in (reply, ending):
+        try:
+            return json.loads(candidate)
+        except json.JSONDecodeError:
+            continue
+    return None
+
+
 class ClaudeBabysitter:
-    """Callable that judges one task attempt via the claude CLI."""
+    """Callable that judges one task attempt via a model CLI.
+
+    The name is kept for compatibility. ``judge_cmd`` (or
+    ``EGREGORE_JUDGE_CMD``) swaps the claude CLI for any other command.
+    """
 
     def __init__(
         self,
@@ -98,9 +150,13 @@ class ClaudeBabysitter:
         model: str = "sonnet",
         tail_chars: int = DEFAULT_TAIL_CHARS,
         timeout: int = 120,
+        judge_cmd: Sequence[str] | None = None,
     ) -> None:
-        """Configure the model, the amount shown, and the call timeout."""
+        """Configure the judge command, model, amount shown, and timeout."""
         self.runner = runner or SubprocessRunner()
+        self.judge_cmd = (
+            list(judge_cmd) if judge_cmd is not None else judge_command_from_env()
+        )
         self.model = model
         self.tail_chars = tail_chars
         self.timeout = timeout
@@ -134,17 +190,21 @@ class ClaudeBabysitter:
         **_: Any,
     ) -> tuple[str, str, str]:
         """Judge one attempt. Returns (verdict, reason, next_instruction)."""
-        command = [
-            "claude",
-            "--print",
-            "--model",
-            self.model,
-            "--output-format",
-            "json",
-            "--json-schema",
-            self.schema(),
-            self._prompt(task, diff, test_output, test_exit),
-        ]
+        prompt = self._prompt(task, diff, test_output, test_exit)
+        if self.judge_cmd:
+            command = [*self.judge_cmd, prompt + JSON_INSTRUCTION]
+        else:
+            command = [
+                "claude",
+                "--print",
+                "--model",
+                self.model,
+                "--output-format",
+                "json",
+                "--json-schema",
+                self.schema(),
+                prompt,
+            ]
         result = self.runner.run(command, timeout=self.timeout, env=self.guard_env())
         if result.returncode != 0:
             # A quota refusal stops the night as the evidence command's
@@ -152,7 +212,7 @@ class ClaudeBabysitter:
             # it parked one task and the next item ran into the same limit.
             _raise_if_usage_limited(result)
             return ("BLOCKED", self._why_it_failed(result), "")
-        return self._read(result.answer)
+        return self._read(result)
 
     @staticmethod
     def _why_it_failed(result: Completed) -> str:
@@ -162,7 +222,7 @@ class ClaudeBabysitter:
         dropped. Two things went with it. A judge that cannot start
         prints the reason on stderr, and the morning review had only
         "exited 1" to work from. And this is the one call in the run
-        that spends Anthropic quota, while `window.classify` was applied
+        that spends model quota, while `window.classify` was applied
         to every other command's output and not to this one, so hitting
         a rate limit here read as an ordinary judge failure and the run
         kept spending against a refusal.
@@ -177,33 +237,28 @@ class ClaudeBabysitter:
         return f"the babysitter call exited {result.returncode}: {detail}"
 
     @staticmethod
-    def _read(output: str) -> tuple[str, str, str]:
-        """Read the CLI's answer, refusing anything that is not one."""
-        try:
-            payload: Any = json.loads(output)
-        except json.JSONDecodeError:
-            return ("BLOCKED", "could not parse the babysitter's answer", "")
+    def _read(result: Completed) -> tuple[str, str, str]:
+        """Read the judge's answer, refusing anything that is not one."""
 
+        def blocked(problem: str) -> tuple[str, str, str]:
+            printed = result.output.strip()[-_ERROR_TAIL_CHARS:] or "(nothing)"
+            return ("BLOCKED", f"{problem}; it printed: {printed}", "")
+
+        payload = _final_json(result.answer)
         if isinstance(payload, dict) and "result" in payload:
-            inner = payload["result"]
-            if isinstance(inner, str):
+            payload = payload["result"]
+            if isinstance(payload, str):
                 try:
-                    payload = json.loads(inner)
+                    payload = json.loads(payload)
                 except json.JSONDecodeError:
-                    return (
-                        "BLOCKED",
-                        "could not parse the babysitter's result field",
-                        "",
-                    )
-            else:
-                payload = inner
+                    return blocked("could not parse the babysitter's result field")
 
         if not isinstance(payload, dict):
-            return ("BLOCKED", "could not parse the babysitter's answer", "")
+            return blocked("could not parse the babysitter's answer")
 
         verdict = str(payload.get("verdict", ""))
         if verdict not in VALID_VERDICTS:
-            return ("BLOCKED", f"unrecognized verdict {verdict!r}", "")
+            return blocked(f"unrecognized verdict {verdict!r}")
         return (
             verdict,
             str(payload.get("reason", "")),

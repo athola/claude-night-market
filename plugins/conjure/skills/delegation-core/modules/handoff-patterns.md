@@ -67,15 +67,15 @@ dependencies:
 For complex tasks requiring both intelligence AND scale:
 
 ```
-1. Claude: Define framework, criteria, evaluation rubric
-2. External: Process data, extract patterns, generate candidates
-3. Claude: Analyze results, make decisions, provide recommendations
+1. Host agent: Define framework, criteria, evaluation rubric
+2. Delegate: Process data, extract patterns, generate candidates
+3. Host agent: Analyze results, make decisions, provide recommendations
 ```
 
 **Example - Large Codebase Review:**
-1. Claude: Define architectural principles to evaluate
+1. Host agent: Define architectural principles to evaluate
 2. Gemini: Catalog all modules, extract dependency graphs
-3. Claude: Analyze patterns against principles, recommend changes
+3. Host agent: Analyze patterns against principles, recommend changes
 
 ## Anti-Patterns vs Good Patterns
 

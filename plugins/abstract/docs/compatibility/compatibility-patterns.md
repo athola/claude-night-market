@@ -295,7 +295,7 @@ claude --fork-session --session-id "contract-test-strategy" --resume
 
 > **⚠️ CRITICAL: LSP IS EXPERIMENTAL (v2.0.74-2.0.76)**
 >
-> LSP support in Claude Code has significant stability issues. See [Issue #72](https://github.com/athola/claude-night-market/issues/72) for details.
+> LSP support in Claude Code has significant stability issues. See [Issue #72](https://github.com/athola/night-market-flow/issues/72) for details.
 >
 > **Known Issues:**
 > - [#15255](https://github.com/anthropics/claude-code/issues/15255) - Plugin loading broken
@@ -357,7 +357,7 @@ except (LSPUnavailable, LSPTimeout, LSPError):
 
 ### Enabling LSP (Experimental)
 
-> **⚠️ WARNING:** These setup instructions may not result in working LSP due to known bugs in Claude Code v2.0.74-2.0.76. Even with correct setup, you may encounter "No LSP server available" errors due to race conditions and plugin loading issues. See [Issue #72](https://github.com/athola/claude-night-market/issues/72).
+> **⚠️ WARNING:** These setup instructions may not result in working LSP due to known bugs in Claude Code v2.0.74-2.0.76. Even with correct setup, you may encounter "No LSP server available" errors due to race conditions and plugin loading issues. See [Issue #72](https://github.com/athola/night-market-flow/issues/72).
 
 **Two Methods Available:**
 1. **Plugin-based** (Recommended for testing) - Uses Claude Code plugin marketplace

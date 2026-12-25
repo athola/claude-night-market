@@ -316,7 +316,7 @@ def main() -> None:
         emit_vow(
             "vow-no-ai-attribution",
             "Vow violation: AI attribution detected in commit message. "
-            "Night Market vow prohibits AI attribution strings in commits "
+            "Night Market Flow vow prohibits AI attribution strings in commits "
             "(Hard vow). ",
             "AI attribution in commit",
         )

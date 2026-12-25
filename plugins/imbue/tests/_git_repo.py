@@ -53,12 +53,13 @@ def forked_repo(tmp_path: Path) -> Path:
 
 
 def commit_authored_days_ago(repo: Path, name: str, days: int) -> None:
-    """Commit *name* with an author date *days* back and a committer date of now.
+    """Commit *name*, authored *days* and an hour ago and committed now.
 
     A rebase leaves commits in this state: it keeps the author date and
-    resets the committer date.
+    resets the committer date. The extra hour keeps the age at *days* when
+    the clock steps back before the hook reads it, which WSL's does.
     """
-    authored = int(time.time()) - days * 86400
+    authored = int(time.time()) - days * 86400 - 3600
     (repo / name).write_text(f"{name}\n")
     git(repo, "add", name)
     subprocess.run(

@@ -2,13 +2,16 @@
 
 ## Overview
 
-Skill descriptions are critical for Claude's skill selection process. They determine whether skills are discovered, activated, and used correctly. This module covers optimization techniques for writing descriptions that maximize discoverability.
+Skill descriptions are critical for the agent's skill selection process. They
+determine whether skills are discovered, activated, and used correctly. This
+module covers optimization techniques for writing descriptions that maximize
+discoverability.
 
 ## Why Descriptions Matter
 
 ### Discovery Process
 
-When Claude encounters a task:
+When the agent encounters a task:
 1. **Semantic Search**: Matches task description against skill descriptions
 2. **Relevance Ranking**: Scores skills by description similarity
 3. **Context Check**: Verifies "Use when" conditions match
@@ -99,7 +102,7 @@ description: Guides test-driven development using RED-GREEN-REFACTOR methodology
 ### Purpose
 
 Explicitly states activation conditions, helping both:
-1. **Claude**: Understand when to activate skill
+1. **The agent**: Understand when to activate skill
 2. **Users**: Understand what skill is for
 
 ### Structure

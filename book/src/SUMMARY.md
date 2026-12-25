@@ -6,6 +6,7 @@
 
 - [Overview](getting-started/README.md)
 - [Installation](getting-started/installation.md)
+- [Using Other Agents](getting-started/other-agents.md)
 - [Your First Plugin](getting-started/first-plugin.md)
 - [Quick Start Guide](getting-started/quick-start.md)
 - [Common Workflows](getting-started/common-workflows.md)
@@ -56,6 +57,7 @@
 - [Capabilities Reference](reference/capabilities-reference.md)
 - [Commands: Core Plugins](reference/capabilities-commands.md)
 - [Commands: Extended Plugins](reference/capabilities-commands-extended.md)
+- [Safety, Network and Data](reference/safety-and-network.md)
 - [Superpowers Integration](reference/superpowers-integration.md)
 - [Function Extraction Guidelines](reference/function-extraction-guidelines.md)
 

@@ -1,10 +1,15 @@
 # Skill Authoring Guide
 
-Complete guide for writing effective Claude Code skills using Test-Driven Development (TDD) methodology, persuasion principles, and official Anthropic best practices.
+Complete guide for writing effective agent skills (SKILL.md files) using
+Test-Driven Development (TDD) methodology, persuasion principles, and official
+Anthropic best practices.
 
 ## Overview
 
-This skill teaches how to create behavioral interventions for Claude that are empirically validated and resistant to rationalization. It treats skill writing as process documentation requiring real failure testing rather than theoretical instruction writing.
+This skill teaches how to create behavioral interventions for any coding agent
+that are empirically validated and resistant to rationalization. It treats skill
+writing as process documentation requiring real failure testing rather than
+theoretical instruction writing.
 
 ## Quick Start
 
@@ -44,7 +49,7 @@ skill-authoring/
 
 ### TDD for Skills
 
-- **RED**: Document Claude failing WITHOUT skill (3+ scenarios)
+- **RED**: Document the agent failing WITHOUT skill (3+ scenarios)
 - **GREEN**: Write minimal skill to address failures
 - **REFACTOR**: Add counters for rationalizations
 
@@ -152,7 +157,7 @@ Workflow:
 
 ## License
 
-Part of the Claude Night Market plugin collection.
+Part of the Night Market Flow plugin collection.
 
 ## Version
 

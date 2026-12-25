@@ -3,7 +3,7 @@ name: night-market-config-catalog
 description: Catalog every config axis, its defaults and guards. Use when adding or auditing configuration. Do not use for running gates; use night-market-operations.
 ---
 
-# Night Market Config Catalog
+# Night Market Flow Config Catalog
 
 Every configuration axis in this repo: where it lives, what the
 options and defaults are, whether it is production policy or an

@@ -6,6 +6,7 @@ then reinstalls it. Useful for clearing cache corruption or version mismatches.
 """
 
 import argparse
+import json
 import os
 import shlex
 import subprocess
@@ -24,10 +25,9 @@ class PhaseSpec:
 
     title: str
     action_label: str
-    command: str
+    command: tuple[str, ...]
     timeout: int
     failure_label: str
-    show_error: bool
 
 
 # Plugins excluded from reinstall to prevent breaking the process
@@ -43,6 +43,24 @@ def _create_script_path() -> Path:
     fd, path = tempfile.mkstemp(prefix=SCRIPT_PREFIX, suffix=SCRIPT_SUFFIX)
     os.close(fd)
     return Path(path)
+
+
+def _option_arguments(plugin_id: str) -> list[str]:
+    """Return ``--config`` arguments for a plugin's saved options.
+
+    An uninstall deletes them, with ``--keep-data`` too. Claude Code keeps
+    secrets elsewhere, and those have to be entered again.
+    """
+    config = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
+    settings = config / "settings.json"
+    if not settings.exists():
+        return []
+    configs = json.loads(settings.read_text(encoding="utf-8")).get("pluginConfigs", {})
+    arguments = []
+    for key, value in configs.get(plugin_id, {}).get("options", {}).items():
+        text = value if isinstance(value, str) else json.dumps(value)
+        arguments += ["--config", f"{key}={text}"]
+    return arguments
 
 
 def _run_plugin_command(
@@ -61,8 +79,12 @@ def _run_plugin_command(
 def _execute_phase(
     spec: PhaseSpec,
     reinstallable: list[dict[str, Any]],
+    options: dict[str, list[str]],
 ) -> list[dict[str, Any]]:
-    """Execute a reinstall phase and return failures."""
+    """Execute a reinstall phase and return failures.
+
+    *options* holds extra arguments by plugin id.
+    """
     failed: list[dict[str, Any]] = []
     print(f"{spec.title}...")
     print("-" * 40)
@@ -70,7 +92,13 @@ def _execute_phase(
         print(f"  {spec.action_label} {plugin['name']}...", end=" ", flush=True)
         try:
             result = _run_plugin_command(
-                ["claude", "plugin", spec.command, plugin["full_name"]],
+                [
+                    "claude",
+                    "plugin",
+                    *spec.command,
+                    *options.get(plugin["full_name"], []),
+                    plugin["full_name"],
+                ],
                 timeout=spec.timeout,
             )
         except subprocess.TimeoutExpired:
@@ -87,7 +115,7 @@ def _execute_phase(
             continue
 
         print(f"[{spec.failure_label}]")
-        if spec.show_error and result.stderr:
+        if result.stderr:
             print(f"    Error: {result.stderr.strip()}")
         failed.append(plugin)
 
@@ -184,6 +212,11 @@ def generate_script(
     excluded_note = excluded_note.replace("\n", " ")
     quoted_note = shlex.quote(f"(Excluded: {excluded_note})")
 
+    install_lines = "\n".join(
+        f"install {shlex.join([*_option_arguments(p['full_name']), p['full_name']])}"
+        for p in reinstallable
+    )
+
     script_content = f"""#!/bin/bash
 # Generated reinstall script for Claude Code plugins
 # Run from terminal: bash {script_path}
@@ -203,16 +236,17 @@ echo ""
 echo "Phase 1: Uninstalling plugins..."
 for plugin in "${{PLUGINS[@]}}"; do
   echo "  Uninstalling $plugin..."
-  claude plugin uninstall "$plugin" 2>/dev/null || \\
-    echo "    Warning: uninstall may have failed"
+  claude plugin uninstall --keep-data "$plugin" || \\
+    echo "    ERROR: $plugin was not removed, so it will not be refreshed"
 done
 
 echo ""
 echo "Phase 2: Installing plugins..."
-for plugin in "${{PLUGINS[@]}}"; do
-  echo "  Installing $plugin..."
-  claude plugin install "$plugin" || echo "    ERROR: Failed to install $plugin"
-done
+install() {{
+  echo "  Installing ${{!#}}..."
+  claude plugin install "$@" || echo "    ERROR: Failed to install ${{!#}}"
+}}
+{install_lines}
 
 echo ""
 echo "Reinstall complete. Restart Claude Code to apply changes."
@@ -236,27 +270,30 @@ def execute_reinstall(
         print(f"Excluded: {', '.join(p['name'] for p in excluded)}")
     print("")
 
+    # Read before the uninstall, which deletes them.
+    options = {p["full_name"]: _option_arguments(p["full_name"]) for p in reinstallable}
     failed_uninstall = _execute_phase(
         PhaseSpec(
             title="Phase 1: Uninstalling plugins",
             action_label="Uninstalling",
-            command="uninstall",
+            # Without the flag, uninstall deletes the plugin's saved data.
+            command=("uninstall", "--keep-data"),
             timeout=UNINSTALL_TIMEOUT,
             failure_label="WARN",
-            show_error=False,
         ),
         reinstallable,
+        {},
     )
     failed_install = _execute_phase(
         PhaseSpec(
             title="\nPhase 2: Installing plugins",
             action_label="Installing",
-            command="install",
+            command=("install",),
             timeout=INSTALL_TIMEOUT,
             failure_label="FAILED",
-            show_error=True,
         ),
         reinstallable,
+        options,
     )
 
     # Summary
@@ -265,7 +302,7 @@ def execute_reinstall(
     print("=" * 50)
     print(f"Total plugins: {len(reinstallable)}")
     print(f"Excluded: {len(excluded)}")
-    print(f"Uninstall warnings: {len(failed_uninstall)}")
+    print(f"Uninstall failures: {len(failed_uninstall)}")
     print(f"Install failures: {len(failed_install)}")
 
     if failed_install:
@@ -273,14 +310,18 @@ def execute_reinstall(
         for p in failed_install:
             print(f"  - {p['full_name']}")
 
-    if not failed_install:
-        print("\nAll plugins reinstalled successfully!")
-    else:
+    if failed_install:
         print(f"\n{len(failed_install)} plugin(s) failed to install.")
+    if failed_uninstall:
+        # Installing over an install succeeds and refreshes nothing.
+        print(f"\n{len(failed_uninstall)} plugin(s) were not removed first, so")
+        print("they were not refreshed. The errors are above.")
+    if not failed_install and not failed_uninstall:
+        print("\nAll plugins reinstalled successfully!")
 
     print("\nRestart Claude Code to apply changes.")
 
-    if failed_install:
+    if failed_install or failed_uninstall:
         sys.exit(1)
 
 

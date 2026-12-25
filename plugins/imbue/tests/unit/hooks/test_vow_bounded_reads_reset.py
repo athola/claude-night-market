@@ -2,7 +2,7 @@
 
 Feature: Reset the bounded-reads counter when implementation starts.
 
-As a Night Market vow enforcement system
+As a Night Market Flow vow enforcement system
 I want a minimal reset script triggered by Write/Edit/MultiEdit
 So that the read counter is cleared without the full vow_bounded_reads
 parsing overhead.
@@ -202,7 +202,7 @@ class TestMalformedInput:
 class TestCorruptFileRecovery:
     """Feature: _atomic_reset recovers when the counter file is corrupt.
 
-    As the Night Market vow enforcement system
+    As the Night Market Flow vow enforcement system
     I want reset to overwrite garbage in the counter file
     So that a corrupt state from a prior crashed write is healed
     on the next Write/Edit cycle.

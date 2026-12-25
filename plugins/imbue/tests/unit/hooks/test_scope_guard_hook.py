@@ -95,6 +95,20 @@ class TestMaintenanceCommandSkip:
         assert "scope-guard" not in ctx
 
 
+class TestCacheLocation:
+    """Feature: a test run leaves the caller's own cache alone."""
+
+    @pytest.mark.unit
+    def test_the_hook_caches_outside_the_home_directory(self) -> None:
+        """Scenario: a test runs the hook with the inherited environment
+        Given the environment every imbue test starts with
+        When the hook would write its cache
+        Then the directory is not the one the installed plugin uses.
+        """
+        cache_home = Path(os.environ["XDG_CACHE_HOME"])
+        assert Path.home() / ".cache" not in (cache_home, *cache_home.parents)
+
+
 class TestDisableEnvVar:
     """Feature: SCOPE_GUARD_DISABLE bypasses all checks."""
 

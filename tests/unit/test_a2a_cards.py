@@ -159,7 +159,7 @@ class TestGenerateAgentCard:
         }
         card = generate_agent_card(fm, "pensive", "1.7.0")
 
-        assert card["name"] == "Night Market: code-reviewer"
+        assert card["name"] == "Night Market Flow: code-reviewer"
         assert card["version"] == "1.7.0"
         assert "url" in card
         assert "provider" in card

@@ -7,7 +7,7 @@ Code review between task batches to catch issues early.
 After parallel batch completes, review all changes:
 
 ```
-Task tool (superpowers:requesting-code-review):
+Dispatch a subagent (superpowers:requesting-code-review):
   description: "Review parallel batch: Issues #42, #43"
   prompt: |
     Review changes from parallel implementation batch.
@@ -54,7 +54,7 @@ Proceeding to sequential phase...
 When critical issues are found:
 
 ```
-Task tool (general-purpose):
+Dispatch a subagent (general-purpose):
   description: "Fix critical issue in auth middleware"
   prompt: |
     The code review found a critical issue:

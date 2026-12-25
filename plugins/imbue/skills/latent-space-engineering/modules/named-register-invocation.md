@@ -16,7 +16,8 @@ available, and its evidence base is thinner than its popularity.
 
 ## The technique
 
-An operator added three lines to a personal `CLAUDE.md`:
+An operator added three lines to a personal agent instructions file
+(such as `CLAUDE.md` or `AGENTS.md`):
 
 ```markdown
 ## Communication style

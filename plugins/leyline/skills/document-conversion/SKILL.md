@@ -83,7 +83,7 @@ To convert a document to markdown:
 ```
 1. DETECT  -- Identify format from URI extension or context
 2. TRY     -- Tier 1: MCP markitdown (best quality)
-3. DEGRADE -- Tier 2: native Claude Code tools (if Tier 1 fails)
+3. DEGRADE -- Tier 2: the agent's native tools (if Tier 1 fails)
 4. INFORM  -- Tier 3: tell user what's needed (if no coverage)
 5. SANITIZE -- Apply content-sanitization (external content)
 ```
@@ -99,9 +99,10 @@ possible conversion. Proceed to the SANITIZE step.
 If the tool is not available (not found, connection error)
 or fails, proceed to Tier 2.
 
-### Tier 2: Native Claude Code Tools
+### Tier 2: Native Agent Tools
 
-Use built-in tools as format-specific fallbacks.
+Use your coding agent's built-in tools (in Claude Code: Read, WebFetch,
+Bash) as format-specific fallbacks.
 See `modules/fallback-tiers.md` for per-format instructions.
 
 **Supported in Tier 2**: PDF, HTML, images, CSV, JSON, XML.

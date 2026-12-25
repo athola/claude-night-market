@@ -46,6 +46,14 @@ __all__ = [
 ]
 
 
+@pytest.fixture(scope="session", autouse=True)
+def _own_cache_home(tmp_path_factory):
+    """Keep every hook a test starts out of the caller's ~/.cache/imbue."""
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("XDG_CACHE_HOME", str(tmp_path_factory.mktemp("cache_home")))
+        yield
+
+
 @pytest.fixture
 def imbue_plugin_root():
     """Return the imbue plugin root directory."""

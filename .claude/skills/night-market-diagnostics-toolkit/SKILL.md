@@ -3,7 +3,7 @@ name: night-market-diagnostics-toolkit
 description: Run and interpret repo diagnostic scripts (ratchets, validators, token stats). Use when measuring health. Do not use to run tests; use night-market-operations.
 ---
 
-# Night Market Diagnostics Toolkit
+# Night Market Flow Diagnostics Toolkit
 
 Measure instead of eyeballing. Every claim about the health of this
 repo ("the skill graph is clean", "descriptions fit the budget",

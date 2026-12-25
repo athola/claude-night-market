@@ -6,6 +6,7 @@ This script reads the installed plugins configuration and updates each plugin.
 
 from __future__ import annotations
 
+import argparse
 import json
 import re
 import subprocess
@@ -253,4 +254,8 @@ def print_summary(
 
 
 if __name__ == "__main__":
+    # It takes no options, so that --help or a mistyped flag updates nothing.
+    argparse.ArgumentParser(
+        description="Update every installed Claude Code plugin."
+    ).parse_args()
     main()

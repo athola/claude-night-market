@@ -1,4 +1,4 @@
-// Claude Night Market - Achievement System
+// Night Market Flow - Achievement System
 // localStorage-based progress tracking
 
 (function() {
@@ -12,7 +12,7 @@
     // Getting Started
     'marketplace-added': {
       name: 'Marketplace Pioneer',
-      description: 'Add the Night Market marketplace',
+      description: 'Add the Night Market Flow marketplace',
       category: 'getting-started'
     },
     'first-skill': {

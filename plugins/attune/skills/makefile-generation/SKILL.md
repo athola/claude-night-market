@@ -3,7 +3,7 @@ name: makefile-generation
 description: Generates Makefiles with testing, linting, formatting, and automation targets. Use when starting a project or standardizing build automation.
 globs: "**/Makefile"
 alwaysApply: false
-# Custom metadata (not used by Claude for matching):
+# Custom metadata (not used by the agent for matching):
 tools: [Read, Write, Bash]
 category: infrastructure
 tags: [makefile, automation, build-tools, development-workflow]

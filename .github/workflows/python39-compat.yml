@@ -1,23 +1,21 @@
 name: Python 3.9 Hook Compatibility (issue #204)
 
-# Validates that hook scripts from all hook-registering plugins
-# remain importable and testable under Python 3.9 (the minimum
-# version required for system Python support).
+# Hooks run under the system Python, which is 3.9 on macOS. So do the
+# scripts that hooks import and that users run by hand, such as leyline's
+# migrate_marketplace.py and hookify's hookify_check.py.
 #
-# Plugins covered: every plugins/*/hooks directory. The trigger and the
-# ruff step use globs, so a new plugin is covered without an edit here.
-# The pytest matrix is listed by hand because each plugin names its own
-# hook test subset; tests/test_ci_hand_kept_lists.py keeps it honest.
+# The triggers and the ruff step use globs, so a new plugin is covered
+# without an edit here. The pytest matrix is listed by hand, because each
+# plugin names its own tests; tests/test_ci_hand_kept_lists.py checks it.
 #
-# Two gates per plugin:
-#   1. ruff FA102: flags `X | Y` union annotations in modules that lack
-#      `from __future__ import annotations`, which raise TypeError at
-#      import time on Python 3.9.
-#   2. pytest hooks: runs only the tests that exercise hook
-#      scripts under CPython 3.9.
-#   3. hook imports: imports every registered hook under CPython 3.9.
-#      Hooks import plugin `src/` packages, and the whole transitive
-#      chain has to stay 3.9-compatible, so `src/**` triggers this too.
+# Three gates:
+#   1. ruff FA102 over hooks/, scripts/ and core/: flags `X | Y` union
+#      annotations in modules that lack `from __future__ import annotations`,
+#      which raise TypeError at import time on Python 3.9.
+#   2. pytest: runs the tests of those hooks and scripts under CPython 3.9.
+#   3. hook imports: imports every registered hook under CPython 3.9. Hooks
+#      import plugin `src/` packages, and the whole transitive chain has to
+#      stay 3.9-compatible, so `src/**` triggers this too.
 
 on:
   push:
@@ -25,11 +23,19 @@ on:
     paths:
       - "plugins/*/hooks/**"
       - "plugins/*/src/**"
+      - "plugins/*/scripts/**"
+      - "plugins/*/core/**"
+      - "plugins/*/tests/**"
+      - "tests/test_hooks_import_without_project_deps.py"
       - ".github/workflows/python39-compat.yml"
   pull_request:
     paths:
       - "plugins/*/hooks/**"
       - "plugins/*/src/**"
+      - "plugins/*/scripts/**"
+      - "plugins/*/core/**"
+      - "plugins/*/tests/**"
+      - "tests/test_hooks_import_without_project_deps.py"
       - ".github/workflows/python39-compat.yml"
   workflow_dispatch:
 
@@ -65,7 +71,7 @@ jobs:
       - name: Install ruff
         run: uv tool install ruff
 
-      - name: Check hook files for 3.10+ union syntax (FA102)
+      - name: Check hooks and scripts for 3.10+ union syntax (FA102)
         # FA102 flags a PEP 604 union in a module targeting py39 without the
         # future import. UP007 cannot stand in for it: UP007 rewrites
         # Optional[X] into X | Y and exits 0 on `int | None` at py39.
@@ -75,7 +81,9 @@ jobs:
           ruff check \
             --select FA102 \
             --target-version py39 \
-            plugins/*/hooks/
+            plugins/*/hooks/ \
+            plugins/*/scripts/ \
+            plugins/*/core/
 
   # ------------------------------------------------------------------ #
   # Gate 2: Runtime hook tests under Python 3.9                         #
@@ -102,11 +110,11 @@ jobs:
           - plugin: herald
             hook_test_path: tests/unit/test_double_shot_latte.py
           - plugin: hookify
-            hook_test_path: tests/test_rule_guard_hook.py
+            hook_test_path: tests/test_rule_guard_hook.py tests/test_hookify_check.py
           - plugin: imbue
             hook_test_path: tests/unit/hooks
           - plugin: leyline
-            hook_test_path: tests/hooks
+            hook_test_path: tests/hooks tests/test_migrate_marketplace.py
           - plugin: memory-palace
             hook_test_path: tests/hooks
           - plugin: oracle

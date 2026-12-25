@@ -11,11 +11,12 @@ and executing them with tracking.
 ## Installation
 
 This plugin is part of the
-[claude-night-market](https://github.com/athola/claude-night-market) collection.
+[Night Market Flow](https://github.com/athola/night-market-flow) collection.
 
 ```bash
 # Add to your Claude Code plugins
-claude plugins add spec-kit
+claude plugin marketplace add athola/night-market-flow
+claude plugin install spec-kit@night-market-flow
 ```
 
 **Requires**: `abstract` plugin for infrastructure.

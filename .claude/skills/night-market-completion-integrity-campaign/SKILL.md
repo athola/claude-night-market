@@ -3,7 +3,7 @@ name: night-market-completion-integrity-campaign
 description: Bind loop 'done' to unfakeable gates. Use to harden egregore/herald loops or promote completion_integrity. Not for QA gates; use night-market-validation-and-qa.
 ---
 
-# Night Market Completion-Integrity Campaign
+# Night Market Flow Completion-Integrity Campaign
 
 This is an executable campaign, phased and decision-gated, against the
 hardest live problem in this repository: making "done" in autonomous

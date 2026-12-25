@@ -1,6 +1,8 @@
 # Conjure
 
-Delegate tasks to external models from Claude Code.
+Delegate tasks to other models from any coding agent.
+The host agent (Claude Code, Codex, Gemini CLI, OpenCode, Cursor, or
+another) keeps the reasoning; delegate models do the bulk work.
 Delegate analysis, bulk work, and summarization to Gemini, Qwen, MiniMax,
 GLM, Meta Muse, Codex, OpenCode, or a Muse Glimmer running locally.
 
@@ -11,7 +13,7 @@ Track quotas, log usage, and suggest delegation for large tasks.
 ### As a Claude Code plugin
 
 ```bash
-/plugin install athola@claude-night-market
+/plugin install conjure@night-market-flow
 /status
 ```
 
@@ -166,9 +168,16 @@ uv run python scripts/usage_logger.py --status
 
 `/attune:war-room` seats external models beside the session. This entry
 point reaches those seats with the registry's argv, environment and
-credential checks. The session answers the native seats itself. A seat
-that cannot be reached is reported as unavailable, never filled by
-Claude, unless `--allow-haiku-fallback` is passed.
+credential checks. The session answers the native seats itself, and
+`WAR_ROOM_NATIVE_MODEL` records which model that was. A seat that
+cannot be reached is reported as unavailable, never filled, unless
+`--allow-haiku-fallback` is passed. The fallback is Claude Haiku through
+the `claude` CLI, unless `WAR_ROOM_FALLBACK_CMD` names another model
+CLI, such as `llm -m gpt-4o-mini` or `ollama run llama3.2`; the prompt
+is appended as its last argument. `WAR_ROOM_FALLBACK_MODEL` names that
+model for the audit record; without it the record holds the whole
+command line. A `WAR_ROOM_FALLBACK_CMD` that cannot be used is reported
+as that seat's failure, and Haiku does not answer in its place.
 
 ```bash
 # Seats for a mode, and whether each can answer (no model call)
@@ -186,9 +195,9 @@ python3 -m scripts.war_room assess --reversal-cost 2 --time-lock-in 3 \
   --blast-radius 2 --information-loss 2 --reputation-impact 1
 ```
 
-### In Claude Code
+### From your coding agent
 
-Use skills directly in chat:
+Load the skills by name. In Claude Code, that looks like:
 
 ```
 Skill(conjure:delegation-core)
@@ -238,7 +247,7 @@ Check configuration integrity.
 ## Architecture
 
 Conjure is built around a Core Plugin that registers skills and commands
-within Claude Code. Specialized Skills manage execution paths,
+with the host agent. Specialized Skills manage execution paths,
 while a Delegation Executor provides a unified interface for task processing
 and token estimation. Resource Management is handled by a quota tracker
 and usage logger that monitor limits and record outcomes,
@@ -251,7 +260,7 @@ if delegation is appropriate,
 followed by **Selection** where `delegate-auto` identifies the best external
 service. **Execution** is then handled by the `delegation_executor`,
 with **Monitoring** provided by quota tracking and logging.
-Finally, **Integration** returns the results to the active Claude session.
+Finally, **Integration** returns the results to the host agent's session.
 
 ## Configuration & Paths
 

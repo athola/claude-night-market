@@ -47,13 +47,13 @@ After completing the workflow, reflect on the *tooling itself*
 - Did a hook fire incorrectly or miss a case?
 
 **If yes**, post to the **night-market** GitHub Discussions
-(Learnings category). Always target https://github.com/athola/claude-night-market/discussions,
+(Learnings category). Always target https://github.com/athola/night-market-flow/discussions,
 not the current repo:
 
 ```bash
 # Always target the night-market repo for tooling feedback
 NM_OWNER="athola"
-NM_REPO="claude-night-market"
+NM_REPO="night-market-flow"
 
 NM_REPO_ID=$(gh api graphql \
   -f query="query { repository(owner: \"$NM_OWNER\", name: \"$NM_REPO\") { id } }" \
@@ -79,7 +79,7 @@ gh api graphql -f query='mutation($repoId: ID!, $categoryId: ID!, $title: String
 > **Key distinction**: Repo-specific learnings (code, bugs,
 > architecture) stay in the current repo as issues or docs.
 > Tooling learnings (skill/agent/command/hook behavior) always
-> go to https://github.com/athola/claude-night-market/discussions
+> go to https://github.com/athola/night-market-flow/discussions
 > so the night-market framework can improve.
 
 ### Record Lessons Learned (decision journal)

@@ -36,7 +36,7 @@ protocols, the progress monitoring and the failure handling.
 
 - For quick, single-file changes. Just do them directly.
 - When you need tight human-in-the-loop review at every
-  step. Use normal Claude sessions instead.
+  step. Use normal agent sessions instead.
 - On repositories you do not trust the agent to modify.
   Egregore creates branches and opens PRs autonomously.
 

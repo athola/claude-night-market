@@ -174,7 +174,7 @@ Efficiency improvement opportunity detected on {{DATE}}.
 | Variable | Source | Description |
 |----------|--------|-------------|
 | `{{DATE}}` | System | ISO date of detection |
-| `{{SESSION_ID}}` | Session | Claude session identifier |
+| `{{SESSION_ID}}` | Session | Agent session identifier |
 | `{{WORKFLOW_NAME}}` | Context | Name of workflow being executed |
 | `{{SEVERITY}}` | Analysis | Classified severity (high/medium/low) |
 | `{{COMMAND}}` | Evidence | The command that was executed |

@@ -13,7 +13,7 @@ A working sanctum review pipeline:
 
 ## Prerequisites
 
-- sanctum plugin installed: `/plugin install sanctum@claude-night-market`
+- sanctum plugin installed: `/plugin install sanctum@night-market-flow`
 - A git repository with some uncommitted changes
 
 ## Part 1: Workspace Review

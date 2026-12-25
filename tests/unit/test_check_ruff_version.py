@@ -74,7 +74,7 @@ class TestLockedVersion:
         actual pin.
         """
         text = """[[package]]
-name = "claude-night-market"
+name = "night-market-flow"
 version = "1.9.14"
 dependencies = [
     { name = "ruff" },

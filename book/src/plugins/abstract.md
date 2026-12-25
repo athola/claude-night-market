@@ -1,17 +1,28 @@
 # abstract
 
-Meta-skills infrastructure for the plugin ecosystem - skill authoring,
-hook development, and quality evaluation.
+Meta-skills for AI coding agents - skill authoring, quality evaluation,
+and Claude Code hook development as an extra.
 
 ## Overview
 
 The abstract plugin provides tools for building, evaluating,
-and maintaining Claude Code plugins. It's the toolkit for plugin developers.
+and maintaining agent skills and plugins. It's the toolkit for plugin
+developers.
+
+Twelve of its skills work with any coding agent that reads SKILL.md
+files (Claude Code, Codex, OpenClaw, Cursor and others). The four hook
+skills (`hook-authoring`, `hook-scope-guide`, `hooks-eval-playbook`,
+`rules-eval-playbook`) and the hooks are Claude Code extras. The hooks
+run the skill-improvement loop: skill-run logging, stability
+monitoring, daily learnings aggregation and posting learnings to GitHub
+Discussions.
 
 ## Installation
 
+In Claude Code:
+
 ```bash
-/plugin install abstract@claude-night-market
+/plugin install abstract@night-market-flow
 ```
 
 ## Skills
@@ -63,6 +74,8 @@ and maintaining Claude Code plugins. It's the toolkit for plugin developers.
 | `skill-auditor` | Audits skills for quality and compliance |
 
 ## Hooks
+
+The hooks are Claude Code extras and load only on that install path.
 
 | Hook | Type | Description |
 |------|------|-------------|
@@ -192,7 +205,7 @@ reads stability metrics from memory-palace's `.history.json`.
 ```bash
 /create-skill
 
-# Claude will:
+# The agent will:
 # 1. Use brainstorming for idea refinement
 # 2. Apply TDD methodology
 # 3. Generate skill scaffold

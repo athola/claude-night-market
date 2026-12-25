@@ -12,7 +12,7 @@ It integrates with sanctum's documentation workflows.
 ## Installation
 
 ```bash
-/plugin install scribe@claude-night-market
+/plugin install scribe@night-market-flow
 ```
 
 ## Skills

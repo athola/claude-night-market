@@ -2,7 +2,7 @@
 
 Feature: Verify tests are committed before implementations.
 
-As the Night Market vow enforcement system
+As the Night Market Flow vow enforcement system
 I want a Nen Court validator that audits commit order
 So that the Iron Law (no impl without failing test first) graduates
 from Soft to Nen Court enforcement.

@@ -2,7 +2,7 @@
 
 **Date**: 2026-04-01
 **Status**: Accepted, amended 2026-11-22 (see the amendment below)
-**Deciders**: Claude Night Market maintainers
+**Deciders**: Night Market Flow maintainers
 
 ## Context
 

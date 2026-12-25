@@ -19,8 +19,9 @@ changes to the harness that ran it, and check later whether each change
 did what it claimed. The harness here means everything around the model:
 skills, commands, agents, hooks, rules, scripts, tests and memory.
 
-Claude Code keeps every session as JSONL under
-`~/.claude/projects/<slug>/`. `self_improve.py` reads that file, so the
+`self_improve.py` reads the session transcript. Today it reads Claude
+Code's, which keeps every session as JSONL under
+`~/.claude/projects/<slug>/`. Reading the transcript means the
 retrospective starts from what happened instead of what the model
 remembers after a compaction.
 
@@ -79,7 +80,8 @@ so they stay out of the repository.
 - **Memory is written through a person.** Lessons and tradeoffs go
   through the decision-journal confirm step
   (`Skill(leyline:decision-journal)`). A wrong note persists into every
-  later session. Never edit CLAUDE.md or a project rule file without that
+  later session. Never edit the project's agent instructions file (such
+  as CLAUDE.md or AGENTS.md) or a project rule file without that
   confirmation.
 - **Changes land as commits.** Each applied proposal is a commit with
   passing hooks. Whether it reaches the default branch stays

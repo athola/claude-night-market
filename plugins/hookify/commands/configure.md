@@ -23,6 +23,9 @@ Interactive configuration for enabling and disabling rules.
 3. Asks to enable, disable, or delete
 4. Updates rule file immediately
 
+When `.claude/` and `.hookify/` both hold a rule of that name, only the
+`.hookify/` file counts. Update that one.
+
 ## Example Session
 
 ```
@@ -55,6 +58,9 @@ Choice: e
 You can also edit files directly:
 
 ```bash
+# Find the file. If both folders hold one, edit the one in .hookify/
+ls .hookify/hookify.dangerous-rm.local.md .claude/hookify.dangerous-rm.local.md
+
 # Disable a rule
 vi .claude/hookify.dangerous-rm.local.md
 # Change: enabled: false

@@ -280,7 +280,7 @@ MIT
 
 - [simple-resume](https://github.com/athola/simple-resume) - Python reference project
 - [skrills](https://github.com/athola/skrills) - Rust reference project
-- [claude-night-market](https://github.com/athola/claude-night-market) - Plugin marketplace
+- [Night Market Flow](https://github.com/athola/night-market-flow) - Plugin marketplace
 
 ## Stewardship
 

@@ -1,6 +1,6 @@
 {
   "name": "egregore",
-  "version": "1.11.0",
+  "version": "2.0.0",
   "description": "Autonomous agent orchestrator for full development lifecycles with zero human input, session budget management, and crash recovery",
   "skills": [
     "./skills/summon-playbook",
@@ -38,8 +38,8 @@
     "url": "https://github.com/athola"
   },
   "license": "MIT",
-  "homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/egregore",
-  "repository": "https://github.com/athola/claude-night-market",
+  "homepage": "https://github.com/athola/night-market-flow/tree/master/plugins/egregore",
+  "repository": "https://github.com/athola/night-market-flow",
   "dependencies": [
     "leyline",
     "herald"

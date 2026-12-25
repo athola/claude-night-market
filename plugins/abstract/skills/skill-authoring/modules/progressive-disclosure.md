@@ -2,7 +2,7 @@
 
 ## Overview
 
-Progressive disclosure structures skills so Claude loads only what it
+Progressive disclosure structures skills so the agent loads only what it
 needs, when it needs it. The context window stays small while the
 detail stays available.
 
@@ -12,7 +12,7 @@ detail stays available.
 
 - Main file provides overview and entry points
 - Detailed content is in separate files
-- Claude loads details only when needed
+- The agent loads details only when needed
 - Keeps initial context small and focused
 
 ## File Structure Pattern
@@ -100,7 +100,7 @@ Modules should NOT reference other modules extensively.
 ```
 SKILL.md → module-a.md → module-b.md → module-c.md
 ```
-Claude must load entire chain to understand context.
+The agent must load entire chain to understand context.
 Defeats progressive disclosure purpose.
 
 **Better approach:**
@@ -226,7 +226,7 @@ More information is available in the modules directory.
 
 ### Just-In-Time Loading
 
-Structure so Claude loads modules when needed:
+Structure so the agent loads modules when needed:
 
 ```markdown
 ## Common Tasks
@@ -450,5 +450,5 @@ Progressive disclosure principles:
 5. **Progressive complexity** (simple to advanced)
 6. **Token budgeting** (~800 initial, ~1,500 with modules)
 
-Goal: Claude loads the minimum content the current task needs, with a
+Goal: the agent loads the minimum content the current task needs, with a
 clear path to deeper detail when required.

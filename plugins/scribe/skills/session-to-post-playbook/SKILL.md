@@ -1,6 +1,6 @@
 ---
 name: session-to-post-playbook
-description: Converts a Claude Code session into a blog post, case study, or Reddit post. Use when publishing dev blog content or community posts from real sessions.
+description: Converts an AI coding session into a blog post, case study, or Reddit post. Use when publishing dev blog content or community posts from real sessions.
 globs: "**/*.md"
 alwaysApply: false
 category: artifact-generation
@@ -26,8 +26,8 @@ dependencies:
 
 # Session to Post
 
-Capture what happened in a Claude Code session and turn it into a
-blog post, case study, or social media thread that others can learn from.
+Capture what happened in an AI coding agent session and turn it into
+a blog post, case study, or social media thread that others can learn from.
 
 The skill extracts the real story from git history, file changes, and
 conversation context, then shapes it into a narrative that shows

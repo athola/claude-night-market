@@ -1,5 +1,5 @@
 name: parseltongue
-version: 1.11.0
+version: 2.0.0
 description: Modern Python development suite - testing, performance optimization, async patterns, and packaging
 keywords:
 - python
@@ -18,7 +18,7 @@ author:
 license: MIT
 dependencies:
   leyline:
-    source: gh@athola/claude-night-market
+    source: gh@athola/night-market-flow
     path: plugins/leyline
     skills:
     - testing-quality-standards

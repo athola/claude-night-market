@@ -1,8 +1,8 @@
 [project]
 name = "leyline"
-version = "1.11.0"
-description = "Infrastructure and pipeline building blocks for Claude Code plugins"
-authors = [{name = "Claude Night Market"}]
+version = "2.0.0"
+description = "Infrastructure and pipeline building blocks for AI coding agent plugins"
+authors = [{name = "Night Market Flow"}]
 license = {text = "MIT"}
 readme = "README.md"
 requires-python = ">=3.9"

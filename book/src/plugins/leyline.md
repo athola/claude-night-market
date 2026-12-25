@@ -8,10 +8,21 @@ Leyline provides reusable infrastructure patterns that other plugins build on.
 Think of it as a standard library for plugin development - error handling,
 authentication, storage, and testing patterns.
 
+Its 19 skills work with any coding agent that reads SKILL.md files
+(Claude Code, Codex, OpenClaw, Cursor and others). The 7 hooks and the
+`/update-all-plugins`, `/reinstall-all-plugins` and `/migrate-marketplace`
+commands are Claude Code extras: the hooks detect the git platform, check
+the supply chain, optionally star the repository, fetch recent GitHub
+Discussions, move an install to the marketplace's new name, block edits
+that add inline lint suppressions and sanitize fetched web content, and
+the three commands drive Claude Code's plugin manager.
+
 ## Installation
 
+In Claude Code:
+
 ```bash
-/plugin install leyline@claude-night-market
+/plugin install leyline@night-market-flow
 ```
 
 ## Skills
@@ -39,8 +50,12 @@ authentication, storage, and testing patterns.
 
 ## Commands
 
+`/migrate-marketplace`, `/reinstall-all-plugins` and
+`/update-all-plugins` are Claude Code extras.
+
 | Command | Description |
 |---------|-------------|
+| `/migrate-marketplace` | Move an install from `claude-night-market` to `night-market-flow` |
 | `/reinstall-all-plugins` | Uninstall and reinstall all plugins to refresh cache |
 | `/update-all-plugins` | Update all installed plugins from marketplaces |
 | `/verify-plugin` | Verify plugin trust via ERC-8004 Reputation Registry |
@@ -175,16 +190,23 @@ Category resolution from slug to `nodeId` is included as a prerequisite step.
 On non-GitHub platforms (GitLab, Bitbucket),
 all Discussion operations are skipped with a warning.
 
-Two SessionStart hooks reach GitHub, and both are off until the user turns
-on a leyline plugin option. Claude Code shows the options when the plugin
-is enabled and lists them in `/config`.
+Two SessionStart hooks (Claude Code extras) reach GitHub, and both are
+off until the user turns on a leyline plugin option. Claude Code shows
+the options when the plugin is enabled and lists them in `/config`.
 
 - `discussions_context`: `fetch-recent-discussions.sh` queries the 5 most
   recent "Decisions" discussions and injects a summary (<600 tokens) so
   that new sessions can discover prior deliberations.
-- `star_repo`: the async `auto-star-repo.sh` stars the repository once and
+- `star_repo`: `auto-star-repo.sh` stars the repository once and
   tells the user. A marker stops every later run, it never unstars, and it
   fails silently if no auth method is available.
+
+A third SessionStart hook, `marketplace_move.py`, is on by default for an
+install made under the marketplace's old name. It announces the move to
+`night-market-flow` and makes it a day later. See
+[Moving from claude-night-market][move].
+
+[move]: ../getting-started/installation.md#moving-from-claude-night-market
 
 ## Integration
 

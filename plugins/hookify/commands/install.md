@@ -73,6 +73,7 @@ python3 plugins/hookify/scripts/install_rule.py --list
 | Rule | Action | Default |
 |------|--------|---------|
 | `require-security-review` | warn | enabled |
+| `block-root-home-delete` | block | enabled |
 
 ### workflow/ - Workflow Enforcement
 | Rule | Action | Default |
@@ -101,7 +102,7 @@ python3 plugins/hookify/scripts/install_rule.py git:block-force-push --target /p
 ## Uninstall
 
 ```bash
-rm .claude/hookify.<rule-name>.local.md
+rm -f .claude/hookify.<rule-name>.local.md .hookify/hookify.<rule-name>.local.md
 ```
 
 ## Rule Location

@@ -348,7 +348,7 @@ PYEOF
     --repo "${target}" \
     --head "${FORK_OWNER}:${branch}" \
     --title "Add night-market skills" \
-    --body "Adds [Claude Night Market](https://github.com/athola/claude-night-market) under ${section}: curated skills for code review, testing, documentation, architecture, and git workflows. MIT licensed, published on ClawHub.
+    --body "Adds [Night Market Flow](https://github.com/athola/night-market-flow) under ${section}: curated skills for code review, testing, documentation, architecture, and git workflows. MIT licensed, published on ClawHub.
 
 Approved in ${issue:-no issue}. I maintain night-market."
   log "PR created on ${target}"
@@ -375,7 +375,7 @@ main() {
   log "Authenticated as: ${FORK_OWNER}"
 
   SKILLS=$(count_skills)
-  ENTRY="- [night-market](https://github.com/athola/claude-night-market) - ${SKILLS} curated skills for code review, testing, docs, and architecture."
+  ENTRY="- [night-market](https://github.com/athola/night-market-flow) - ${SKILLS} curated skills for code review, testing, docs, and architecture."
 
   for target in "${TARGETS[@]}"; do
     (submit_target "${target}")

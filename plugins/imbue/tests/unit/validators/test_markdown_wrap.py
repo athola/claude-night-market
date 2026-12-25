@@ -2,7 +2,7 @@
 
 Feature: Lint markdown files for prose lines exceeding 80 characters.
 
-As the Night Market vow enforcement system
+As the Night Market Flow vow enforcement system
 I want a Nen Court validator that flags over-long prose lines
 So that markdown wrap rules graduate from Soft to Nen Court enforcement.
 """

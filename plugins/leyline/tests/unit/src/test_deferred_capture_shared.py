@@ -537,7 +537,7 @@ class TestCreateIssue:
         mock = subprocess.CompletedProcess(
             args=[],
             returncode=0,
-            stdout="https://github.com/athola/claude-night-market/issues/99\n",
+            stdout="https://github.com/athola/night-market-flow/issues/99\n",
             stderr="",
         )
         with patch("leyline.deferred_capture.subprocess.run", return_value=mock):

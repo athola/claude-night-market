@@ -482,6 +482,6 @@ def resolve_references(items: list[Item]) -> list[Item]:
 ---
 
 **Pattern Status**: Production-ready
-**Applied to**: 4 scripts in claude-night-market (Memory Palace, Abstract,
+**Applied to**: 4 scripts in Night Market Flow (Memory Palace, Abstract,
 Attune)
-**Maintained by**: claude-night-market core team
+**Maintained by**: Night Market Flow core team

@@ -50,14 +50,14 @@ above is what decides it.
 
 ## Subagent Route
 
-- Standard Task tool dispatch
+- Standard subagent dispatch
 - Each agent gets a tight scope prompt
 - Results return through parent context
 - Works well for 1-3 focused areas
 
 ## Dedicated Session Route
 
-- Use Agent Teams or separate tmux panes
+- Use agent teams (in Claude Code) or separate tmux panes
 - Each session gets a full clean context window
 - Coordinate via `.coordination/` files (see
   findings-format module)
@@ -86,5 +86,6 @@ above is what decides it.
   the manifest
 - Integrates with `plan-before-large-dispatch` rule
   (4+ areas trigger plan mode)
-- Area-specific context comes from plugin CLAUDE.md
-  files and skill descriptions
+- Area-specific context comes from each plugin's agent
+  instructions file (such as CLAUDE.md or AGENTS.md)
+  and skill descriptions

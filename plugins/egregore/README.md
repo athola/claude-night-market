@@ -5,7 +5,7 @@ with zero human input.
 
 Named after the occult concept of a thought-form created by
 collective belief, egregore embodies a persistent autonomous
-will that outlives any single Claude session. It orchestrates
+will that outlives any single agent session. It orchestrates
 specialist skills through a 16-step pipeline, manages token
 budgets across session boundaries, and recovers from crashes
 without human intervention.
@@ -154,9 +154,62 @@ Stored in `.egregore/config.json`:
   "budget": {
     "window_type": "5h",
     "cooldown_padding_minutes": 10
+  },
+  "agent": {
+    "relaunch_command": [],
+    "judge_command": []
   }
 }
 ```
+
+### Using Another Agent
+
+Egregore starts Claude Code by default. The `agent` section
+names any other CLI instead. Each entry is an argv list, and
+egregore appends the prompt as the last argument.
+
+- `relaunch_command` is what the watchdog starts after a
+  crash or a cooldown, for example
+  `["codex", "exec", "--sandbox", "workspace-write"]`. The
+  prompt points the agent at `skills/summon-playbook/SKILL.md`
+  by path, since only Claude Code loads `Skill()` references.
+- `judge_command` is the night run's babysitter. Its reply
+  must be one JSON object with a `verdict` of `PASS`, `FAIL`
+  or `BLOCKED`. Text before the object is allowed when the
+  object is the last line or a closing fenced block. Any
+  other reply counts as `BLOCKED`.
+
+Every agent needs its own flags for unattended work. Without
+the `--sandbox` flag above, `codex exec` is read-only and can
+edit neither the code nor the manifest. Check what your agent
+needs to write files, reach the network for `gh`, and run
+without asking for approval. The command must also stay in the
+foreground until the agent is done, because the watchdog tracks
+the process it started.
+
+`EGREGORE_AGENT_CMD` and `EGREGORE_JUDGE_CMD` override these
+for one run. Each is split like a shell line, so quote a word
+that holds a space. The timer units set only `PATH`, so use the
+config file for unattended relaunches.
+
+A setting that is present and unusable never falls back to
+Claude. The watchdog logs the problem and does not relaunch,
+and the night run marks the task `BLOCKED`.
+
+The hooks (Stop, SessionStart, UserPromptSubmit, the rate
+limit hook) and the loop band mod are Claude Code extras.
+Without them, two things change:
+
+- Nothing re-injects the next step inside a running session,
+  so the agent you choose has to keep working through the
+  manifest on its own.
+- Nothing records a usage limit when the session ends on one.
+  The watchdog waits out a cooldown only if the agent wrote it
+  to `budget.json` first, as the playbook asks. Otherwise each
+  refused session counts as one without progress. After 3 of
+  them (`EGREGORE_MAX_STALLED_RELAUNCHES`) the watchdog stops
+  relaunching until you change the manifest or delete
+  `.egregore/relaunch-state`.
 
 > **Why `auto_merge: false`?** Per [docs/inclusive-defaults.md][inc],
 > merging a PR without human review is irreversible-ish

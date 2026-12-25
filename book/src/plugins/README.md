@@ -1,6 +1,6 @@
 # Plugin Overview
 
-The Claude Night Market organizes plugins into four layers,
+Night Market Flow organizes plugins into four layers,
 each building on the foundations below.
 
 ## Architecture
@@ -20,6 +20,10 @@ graph TB
     subgraph Utility[Utility Layer]
         conserve[conserve<br/>Resource optimization]
         conjure[conjure<br/>External delegation]
+        hookify[hookify<br/>Behavior rules]
+        egregore[egregore<br/>Unattended runs]
+        herald[herald<br/>Notifications]
+        oracle[oracle<br/>Local ML inference]
     end
 
     subgraph Domain[Domain Specialists]
@@ -32,6 +36,10 @@ graph TB
         attune[attune<br/>Full-cycle development]
         scribe[scribe<br/>Documentation review]
         cartograph[cartograph<br/>Codebase visualization]
+        gauntlet[gauntlet<br/>Codebase learning]
+        phantom[phantom<br/>Computer use]
+        scry[scry<br/>Recordings]
+        tome[tome<br/>Research]
     end
 
     abstract --> leyline
@@ -42,6 +50,11 @@ graph TB
     spec_kit --> imbue
     scribe --> imbue
     scribe --> conserve
+    egregore --> leyline
+    egregore --> herald
+    gauntlet --> leyline
+    gauntlet --> oracle
+    tome --> leyline
 
     style Meta fill:#fff3e0,stroke:#e65100
     style Foundation fill:#e1f5fe,stroke:#01579b
@@ -55,8 +68,8 @@ graph TB
 |-------|---------|---------|
 | **Meta** | Plugin infrastructure and evaluation | abstract |
 | **Foundation** | Core workflow methodologies | imbue, sanctum, leyline |
-| **Utility** | Resource optimization and delegation | conserve, conjure |
-| **Domain** | Specialized task execution | archetypes, pensive, parseltongue, memory-palace, spec-kit, minister, attune, scribe, cartograph |
+| **Utility** | Resource optimization and delegation | conserve, conjure, hookify, egregore, herald, oracle |
+| **Domain** | Specialized task execution | archetypes, pensive, parseltongue, memory-palace, spec-kit, minister, attune, scribe, cartograph, gauntlet, phantom, scry, tome |
 
 ## Dependency Rules
 
@@ -70,32 +83,32 @@ graph TB
 
 ### Minimal (Git Workflows)
 ```bash
-/plugin install sanctum@claude-night-market
+/plugin install sanctum@night-market-flow
 ```
 
 ### Standard (Development)
 ```bash
-/plugin install sanctum@claude-night-market
-/plugin install imbue@claude-night-market
-/plugin install spec-kit@claude-night-market
+/plugin install sanctum@night-market-flow
+/plugin install imbue@night-market-flow
+/plugin install spec-kit@night-market-flow
 ```
 
 ### Full (All Capabilities)
 ```bash
-/plugin install abstract@claude-night-market
-/plugin install imbue@claude-night-market
-/plugin install sanctum@claude-night-market
-/plugin install leyline@claude-night-market
-/plugin install conserve@claude-night-market
-/plugin install conjure@claude-night-market
-/plugin install archetypes@claude-night-market
-/plugin install pensive@claude-night-market
-/plugin install parseltongue@claude-night-market
-/plugin install memory-palace@claude-night-market
-/plugin install spec-kit@claude-night-market
-/plugin install minister@claude-night-market
-/plugin install attune@claude-night-market
-/plugin install scribe@claude-night-market
+/plugin install abstract@night-market-flow
+/plugin install imbue@night-market-flow
+/plugin install sanctum@night-market-flow
+/plugin install leyline@night-market-flow
+/plugin install conserve@night-market-flow
+/plugin install conjure@night-market-flow
+/plugin install archetypes@night-market-flow
+/plugin install pensive@night-market-flow
+/plugin install parseltongue@night-market-flow
+/plugin install memory-palace@night-market-flow
+/plugin install spec-kit@night-market-flow
+/plugin install minister@night-market-flow
+/plugin install attune@night-market-flow
+/plugin install scribe@night-market-flow
 ```
 
 ## Browse by Layer

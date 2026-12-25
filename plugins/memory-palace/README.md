@@ -28,7 +28,8 @@ The three layers work together.
 ## Installation
 
 ```bash
-claude plugins add memory-palace@claude-night-market
+claude plugin marketplace add athola/night-market-flow
+claude plugin install memory-palace@night-market-flow
 ```
 
 ## Quick Start

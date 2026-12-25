@@ -1,5 +1,5 @@
 name: memory-palace
-version: 1.11.0
+version: 2.0.0
 description: Spatial knowledge organization using memory palace techniques - build, navigate, and maintain virtual memory
   structures for enhanced recall and information management. Includes PR Review Room for capturing review knowledge.
 keywords:
@@ -19,7 +19,7 @@ author:
 license: MIT
 dependencies:
   leyline:
-    source: gh@athola/claude-night-market
+    source: gh@athola/night-market-flow
     path: plugins/leyline
     skills:
     - evaluation-framework

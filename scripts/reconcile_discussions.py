@@ -72,7 +72,7 @@ from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-REPO = "athola/claude-night-market"
+REPO = "athola/night-market-flow"
 
 # Baseline for the untriaged backlog. Lower it in the same change that
 # reduces the backlog. Never raise it to make a red gate green.
@@ -234,7 +234,7 @@ def gate_status(
 
 _QUERY = """
 query($endCursor: String) {
-  repository(owner: "athola", name: "claude-night-market") {
+  repository(owner: "athola", name: "night-market-flow") {
     discussions(first: 50, after: $endCursor) {
       pageInfo { hasNextPage endCursor }
       nodes {

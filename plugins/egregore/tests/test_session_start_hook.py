@@ -232,6 +232,32 @@ def test_a_recorded_pid_reused_by_another_program_is_replaced(tmp_path, monkeypa
     assert pidfile.read_text() == "4242\n"
 
 
+@pytest.mark.parametrize("same_process", [True, False])
+def test_a_marked_pid_is_judged_by_its_start_mark(tmp_path, monkeypatch, same_process):
+    """The watchdog records a start mark for an agent of any name.
+
+    This test process stands in for that agent. A matching mark keeps the
+    file; another mark means the pid was reused.
+    """
+    pidfile = _active_project(tmp_path, monkeypatch)
+    mark = session_identity.start_mark(os.getpid()) if same_process else "earlier"
+    recorded = f"{os.getpid()}\n{mark}\n"
+    pidfile.write_text(recorded)
+    monkeypatch.setattr(session_identity, "find_claude_ancestor", lambda _pid: 4242)
+    with pytest.raises(SystemExit):
+        main()
+    assert pidfile.read_text() == (recorded if same_process else "4242\n")
+
+
+def test_the_mark_falls_back_to_ps_where_there_is_no_proc(monkeypatch):
+    """On macOS, which has no /proc, ps reports the start time."""
+    monkeypatch.setattr(session_identity.sys, "platform", "darwin")
+    assert session_identity.start_mark(os.getpid()).endswith(
+        tuple(str(year) for year in range(2020, 2100))
+    )
+    assert session_identity.start_mark(2**22 + 1) == ""
+
+
 @pytest.mark.parametrize("columns", ["20", "80"])
 def test_ps_probe_reads_a_real_process(monkeypatch, columns):
     """Every other test injects the probe; this one runs ps.

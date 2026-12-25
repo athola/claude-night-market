@@ -134,7 +134,7 @@ flowchart TD
 
 ---
 
-## Night Market Plugins
+## Night Market Flow Plugins
 
 - **abstract**: `modular-skills` - Skill architecture patterns
 - **conserve**: `bloat-scan` - Keep skills lean

@@ -1,6 +1,6 @@
 ---
 name: skills-eval-playbook
-description: 'Evaluate Claude skill quality through auditing. Use when reviewing or auditing skills.'
+description: 'Evaluate agent skill quality through auditing. Use when reviewing or auditing skills.'
 alwaysApply: false
 category: skill-management
 tags:
@@ -72,7 +72,11 @@ token_efficiency 25, tool_integration 20, claude_sdk_compliance 10.
 
 ## Overview
 
-This framework audits Claude skills against quality standards to improve performance and reduce token consumption. Automated tools analyze skill structure, measure context usage, and identify specific technical improvements. Run verification commands after each audit to confirm fixes work correctly.
+This framework audits agent skills (SKILL.md files, read by Claude Code, Codex,
+Cursor and other agents) against quality standards to improve performance and
+reduce token consumption. Automated tools analyze skill structure, measure
+context usage, and identify specific technical improvements. Run verification
+commands after each audit to confirm fixes work correctly.
 
 The scripts are in `plugins/abstract/scripts/`. `skills_auditor.py` provides
 structural analysis, while `improvement_suggester.py` builds a plan for one

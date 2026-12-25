@@ -2,7 +2,7 @@
 
 Feature: Block emoji characters in git commit messages.
 
-As a Night Market vow enforcement system
+As a Night Market Flow vow enforcement system
 I want to detect and block emoji in commits
 So that commit messages remain plain-text and professional.
 """

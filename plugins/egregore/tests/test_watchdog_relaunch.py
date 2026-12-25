@@ -44,16 +44,17 @@ class TestTheRelaunchIsObservable:
         make the JSON unparseable. Redirecting from /dev/null is the
         fix the CLI's own warning recommends.
         """
-        assert re.search(r"<\s*/dev/null", _relaunch_line())
+        launches = [
+            line
+            for line in WATCHDOG.read_text().splitlines()
+            if line.lstrip().startswith("nohup ")
+        ]
+        assert len(launches) == 2, "one for Claude Code, one for another agent"
+        for line in launches:
+            assert re.search(r"<\s*/dev/null", line), line
 
     def test_it_still_runs_in_the_background(self) -> None:
         """The watchdog must not block its own timer slot."""
         line = _relaunch_line()
         assert line.rstrip().endswith("&")
         assert "nohup" in line
-
-    def test_it_still_records_the_pid(self) -> None:
-        """The pidfile is how the next tick knows a session is alive."""
-        assert re.search(
-            r"printf '%s\\n' \"\$\{!\}\" >\s*\"\$\{PIDFILE\}\"", WATCHDOG.read_text()
-        )

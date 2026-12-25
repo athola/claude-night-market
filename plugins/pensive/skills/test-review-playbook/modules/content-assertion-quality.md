@@ -34,7 +34,7 @@ Avoid these when reviewing content tests:
 | Testing prose style | Brittle to rewording, overlaps with scribe:slop-detector | Test behavioral semantics |
 | Asserting exact wording | Breaks on any edit | Assert concepts (`"version" in content.lower()`) |
 | Checking line counts | Not behavioral | Check required sections exist |
-| Testing formatting | Not what Claude interprets | Test parseable structure |
+| Testing formatting | Not what the agent interprets | Test parseable structure |
 | Duplicating slop detection | Already handled by scribe | Focus on correctness, not style |
 
 ## Review Checklist Addition

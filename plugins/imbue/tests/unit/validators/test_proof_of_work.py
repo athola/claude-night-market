@@ -2,7 +2,7 @@
 
 Feature: Verify agent output contains evidence references.
 
-As the Night Market vow enforcement system
+As the Night Market Flow vow enforcement system
 I want a Nen Court validator that audits proof-of-work claims
 So that "should work" assertions without evidence are flagged.
 """

@@ -1,13 +1,13 @@
 {
   "name": "night-market",
-  "version": "1.7.1",
-  "description": "Claude Night Market skills for OpenClaw \u2014 142 curated skills for code review, testing, documentation, architecture, and developer workflows",
+  "version": "2.0.0",
+  "description": "Night Market Flow skills for OpenClaw \u2014 curated skills for code review, testing, documentation, architecture, and developer workflows",
   "author": {
     "name": "Alex Thola",
     "url": "https://github.com/athola"
   },
-  "homepage": "https://github.com/athola/claude-night-market",
-  "repository": "https://github.com/athola/claude-night-market",
+  "homepage": "https://github.com/athola/night-market-flow",
+  "repository": "https://github.com/athola/night-market-flow",
   "license": "MIT",
   "keywords": [
     "code-review",

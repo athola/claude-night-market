@@ -143,6 +143,6 @@ def test_a_bare_make_at_the_root_delegates_to_no_plugin() -> None:
     mutating = ("Formatting code", "ruff format", "check --fix")
     offending = [token for token in mutating if token in combined]
     assert not offending, f"a bare `make` at the root runs mutating recipes {offending}"
-    assert "Claude Night Market - Make Targets" in combined, (
+    assert "Night Market Flow - Make Targets" in combined, (
         f"a bare `make` at the root did not print the root help:\n{combined[:400]}"
     )

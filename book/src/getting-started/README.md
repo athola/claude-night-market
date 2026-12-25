@@ -1,6 +1,6 @@
 # Getting Started
 
-This section will guide you through setting up Claude Night Market
+This section will guide you through setting up Night Market Flow
 and using your first plugins.
 
 ## Overview
@@ -18,7 +18,7 @@ This section covers:
 
 ## Quick Overview
 
-The Claude Night Market provides three types of capabilities:
+Night Market Flow provides three types of capabilities:
 
 | Type | Description | How to Use |
 |------|-------------|------------|

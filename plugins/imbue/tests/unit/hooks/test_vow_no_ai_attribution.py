@@ -2,7 +2,7 @@
 
 Feature: Block AI attribution strings in git commit messages.
 
-As a Night Market vow enforcement system
+As a Night Market Flow vow enforcement system
 I want to detect and block AI attribution strings in commits
 So that the codebase history does not contain AI attribution
 that violates the no-AI-attribution vow.

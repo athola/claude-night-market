@@ -8,9 +8,12 @@ capture, or the scope-guard warning the hook existed to provide.
 The floor is measured, not guessed. On the reference machine (macOS,
 system Python 3.9.6) a bare ``python3 -c pass`` costs 0.8 s, and every
 Python hook registered here lands between 1.1 s and 2.3 s once imports and
-its own work are counted. ``imbue``'s shell hook shells out to git and
-runs 3.2 s warm, 4.8 s cold. Timeouts of 1-3 s left no margin at all and
-were killing hooks on ordinary prompts.
+its own work are counted. Timeouts of 1-3 s left no margin at all and were
+killing hooks on ordinary prompts.
+
+Those numbers are from a quiet machine. The first prompt of a session
+lands while every plugin and MCP server is starting, and there a hook that
+normally takes 0.8 s was killed at 5.4 s, so 5 s is below the floor too.
 
 Raising a timeout costs nothing on a healthy hook, which exits when it is
 done. It costs only when a hook hangs, which is why the floor is a small
@@ -24,12 +27,13 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
-# Roughly 2x the slowest measured Python hook (2.3 s).
-MIN_TIMEOUT_SECONDS = 5
+# Nearly 3x the 5.4 s at which a Python hook was killed at session start.
+MIN_TIMEOUT_SECONDS = 15
 
-# Hooks that shell out to git need their own floor: ~2x a 4.8 s cold run.
+# Hooks that shell out to git need their own floor: a dozen program launches
+# at session start, against one or two for a Python hook.
 # Keyed by script basename, because the command carries ${CLAUDE_PLUGIN_ROOT}.
-SLOW_HOOK_FLOORS = {"user-prompt-submit.sh": 10}
+SLOW_HOOK_FLOORS = {"user-prompt-submit.sh": 30}
 
 
 def _entries() -> list[tuple[str, str, int | None]]:

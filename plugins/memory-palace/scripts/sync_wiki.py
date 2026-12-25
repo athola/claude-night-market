@@ -20,7 +20,7 @@ from pathlib import Path
 
 PLUGIN_ROOT = Path(__file__).resolve().parents[1]
 WIKI_DIR = PLUGIN_ROOT / "data" / "wiki"
-REPO_URL = "git@github.com:athola/claude-night-market.wiki.git"
+REPO_URL = "git@github.com:athola/night-market-flow.wiki.git"
 
 
 def _run(cmd: list[str], cwd: Path | None = None) -> subprocess.CompletedProcess[str]:

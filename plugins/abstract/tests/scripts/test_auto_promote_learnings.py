@@ -257,7 +257,7 @@ class TestDeduplication:
             json.dumps(
                 {
                     "promoted": {
-                        "imbue:proof-of-work:high_failure_rate": "https://github.com/athola/claude-night-market/issues/999"
+                        "imbue:proof-of-work:high_failure_rate": "https://github.com/athola/night-market-flow/issues/999"
                     }
                 }
             )
@@ -307,7 +307,7 @@ class TestIssueCreation:
         mock_run = MagicMock(
             return_value=MagicMock(
                 returncode=0,
-                stdout="https://github.com/athola/claude-night-market/issues/100\n",
+                stdout="https://github.com/athola/night-market-flow/issues/100\n",
             )
         )
         monkeypatch.setattr("subprocess.run", mock_run)
@@ -318,7 +318,7 @@ class TestIssueCreation:
             "metric": "42.3% success rate",
             "detail": "11/26 failures",
         }
-        url = promote_module.promote_to_issue(item, "athola/claude-night-market")
+        url = promote_module.promote_to_issue(item, "athola/night-market-flow")
         assert url is not None
         mock_run.assert_called_once()
 

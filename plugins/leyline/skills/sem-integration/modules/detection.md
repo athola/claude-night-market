@@ -60,6 +60,8 @@ proceed with fallback for the rest of the session.
 
 ## Cache Invalidation
 
-The cache file is in `$CLAUDE_CODE_TMPDIR` which is
-per-session. No explicit invalidation needed: each new
-Claude Code session starts fresh.
+In Claude Code the cache file is in `$CLAUDE_CODE_TMPDIR`,
+which is per-session, so no explicit invalidation is needed:
+each new session starts fresh. Without that variable the
+cache falls back to `/tmp` and lasts until the file is
+removed.

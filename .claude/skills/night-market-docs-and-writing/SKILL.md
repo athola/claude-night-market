@@ -3,9 +3,9 @@ name: night-market-docs-and-writing
 description: Maintain docs of record, ADRs, changelog, and house style. Use when writing repo docs. Do not use for release steps; use night-market-operations instead.
 ---
 
-# Night Market Docs and Writing
+# Night Market Flow Docs and Writing
 
-This skill maps every document of record in claude-night-market, states
+This skill maps every document of record in night-market-flow, states
 which are hand-authored and which are generated, and gives the house
 prose style with the commands that enforce it. "Docs of record" means
 the files other contributors treat as canonical truth. Editing the
@@ -157,7 +157,7 @@ Header template (verified against ADR-0001 and ADR-0017):
 
 **Date**: YYYY-MM-DD
 **Status**: Accepted
-**Deciders**: Claude Night Market maintainers
+**Deciders**: Night Market Flow maintainers
 **Source**: Issue #NNN, Discussion #NNN
 **Supersedes**: ADR-NNNN
 

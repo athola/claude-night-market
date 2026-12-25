@@ -102,7 +102,7 @@ def test_at_least_one_plugin_still_targets_3_9() -> None:
 
 @pytest.mark.parametrize(
     "pyproject",
-    [p for p in _pyprojects() if p.parent.name != "claude-night-market"],
+    [p for p in _pyprojects() if p.parent != REPO_ROOT],
     ids=lambda p: p.parent.name,
 )
 def test_every_plugin_still_declares_python_3_9(pyproject: Path) -> None:

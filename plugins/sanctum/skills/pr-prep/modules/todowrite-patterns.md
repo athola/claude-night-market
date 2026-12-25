@@ -1,16 +1,16 @@
 ---
 parent_skill: sanctum:pr-prep
 name: todowrite-patterns
-description: TodoWrite naming conventions and patterns for sanctum skills
+description: Task list naming conventions and patterns for sanctum skills
 category: patterns
 tags: [todowrite, naming, conventions]
 estimated_tokens: 150
 ---
 
-# TodoWrite Patterns for Sanctum
+# Task List Patterns for Sanctum
 
 ## Naming Convention
-All sanctum skills follow a consistent pattern for TodoWrite items:
+All sanctum skills follow a consistent pattern for task list items:
 ```
 <skill-name>:<step-name>
 ```
@@ -28,7 +28,8 @@ git-review:diff-details
 ```
 
 ### commit-messages
-Commit messages skill does not use TodoWrite as it's a single-step artifact generation workflow.
+Commit messages skill does not use a task list as it's a single-step artifact
+generation workflow.
 
 ### pr-prep
 ```
@@ -95,12 +96,12 @@ Create, then complete, then (optionally) delete stale items after workflow succe
 - Make the outcome clear from the name
 - Order steps sequentially in the workflow
 
-### When to Skip TodoWrite
+### When to Skip the Task List
 - Single-step workflows (like commit-messages)
 - Quick utilities that complete in one operation
 - Read-only analysis with no discrete phases
 
 ### Integration
-- Create all TodoWrite items at workflow start
+- Create all task list items at workflow start
 - Mark items complete immediately after finishing each step
-- Use TodoWrite as workflow documentation for users
+- Use the task list as workflow documentation for users

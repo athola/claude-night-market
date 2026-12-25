@@ -1,6 +1,6 @@
 {
   "name": "imbue",
-  "version": "1.11.0",
+  "version": "2.0.0",
   "description": "Intelligent workflow methodologies: analysis, evidence gathering, structured output, and research-enriched feature review with RICE/WSJF/Kano scoring",
   "skills": [
     "./skills/assisted-mastery",
@@ -58,8 +58,8 @@
     "url": "https://github.com/athola"
   },
   "license": "MIT",
-  "homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/imbue",
-  "repository": "https://github.com/athola/claude-night-market",
+  "homepage": "https://github.com/athola/night-market-flow/tree/master/plugins/imbue",
+  "repository": "https://github.com/athola/night-market-flow",
   "dependencies": [
     "abstract",
     "leyline"

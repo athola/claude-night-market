@@ -1,5 +1,5 @@
 name: pensive
-version: 1.11.0
+version: 2.0.0
 description: Reflective code review toolkit with structured analysis, blast radius analysis, domain expertise, and intelligent review orchestration
 keywords:
 - review
@@ -24,7 +24,7 @@ author:
 license: MIT
 dependencies:
   leyline:
-    source: gh@athola/claude-night-market
+    source: gh@athola/night-market-flow
     path: plugins/leyline
     skills:
     - decision-journal

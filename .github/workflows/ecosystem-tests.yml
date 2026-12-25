@@ -11,25 +11,13 @@ name: Ecosystem Tests (root tests/ suite)
 # assertions failed for months with nothing to report it.
 #
 # The suite is cross-cutting by nature: a skill added to any plugin is a new
-# parametrized case here. That is why the path filter is broad across plugins/
-# rather than scoped to a language or directory.
+# parametrized case here.
 #
-# The filter below must stay at least as wide as what the gates read.
-# `test_cited_paths_resolve.py` and `test_assets_respect_enforced_vows.py`
-# sweep `plugins/*/skills/**/*.md`, `plugins/*/commands/**/*.md`,
-# `plugins/*/agents/**/*.md`, and `.claude/rules/*.md`. An earlier version of
-# this filter listed only `plugins/**/SKILL.md` and omitted `.claude/`
-# entirely, which left 547 of those files unable to trigger the gate that
-# reads them: every skill `modules/` file, and every project rule. Too narrow
-# a filter does not fail, it reports green by not running.
-#
-# `plugins/*/hooks/**` and `plugins/*/src/**` are here for
-# `test_hooks_import_without_project_deps.py`, which imports every registered
-# hook with pyyaml blocked. Hooks import through `src/` packages, so a change
-# in either directory can break the import chain that gate checks.
-#
-# `tests/test_ci_covers_ecosystem_gates.py` derives both sides from their
-# sources and fails if they drift apart again.
+# There is no path filter, because `tests/unit/test_project_rename.py` reads
+# every tracked file. Earlier versions listed directories and missed some each
+# time: 547 skill modules and project rules once, and later README.md, docs/,
+# book/ and the plugin manifests. Too narrow a filter does not fail, it reports
+# green by not running.
 #
 # `**/*.sh`, `scripts/**` and `plugins/*/scripts/**` are here for the
 # shellcheck and shfmt gates, and `.github/workflows/**` for the guards that
@@ -38,41 +26,7 @@ name: Ecosystem Tests (root tests/ suite)
 on:
   push:
     branches: [main, master]
-    paths:
-      - "plugins/*/skills/**"
-      - "plugins/*/commands/**"
-      - "plugins/*/agents/**"
-      - "plugins/*/hooks/**"
-      - "plugins/*/src/**"
-      - "plugins/abstract/scripts/validate_budget.py"
-      - "plugins/*/workflows/**"
-      - ".claude/rules/**"
-      - "tests/**"
-      - "conftest.py"
-      - "pyproject.toml"
-      - "Makefile"
-      - ".github/workflows/**"
-      - "**/*.sh"
-      - "scripts/**"
-      - "plugins/*/scripts/**"
   pull_request:
-    paths:
-      - "plugins/*/skills/**"
-      - "plugins/*/commands/**"
-      - "plugins/*/agents/**"
-      - "plugins/*/hooks/**"
-      - "plugins/*/src/**"
-      - "plugins/abstract/scripts/validate_budget.py"
-      - "plugins/*/workflows/**"
-      - ".claude/rules/**"
-      - "tests/**"
-      - "conftest.py"
-      - "pyproject.toml"
-      - "Makefile"
-      - ".github/workflows/**"
-      - "**/*.sh"
-      - "scripts/**"
-      - "plugins/*/scripts/**"
   workflow_dispatch:
 
 concurrency:

@@ -1,7 +1,7 @@
 {
   "name": "herald",
-  "version": "1.11.0",
-  "description": "Standalone notification system for Claude Code plugins. Provides GitHub issue alerts and webhook support (Slack, Discord, generic).",
+  "version": "2.0.0",
+  "description": "Standalone notification system for agent workflows and CI. Provides GitHub issue alerts and webhook support (Slack, Discord, generic).",
   "skills": [],
   "commands": [],
   "agents": [],
@@ -19,6 +19,6 @@
     "url": "https://github.com/athola"
   },
   "license": "MIT",
-  "homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/herald",
-  "repository": "https://github.com/athola/claude-night-market"
+  "homepage": "https://github.com/athola/night-market-flow/tree/master/plugins/herald",
+  "repository": "https://github.com/athola/night-market-flow"
 }

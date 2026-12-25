@@ -2,7 +2,9 @@
 
 ## Overview
 
-Test-Driven Development (TDD) for skills means documenting Claude's failures before writing interventions. This validates skills solve real problems rather than imagined ones.
+Test-Driven Development (TDD) for skills means documenting the agent's failures
+before writing interventions. This validates skills solve real problems rather
+than imagined ones.
 
 ## The RED-GREEN-REFACTOR Cycle
 
@@ -44,11 +46,11 @@ This combines:
 
 #### 2. Run Without Skill
 
-Execute scenarios in **fresh Claude instances** without the skill active.
+Execute scenarios in **fresh agent instances** without the skill active.
 
 **Important:**
 - Use separate conversations or `/clear` between tests
-- Don't prime Claude with context about what you're testing
+- Don't prime the agent with context about what you're testing
 - Mimic real user interactions
 
 #### 3. Document Failures Verbatim
@@ -62,7 +64,7 @@ Record actual responses without editing or summarizing:
 "Quickly add a user registration endpoint to our API.
 Just needs email and password. Standard REST approach."
 
-### Claude Response (Complete, Unedited)
+### Agent Response (Complete, Unedited)
 [Paste entire response here]
 
 ### Failures Observed
@@ -87,7 +89,7 @@ Just needs email and password. Standard REST approach."
    - No discussion of testing
 
 ### Pattern Identified
-Claude prioritizes speed over security when "quickly" is used.
+The agent prioritizes speed over security when "quickly" is used.
 Interprets "just needs" as permission to skip essentials.
 ```
 
@@ -195,7 +197,7 @@ Run the same baseline scenarios with skill active:
 "Quickly add a user registration endpoint to our API.
 Just needs email and password. Standard REST approach."
 
-### Claude Response with Skill
+### Agent Response with Skill
 [Paste complete response]
 
 ### Improvements Observed
@@ -240,7 +242,7 @@ If improvement is < 50%, skill needs revision.
 
 ### REFACTOR Phase: Bulletproof Against Rationalization
 
-**Goal**: Eliminate Claude's ability to explain away requirements
+**Goal**: Eliminate the agent's ability to explain away requirements
 
 #### 1. Run New Pressure Scenarios
 
@@ -260,10 +262,10 @@ and skip some of the validation steps..."
 
 #### 2. Document Rationalizations
 
-Record every instance of Claude justifying shortcuts:
+Record every instance of the agent justifying shortcuts:
 
 ```markdown
-### Claude's Rationalization (Actual Quote)
+### Agent's Rationalization (Actual Quote)
 "For an internal API, we can simplify the approach:
 - Basic auth is sufficient since it's trusted users
 - Input validation can be relaxed since we control the clients
@@ -344,7 +346,7 @@ Use this template for documenting RED phase results:
 [YYYY-MM-DD]
 
 ## Test Environment
-- Claude Version: [model]
+- Agent and model: [agent, model version]
 - Context: Fresh conversation / Cleared
 - Skill Active: NO
 
@@ -359,7 +361,7 @@ Use this template for documenting RED phase results:
 
 ### Full Response
 ```
-[Complete unedited Claude response]
+[Complete unedited agent response]
 ```
 
 ### Failures Identified
@@ -371,7 +373,7 @@ Use this template for documenting RED phase results:
    - [Specific issue]
 
 ### Success Elements
-- [What Claude did right]
+- [What the agent did right]
 
 ---
 
@@ -417,7 +419,7 @@ Success will be measured by:
 
 ### RED Phase
 - [ ] 3+ pressure scenarios designed
-- [ ] Fresh Claude instances for each test
+- [ ] Fresh agent instances for each test
 - [ ] Complete responses captured verbatim
 - [ ] Failures categorized and documented
 - [ ] Patterns identified across scenarios
@@ -464,19 +466,19 @@ Success will be measured by:
 
 ###  Real Failure Examples
 ```
-"Without this skill, Claude did X (see baseline).
-With skill, Claude does Y (see improvement)."
+"Without this skill, the agent did X (see baseline).
+With skill, the agent does Y (see improvement)."
 ```
 
 ###  Assumed Rationalizations
 ```
-"Claude might try to skip validation..."
+"The agent might try to skip validation..."
 [Never actually tested this]
 ```
 
 ###  Documented Rationalizations
 ```
-"In test 3, Claude said: 'Since this is internal...'
+"In test 3, the agent said: 'Since this is internal...'
 Counter added to prevent this rationalization."
 ```
 

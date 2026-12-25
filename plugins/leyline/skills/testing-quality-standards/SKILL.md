@@ -29,7 +29,7 @@ modules:
 ---
 # Testing Quality Standards
 
-Shared quality standards and metrics for testing across all plugins in the Claude Night Market ecosystem.
+Shared quality standards and metrics for testing across all plugins in the Night Market Flow ecosystem.
 
 
 ## When To Use
@@ -90,8 +90,8 @@ For implementation patterns and examples:
   conftest.py fixtures and test markers
 - **[Git Testing Fixtures](modules/git-testing-fixtures.md)** - Load when a
   test needs a throwaway git repository
-- **[Mock Fixtures](modules/mock-fixtures.md)** - Load when mocking Bash,
-  TodoWrite, or other Claude Code tools
+- **[Mock Fixtures](modules/mock-fixtures.md)** - Load when mocking the
+  shell, the task list or other agent tools
 - **[CI Integration](modules/ci-integration.md)** - Load when wiring pytest
   into GitHub Actions
 

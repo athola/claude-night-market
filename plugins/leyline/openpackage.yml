@@ -1,7 +1,7 @@
 name: leyline
-version: 1.11.0
-description: Infrastructure and pipeline building blocks for Claude Code plugins. Like ancient ley lines connecting sacred
-  sites, leyline provides the foundational patterns that connect and power plugin ecosystems.
+version: 2.0.0
+description: Infrastructure and pipeline building blocks for AI coding agent plugins. Like ancient ley lines connecting
+  sacred sites, leyline provides the foundational patterns that connect and power plugin ecosystems.
 keywords:
 - infrastructure
 - pipeline
@@ -38,6 +38,7 @@ skills:
 - skills/testing-quality-standards
 - skills/ticket-writing
 commands:
+- commands/migrate-marketplace.md
 - commands/reinstall-all-plugins.md
 - commands/update-all-plugins.md
 - commands/verify-plugin.md

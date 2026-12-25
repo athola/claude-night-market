@@ -46,7 +46,7 @@ class SarifFormatter:
                         "driver": {
                             "name": "pensive",
                             "version": _tool_version(),
-                            "informationUri": "https://github.com/athola/claude-night-market",
+                            "informationUri": "https://github.com/athola/night-market-flow",
                             "rules": self._generate_rules(findings),
                         }
                     },

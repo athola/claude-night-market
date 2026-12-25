@@ -40,7 +40,11 @@ role: library
 
 Cross-platform abstraction for git forge operations. Detects whether the current project uses GitHub, GitLab, or Bitbucket, and provides equivalent CLI commands for each platform.
 
-The SessionStart hook (`detect-git-platform.sh`) automatically injects the detected platform into session context. This skill provides the command reference for translating operations across platforms.
+In Claude Code, the SessionStart hook (`detect-git-platform.sh`, a
+Claude Code extra) automatically injects the detected platform into
+session context. Other agents detect it manually as shown below. This
+skill provides the command reference for translating operations across
+platforms.
 
 ## When To Use
 
@@ -56,13 +60,14 @@ The SessionStart hook (`detect-git-platform.sh`) automatically injects the detec
 
 ## Platform Detection
 
-Detection is automatic via the SessionStart hook. The session context will contain:
+In Claude Code, detection is automatic via the SessionStart hook. The
+session context will contain:
 
 ```
 git_platform: github|gitlab|bitbucket, cli: gh|glab, mr_term: pull request|merge request
 ```
 
-If you need to re-detect manually:
+If you need to detect manually, or your agent has no such hook:
 
 ```bash
 # Check remote URL

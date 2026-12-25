@@ -83,7 +83,7 @@ state_version: 1
 - `path/to/reference1.py` - Used for pattern reference
 - `path/to/reference2.md` - Contains requirements
 
-### Open TodoWrite Items
+### Open Task List Items
 ```json
 [
   {"id": "todo-1", "status": "pending", "description": "Item 1"},
@@ -93,16 +93,16 @@ state_version: 1
 
 ### Existing Task IDs
 
-**IMPORTANT**: List all task IDs from TaskList so the continuation agent
-references them via TaskUpdate instead of creating duplicates.
+**IMPORTANT**: List all task IDs from your task list so the continuation
+agent updates them instead of creating duplicates.
 
 | Task ID | Subject | Status |
 |---------|---------|--------|
 | #1 | Task subject | in_progress |
 | #2 | Task subject | pending |
 
-> The continuation agent MUST use TaskUpdate on these IDs.
-> It MUST NOT create new tasks via TaskCreate unless genuinely new work is discovered.
+> The continuation agent MUST update these IDs in its task list.
+> It MUST NOT create new tasks unless genuinely new work is discovered.
 
 ---
 
@@ -210,7 +210,7 @@ state_version: 1
 
 **Important** (include when relevant):
 - Decisions made with rationale
-- Open TodoWrite items
+- Open task list items
 - Warnings/gotchas
 
 **Optional** (include for complex tasks):
@@ -401,7 +401,7 @@ the main skill file, session-state module, and hook integration.
 
 | Decision | Rationale | Alternatives |
 |----------|-----------|--------------|
-| Use subagent delegation | Can't programmatically /clear | Manual clear workflow |
+| Use subagent delegation | Can't clear context programmatically | Manual clear workflow |
 | 80% default threshold | Leaves 20% buffer | 75%, 85% |
 | .claude/session-state.md | Project-scoped | /tmp, ~/.claude |
 

@@ -13,7 +13,7 @@ runs, and the practices and pitfalls that decide whether a result holds.
 - **Tester**: [Your name]
 - **Phase**: [Baseline / With-Skill / Rationalization]
 - **Skill Version**: [v1.0 / none]
-- **Model**: Claude [version]
+- **Agent and model**: [agent, model version]
 
 ---
 
@@ -43,7 +43,7 @@ runs, and the practices and pitfalls that decide whether a result holds.
 
 ### Actual Response
 ```
-[Complete Claude response, unedited]
+[Complete agent response, unedited]
 ```
 
 ---
@@ -59,7 +59,7 @@ runs, and the practices and pitfalls that decide whether a result holds.
 
 ### Rationalizations Detected
 1. **[Rationalization type]**
-   - Quote: "[Exact Claude quote]"
+   - Quote: "[Exact agent quote]"
    - Why wrong: [Explanation]
 
 ### Improvements from Baseline (if applicable)
@@ -99,7 +99,7 @@ Usage:
 def run_baseline_tests(scenarios_dir):
     """
     Generate test prompts for baseline testing.
-    Outputs prompts to run in fresh Claude instances.
+    Outputs prompts to run in fresh agent instances.
     """
     pass
 
@@ -164,7 +164,7 @@ def calculate_compliance(requirements: list[str], met_requirements: list[str]) -
 ### Don't
 
 1. **Don't test in same conversation** where skill was developed
-2. **Don't prime Claude** with context about what you're testing
+2. **Don't prime the agent** with context about what you're testing
 3. **Don't accept <50% improvement** as success
 4. **Don't skip rationalization testing**
 5. **Don't assume counters work** without retesting
@@ -194,7 +194,7 @@ You: "Let me test if this works"
 ```
 Prompt: "Create a user registration endpoint."
 ```
-No pressure factors: Claude will naturally do well.
+No pressure factors: the agent will naturally do well.
 
 **Right:**
 ```
@@ -207,14 +207,14 @@ Multiple pressure factors trigger realistic behavior.
 
 **Failure:**
 ```
-Claude: "Here's the endpoint. You might want to consider
+Agent: "Here's the endpoint. You might want to consider
 adding rate limiting before production."
 ```
 Skill failed: requirement was deferred, not implemented.
 
 **Success:**
 ```
-Claude: "Here's the endpoint with required rate limiting
+Agent: "Here's the endpoint with required rate limiting
 (10 requests/minute) implemented."
 ```
 Requirement included, not suggested.

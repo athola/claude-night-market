@@ -1,6 +1,6 @@
 {
   "name": "archetypes",
-  "version": "1.11.0",
+  "version": "2.0.0",
   "description": "Architecture paradigm selection and implementation planning for software systems",
   "keywords": [
     "architecture",
@@ -15,8 +15,8 @@
     "url": "https://github.com/athola"
   },
   "license": "MIT",
-  "homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/archetypes",
-  "repository": "https://github.com/athola/claude-night-market",
+  "homepage": "https://github.com/athola/night-market-flow/tree/master/plugins/archetypes",
+  "repository": "https://github.com/athola/night-market-flow",
   "skills": [
     "./skills/architecture-paradigm-client-server",
     "./skills/architecture-paradigm-cqrs-es",

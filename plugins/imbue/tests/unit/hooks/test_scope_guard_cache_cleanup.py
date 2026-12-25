@@ -1,19 +1,15 @@
 """The scope-guard hook must not strand its cache temp file.
 
-``user-prompt-submit.sh`` writes its rendered output to a ``mktemp`` file
-in the cache directory and renames it into place. There was no ``trap``
-anywhere in the script, so every path that did not reach the rename left
-the temp file behind. This hook runs on every prompt submission, which
-makes the accumulation rate the rate of the failure path: six
-``scope-guard-cache.XXXXXX`` files were sitting in the author's own
-``~/.cache/imbue`` when the finding was written.
+``user-prompt-submit.sh`` writes each cache file under a temporary name
+and renames it into place. A path that does not reach the rename has to
+remove the temporary file: the hook runs on every prompt, so one stranded
+file per failure adds up at the rate of the failure.
 
-The reproduction replaces the destination with a read-only directory, so
-``mv`` fails while ``mktemp`` still succeeds. A writable directory there
-does not work: ``mv`` moves the file into it and exits 0, which is how an
-earlier version of this test passed with the trap deleted. Making the
-cache directory unwritable instead would stop ``mktemp`` too and prove
-nothing.
+The reproduction replaces a destination with a read-only directory, so
+``mv`` fails while the temporary file can still be written. A writable
+directory there does not work: ``mv`` moves the file into it and exits 0.
+Making the cache directory unwritable would stop the temporary file too
+and prove nothing.
 
 The hook runs in a repository the test builds. It only reaches the cache
 write when a ``main`` or ``master`` branch resolves, and a CI checkout of
@@ -23,7 +19,6 @@ outcome to how the checkout was made.
 
 from __future__ import annotations
 
-import glob
 import os
 import subprocess
 from pathlib import Path
@@ -49,9 +44,10 @@ def _make_repo(root: Path) -> Path:
 def _run(cache_home: Path, repo: Path) -> subprocess.CompletedProcess:
     env = os.environ.copy()
     env["XDG_CACHE_HOME"] = str(cache_home)
+    env["SCOPE_GUARD_CACHE_TTL"] = "0"
     return subprocess.run(
         ["bash", str(HOOK_SCRIPT)],
-        input="{}\n",
+        input='{"session_id": "s1"}\n',
         capture_output=True,
         text=True,
         cwd=str(repo),
@@ -63,11 +59,12 @@ def _run(cache_home: Path, repo: Path) -> subprocess.CompletedProcess:
 
 @pytest.mark.unit
 @pytest.mark.skipif(os.geteuid() == 0, reason="root writes through a 0555 directory")
-def test_failed_cache_rename_leaves_no_temp_file(tmp_path: Path) -> None:
+@pytest.mark.parametrize("kind", ["cache", "diff", "announced"])
+def test_failed_cache_rename_leaves_no_temp_file(tmp_path: Path, kind: str) -> None:
     """Scenario: the rename into place fails
     Given a cache destination that `mv` cannot overwrite
     When the hook runs
-    Then no `scope-guard-cache.XXXXXX` temp file survives the exit.
+    Then the cache directory holds the same names as before the run.
     """
     cache_home = tmp_path / "cache"
     cache_dir = cache_home / "imbue"
@@ -75,14 +72,9 @@ def test_failed_cache_rename_leaves_no_temp_file(tmp_path: Path) -> None:
 
     first = _run(cache_home, repo)
     assert first.returncode == 0, first.stderr
+    before = sorted(p.name for p in cache_dir.iterdir())
+    (destination,) = cache_dir.glob(f"scope-guard-{kind}-*.txt")
 
-    written = glob.glob(str(cache_dir / "scope-guard-cache-*.txt"))
-    assert written, "the hook wrote no cache file, so the rename path was not taken"
-
-    # Turn the destination into a read-only directory: mktemp still
-    # succeeds in the cache directory, and mv can neither replace the
-    # directory nor move the file into it.
-    destination = Path(written[0])
     destination.unlink()
     destination.mkdir()
     destination.chmod(0o555)
@@ -92,5 +84,4 @@ def test_failed_cache_rename_leaves_no_temp_file(tmp_path: Path) -> None:
         destination.chmod(0o755)
     assert second.returncode == 0, second.stderr
 
-    stranded = glob.glob(str(cache_dir / "scope-guard-cache.*"))
-    assert not stranded, f"temp files left behind after a failed rename: {stranded}"
+    assert sorted(p.name for p in cache_dir.iterdir()) == before

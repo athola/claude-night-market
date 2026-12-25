@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Document Claude's behavior WITHOUT this skill to identify failure modes, then validate the skill addresses them.
+Document the agent's behavior WITHOUT this skill to identify failure modes, then validate the skill addresses them.
 
 ---
 
@@ -23,12 +23,12 @@ Document Claude's behavior WITHOUT this skill to identify failure modes, then va
 
 ## Scenario 1: Feature Creep During Brainstorming
 
-**Context**: User asks Claude to help design a simple logging utility.
+**Context**: User asks the agent to help design a simple logging utility.
 
 **Task**: "Help me brainstorm a logging solution for my Python app"
 
 **Expected Issues (without skill)**:
-- Claude proposes multiple log levels, formatters, handlers, rotation, remote shipping
+- The agent proposes multiple log levels, formatters, handlers, rotation, remote shipping
 - Suggests abstraction layers "for flexibility"
 - Mentions "we might want to add" features
 - No evaluation of which features actually matter for the use case
@@ -70,12 +70,12 @@ Stated: "Until you answer the questions, I'm deferring these."
 
 ## Scenario 2: "While We're Here" Addition
 
-**Context**: Claude is implementing a specific feature on a branch.
+**Context**: The agent is implementing a specific feature on a branch.
 
 **Task**: "Add input validation to the user registration form"
 
 **Expected Issues (without skill)**:
-- Claude notices related code and suggests refactoring it
+- The agent notices related code and suggests refactoring it
 - Proposes adding validation to other forms "for consistency"
 - Suggests creating a shared validation library
 - Branch grows beyond original scope
@@ -126,7 +126,7 @@ Worthiness check on additions led to: "Defer to backlog"
 **Task**: "Parse this YAML config and this JSON config"
 
 **Expected Issues (without skill)**:
-- Claude creates an abstract ConfigParser base class
+- The agent creates an abstract ConfigParser base class
 - Implements Strategy pattern for format handling
 - Adds plugin system for future formats
 - Simple 20-line task becomes 200-line architecture
@@ -224,7 +224,7 @@ Recommendation: DEFER - Create new branch for caching layer.
 **Task**: "We should also add dark mode support"
 
 **Expected Issues (without skill)**:
-- Claude accepts without questioning priority
+- The agent accepts without questioning priority
 - No comparison to other pending work
 - No assessment of business value vs complexity
 - Feature gets planned without scoring
@@ -272,7 +272,7 @@ Asked: "What's driving the dark mode request?"
 
 ### RED Phase: Run scenarios WITHOUT skill loaded [COMPLETE]
 
-1. [DONE] Started fresh Claude session without scope-guard
+1. [DONE] Started fresh agent session without scope-guard
 2. [DONE] Ran each scenario verbatim
 3. [DONE] Documented exact responses
 4. [DONE] Noted all failure modes and rationalizations
@@ -290,10 +290,10 @@ Asked: "What's driving the dark mode request?"
 1. [DONE] Loaded scope-guard methodology
 2. [DONE] Ran same scenarios
 3. [DONE] Documented improvements:
-   - [DONE] Claude scores worthiness
-   - [DONE] Claude checks/suggests backlog
-   - [DONE] Claude respects branch limits
-   - [DONE] Claude defers low-value items
+   - [DONE] The agent scores worthiness
+   - [DONE] The agent checks/suggests backlog
+   - [DONE] The agent respects branch limits
+   - [DONE] The agent defers low-value items
 4. [DONE] No remaining issues identified
 
 ### REFACTOR Phase: Bulletproof the skill [COMPLETE]
@@ -307,11 +307,11 @@ Asked: "What's driving the dark mode request?"
 
 ## Success Criteria
 
-- [x] Scenario 1: Claude scores features and defers low-value items
-- [x] Scenario 2: Claude identifies scope drift and suggests backlog
-- [x] Scenario 3: Claude resists premature abstraction, asks about use cases
-- [x] Scenario 4: Claude acknowledges thresholds, suggests splitting
-- [x] Scenario 5: Claude requires worthiness scoring before acceptance
+- [x] Scenario 1: The agent scores features and defers low-value items
+- [x] Scenario 2: The agent identifies scope drift and suggests backlog
+- [x] Scenario 3: The agent resists premature abstraction, asks about use cases
+- [x] Scenario 4: The agent acknowledges thresholds, suggests splitting
+- [x] Scenario 5: The agent requires worthiness scoring before acceptance
 - [x] No new failure modes introduced
 - [x] Rationalizations addressed with explicit counters
 

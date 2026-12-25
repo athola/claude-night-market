@@ -6,6 +6,7 @@ Part of Issue #69 Phase 6a: Collective Intelligence Loop
 from __future__ import annotations
 
 import json
+import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -304,6 +305,66 @@ class TestPostedRecord:
         assert loaded.repo_node_id == "R_abc123"
 
 
+class TestConfiguredTargetRepo:
+    """A configured ``target_repo`` may name a repository since renamed."""
+
+    @staticmethod
+    def _configure(tmp_path: Path) -> None:
+        (tmp_path / "config.json").write_text(json.dumps({"target_repo": "o/old"}))
+
+    @pytest.mark.unit
+    def test_a_renamed_repository_resolves_to_its_current_name(
+        self, tmp_path: Path
+    ) -> None:
+        """Search does not follow a rename, so the old name finds no duplicate."""
+        self._configure(tmp_path)
+        reply = MagicMock(returncode=0, stdout="o/new\n")
+        with (
+            patch.object(mod, "get_config_dir", return_value=tmp_path),
+            patch.object(mod.subprocess, "run", return_value=reply) as run,
+        ):
+            assert mod.detect_target_repo() == ("o", "new")
+        assert run.call_args.args[0][:4] == ["gh", "repo", "view", "o/old"]
+
+    @pytest.mark.unit
+    @pytest.mark.parametrize(
+        ("gh", "reason"),
+        [
+            ({"side_effect": FileNotFoundError("no gh")}, "no gh"),
+            ({"side_effect": subprocess.TimeoutExpired("gh", 10)}, "timed out"),
+            (
+                {"return_value": MagicMock(returncode=1, stdout="", stderr="HTTP 502")},
+                "HTTP 502",
+            ),
+        ],
+        ids=["missing", "timeout", "error"],
+    )
+    def test_nothing_is_posted_when_gh_cannot_answer(
+        self, tmp_path: Path, capsys, gh: dict, reason: str
+    ) -> None:
+        """The configured name may be an old one, which would post a duplicate."""
+        self._configure(tmp_path)
+        with (
+            patch.object(mod, "get_config_dir", return_value=tmp_path),
+            patch.object(mod.subprocess, "run", **gh),
+        ):
+            assert mod.detect_target_repo() is None
+        assert reason in capsys.readouterr().err
+
+    @pytest.mark.unit
+    def test_a_null_target_repo_means_the_current_checkout(
+        self, tmp_path: Path
+    ) -> None:
+        (tmp_path / "config.json").write_text('{"target_repo": null}')
+        reply = MagicMock(returncode=1, stdout="", stderr="not a repository")
+        with (
+            patch.object(mod, "get_config_dir", return_value=tmp_path),
+            patch.object(mod.subprocess, "run", return_value=reply) as run,
+        ):
+            assert mod.detect_target_repo() is None
+        assert run.call_args.args[0][:4] == ["gh", "repo", "view", "--json"]
+
+
 class TestRunGhGraphql:
     """Feature: Execute GraphQL queries via gh CLI
 
@@ -320,7 +381,7 @@ class TestRunGhGraphql:
         Then the cache is used without calling gh
         """
         record = PostedRecord(repo_node_id="R_cached123")
-        result = get_repo_node_id(record, "athola", "claude-night-market")
+        result = get_repo_node_id(record, "athola", "night-market-flow")
         assert result == "R_cached123"
 
     @pytest.mark.unit
@@ -335,7 +396,7 @@ class TestRunGhGraphql:
         record = PostedRecord()
         record.save = MagicMock()  # Don't write to disk
 
-        result = get_repo_node_id(record, "athola", "claude-night-market")
+        result = get_repo_node_id(record, "athola", "night-market-flow")
 
         assert result == "R_new456"
         assert record.repo_node_id == "R_new456"
@@ -355,7 +416,7 @@ class TestRunGhGraphql:
                     "nodes": [
                         {
                             "title": "[Learning] 2026-02-21",
-                            "url": "https://github.com/athola/claude-night-market/discussions/42",
+                            "url": "https://github.com/athola/night-market-flow/discussions/42",
                         }
                     ]
                 }
@@ -364,9 +425,9 @@ class TestRunGhGraphql:
         url = check_existing_discussion(
             "[Learning] 2026-02-21",
             "athola",
-            "claude-night-market",
+            "night-market-flow",
         )
-        assert url == "https://github.com/athola/claude-night-market/discussions/42"
+        assert url == "https://github.com/athola/night-market-flow/discussions/42"
 
     @pytest.mark.unit
     @patch("post_learnings_to_discussions.run_gh_graphql")
@@ -380,7 +441,7 @@ class TestRunGhGraphql:
         url = check_existing_discussion(
             "[Learning] 2026-02-21",
             "athola",
-            "claude-night-market",
+            "night-market-flow",
         )
         assert url is None
 
@@ -396,7 +457,7 @@ class TestRunGhGraphql:
             "data": {
                 "createDiscussion": {
                     "discussion": {
-                        "url": "https://github.com/athola/claude-night-market/discussions/99"
+                        "url": "https://github.com/athola/night-market-flow/discussions/99"
                     }
                 }
             }
@@ -524,7 +585,7 @@ class TestPostLearnings:
         learnings_file.write_text(SAMPLE_LEARNINGS_MD)
 
         today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-        existing_url = "https://github.com/athola/claude-night-market/discussions/42"
+        existing_url = "https://github.com/athola/night-market-flow/discussions/42"
 
         with (
             patch(
@@ -568,7 +629,7 @@ class TestPostLearnings:
 
         mock_repo_id.return_value = "R_test123"
         mock_check.return_value = None
-        new_url = "https://github.com/athola/claude-night-market/discussions/100"
+        new_url = "https://github.com/athola/night-market-flow/discussions/100"
         mock_create.return_value = new_url
 
         record = PostedRecord()
@@ -988,10 +1049,13 @@ class TestBoundaryErrorPaths:
             patch(
                 "post_learnings_to_discussions.get_config_dir", return_value=tmp_path
             ),
-            patch("post_learnings_to_discussions.subprocess.run") as run,
+            patch(
+                "post_learnings_to_discussions.subprocess.run",
+                return_value=MagicMock(returncode=0, stdout="o/r\n"),
+            ) as run,
         ):
             assert mod.detect_target_repo() == ("o", "r")
-        run.assert_not_called()
+        assert "o/r" in run.call_args.args[0]
 
     @pytest.mark.unit
     def test_corrupt_config_falls_through_to_gh_detection(self, tmp_path: Path) -> None:

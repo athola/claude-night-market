@@ -1,5 +1,5 @@
 name: egregore
-version: 1.11.0
+version: 2.0.0
 description: Autonomous agent orchestrator for development lifecycles - session spawning, quality gates, and crash recovery
 keywords:
 - orchestrator
@@ -14,12 +14,12 @@ author:
 license: MIT
 dependencies:
   leyline:
-    source: gh@athola/claude-night-market
+    source: gh@athola/night-market-flow
     path: plugins/leyline
     skills:
     - decision-journal
   herald:
-    source: gh@athola/claude-night-market
+    source: gh@athola/night-market-flow
     path: plugins/herald
     optional: true
 skills:

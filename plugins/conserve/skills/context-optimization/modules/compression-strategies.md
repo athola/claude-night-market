@@ -15,17 +15,18 @@ with its reason and its estimated savings.
 
 ## Analyze First
 
-Run `/context` for current usage, then estimate three things: how
+Check current usage with your agent's context readout (`/context` in
+Claude Code), then estimate three things: how
 much of the context is tool output rather than conversation, how many
 turns have passed since the decisions still in force, and which files
 are still active.
 
 ## The Four Strategies
 
-**A. `/clear` and `/catchup`** fits a finished task phase, usage over
-60%, and mostly stale content. Save critical state to
-`.claude/session-state.md`, run `/clear`, then `/catchup` to reload
-the active files.
+**A. Context reset and `/catchup`** fits a finished task phase, usage
+over 60%, and mostly stale content. Save critical state to
+`.claude/session-state.md`, reset the context (`/clear` in Claude Code,
+or a fresh session), then `/catchup` to reload the active files.
 
 **B. Continuation agent** fits usage over 80% with work in progress
 that cannot stop. Run `Skill(conserve:clear-context)`, which hands the
@@ -43,7 +44,7 @@ lean.
 
 | Strategy | Typical Savings | Risk |
 |----------|-----------------|------|
-| /clear and /catchup | 70-90% | Low if state saved |
+| Context reset and /catchup | 70-90% | Low if state saved |
 | Continuation agent | 80-95% | Low, state preserved |
 | Archive and summarize | 20-40% | Very low |
 | Delegate to subagent | 30-50% | Low, parallel work |
@@ -56,8 +57,8 @@ filter before compressing, per `log-debugging-hygiene.md`.
 
 ## Context Archive
 
-The `pre_compact_preserve` hook writes the context here before any
-`/compact`:
+In Claude Code, the `pre_compact_preserve` hook (a Claude Code extra)
+writes the context here before any `/compact`:
 
 ```
 .claude/context-archive/pre-compact-YYYYMMDD-HHMMSS-SESSIONID.md

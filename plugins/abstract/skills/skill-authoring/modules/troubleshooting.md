@@ -15,7 +15,7 @@ The skill is on disk but the harness does not list it.
 1. **Frontmatter syntax error**. YAML is strict about colons
    and quoting. A description containing an unquoted colon
    (`description: Use when: X`) fails to parse on Claude Code
-   before 2.1.69.
+   before 2.1.69 and may fail in other agents' parsers.
 2. **Missing `description:` field**. Before 2.1.69, skills
    without a description were silently excluded from the list.
 3. **Wrong filename**. The file must be named exactly
@@ -34,7 +34,7 @@ ls plugins/<plugin>/skills/<skill>/SKILL.md
 python plugins/abstract/scripts/skill_validator.py \
   plugins/<plugin>/skills/<skill>/SKILL.md
 
-# Check the harness sees the plugin
+# Claude Code: check the harness sees the plugin
 ls ~/.claude/plugins/ 2>/dev/null
 ```
 
@@ -51,8 +51,8 @@ rename to `SKILL.md` exactly.
 
 ## Symptom: skill appears but never activates
 
-The skill shows in `/skills` but Claude never loads it for
-relevant prompts.
+The skill is listed (in Claude Code, under `/skills`) but the
+agent never loads it for relevant prompts.
 
 ### Likely causes
 
@@ -95,7 +95,7 @@ skill's description or merge the two skills if they overlap
 substantively. The formula is in the description-writing module listed
 in `SKILL.md`.
 
-## Symptom: skill loads but Claude ignores its content
+## Symptom: skill loads but the agent ignores its content
 
 The skill activates but the response does not follow the
 skill's guidance.
@@ -103,7 +103,7 @@ skill's guidance.
 ### Likely causes
 
 1. **Skill is too long**. SKILL.md over 500 lines forces
-   Claude to summarize, dropping requirements.
+   the agent to summarize, dropping requirements.
 2. **Requirements buried**. Critical requirements appear
    below 200 lines of preamble.
 3. **Strength mismatch**. A constraint that is genuinely
@@ -156,8 +156,9 @@ or gets bypassed.
 1. **Test scenarios were sanitized**. The author tested with
    "create a user endpoint" but real users say "quick login
    for the prototype." The pressure phrasing matters.
-2. **Test ran on a different model**. RED on Sonnet, GREEN
-   on Opus. The model difference, not the skill, fixed the
+2. **Test ran on a different model**. RED on a mid-tier
+   model, GREEN on a frontier one (Sonnet and Opus, with
+   Claude). The model difference, not the skill, fixed the
    failure.
 3. **Test ran in the same conversation**. Priming bias.
 4. **Real prompts mix domains**. A request that combines
@@ -217,15 +218,15 @@ location.
 
 ## Symptom: skill produces hallucinated content
 
-The skill instructs Claude to cite a file or run a command,
-but Claude makes up plausible-looking outputs.
+The skill instructs the agent to cite a file or run a command,
+but the agent makes up plausible-looking outputs.
 
 ### Likely causes
 
 1. **Skill cites paths that no longer exist**. The author
    wrote against an old codebase layout.
-2. **Skill instructs Claude to run a command without
-   capturing output**. Claude infers what the output would
+2. **Skill instructs the agent to run a command without
+   capturing output**. The agent infers what the output would
    have been.
 3. **No verification step**. The skill produces an artifact
    without checking it.

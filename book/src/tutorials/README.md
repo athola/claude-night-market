@@ -34,6 +34,6 @@ Each tutorial walks through an actual task using real commands.
 ## Prerequisites
 
 - Claude Code installed
-- Night Market plugins installed (see
+- Night Market Flow plugins installed (see
   [Installation](../getting-started/installation.md))
 - A git repository to work in

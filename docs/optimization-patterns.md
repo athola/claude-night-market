@@ -10,7 +10,7 @@ Code projects
 ## Overview
 
 This document records the patterns we used to reduce bloat in the
-claude-night-market project, saving approximately 70,772 tokens.
+night-market-flow project, saving approximately 70,772 tokens.
 
 We optimize by adhering to basic engineering principles: separating concerns,
 not repeating ourselves (DRY),

@@ -14,7 +14,7 @@ convert the structural model into rendered visuals.
 ## Installation
 
 ```bash
-/plugin install cartograph@claude-night-market
+/plugin install cartograph@night-market-flow
 ```
 
 ## Skills

@@ -90,10 +90,10 @@ The conserve plugin supports different modes via environment variables:
 
 ```bash
 # Resource optimization
-/plugin install conserve@claude-night-market
+/plugin install conserve@night-market-flow
 
 # External delegation
-/plugin install conjure@claude-night-market
+/plugin install conjure@night-market-flow
 ```
 
 ## Integration with Other Layers

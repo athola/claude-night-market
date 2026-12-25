@@ -1,7 +1,7 @@
 name: abstract
-version: 1.11.0
-description: Meta-skills infrastructure for Claude Code plugin ecosystem - skill authoring, hook development, modular design
-  patterns, and evaluation frameworks
+version: 2.0.0
+description: Meta-skills for any AI coding agent - skill authoring, modular design patterns, and evaluation frameworks, with
+  Claude Code hook development as an extra
 keywords:
 - meta-skills
 - infrastructure
@@ -26,7 +26,7 @@ author:
 license: MIT
 dependencies:
   leyline:
-    source: gh@athola/claude-night-market
+    source: gh@athola/night-market-flow
     path: plugins/leyline
     skills:
     - decision-journal

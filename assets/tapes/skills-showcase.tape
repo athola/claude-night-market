@@ -1,54 +1,55 @@
-# Skills Showcase - REAL Interactive Claude CLI
-# Demonstrates actual skill discovery with the claude command
-
-# USAGE: Run from project root with:
-#   vhs assets/tapes/skills-showcase.tape
+# Skills Showcase: a real Claude Code session with this checkout's plugins
 #
-# Output will be: assets/gifs/skills-showcase.gif
-# Note: VHS displays "../gifs/..." in output but creates the file correctly
-# Wait ~10s after "Creating..." message before opening (large file write)
+# USAGE: from the project root, signed in to Claude Code, with network:
+#   vhs assets/tapes/skills-showcase.tape
+#   make tapes-subtitles
+#
+# Output: assets/gifs/skills-showcase.gif
 Output assets/gifs/skills-showcase.gif
 
-# CRITICAL: Memory-optimized settings to prevent terminal crashes
 Set FontSize 14
 Set Width 1000
 Set Height 700
 Set Theme "Catppuccin Mocha"
-Set TypingSpeed 100ms
-Set PlaybackSpeed 1.0
+Set TypingSpeed 60ms
+Set Framerate 12
 Set Shell "bash"
 Set Padding 20
 
-# Start in project directory
-Type "cd /home/alext/claude-night-market" Enter
-Sleep 500ms
+# Setup, not recorded. `claude` loads the plugin from this checkout, not an
+# installed copy, and leaves out personal settings, status line and
+# connectors. Its tools can read and nothing else, so no prompt interrupts.
+# The first launch accepts the folder trust question when there is one.
+Hide
+Type `claude() { command claude --plugin-dir plugins/parseltongue --setting-sources "" --strict-mcp-config --model sonnet --permission-mode default --tools Skill,Agent,Read,Glob,Grep "$@"; }` Enter
+Type "export DISABLE_AUTOUPDATER=1; unset CLAUDECODE CLAUDE_CODE_ENTRYPOINT CLAUDE_CODE_SESSION_ID; clear" Enter
+Type "claude" Enter
+Sleep 8s
+Enter
+Sleep 5s
+Ctrl+C
+Sleep 300ms
+Ctrl+C
+Sleep 3s
 Type "clear" Enter
+Sleep 1s
+Show
+
+Type "# Night Market Flow: captured workflows for AI coding agents" Enter
+Sleep 1500ms
+Type "claude" Enter
+Sleep 6s
+
+Type "What does the parseltongue plugin give me? List its skills and agents, one short line each."
 Sleep 500ms
+Enter
+# Time to answer and to read it. The text that marks the end of an answer
+# changes between Claude Code versions, so there is nothing safe to wait for.
+Sleep 17s
 
-# Show banner
-Type "echo 'Skills: Claude CLI Demonstration'" Enter
-Sleep 1s
-
-# Start REAL Claude CLI in interactive mode
-Type "echo 'Starting interactive Claude session...'" Enter
-Sleep 1s
-
-# Launch Claude (skip permission prompts for cleaner demo)
-Type "claude --dangerously-skip-permissions" Enter
-Sleep 10s
-
-# Ask about a skill
-Type "What skills are available in the parseltongue plugin? Provide a summary in 20 lines or less." Enter
-Sleep 35s
-
-# Ask about a skill
-Type "Provide some examples in 20 lines or less of how I can incorporate parseltongue plugin into my workflow." Enter
-Sleep 35s
-
-# Exit Claude
-Type "exit" Enter
-Sleep 5s
-
-# Final summary
-Type "echo '✓ Real Claude CLI with skill auto-discovery'" Enter
-Sleep 5s
+Type "/clear" Enter
+Sleep 3s
+Type "My async endpoint is slow. Which parseltongue skills do I run, in what order? Be brief."
+Sleep 500ms
+Enter
+Sleep 20s

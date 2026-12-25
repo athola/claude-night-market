@@ -57,8 +57,8 @@ responding to compromised packages in Python ecosystems.
 The blocklist is at `${CLAUDE_SKILL_DIR}/known-bad-versions.json`.
 It is consumed by:
 
-1. **SessionStart hook**: warns per-session when compromised
-   versions detected
+1. **SessionStart hook** (a Claude Code extra): warns per-session
+   when compromised versions detected
 2. **`make supply-chain-scan`**: CI/local scanning target
 3. **This skill**: manual audit guidance
 
@@ -112,7 +112,7 @@ will fail with a hash mismatch. This is your strongest automatic defense.
 |-------|------|---------|
 | **Lockfile hashes** | uv.lock SHA256 | Tampered re-published versions |
 | **Version exclusions** | pyproject.toml `!=` | Known-bad versions on fresh resolve |
-| **SessionStart hook** | sanctum hook | Per-session warning for compromised deps |
+| **SessionStart hook** | leyline hook (Claude Code extra) | Per-session warning for compromised deps |
 | **CI scanning** | OSV, Safety | CVE database, and advisory matching |
 | **Artifact scanning** | make supply-chain-scan | Malicious files (.pth, scripts) |
 

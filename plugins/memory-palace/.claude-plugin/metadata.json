@@ -1,6 +1,6 @@
 {
   "name": "memory-palace",
-  "version": "1.11.0",
+  "version": "2.0.0",
   "main": "skills",
   "skills": [
     "skills/digital-garden-cultivator",

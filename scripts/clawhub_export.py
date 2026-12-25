@@ -133,7 +133,7 @@ def translate_frontmatter(
     metadata: dict[str, Any] = {
         "openclaw": {
             "homepage": (
-                f"https://github.com/athola/claude-night-market"
+                f"https://github.com/athola/night-market-flow"
                 f"/tree/master/plugins/{plugin_name}"
             ),
             "emoji": _category_emoji(fm.get("category", "")),
@@ -149,7 +149,7 @@ def translate_frontmatter(
     openclaw_fm["metadata"] = json.dumps(metadata)
 
     # Provenance
-    openclaw_fm["source"] = "claude-night-market"
+    openclaw_fm["source"] = "night-market-flow"
     openclaw_fm["source_plugin"] = plugin_name
 
     return openclaw_fm
@@ -303,7 +303,7 @@ def generate_openclaw_skill_md(
         lines.append(f"metadata: {_yaml_inline(metadata)}")
 
     # Provenance fields
-    lines.append(f"source: {openclaw_fm.get('source', 'claude-night-market')}")
+    lines.append(f"source: {openclaw_fm.get('source', 'night-market-flow')}")
     lines.append(f"source_plugin: {openclaw_fm.get('source_plugin', 'unknown')}")
 
     lines.append("---")
@@ -312,9 +312,9 @@ def generate_openclaw_skill_md(
     # Add provenance notice to body
     plugin = openclaw_fm.get("source_plugin", "unknown")
     provenance = (
-        f"> **Night Market Skill**: ported from "
-        f"[claude-night-market/{plugin}]"
-        f"(https://github.com/athola/claude-night-market"
+        f"> **Night Market Flow Skill**: ported from "
+        f"[night-market-flow/{plugin}]"
+        f"(https://github.com/athola/night-market-flow"
         f"/tree/master/plugins/{plugin}). "
         f"For the full experience with agents, hooks, and commands, "
         f"install the Claude Code plugin.\n\n"
@@ -417,7 +417,7 @@ def export_all(
 
     # Write export manifest
     manifest = {
-        "generator": "claude-night-market/clawhub-export",
+        "generator": "night-market-flow/clawhub-export",
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "total_exported": len(exported),
         "total_errors": len(errors),

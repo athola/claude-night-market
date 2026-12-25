@@ -1,6 +1,6 @@
 # Herald
 
-Standalone notification system for Claude Code plugins.
+Standalone notification system for agent workflows and CI.
 Provides GitHub issue alerts and webhook support
 (Slack, Discord, generic).
 
@@ -70,8 +70,12 @@ variable is set.
 
 ## Stop-Hook Continuation Judge
 
+The alerts and the release countdown above work with any tool. The
+judge below is a Claude Code extra: it runs on Claude Code's `Stop`
+event and reads its transcript format.
+
 Herald registers a `Stop` hook, `double-shot-latte`, that decides
-whether Claude has more autonomous work to do when a turn ends.
+whether the agent has more autonomous work to do when a turn ends.
 It reads the last assistant message and continues only on an
 explicit statement of intent to keep working.
 A question, a handoff, or a completion signal lets the turn stop.
@@ -91,14 +95,15 @@ rather than re-tripping the limit.
 |----------|---------|--------|
 | `DOUBLE_SHOT_LATTE_MAX_CONTINUATIONS` | `10` | Consecutive auto-continue cycles allowed before a check-in. A non-positive-integer value falls back to the default. |
 | `DOUBLE_SHOT_LATTE_LLM` | unset | Set to `1` to consult an LLM as a tiebreaker on ambiguous turns. |
-| `DOUBLE_SHOT_LATTE_MODEL` | `haiku` | Model used for the optional LLM tiebreaker. |
+| `DOUBLE_SHOT_LATTE_MODEL` | `haiku` | Model used for the optional LLM tiebreaker when it runs through the `claude` CLI. |
+| `DOUBLE_SHOT_LATTE_JUDGE_CMD` | unset | Another command for the tiebreaker, such as `llm -m gpt-4o-mini` or `ollama run llama3.2`. It reads the prompt on stdin and prints `{"should_continue": true, "reasoning": "..."}`, alone or as the last line or closing fenced block of its reply. A command that is set but cannot be used is reported on stderr and never replaced by `claude`. |
 
 The judge is pure Python standard library and needs no `jq`,
 `claude` CLI, or `/tmp`, so it behaves the same on Linux, macOS,
 and Windows.
 The optional LLM tiebreaker falls back to the deterministic
-verdict when `claude` is unavailable, so the default behavior
-never depends on the network.
+verdict when its command is unavailable or its reply cannot be
+read, so the default behavior never depends on the network.
 
 ## Design note
 

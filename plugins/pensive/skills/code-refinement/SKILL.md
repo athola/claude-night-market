@@ -182,7 +182,7 @@ Document with `imbue:proof-of-work` (if available):
 - Metrics before/after where measurable
 - Principle violations cited
 
-**Fallback**: If `imbue` is not installed, capture evidence inline in the report using the same `[E1]` reference format without TodoWrite integration.
+**Fallback**: If `imbue` is not installed, capture evidence inline in the report using the same `[E1]` reference format without task list integration.
 
 ### Step 6: Execute Findings (`refine:execution-complete`)
 

@@ -1,5 +1,5 @@
 name: attune
-version: 1.11.0
+version: 2.0.0
 description: Full-cycle project development - brainstorm ideas, create specifications, plan architecture, initialize projects,
   and execute implementation with integrated workflows from superpowers and spec-kit
 keywords:
@@ -40,13 +40,13 @@ author:
 license: MIT
 dependencies:
   leyline:
-    source: gh@athola/claude-night-market
+    source: gh@athola/night-market-flow
     path: plugins/leyline
     skills:
     - risk-classification
     - git-platform
   abstract:
-    source: gh@athola/claude-night-market
+    source: gh@athola/night-market-flow
     path: plugins/abstract
 skills:
 - skills/architecture-aware-init

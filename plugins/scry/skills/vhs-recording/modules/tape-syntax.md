@@ -158,7 +158,7 @@ Type "skrills metrics"
 
 # BETTER: Explain MCP tool usage
 Type "# In Claude Code, ask: 'Show me skill statistics'"
-Type "# Claude calls the skill-metrics MCP tool automatically"
+Type "# The agent calls the skill-metrics MCP tool automatically"
 ```
 
 ## Advanced Features

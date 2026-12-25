@@ -11,7 +11,7 @@ that use spatial metaphors for organization and retrieval.
 ## Installation
 
 ```bash
-/plugin install memory-palace@claude-night-market
+/plugin install memory-palace@night-market-flow
 ```
 
 ## Skills

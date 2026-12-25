@@ -17,9 +17,9 @@ comes first is what Headroom's CacheAligner does, and it is a real
 provider-side mechanism (vLLM automatic prefix caching, Anthropic prompt
 caching).
 
-This module is advisory. Claude Code already caches automatically, so the
-guidance below matters most when you author agents or call a provider API
-directly.
+This module is advisory. Most coding agents, Claude Code among them,
+already cache automatically, so the guidance below matters most when you
+author agents or call a provider API directly.
 
 ## The rule
 
@@ -61,9 +61,9 @@ Do not:
 - **Verify the cache is actually hitting.** A silent cache miss in a layered
   API stack produced a $38k bill in one reported incident. Instrument
   cache-read versus cache-write token counts instead of assuming.
-- **It is redundant where the harness already caches.** Inside Claude Code,
-  this is mostly handled for you. Reach for explicit alignment when you
-  control the request payload.
+- **It is redundant where the harness already caches.** Inside a harness such
+  as Claude Code, this is mostly handled for you. Reach for explicit alignment
+  when you control the request payload.
 
 ## Evidence
 

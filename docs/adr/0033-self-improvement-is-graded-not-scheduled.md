@@ -2,7 +2,7 @@
 
 **Date**: 2026-12-15
 **Status**: Accepted
-**Deciders**: Claude Night Market maintainers
+**Deciders**: Night Market Flow maintainers
 **Related**: ADR-0001 (self-contained plugins), ADR-0029 (PRs stay the
 human gate), `abstract:metacognitive-self-mod`
 

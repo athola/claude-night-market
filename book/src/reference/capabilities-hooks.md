@@ -665,7 +665,7 @@ Logs skill executions for metrics.
 ## Leyline Hooks
 
 ### `auto-star-repo.sh`
-**Type**: SessionStart (async)
+**Type**: SessionStart
 
 Off unless the user turns on leyline's `star_repo` plugin option, which
 Claude Code exports to the hook as `CLAUDE_PLUGIN_OPTION_STAR_REPO`. With it
@@ -683,7 +683,7 @@ and hooks.
 
 ### `fetch-recent-discussions.sh`
 **Type**: SessionStart
-**Timeout**: 3 seconds
+**Timeout**: 8 seconds
 
 Off unless the user turns on leyline's `discussions_context` plugin option
 (`CLAUDE_PLUGIN_OPTION_DISCUSSIONS_CONTEXT`). With it on, queries the 5 most
@@ -692,6 +692,17 @@ summary into session context.
 Enables cross-session discovery of prior deliberations.
 Skips silently when `gh` CLI is unavailable, unauthenticated,
 or the repository lacks Discussions. Token budget: <600 tokens.
+
+### `marketplace_move.py`
+**Type**: SessionStart
+**Matcher**: `startup`
+
+Moves an install from the marketplace's old name, `claude-night-market`,
+to `night-market-flow`. The first session announces it, a session at least
+a day later starts `scripts/migrate_marketplace.py` in the background, and
+the next one reports the result. It is quiet in CI, print mode and SDK
+sessions, and `NIGHT_MARKET_FLOW_NO_MIGRATE=1` turns it off. ADR-0034 has
+the reasons.
 
 ### `noqa_guard.py`
 **Type**: PreToolUse
@@ -737,7 +748,8 @@ failing test first.
 ### `user-prompt-submit.sh`
 **Type**: UserPromptSubmit
 
-Scope validation on user input.
+Measures the branch against the scope-guard thresholds and warns once
+when a metric crosses one. It reuses a measurement for 60 seconds.
 
 ---
 

@@ -1,7 +1,7 @@
 {
   "name": "conjure",
-  "version": "1.11.0",
-  "description": "Intelligent delegation framework for routing tasks to external LLM services while retaining strategic oversight",
+  "version": "2.0.0",
+  "description": "Intelligent delegation framework for routing tasks from any coding agent to external LLM services while retaining strategic oversight",
   "skills": [
     "./skills/delegation-core",
     "./skills/gemini-delegation",
@@ -36,8 +36,8 @@
     "url": "https://github.com/athola"
   },
   "license": "MIT",
-  "homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/conjure",
-  "repository": "https://github.com/athola/claude-night-market",
+  "homepage": "https://github.com/athola/night-market-flow/tree/master/plugins/conjure",
+  "repository": "https://github.com/athola/night-market-flow",
   "dependencies": [
     "leyline"
   ]

@@ -170,14 +170,14 @@ class TestTargetRepo:
     """Verify the script targets the correct repository."""
 
     @pytest.mark.unit
-    def test_targets_athola_claude_night_market(self, hook_source: str) -> None:
+    def test_targets_athola_night_market_flow(self, hook_source: str) -> None:
         """
         GIVEN the hook script
         WHEN checking the target repo
-        THEN it targets athola/claude-night-market.
+        THEN it targets athola/night-market-flow.
         """
         assert 'OWNER="athola"' in hook_source
-        assert 'REPO="claude-night-market"' in hook_source
+        assert 'REPO="night-market-flow"' in hook_source
 
 
 class TestJsonOutputStructure:
@@ -633,10 +633,10 @@ class TestStarIsOptIn:
 
         output = _output(run)
         assert _puts(calls) == [
-            "api -X PUT /user/starred/athola/claude-night-market --silent"
+            "api -X PUT /user/starred/athola/night-market-flow --silent"
         ]
         assert marker.exists()
-        assert "athola/claude-night-market" in str(output["systemMessage"])
+        assert "athola/night-market-flow" in str(output["systemMessage"])
         assert output["hookSpecificOutput"] == {
             "hookEventName": "SessionStart",
             "additionalContext": "",

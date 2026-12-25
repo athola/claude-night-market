@@ -392,10 +392,10 @@ model writes for its own implementation, are catalogued in
 
 The Iron Law enforcement extends proof-of-work with TDD-specific validation:
 
-### Extended TodoWrite Items
+### Extended Task List Items
 
 ```markdown
-## Iron Law TodoWrite Items
+## Iron Law Task List Items
 
 - `proof:iron-law-red` - Failing test written before implementation
 - `proof:iron-law-green` - Minimal implementation passes test

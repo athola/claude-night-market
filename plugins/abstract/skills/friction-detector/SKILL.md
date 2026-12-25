@@ -10,9 +10,9 @@ trigger: friction, friction detection, session retrospective, learning pipeline,
 
 ## Overview
 
-Detect friction signals during agent execution, track them across sessions,
-and graduate recurring patterns into permanent guidance. Bridges the gap
-between ephemeral session friction and durable CLAUDE.md rules.
+Detect friction signals during agent execution, track them across sessions, and
+graduate recurring patterns into rules in the project's agent instructions file
+(such as CLAUDE.md or AGENTS.md). Paths are Claude Code defaults.
 
 **Research backing**: Claude Coach (hook-based friction detection with SQLite
 storage), alirezarezvani's self-improving-agent (three-tier MEMORY to
@@ -51,10 +51,10 @@ Tier 2: Pattern Candidate (persistent, LEARNINGS.md)
   Threshold: 3+ occurrences across 2+ sessions
   Action: flagged for review in next friction report
 
-Tier 3: Graduated Rule (CLAUDE.md or skill update)
+Tier 3: Graduated Rule (instructions file or skill update)
   Threshold: reviewed + user-approved
   Action: permanent guidance added to project/user config
-  Constraint: NEVER auto-modify CLAUDE.md
+  Constraint: NEVER auto-modify CLAUDE.md, AGENTS.md or any instructions file
 ```
 
 ### Graduation Formula
@@ -148,7 +148,7 @@ Ignore these signals:
 2. **User-initiated exploration**: deliberate
    experimentation is not agent error
 3. **Already-graduated patterns**: covered by existing
-   CLAUDE.md rules or skill instructions
+   instructions-file rules or skill instructions
 4. **External tool failures**: MCP server crashes and
    similar tool bugs unrelated to agent behavior
 
@@ -168,7 +168,7 @@ formula recency_factor).
 ### Recurring Patterns (Tier 2 candidates)
 - [CORRECTION] User corrected file path format 4x across 3 sessions
   Score: 8.4 (threshold: 6.0)
-  Candidate: Add path format guidance to CLAUDE.md
+  Candidate: Add path format guidance to the instructions file
 
 ### Graduation Proposals (Tier 3)
 - [RULE] "Always use absolute paths in Read tool"
@@ -215,6 +215,6 @@ performance tracker for trend correlation.
       `~/.claude/friction/sessions/{date}-{session_id}.json`
       via the `session-capture/1` schema
 - [ ] Recurring patterns with `graduation_score` >= 12.0 get a Tier 3
-      proposal. The skill does not auto-modify CLAUDE.md
+      proposal. The skill does not auto-modify the instructions file
 - [ ] Noise signals (network failures, user exploration) appear in
       "Noise Filtered" and are excluded from graduation scoring

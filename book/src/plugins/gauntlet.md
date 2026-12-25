@@ -11,7 +11,7 @@ understanding through adaptive challenges.
 ## Installation
 
 ```bash
-/plugin install gauntlet@claude-night-market
+/plugin install gauntlet@night-market-flow
 ```
 
 ## Skills

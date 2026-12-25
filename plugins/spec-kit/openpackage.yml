@@ -1,5 +1,5 @@
 name: spec-kit
-version: 1.11.0
+version: 2.0.0
 description: Spec Driven Development toolkit - structured specification, planning, and implementation workflows for systematic
   feature development
 keywords:
@@ -17,7 +17,7 @@ author:
 license: MIT
 dependencies:
   abstract:
-    source: gh@athola/claude-night-market
+    source: gh@athola/night-market-flow
     path: plugins/abstract
 skills:
 - skills/speckit-orchestrator

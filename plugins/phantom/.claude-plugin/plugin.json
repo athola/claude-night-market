@@ -1,7 +1,7 @@
 {
   "name": "phantom",
-  "version": "1.11.0",
-  "description": "Computer use toolkit for driving desktop environments through Claude's vision and action API with screenshot capture, mouse/keyboard control, and an autonomous agent loop",
+  "version": "2.0.0",
+  "description": "Computer use toolkit for driving desktop environments with any vision model (Anthropic computer use or an OpenAI-compatible API), with screenshot capture, mouse/keyboard control, and an autonomous agent loop",
   "commands": [
     "./commands/control-desktop.md"
   ],
@@ -26,6 +26,6 @@
     "url": "https://github.com/athola"
   },
   "license": "MIT",
-  "homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/phantom",
-  "repository": "https://github.com/athola/claude-night-market"
+  "homepage": "https://github.com/athola/night-market-flow/tree/master/plugins/phantom",
+  "repository": "https://github.com/athola/night-market-flow"
 }

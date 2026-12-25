@@ -15,7 +15,7 @@ Check GitHub Discussions for highly-voted learnings and promote them to Issues.
 
 ## Purpose
 
-Part of Issue #69 Phase 6c, this command scans athola/claude-night-market Discussions in the "Learnings" category for items that have received sufficient community votes (thumbs-up reactions) and promotes them to GitHub Issues for team triage.
+Part of Issue #69 Phase 6c, this command scans athola/night-market-flow Discussions in the "Learnings" category for items that have received sufficient community votes (thumbs-up reactions) and promotes them to GitHub Issues for team triage.
 
 ## What It Does
 
@@ -43,7 +43,7 @@ When this command is invoked:
 ## Prerequisites
 
 - GitHub CLI (`gh`) must be installed and authenticated
-- User must have write access to athola/claude-night-market (for Issue creation)
+- User must have write access to athola/night-market-flow (for Issue creation)
 
 ## Configuration
 

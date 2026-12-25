@@ -12,7 +12,7 @@ performance optimization, async patterns, and modern packaging with uv.
 ## Installation
 
 ```bash
-/plugin install parseltongue@claude-night-market
+/plugin install parseltongue@night-market-flow
 ```
 
 ## Skills

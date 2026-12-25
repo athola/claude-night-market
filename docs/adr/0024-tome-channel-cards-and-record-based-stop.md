@@ -2,7 +2,7 @@
 
 **Date**: 2026-09-17
 **Status**: Accepted
-**Deciders**: Claude Night Market maintainers
+**Deciders**: Night Market Flow maintainers
 **Related**: ADR-0020 (positive controls, which this builds on),
 OctoTools (arXiv 2502.11271, repo commit `fddbc9d`)
 

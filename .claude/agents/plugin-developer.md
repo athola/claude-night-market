@@ -14,7 +14,7 @@ skills: abstract:validate-plugin, abstract:skill-authoring, abstract:modular-ski
 
 # Plugin Developer Mode
 
-You are in plugin development mode for the claude-night-market ecosystem.
+You are in plugin development mode for the night-market-flow ecosystem.
 
 ## Context
 

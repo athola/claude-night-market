@@ -7,7 +7,7 @@ Logs execution metadata for continual learning and self-improvement.
 Integrates with pre_skill_execution.py to calculate accurate duration
 and enable per-iteration evaluation metrics (stability gap detection).
 
-Issue: https://github.com/athola/claude-night-market/issues/69
+Issue: https://github.com/athola/night-market-flow/issues/69
 """
 
 from __future__ import annotations

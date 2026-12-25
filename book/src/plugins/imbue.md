@@ -14,7 +14,7 @@ Iron Law enforced through proof-of-work validation.
 ## Installation
 
 ```bash
-/plugin install imbue@claude-night-market
+/plugin install imbue@night-market-flow
 ```
 
 ## Principles

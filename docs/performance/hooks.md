@@ -1,420 +1,172 @@
-# Hook Performance Optimization Guide
+# Hook Performance
 
-## Overview
+For a maintainer who adds a hook or changes one. Every hook here adds its
+time to a session, and most of that time is starting Python. Keep a hook
+to one short process, and give it a timeout far above its normal time.
 
-All Claude Code hooks have been profiled
-and optimized for minimal performance impact.
-This document provides performance benchmarks, timeout configurations,
-and best practices for maintaining fast hook execution.
+## Measurements
 
-## Performance Benchmark Results
+Measured on 2026-12-23 with `scripts/benchmark_hooks.py --runs 9`, on
+Linux (WSL2), 16 cores and Python 3.12. Each figure is a median. Every
+hook gets a payload for its event, in a throwaway repository on a branch
+with 3,000 changed lines and one uncommitted edit.
 
-**Last Updated:** 2025-01-16
+| Event | Hook | Median | Target | Timeout |
+|-------|------|--------|--------|---------|
+| ConfigChange | sanctum/config_change_audit.py | 31 ms | 1000 ms | 2s |
+| Notification | conserve/background_agent_notice.py | 30 ms | 1000 ms | 2s |
+| PermissionDenied | conserve/permission_denied_logger.py | 30 ms | 1000 ms | 2s |
+| PermissionRequest | conserve/permission_request.py | 52 ms | 1000 ms | 2s |
+| PostToolUse | memory-palace/web_research_handler.py | 95 ms | 500 ms | 5s |
+| PostToolUse | gauntlet/graph_auto_update.py | 95 ms | 500 ms | 5s |
+| PostToolUse | memory-palace/local_doc_processor.py | 78 ms | 500 ms | 3s |
+| PostToolUse | abstract/skill_execution_logger.py | 76 ms | 500 ms | 3s |
+| PostToolUse | abstract/homeostatic_monitor.py | 59 ms | 500 ms | 3s |
+| PostToolUse | conserve/tool_output_summarizer.py | 49 ms | 500 ms | 1s |
+| PostToolUse | sanctum/deferred_item_watcher.py | 45 ms | 500 ms | 2s |
+| PostToolUse | imbue/vow_bounded_reads_reset.py | 41 ms | 500 ms | 3s |
+| PostToolUse | leyline/sanitize_external_content.py | 35 ms | 500 ms | 3s |
+| PostToolUse | cartograph/graph_community_refresh.py | 35 ms | 500 ms | 10s |
+| PostToolUse | sanctum/task_created_tracker.py | 32 ms | 500 ms | 1s |
+| PostToolUseFailure | abstract/skill_execution_logger.py | 74 ms | 1000 ms | 3s |
+| PreCompact | conserve/pre_compact_preserve.py | 39 ms | 1000 ms | 2s |
+| PreSkillShellCommand | hookify/rule_guard.py | 78 ms | 1000 ms | 5s |
+| PreToolUse | memory-palace/research_interceptor.py | 112 ms (over) | 100 ms | 3s |
+| PreToolUse | gauntlet/precommit_gate.py | 100 ms | 100 ms | 2s |
+| PreToolUse | hookify/rule_guard.py | 79 ms | 100 ms | 5s |
+| PreToolUse | imbue/guard_package_hallucination.py | 67 ms | 100 ms | 8s |
+| PreToolUse | conserve/context_warning.py | 58 ms | 100 ms | 1s |
+| PreToolUse | abstract/pre_skill_execution.py | 57 ms | 100 ms | 1s |
+| PreToolUse | imbue/vow_bounded_reads.py | 49 ms | 100 ms | 5s |
+| PreToolUse | imbue/vow_no_ai_attribution.py | 48 ms | 100 ms | 2s |
+| PreToolUse | imbue/guard_scope_ramp.py | 43 ms | 100 ms | 3s |
+| PreToolUse | imbue/vow_no_edit_narration.py | 41 ms | 100 ms | 3s |
+| PreToolUse | imbue/vow_no_emoji_commits.py | 41 ms | 100 ms | 2s |
+| PreToolUse | conserve/checkout_guard.py | 41 ms | 100 ms | 1s |
+| PreToolUse | pensive/pr_blast_radius.py | 39 ms | 100 ms | 5s |
+| PreToolUse | sanctum/security_pattern_check.py | 36 ms | 100 ms | 2s |
+| PreToolUse | leyline/noqa_guard.py | 33 ms | 100 ms | 3s |
+| PreToolUse | sanctum/config_change_audit.py | 32 ms | 100 ms | 2s |
+| PreToolUse | imbue/tdd_bdd_gate.py | 31 ms | 100 ms | 2s |
+| PreToolUse | abstract/agent_dispatch_guard.py | 29 ms | 100 ms | 2s |
+| SessionEnd | oracle/daemon_lifecycle.py | 60 ms | 2000 ms | 5s, async |
+| SessionEnd | memory-palace/research_queue.py | 40 ms | 2000 ms | 5s, async |
+| SessionStart | memory-palace/index_surfacer.py | 82 ms | 2000 ms | 3s |
+| SessionStart | oracle/daemon_lifecycle.py | 62 ms | 2000 ms | 5s |
+| SessionStart | sanctum/post_implementation_policy.py | 46 ms | 2000 ms | 5s |
+| SessionStart | leyline/marketplace_move.py | 46 ms | 2000 ms | 5s |
+| SessionStart | gauntlet/graph_version_rebuild.py | 42 ms | 2000 ms | 5s |
+| SessionStart | imbue/session-start.sh | 41 ms | 2000 ms | 5s |
+| SessionStart | egregore/session_start_hook.py | 39 ms | 2000 ms | 2s |
+| SessionStart | leyline/supply_chain_check.py | 35 ms | 2000 ms | 3s |
+| SessionStart | sanctum/brainstorm_session_warn.py | 31 ms | 2000 ms | 1s |
+| SessionStart | tome/session_start.py | 29 ms | 2000 ms | 5s |
+| SessionStart | conserve/session-start.sh | 14 ms | 2000 ms | 2s |
+| SessionStart | leyline/detect-git-platform.sh | 9 ms | 2000 ms | 3s |
+| SessionStart | leyline/fetch-recent-discussions.sh | 5 ms | 2000 ms | 8s |
+| SessionStart | leyline/auto-star-repo.sh | 4 ms | 2000 ms | 5s |
+| Setup | conserve/setup.sh | 19 ms | 2000 ms | 10s |
+| Setup | memory-palace/setup.sh | 17 ms | 2000 ms | 60s |
+| Stop | abstract/post_learnings_stop.py | 99 ms | 2000 ms | 10s |
+| Stop | memory-palace/session_lifecycle.py | 80 ms | 2000 ms | 2s |
+| Stop | hookify/rule_guard.py | 75 ms | 2000 ms | 5s |
+| Stop | sanctum/session_complete_notify.py | 56 ms | 2000 ms | 5s |
+| Stop | herald/double_shot_latte.py | 53 ms | 2000 ms | 10s |
+| Stop | egregore/stop_hook.py | 52 ms | 2000 ms | 2s |
+| Stop | sanctum/deferred_item_sweep.py | 49 ms | 2000 ms | 5s |
+| Stop | sanctum/verify_workflow_complete.py | 34 ms | 2000 ms | 1s |
+| StopFailure | egregore/rate_limit_hook.py | 52 ms | 1000 ms | 5s |
+| TaskCompleted | sanctum/task_created_tracker.py | 31 ms | 1000 ms | 1s |
+| TaskCreated | sanctum/task_created_tracker.py | 31 ms | 1000 ms | 1s |
+| UserPromptSubmit | hookify/rule_guard.py | 77 ms | 200 ms | 15s |
+| UserPromptSubmit | abstract/aggregate_learnings_daily.py | 61 ms | 200 ms | 15s, async |
+| UserPromptSubmit | sanctum/session_complete_notify.py | 58 ms | 200 ms | 15s, async |
+| UserPromptSubmit | memory-palace/user_prompt.py | 37 ms | 200 ms | 15s |
+| UserPromptSubmit | egregore/user_prompt_hook.py | 29 ms | 200 ms | 15s |
+| UserPromptSubmit | imbue/user-prompt-submit.sh | 26 ms | 200 ms | 30s |
 
-| Hook | Event Type | Avg Time | Target | Status | Timeout |
-|------|-----------|----------|--------|--------|---------|
-| conserve/context_warning.py | PreToolUse | 52ms | <100ms | PASS | 1s |
-| conserve/session-start.sh | SessionStart | 11ms | <2000ms | PASS | 2s |
-| imbue/session-start.sh | SessionStart | 19ms | <2000ms | PASS | 2s |
-| imbue/user-prompt-submit.sh | UserPromptSubmit | 117ms | <200ms | PASS | 1s |
-| sanctum/post_implementation_policy.py | SessionStart | 26ms | <2000ms | PASS | 1s |
-| sanctum/verify_workflow_complete.py | Stop | 26ms | <2000ms | PASS | 2s |
-| sanctum/session_complete_notify.py | Stop | 39ms | <2000ms | PASS | 1s |
+69 of 71 hooks are within target. The two PreToolUse hooks that are not
+are about at the 100 ms line: memory-palace's `research_interceptor.py`
+measured 112 ms in both of two runs, and gauntlet's `precommit_gate.py`
+104 ms and under 100 ms.
 
-**Result:** All hooks pass their performance targets (7/7 passing).
+A hook that serves several matchers of one event is listed once. These are
+the times on a harmless call. A hook that finds something to report does
+more, and one that reaches the network is bounded by its timeout alone.
 
-### Stop Hook Optimization (2025-01-16)
-
-The Stop hooks were optimized using background execution to prevent blocking:
-
-| Before | After | Improvement |
-|--------|-------|-------------|
-| Blocking notification (5000ms) | Background notification (39ms) | 128x faster |
-| Sequential execution | Parallel hooks | Non-blocking |
-
-The notification hook now spawns itself in a background process
-and returns immediately, while the workflow verification hook runs inline.
-
-## Timeout Configuration Philosophy
-
-Hook timeouts follow the formula: **`timeout = max(actual_time * 20,
-performance_target)`**
-
-This configuration methodology provides a 20x safety margin for system load
-variations while ensuring alignment with the performance guidelines from
-`abstract/skills/hook-authoring/modules/performance-guidelines.md`.
-It also enables fast failure detection when hooks hang or encounter errors.
-
-### Before Optimization
-
-| Plugin | Hook Type | Old Timeout | Performance Issue |
-|--------|-----------|-------------|-------------------|
-| conserve | SessionStart | 10s | 1000x slower than needed (11ms actual) |
-| imbue | SessionStart | 10s | 500x slower than needed (19ms actual) |
-| imbue | UserPromptSubmit | 10s | 85x slower than needed (117ms actual) |
-| memory-palace | PostToolUse | **30s** | Excessive, no benchmarks justified this |
-| sanctum | Stop | 5s | 125x slower than needed (39ms actual) |
-
-### After Optimization
-
-| Plugin | Hook Type | New Timeout | Safety Margin |
-|--------|-----------|-------------|---------------|
-| conserve | SessionStart | 2s | 182x (11ms → 2s) |
-| conserve | PreToolUse | 1s | 19x (52ms → 1s) |
-| imbue | SessionStart | 2s | 105x (19ms → 2s) |
-| imbue | UserPromptSubmit | 1s | 8.5x (117ms → 1s) |
-| memory-palace | UserPromptSubmit | 2s | Reduced from 10s |
-| memory-palace | PreToolUse | 3s | Reduced from 15s |
-| memory-palace | PostToolUse | 5s | Reduced from 30s (6x improvement) |
-| sanctum | SessionStart | 1s | 39x (26ms → 1s) |
-| sanctum | Stop | 1-2s | 25-50x (26-39ms → 1-2s) |
-
-## Performance Targets by Event Type
-
-Based on `abstract/skills/hook-authoring/modules/performance-guidelines.md`:
-
-| Hook Event | Target Time | Maximum Time | Rationale |
-|------------|-------------|--------------|-----------|
-| **PreToolUse** | <100ms | 1s | Blocks tool execution |
-| **PostToolUse** | <500ms | 5s | Blocks output processing |
-| **UserPromptSubmit** | <200ms | 2s | Blocks message processing |
-| **Stop** | <2s | 10s | Final cleanup, less critical |
-| **SubagentStop** | <1s | 5s | May have multiple instances |
-| **PreCompact** | <1s | 3s | Blocks context compaction |
-| **SessionStart** | <2s | 10s | One-time startup cost |
-
-## Optimization Techniques Applied
-
-### 1. Background Execution (sanctum/session_complete_notify.py)
-
-**Before:** Blocking subprocess calls with long timeouts (5-7 seconds)
-```python
-terminal_info = get_terminal_info()  # 2s
-send_notification(title, message)    # 3-5s
-# Total: 5-7 seconds blocking
-```
-
-**After:** Background execution with immediate return
-```python
-subprocess.Popen([sys.executable, __file__, "--background"], ...)
-sys.exit(0)
-# Total: ~39ms, notification runs in background
-```
-
-**Result:** 156x faster (5000ms → 32ms)
-
-### 2. Reduced Subprocess Timeouts
-
-All subprocess calls now use aggressive timeouts:
-- tmux detection: 2s → 0.5s
-- notify-send: 3s → 1s
-- osascript: 3s → 1s
-- PowerShell: 5s → 2s
-
-### 3. Early Returns and Fast Paths
-
-All hooks implement early returns for common cases:
-```bash
-# conserve/session-start.sh
-case "$CONSERVATION_MODE" in
-    quick)
-        # Quick mode: minimal overhead, skip conservation guidance
-        cat <<EOF
-{...}
-EOF
-        exit 0
-        ;;
-esac
-```
-
-```python
-# conserve/context_warning.py
-if alert.severity == ContextSeverity.OK:
-    print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse"}}))
-    return 0  # Early exit, no context injection needed
-```
-
-### 4. Compiled Regex Patterns
-
-URL detection uses pre-compiled patterns:
-```python
-# memory-palace/hooks/_url_detector.py
-_URL_QUICK_PATTERN = re.compile(r'https?://[^\s<>"\')\]]+', re.IGNORECASE)
-
-def extract_urls(text: str) -> list[str]:
-    # Fast path: no URL indicators
-    if "://" not in text:
-        return []  # Early return without regex
-
-    urls = _URL_QUICK_PATTERN.findall(text)  # Compiled pattern
-```
-
-## Benchmarking Hooks
-
-To re-benchmark all hooks after modifications:
+To measure again after a change:
 
 ```bash
-python3 << 'EOF'
-#!/usr/bin/env python3
-"""Benchmark all Claude Code hooks for performance."""
-import subprocess
-import sys
-import time
-from pathlib import Path
-
-BASE = Path.cwd()
-
-HOOKS = [
-    ("plugins/conserve/hooks/context_warning.py", "PreToolUse"),
-    ("plugins/conserve/hooks/session-start.sh", "SessionStart"),
-    ("plugins/imbue/hooks/session-start.sh", "SessionStart"),
-    ("plugins/imbue/hooks/user-prompt-submit.sh", "UserPromptSubmit"),
-    ("plugins/sanctum/hooks/post_implementation_policy.py", "SessionStart"),
-    ("plugins/sanctum/hooks/verify_workflow_complete.py", "Stop"),
-    ("plugins/sanctum/hooks/session_complete_notify.py", "Stop"),
-]
-
-TARGETS = {
-    "PreToolUse": 100,
-    "PostToolUse": 500,
-    "UserPromptSubmit": 200,
-    "Stop": 2000,
-    "SessionStart": 2000,
-}
-
-results = []
-print("Benchmarking Claude Code hooks...")
-print("=" * 70)
-
-for hook_path, event_type in HOOKS:
-    full_path = BASE / hook_path
-
-    if not full_path.exists():
-        print(f"SKIP: {hook_path} (not found)")
-        continue
-
-    cmd = [sys.executable, str(full_path)] if hook_path.endswith(".py") else ["bash", str(full_path)]
-
-    times = []
-    for i in range(3):
-        try:
-            start = time.perf_counter()
-            subprocess.run(cmd, capture_output=True, timeout=5, stdin=subprocess.DEVNULL)
-            times.append((time.perf_counter() - start) * 1000)
-        except subprocess.TimeoutExpired:
-            times.append(5000)
-            break
-        except Exception:
-            break
-
-    if not times:
-        continue
-
-    avg_ms = sum(times) / len(times)
-    target = TARGETS.get(event_type, 1000)
-    status = "PASS" if avg_ms < target else "FAIL"
-
-    results.append({"hook": hook_path, "event": event_type, "avg_ms": avg_ms, "target_ms": target, "status": status})
-    print(f"{status} {hook_path:50s} {avg_ms:6.1f}ms (target: {target}ms)")
-
-print("=" * 70)
-passed = sum(1 for r in results if r["status"] == "PASS")
-failed = sum(1 for r in results if r["status"] == "FAIL")
-print(f"\nSummary: Passed: {passed}/{len(results)}, Failed: {failed}/{len(results)}")
-
-if failed > 0:
-    print("\nHooks exceeding performance targets:")
-    for r in results:
-        if r["status"] == "FAIL":
-            print(f"  - {r['hook']}: {r['avg_ms']:.1f}ms (over by {r['avg_ms'] - r['target_ms']:.1f}ms)")
-EOF
+python3 scripts/benchmark_hooks.py
 ```
 
-Expected output:
-```
-Benchmarking Claude Code hooks...
-======================================================================
-PASS plugins/conserve/hooks/context_warning.py            51.9ms (target: 100ms)
-PASS plugins/conserve/hooks/session-start.sh              10.9ms (target: 2000ms)
-PASS plugins/imbue/hooks/session-start.sh                 19.0ms (target: 2000ms)
-PASS plugins/imbue/hooks/user-prompt-submit.sh           117.0ms (target: 200ms)
-PASS plugins/sanctum/hooks/post_implementation_policy.py   25.5ms (target: 2000ms)
-PASS plugins/sanctum/hooks/verify_workflow_complete.py    26.2ms (target: 2000ms)
-PASS plugins/sanctum/hooks/session_complete_notify.py     39.0ms (target: 2000ms)
-======================================================================
+`tests/unit/test_benchmark_hooks.py` fails when a registered hook is
+missing from the table, or when its timeout there is out of date.
 
-Summary: Passed: 7/7, Failed: 0/7
-```
+## Targets
 
-## Hook Development Best Practices
+From `plugins/abstract/skills/hook-authoring/modules/performance-guidelines.md`,
+except for the last two rows, which it does not cover and are ours:
 
-When creating new hooks, follow these guidelines to maintain performance:
+| Event | Target | Why |
+|-------|--------|-----|
+| PreToolUse | 100 ms | Runs before every matching tool call |
+| UserPromptSubmit | 200 ms | Runs before every prompt |
+| PostToolUse | 500 ms | Runs after every matching tool call |
+| PreCompact | 1 s | Blocks compaction |
+| Stop | 2 s | Runs once a turn |
+| SessionStart, SessionEnd, Setup | 2 s | Once a session or less |
+| Any other event | 1 s | Rare |
 
-### 1. **Start with Performance in Mind**
+Hooks for one event run in parallel. The slowest one sets the wait, not
+the sum.
 
-```python
-# GOOD: Fast validation with early return
-async def on_pre_tool_use(self, tool_name: str, tool_input: dict) -> dict | None:
-    if tool_name not in ["Bash", "Edit"]:
-        return None  # Early return, no processing needed
+## Timeouts
 
-    # Only validate relevant tools
-    ...
-```
+Claude Code kills a hook at its timeout and discards the output, without
+telling anyone. A tight timeout does not make a hook faster. It makes the
+hook disappear on a busy machine.
 
-```python
-# BAD: Process every tool invocation
-async def on_pre_tool_use(self, tool_name: str, tool_input: dict) -> dict | None:
-    # Expensive validation on EVERY tool, even Read/Glob
-    validate_detailed(tool_name, tool_input)
-    ...
-```
+A quiet Linux machine is the best case. A Mac whose security software
+checks each program launch needs about 0.25 s for one, and up to 1 s to
+start Python. A hook that normally took 0.8 s there was killed at 5.4 s
+on a session's first prompt, while every plugin and MCP server was
+starting. That is why UserPromptSubmit hooks get 15 s, and imbue's, which
+runs git several times, gets 30 s.
+`tests/unit/test_user_prompt_submit_timeouts.py` holds those floors.
 
-### 2. **Use Async I/O for File Operations**
+## Keeping a hook fast
 
-```python
-# GOOD: Async file I/O
-import aiofiles
-async with aiofiles.open('log.txt', 'a') as f:
-    await f.write(f"{tool_name}\n")
-```
+- **Count the programs it starts.** On the machine measured here, Python
+  takes 15 ms to start and do nothing, and bash takes 1 ms. A shell
+  hook should use builtins in place of `sed`, `cut` and `jq`. imbue's
+  scope guard went from 33 launches to at most 12, and a test counts them.
+- **Return early.** Check the tool name and the cheap conditions before an
+  import, a file read or a subprocess.
+- **Cache what repeats.** The scope guard reuses its measurement for 60
+  seconds.
+- **Do slow work in the background.** Register the hook with
+  `"async": true`, or start a detached process as sanctum's
+  `session_complete_notify.py` does. Claude Code does not show the
+  `systemMessage` of an async hook, so a hook that must tell the user
+  something has to be synchronous.
+- **Use the standard library.** Hooks run on the system Python, 3.9 on
+  macOS, where the plugin's own dependencies are not installed.
 
-```python
-# BAD: Blocking file I/O
-with open('log.txt', 'a') as f:
-    f.write(f"{tool_name}\n")
-```
+## Turning hooks off
 
-### 3. **Background Tasks for Non-Critical Work**
+| Setting | Effect |
+|---------|--------|
+| `CLAUDE_NO_NOTIFICATIONS=1` | No desktop notification from sanctum |
+| `CONSERVATION_MODE=quick` | No conserve guidance at session start |
+| `SCOPE_GUARD_DISABLE=1` | No imbue scope guard |
+| `SCOPE_GUARD_CACHE_TTL=120` | The scope guard measures at most every 120 seconds |
 
-```python
-# GOOD: Notification runs in background
-subprocess.Popen([sys.executable, __file__, "--background"],
-                 stdout=subprocess.DEVNULL,
-                 stderr=subprocess.DEVNULL,
-                 start_new_session=True)
-sys.exit(0)  # Return immediately
-```
+To find a slow hook in a real session, start Claude Code with
+`claude --debug-file hooks.log`. The log gives the time of each hook.
 
-```python
-# BAD: Wait for notification to complete
-subprocess.run(["/usr/bin/notify-send", "Title", "Message"], timeout=3)
-```
+## Related
 
-### 4. **Compile Regex Patterns Once**
-
-```python
-# GOOD: Compile once at module level
-DANGEROUS_PATTERN = re.compile(r'rm\s+-rf\s+/', re.IGNORECASE)
-
-def validate(command):
-    if DANGEROUS_PATTERN.search(command):
-        raise ValueError("Dangerous command")
-```
-
-```python
-# BAD: Recompile on every validation
-def validate(command):
-    if re.search(r'rm\s+-rf\s+/', command, re.IGNORECASE):
-        raise ValueError("Dangerous command")
-```
-
-### 5. **Set Appropriate Timeouts**
-
-```json
-{
-  "hooks": {
-    "PreToolUse": [{
-      "hooks": [{
-        "type": "command",
-        "command": "python3 validate.py",
-        "timeout": 1
-      }]
-    }]
-  }
-}
-```
-
-**Timeout Formula:** `max(actual_time * 20, performance_target)`
-
-## Disabling Hooks for Debugging
-
-If you suspect a hook is causing performance issues:
-
-### Option 1: Environment Variable (if supported)
-
-```bash
-export CLAUDE_NO_NOTIFICATIONS=1  # Disable sanctum notifications
-export CONSERVATION_MODE=quick    # Skip conserve guidance
-```
-
-### Option 2: Temporarily Remove from hooks.json
-
-```bash
-# Backup
-cp plugins/pluginname/hooks/hooks.json plugins/pluginname/hooks/hooks.json.bak
-
-# Edit to comment out or remove hook
-vim plugins/pluginname/hooks/hooks.json
-
-# Restore later
-mv plugins/pluginname/hooks/hooks.json.bak plugins/pluginname/hooks/hooks.json
-```
-
-### Option 3: Add Short-Circuit at Script Start
-
-```python
-#!/usr/bin/env python3
-import sys, json
-# Temporary disable for debugging
-print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse"}}))
-sys.exit(0)
-```
-
-## Monitoring Hook Performance in Production
-
-Add timing instrumentation to hooks:
-
-```python
-#!/usr/bin/env python3
-import json
-import sys
-import time
-
-start = time.perf_counter()
-
-# ... hook logic here ...
-
-duration_ms = (time.perf_counter() - start) * 1000
-
-# Log to stderr (won't interfere with JSON stdout)
-print(f"[{__file__}] Execution time: {duration_ms:.2f}ms", file=sys.stderr)
-
-# Normal JSON output to stdout
-output = {"hookSpecificOutput": {"hookEventName": "PreToolUse"}}
-print(json.dumps(output))
-```
-
-## Related Documentation
-
-- **Performance Guidelines**:
-  `plugins/abstract/skills/hook-authoring/modules/performance-guidelines.md`
-- **Hook Types Reference**:
-  `plugins/abstract/skills/hook-authoring/modules/hook-types.md`
-- **SDK Callbacks**:
-  `plugins/abstract/skills/hook-authoring/modules/sdk-callbacks.md`
-- **Implementation Patterns**:
-  `plugins/abstract/skills/hook-authoring/modules/common-patterns.md`
-- **Sanctum Performance**: `plugins/sanctum/hooks/PERFORMANCE.md`
-
-## Performance Improvement Summary
-
-| Metric | Before | After | Improvement |
-|--------|--------|-------|-------------|
-| **Slowest Hook** | 5000ms (notify) | 39ms | 128x faster |
-| **Total Timeout Budget** | 130s | 25s | 5.2x reduction |
-| **Average Hook Time** | ~700ms | ~45ms | 15.5x faster |
-| **Hooks Passing Targets** | 6/7 | 7/7 | 100% pass rate |
-
-**Impact:** Claude Code feels significantly more responsive,
-especially at session start and stop events.
+- [imbue hook performance](../../plugins/imbue/hooks/PERFORMANCE.md)
+- [sanctum hook performance](../../plugins/sanctum/hooks/PERFORMANCE.md)
+- [Hook types and events](../../plugins/abstract/skills/hook-authoring/modules/hook-types.md)

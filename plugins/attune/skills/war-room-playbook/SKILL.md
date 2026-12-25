@@ -2,7 +2,7 @@
 name: war-room-playbook
 description: Convenes a multi-LLM expert panel to pressure-test hard-to-reverse decisions. Use when reversibility score is low and adversarial review is warranted.
 alwaysApply: false
-# Custom metadata (not used by Claude for matching):
+# Custom metadata (not used by the agent for matching):
 category: strategic-planning
 tags: [deliberation, multi-llm, strategy, decision-making, council, reversibility]
 complexity: advanced
@@ -76,21 +76,32 @@ See `modules/reversibility-assessment.md` for full scoring guide.
 
 | Role | Model | Purpose |
 |------|-------|---------|
-| Supreme Commander | Claude Opus | Final synthesis, escalation decisions |
-| Chief Strategist | Claude Sonnet | Approach generation, trade-off analysis |
+| Supreme Commander | Host session (default Claude Opus) | Final synthesis, escalation decisions |
+| Chief Strategist | Host session (default Claude Sonnet) | Approach generation, trade-off analysis |
 | Red Team | Gemini Flash | Adversarial challenge, failure modes |
 
 ### Full Council (Escalated)
 
 | Role | Model | Purpose |
 |------|-------|---------|
-| Supreme Commander | Claude Opus | Final synthesis |
-| Chief Strategist | Claude Sonnet | Approach generation |
+| Supreme Commander | Host session (default Claude Opus) | Final synthesis |
+| Chief Strategist | Host session (default Claude Sonnet) | Approach generation |
 | Intelligence Officer | Gemini 3.1 Pro (preview) | Large context analysis (1M) |
 | Field Tactician | GLM-5.3 | Implementation feasibility |
 | Scout | Qwen `coder-model` | Quick data gathering |
 | Red Team Commander | Gemini 3.8 Flash | Adversarial challenge |
 | Logistics Officer | Qwen `coder-model` | Resource estimation |
+
+The two native seats are answered by whatever session runs the War
+Room, in any coding agent, and `WAR_ROOM_NATIVE_MODEL` records which
+model that was. The config ids default to Claude Opus and Sonnet, the
+defaults for a Claude Code session.
+
+When an external seat's model is unavailable, the fallback is Claude
+Haiku through the `claude` CLI, unless `WAR_ROOM_FALLBACK_CMD` names
+another model CLI. The prompt is appended as its last argument, as in
+`llm -m gpt-4o-mini` or `ollama run llama3.2`, and
+`WAR_ROOM_FALLBACK_MODEL` names that model for the audit record.
 
 ## Deliberation Protocol
 
@@ -168,16 +179,16 @@ panel.
 
 What does change is the fallback. `conjure:delegation-core` now returns
 a `fallback_reason` instead of raising when no provider answers or when
-an operator has declined delegation, and Claude answering every seat is
-the wrong way to spend that result.
+an operator has declined delegation, and the host model answering every
+seat is the wrong way to spend that result.
 
 **A panel that could not reach external models is not a panel.** When
 delegation is off or the chain is exhausted:
 
 1. Say so before deliberating, naming the reason and the providers tried.
-2. Do not fill the empty seats with Claude and present the output as a
-   multi-model panel. Seven roles played by one model produce agreement
-   that looks like consensus and is not.
+2. Do not fill the empty seats with the host model and present the
+   output as a multi-model panel. Seven roles played by one model
+   produce agreement that looks like consensus and is not.
 3. Offer the choice: run a single-model review labeled as one, or stop
    until a provider is available.
 

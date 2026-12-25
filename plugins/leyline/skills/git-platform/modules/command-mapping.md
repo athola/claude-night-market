@@ -254,8 +254,8 @@ mutation($discussionId: ID!, $body: String!) {
 #### List Recent Discussions by Category
 
 Bounded query for listing recent discussions.
-The `fetch-recent-discussions.sh` SessionStart hook uses `first: 5` for
-token budget compliance.
+The `fetch-recent-discussions.sh` SessionStart hook (a Claude Code
+extra) uses `first: 5` for token budget compliance.
 Adjust the limit as needed for other use cases:
 
 ```bash

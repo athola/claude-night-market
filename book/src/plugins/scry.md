@@ -13,7 +13,7 @@ Use it to build tutorials, demos, and README assets.
 ## Installation
 
 ```bash
-/plugin install scry@claude-night-market
+/plugin install scry@night-market-flow
 ```
 
 ## Skills

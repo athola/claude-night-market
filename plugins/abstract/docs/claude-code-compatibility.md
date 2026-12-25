@@ -1,6 +1,6 @@
 # Claude Code Compatibility
 
-This document tracks compatibility between the claude-night-market plugin ecosystem and Claude Code versions.
+This document tracks compatibility between the Night Market Flow plugin ecosystem and Claude Code versions.
 
 ## Quick Navigation
 
@@ -71,7 +71,7 @@ This document tracks compatibility between the claude-night-market plugin ecosys
 
 ### LSP Integration (2.0.74+)
 
-⚠️ **EXPERIMENTAL** - LSP support has known stability issues ([Issue #72](https://github.com/athola/claude-night-market/issues/72))
+⚠️ **EXPERIMENTAL** - LSP support has known stability issues ([Issue #72](https://github.com/athola/night-market-flow/issues/72))
 
 **Current Recommendation**: Use Grep (ripgrep) as primary method, test LSP experimentally
 

@@ -7,7 +7,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "attune-dev"
-version = "1.11.0"
+version = "2.0.0"
 description = "Development tools for the attune Claude Code plugin - project initialization and workflow automation"
 authors = [
     {name = "Alex Thola", email = "alexthola@gmail.com"}
@@ -17,7 +17,7 @@ maintainers = [
 ]
 license = {text = "MIT"}
 readme = "README.md"
-repository = "https://github.com/athola/claude-night-market"
+repository = "https://github.com/athola/night-market-flow"
 requires-python = ">=3.9"
 dependencies = [
     "pyyaml>=6.0.3",

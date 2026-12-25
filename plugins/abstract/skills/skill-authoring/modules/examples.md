@@ -97,7 +97,7 @@ What to copy:
 1. **Negative space**. The skill is mostly about what
    completion claims to refuse. The positive content (what
    counts as evidence) takes less room than the refusals. This
-   matches how Claude actually fails. It rarely fails to do
+   matches how the agent actually fails. It rarely fails to do
    work. It fails to verify the work it did.
 
 2. **Explicit acceptance criteria template**. The skill

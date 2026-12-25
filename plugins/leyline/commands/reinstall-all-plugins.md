@@ -7,6 +7,9 @@ disable-model-invocation: true
 
 # Reinstall All Plugins
 
+This command is a Claude Code extra: it drives Claude Code's plugin
+manager and has no meaning under other agents.
+
 Utility command that detects installed plugins and reinstalls them. Use when plugins have cache corruption, version mismatches, or stale hook paths.
 
 ## Excluded Plugins
@@ -53,9 +56,12 @@ The script will:
 1. Read `~/.claude/plugins/installed_plugins_v2.json`, or
    `installed_plugins.json` when only the v1 file exists
 2. Categorize plugins (reinstallable vs excluded)
-3. Uninstall each reinstallable plugin
-4. Reinstall each plugin
+3. Uninstall each reinstallable plugin, and keep its saved data
+4. Reinstall each plugin with the options it had
 5. Report success/failure summary
+
+Secret options are not carried over, because Claude Code does not write
+them to its settings. Enter those again.
 
 ## After Reinstall
 

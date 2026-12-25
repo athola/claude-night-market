@@ -42,9 +42,9 @@ For each issue, generate tasks following `superpowers:writing-plans` structure:
 - [ ] Write integration tests
 ```
 
-## Initialize TodoWrite
+## Initialize the Task List
 
-Create todos for all tasks across all issues:
+Create tasks in your task list for all tasks across all issues:
 
 ```
 - [ ] Issue #42 - Task 1: Create auth middleware

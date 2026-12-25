@@ -41,7 +41,8 @@ description:
   required: ["WHAT it does", "WHEN to use it"]
 ```
 
-**Official Frontmatter Fields** (per Claude Code docs):
+**Official Frontmatter Fields** (per the Claude Code docs; other agents may
+read a subset):
 
 | Field | Type | Validation |
 |-------|------|------------|
@@ -51,7 +52,7 @@ description:
 | `user-invocable` | boolean | `true` or `false` |
 | `allowed-tools` | string | Comma-separated tool names |
 | `model` | string | Valid model name |
-| `effort` | string | `low`, `medium`, `high`, `xhigh` (Opus 4.7), `max` (Opus 4.7) |
+| `effort` | string | `low`, `medium`, `high`, `xhigh` or `max` (support varies by model) |
 | `context` | string | Only `fork` supported |
 | `agent` | string | Subagent type (with `context: fork`) |
 | `argument-hint` | string | Shown in autocomplete |

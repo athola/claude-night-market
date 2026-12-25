@@ -1,7 +1,7 @@
 [project]
 name = "phantom"
-version = "1.11.0"
-description = "Computer use toolkit for Claude - screenshot capture, mouse/keyboard control, and agent loop"
+version = "2.0.0"
+description = "Computer use toolkit for any vision model - screenshot capture, mouse/keyboard control, and agent loop"
 requires-python = ">=3.9"
 license = { text = "MIT" }
 authors = [{ name = "Alex Thola", email = "alex@thola.dev" }]
@@ -41,6 +41,12 @@ ignore = ["UP017", "UP007"]
 python_version = "3.9"
 warn_return_any = true
 warn_unused_configs = true
+
+# anthropic 2.25 uses a match statement here, which does not parse for the
+# 3.9 target. Python 3.9 installs resolve to 0.125, which has no such file.
+[[tool.mypy.overrides]]
+module = "anthropic.lib._resumption"
+follow_imports = "skip"
 
 [[tool.mypy.overrides]]
 module = ["_pytest.*", "pytest.*"]

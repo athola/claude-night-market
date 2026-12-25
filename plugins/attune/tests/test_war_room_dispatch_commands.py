@@ -55,7 +55,7 @@ def test_checkout_layout_finds_the_sibling(tmp_path: Path) -> None:
 
 def test_install_layout_finds_the_newest_version(tmp_path: Path) -> None:
     """Given cache/<market>/<name>/<version>/, CONJURE is the newest."""
-    market = tmp_path / "cache" / "claude-night-market"
+    market = tmp_path / "cache" / "night-market-flow"
     (market / "attune" / "1.11.0").mkdir(parents=True)
     for version in ("1.9.2", "1.10.6", "1.11.0"):
         (market / "conjure" / version).mkdir(parents=True)

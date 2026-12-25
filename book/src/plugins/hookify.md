@@ -12,7 +12,7 @@ or customized per project.
 ## Installation
 
 ```bash
-/plugin install hookify@claude-night-market
+/plugin install hookify@night-market-flow
 ```
 
 ## Skills

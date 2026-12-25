@@ -2,7 +2,7 @@
 
 **Date**: 2026-06-18
 **Status**: Accepted
-**Deciders**: Claude Night Market maintainers
+**Deciders**: Night Market Flow maintainers
 **Source**: Issue #572, Discussion #448 (deferred patterns)
 **Supersedes**: ADR-0012, ADR-0013
 

@@ -85,8 +85,8 @@ No conversion needed.
 **Document URLs** (PDF, DOCX, PPTX, XLSX):
 Apply the `leyline:document-conversion` protocol.
 This tries the markitdown MCP tool first for high-quality
-markdown, then falls back to native Claude Code tools
-(Read for PDFs, etc.), then informs the user if the
+markdown, then falls back to the agent's native tools
+(a file read for PDFs, etc.), then informs the user if the
 format is unsupported without markitdown.
 
 **Local files** (user shares a file path):

@@ -7,8 +7,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "herald-dev"
-version = "1.11.0"
-description = "Standalone notification system for Claude Code plugins"
+version = "2.0.0"
+description = "Standalone notification system for agent workflows and CI"
 authors = [
     {name = "Alex Thola", email = "alexthola@gmail.com"}
 ]

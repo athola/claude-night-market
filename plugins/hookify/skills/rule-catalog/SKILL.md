@@ -71,6 +71,7 @@ python3 plugins/hookify/scripts/install_rule.py --all
 | Rule | Action | Default | Description |
 |------|--------|---------|-------------|
 | `require-security-review` | warn | enabled | Require review for auth code |
+| `block-root-home-delete` | block | enabled | Block `rm -r` on the root or home directory |
 | `destructive-command-guard` | warn | enabled | Warn on destructive commands targeting prod-shaped paths |
 
 ### workflow/ - Workflow Enforcement
@@ -148,6 +149,7 @@ skills/rule-catalog/
     │   └── warn-print-statements.md
     ├── security/
     │   ├── require-security-review.md
+    │   ├── block-root-home-delete.md
     │   └── destructive-command-guard.md
     ├── workflow/
     │   ├── enforce-scope-guard.md

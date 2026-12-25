@@ -1,6 +1,6 @@
 ---
 id: formal-verification
-title: LLM-Scaled Formal Verification and What Night Market Can Take From It
+title: LLM-Scaled Formal Verification and What Night Market Flow Can Take From It
 maturity: seedling
 importance_score: 45
 routing_type: reference
@@ -27,7 +27,7 @@ related_artifacts:
   - plugins/conserve/commands/unbloat.md
 ---
 
-# LLM-Scaled Formal Verification and What Night Market Can Take From It
+# LLM-Scaled Formal Verification and What Night Market Flow Can Take From It
 
 **Verdict: adopt no prover, symbolic executor or verification service.
 One idea transfers, and it needs no new dependency: a differential

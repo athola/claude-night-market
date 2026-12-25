@@ -1,7 +1,7 @@
 # Inclusive Defaults Policy
 
 **Status:** project policy as of 1.9.3
-**Audit:** [#445](https://github.com/athola/claude-night-market/issues/445)
+**Audit:** [#445](https://github.com/athola/night-market-flow/issues/445)
 
 ## The principle
 
@@ -223,7 +223,7 @@ all 23 plugins on the `inclusive-default-1.9.3` branch
 
 ## References
 
-- [Audit checklist (#445)](https://github.com/athola/claude-night-market/issues/445)
+- [Audit checklist (#445)](https://github.com/athola/night-market-flow/issues/445)
 - 1.9.2 CHANGELOG: first wave of inclusive flips
   (`--no-insights`, `--no-agent-teams`, etc.)
 - 1.9.3 CHANGELOG: `safe-defaults` bundle and policy

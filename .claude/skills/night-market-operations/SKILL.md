@@ -3,9 +3,9 @@ name: night-market-operations
 description: "Run and ship this repo: make targets, artifacts, release runbook. Use when testing, linting, or releasing. Do not use for setup; use night-market-build-and-env."
 ---
 
-# Night Market Operations
+# Night Market Flow Operations
 
-This skill is the runbook for operating the claude-night-market repo:
+This skill is the runbook for operating the night-market-flow repo:
 what each make target actually executes, where artifacts land, and the
 exact sequence that ships a release. Every command below was verified
 against the Makefile, scripts/, and .github/workflows/ on 2026-07-02

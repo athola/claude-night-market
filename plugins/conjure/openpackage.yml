@@ -1,6 +1,6 @@
 name: conjure
-version: 1.11.0
-description: Intelligent delegation framework for routing tasks to external LLM services while retaining strategic oversight
+version: 2.0.0
+description: Intelligent delegation framework for routing tasks from any coding agent to external LLM services while retaining strategic oversight
 keywords:
 - delegation
 - llm
@@ -17,7 +17,7 @@ author:
 license: MIT
 dependencies:
   leyline:
-    source: gh@athola/claude-night-market
+    source: gh@athola/night-market-flow
     path: plugins/leyline
     skills:
     - service-registry

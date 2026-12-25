@@ -52,7 +52,7 @@ The full prose rule set is in `Skill(scribe:slop-detector)`.
 
 ### When a hook enforces Contract A
 
-In claude-night-market, the project hook
+In Night Market Flow, the project hook
 `.claude/hooks/slop_scan_before_post.py` blocks a `gh` post to an
 issue, a pull request, a review, a release or a Discussion when its
 body carries a marker from the table above or a tier-1 word. Other

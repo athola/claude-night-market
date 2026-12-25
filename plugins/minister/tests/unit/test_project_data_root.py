@@ -49,7 +49,7 @@ def _no_host_data_dir(monkeypatch: pytest.MonkeyPatch) -> None:
 def _install_tree(root: Path, version: str = "1.9.18") -> Path:
     """Build the directory shape a real plugin install has."""
     plugin_root = (
-        root / "plugins" / "cache" / "claude-night-market" / "minister" / version
+        root / "plugins" / "cache" / "night-market-flow" / "minister" / version
     )
     (plugin_root / "src" / "minister").mkdir(parents=True)
     return plugin_root
@@ -124,7 +124,7 @@ class TestDataFileLocation:
             tmp_path
             / "plugins"
             / "data"
-            / "minister-claude-night-market"
+            / "minister-night-market-flow"
             / "data"
             / "project-data.json"
         )
@@ -209,7 +209,7 @@ class TestLeylineBootstrap:
         ``plugins/<name>/src`` and an install has
         ``plugins/cache/<marketplace>/<name>/<version>/src``.
         """
-        marketplace = tmp_path / "plugins" / "cache" / "claude-night-market"
+        marketplace = tmp_path / "plugins" / "cache" / "night-market-flow"
         _plugin(marketplace / "leyline" / "1.9.18")
         plugin_root = _plugin(marketplace / "minister" / "1.9.18", src=False)
 
@@ -222,7 +222,7 @@ class TestLeylineBootstrap:
         THEN the highest is chosen, compared numerically so 1.9.9 does
         not outrank 1.9.17.
         """
-        marketplace = tmp_path / "plugins" / "cache" / "claude-night-market"
+        marketplace = tmp_path / "plugins" / "cache" / "night-market-flow"
         for version in ("1.9.9", "1.9.17"):
             _plugin(marketplace / "leyline" / version)
         plugin_root = _plugin(marketplace / "minister" / "1.9.17", src=False)
@@ -238,7 +238,7 @@ class TestLeylineBootstrap:
         THEN the rc wins, ordered the way leyline orders its own cache:
         a pre-release of 1.10.1 is newer than 1.10.0.
         """
-        marketplace = tmp_path / "plugins" / "cache" / "claude-night-market"
+        marketplace = tmp_path / "plugins" / "cache" / "night-market-flow"
         for version in ("1.10.0", "1.10.1-rc1"):
             _plugin(marketplace / "leyline" / version)
         plugin_root = _plugin(marketplace / "minister" / "1.10.0", src=False)
@@ -270,7 +270,7 @@ class TestLeylineBootstrap:
         ``.claude-plugin`` manifest is not an install, however high its
         version reads.
         """
-        marketplace = tmp_path / "plugins" / "cache" / "claude-night-market"
+        marketplace = tmp_path / "plugins" / "cache" / "night-market-flow"
         _plugin(marketplace / "leyline" / "1.9.17")
         (marketplace / "leyline" / "1.99.0" / "src").mkdir(parents=True)
         plugin_root = _plugin(marketplace / "minister" / "1.9.17", src=False)

@@ -6,7 +6,7 @@ usage: /make-dogfood [--mode analyze|generate|apply] [--plugin <name>] [--dry-ru
 
 # Makefile Dogfooding Command
 
-Use the makefile-dogfooder script to analyze, test, and enhance Makefiles across the claude-night-market project with thorough safety checks and auto-generation capabilities.
+Use the makefile-dogfooder script to analyze, test, and enhance Makefiles across the Night Market Flow project with thorough safety checks and auto-generation capabilities.
 
 ## When To Use
 

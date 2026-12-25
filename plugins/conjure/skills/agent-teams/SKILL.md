@@ -1,6 +1,6 @@
 ---
 name: agent-teams
-description: Coordinates Claude agent teams over a filesystem protocol. Use for parallel agents with task dependencies.
+description: Claude Code only. Coordinates its agent teams over a filesystem protocol. Use for parallel agents with task dependencies.
 alwaysApply: false
 category: delegation-framework
 tags:
@@ -43,6 +43,11 @@ references:
 Claude Code Agent Teams enables multiple Claude CLI processes to collaborate on shared work through a filesystem-based coordination protocol. Each teammate runs as an independent `claude` process in a tmux pane, communicating via JSON files guarded by `fcntl` locks, with no database, daemon, or network layer.
 
 This skill provides the patterns for orchestrating agent teams effectively.
+
+This is a Claude Code extra, not a host-neutral feature: it needs the
+`claude` CLI and Claude Code's experimental agent-teams flag. With any
+other host agent, use the subagents or single-session modes in
+`Skill(conjure:delegation-core)` instead.
 
 ## When To Use
 

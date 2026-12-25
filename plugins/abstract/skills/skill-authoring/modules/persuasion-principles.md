@@ -5,7 +5,7 @@
 How hard a skill pushes is a budget. This module is about spending
 it.
 
-The question a skill author faces is not "how do I make Claude comply"
+The question a skill author faces is not "how do I make the agent comply"
 but "what does this skill actually know that the model does not". Most
 of what a good skill carries is context: which of several defensible
 approaches this repository chose, where the bodies are buried, what

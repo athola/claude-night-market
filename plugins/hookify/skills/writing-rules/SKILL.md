@@ -40,7 +40,7 @@ usage_patterns:
 
 ## Overview
 
-Hookify rules are markdown files with YAML frontmatter that define patterns to watch for and messages to show when those patterns match. Rules are stored in `.claude/hookify.{rule-name}.local.md` files.
+Hookify rules are markdown files with YAML frontmatter that define patterns to watch for and messages to show when those patterns match. Rules are stored in `.claude/hookify.{rule-name}.local.md` or `.hookify/hookify.{rule-name}.local.md` files; a `.hookify/` rule wins over a `.claude/` rule of the same name. Claude Code checks them through its hook, and any other agent or git hook through `plugins/hookify/scripts/hookify_check.py`.
 
 ## Quick Start
 
@@ -217,11 +217,12 @@ Requires review.
 ## Management
 
 **Enable/Disable:**
-Edit `.local.md` file: `enabled: false`
+Edit `.local.md` file: `enabled: false`. If `.claude/` and `.hookify/` both
+hold the rule, edit the one in `.hookify/`: the other is ignored.
 
 **Delete:**
 ```bash
-rm .claude/hookify.my-rule.local.md
+rm -f .claude/hookify.my-rule.local.md .hookify/hookify.my-rule.local.md
 ```
 
 **List:**

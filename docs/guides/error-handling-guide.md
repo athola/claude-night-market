@@ -1,7 +1,7 @@
 # Error Handling Guide
 
 This guide details error handling patterns
-and troubleshooting strategies for Night Market plugins.
+and troubleshooting strategies for Night Market Flow plugins.
 
 ## Error Classification System
 

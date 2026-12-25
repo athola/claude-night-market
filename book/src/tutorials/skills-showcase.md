@@ -1,6 +1,6 @@
 # Your First Session
 
-You've just installed Claude Night Market.
+You've just installed Night Market Flow.
 This tutorial walks through your first real session:
 discovering what's available, running your first skill,
 and seeing how plugins work together.
@@ -10,7 +10,7 @@ and seeing how plugins work together.
 ## Scenario
 
 You've followed the [installation guide](../getting-started/installation.md)
-and have Night Market plugins installed.
+and have Night Market Flow plugins installed.
 You open Claude Code in a project and want to explore what you can do.
 
 ## Step 1: See What's Available
@@ -129,5 +129,5 @@ Just invoke the top-level command and the skill handles the rest.
 ---
 
 **Difficulty:** Beginner
-**Prerequisites:** Claude Code installed, Night Market plugins installed
+**Prerequisites:** Claude Code installed, Night Market Flow plugins installed
 **Duration:** 5 minutes

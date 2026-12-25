@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Herald notification system.
 
-Provides GitHub issue alerts and webhook support for Claude Code
-plugins. Sends notifications on crashes, rate limits, pipeline
+Provides GitHub issue alerts and webhook support for agent workflows
+and CI. Sends notifications on crashes, rate limits, pipeline
 failures, completions, and watchdog relaunches.
 """
 

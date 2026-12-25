@@ -36,7 +36,7 @@ drive execution.
 
 Different scopes expose different candidate actions.
 
-**self**: the top-level Claude instance answering a user:
+**self**: the top-level agent answering a user:
 
 - `respond`, `retrieve`, `tool_call`, `verify`, `delegate`,
   `stop`

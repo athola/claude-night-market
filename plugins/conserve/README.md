@@ -1,6 +1,7 @@
 # Conservation
 
-Resource optimization and performance monitoring for Claude Code.
+Context, token and resource management for any coding agent (Claude Code,
+Codex, Cursor and others). The hooks and context band are Claude Code extras.
 
 ## Quick Start
 
@@ -148,6 +149,11 @@ or web-based viewing.
 
 ## Hooks
 
+The hooks below and the context band (`hooks/context-band.tsx`, which shows
+context fill and prompt-cache reuse above the prompt) are Claude Code
+extras. They run only where Claude Code plugin hooks run. The skills work
+without them in any coding agent that loads skills.
+
 ### Setup Hook (Claude Code 2.1.10+)
 
 Init tasks validate dependencies,
@@ -170,9 +176,10 @@ is archived to `.claude/context-archive/ccr-<hash>.txt`, and a one-line
 note gives the model its retrieval handle. A Bash result that Claude Code
 already saved to a file is skipped. Fetch the original, or a slice, on
 demand with `scripts/context_retrieve.py <handle>`
-(`--grep`, `--head`, `--tail`, `--lines`). The archive survives `/clear`,
-so a continuation agent can read it by handle instead of re-running the
-command. See `skills/context-optimization/modules/reversible-compression.md`.
+(`--grep`, `--head`, `--tail`, `--lines`). The archive survives `/clear`
+and other context resets, so a continuation agent can read it by handle
+instead of re-running the command. See
+`skills/context-optimization/modules/reversible-compression.md`.
 
 ### PreCompact Hook
 
@@ -194,7 +201,7 @@ privilege escalation (sudo), or pipe-to-shell commands.
 
 Monitoring levels trigger actions based on context pressure: LOW (<40%),
 WARNING (40-50%), CRITICAL (50-80%), and EMERGENCY (80%+).
-At the EMERGENCY level, the hook directs Claude to invoke
+At the EMERGENCY level, the Claude Code hook directs the agent to invoke
 `Skill(conserve:clear-context)`,
 which saves state to `.claude/session-state.md`
 and spawns a continuation agent with fresh context.
@@ -202,7 +209,8 @@ The continuation agent resumes all remaining work rather than wrapping up.
 
 ### Context Measurement
 
-Two methods are available depending on the use case:
+In Claude Code, two methods are available depending on the use case. In
+other agents, use the agent's own context readout:
 
 | Method | Use Case | Accuracy | Speed |
 |--------|----------|----------|-------|
@@ -215,7 +223,8 @@ See `/conserve:optimize-context` for full documentation.
 
 ## Requirements
 
-Python 3.9+ and Claude Code.
+Python 3.9+ for the scripts and hooks. The hooks and context band need
+Claude Code; the skills work in any coding agent that loads skills.
 
 ## Stewardship
 

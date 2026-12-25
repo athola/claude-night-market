@@ -35,11 +35,11 @@ PLUGINS_DIR = Path(__file__).resolve().parent.parent / "plugins"
 DEFAULT_OUTPUT = Path(__file__).resolve().parent.parent / "bridge" / "a2a"
 
 PROVIDER = {
-    "organization": "Claude Night Market",
-    "url": "https://github.com/athola/claude-night-market",
+    "organization": "Night Market Flow",
+    "url": "https://github.com/athola/night-market-flow",
 }
 
-BASE_URL = "https://github.com/athola/claude-night-market"
+BASE_URL = "https://github.com/athola/night-market-flow"
 
 
 # ---------- frontmatter parsing ----------
@@ -110,7 +110,7 @@ def generate_agent_card(
     )
 
     card: dict[str, Any] = {
-        "name": f"Night Market: {name}",
+        "name": f"Night Market Flow: {name}",
         "description": description,
         "url": f"{BASE_URL}/tree/master/plugins/{plugin_name}/agents",
         "provider": PROVIDER,
@@ -180,7 +180,7 @@ def generate_all_cards(
     # Write combined roster
     roster = {
         "schemaVersion": "1.0",
-        "generator": "claude-night-market/a2a-cards",
+        "generator": "night-market-flow/a2a-cards",
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "total_agents": len(cards),
         "agents": cards,

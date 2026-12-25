@@ -1,5 +1,5 @@
 # Pre-commit hooks available for this repository
-# These can be used by other projects that depend on claude-night-market
+# These can be used by other projects that depend on night-market-flow
 
 - id: run-plugin-tests
   name: Run Tests for Changed Plugins

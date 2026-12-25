@@ -7,6 +7,110 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-23
+
+The project is now Night Market Flow, and its skills work with any coding
+agent. This is a major version because install ids changed. An install
+that includes leyline moves by itself a day after it says so. Any other
+keeps working under the old name until its user moves it. No plugin,
+skill or command was removed or renamed.
+
+### Changed
+
+- **Renamed to Night Market Flow (breaking for install ids).** The
+  repository is `athola/night-market-flow` and the marketplace is
+  `night-market-flow`, so an install id is now
+  `<plugin>@night-market-flow`. The name says what the project holds:
+  captured workflows for AI coding agents. Links, `openpackage.yml`
+  sources, the ClawHub and A2A metadata, the book and the README follow.
+  - An install under `claude-night-market` moves by itself. The first
+    session after the update says so, and a session at least a day later
+    moves the plugins in the background, with their saved data, options
+    and on/off state. `/leyline:migrate-marketplace` does it at once.
+    `NIGHT_MARKET_FLOW_NO_MIGRATE=1` keeps the old name, which still
+    works and updates. Auto-update has to be turned on again. ADR-0034
+    has the reasons.
+  - GitHub redirects the old repository address.
+  - The book is at `athola.github.io/night-market-flow`. The old address
+    does not redirect.
+  - The README, the book's introduction and the installation guide say so
+    at the top. The guide lists every old and new address. Prose, agent
+    cards and ClawHub pages use the full name.
+  - Kept under the old name: leyline's star marker directory,
+    `CLAUDE_NIGHT_MARKET_NO_STAR_PROMPT`, and a reader's saved
+    achievements in the book. The ClawHub package names did not change.
+- **Skills and tools work with other agents and models.** Claude Code
+  stays the default install path, and Claude Code-only hooks are
+  labelled as extras. phantom takes `--provider openai-compatible`, with
+  http and https endpoints alone and no redirects. It reads
+  `PHANTOM_API_KEY`, and `OPENAI_API_KEY` only for api.openai.com;
+  hookify rules run from `scripts/hookify_check.py`; herald's and
+  egregore's judges take `DOUBLE_SHOT_LATTE_JUDGE_CMD` and
+  `EGREGORE_JUDGE_CMD`; egregore's watchdog relaunches the command in
+  `agent.relaunch_command` or `EGREGORE_AGENT_CMD`; conjure's war room
+  fallback takes `WAR_ROOM_FALLBACK_CMD`. A command that is set and cannot
+  be used is reported, and Claude never answers in its place. abstract,
+  leyline and egregore name model tiers rather than Claude models.
+- **Dependency refresh.** All 21 `uv.lock` files take pygments 2.21.1.
+  gauntlet, pensive and phantom take anthropic 2.25, nine plugins take
+  types-pyyaml 6.0.12.20261223, and the root takes hypothesis 6.177.3. No
+  declared range changed. gauntlet and phantom tell mypy to skip one
+  anthropic file that does not parse for Python 3.9.
+
+### Added
+
+- **hookify blocks `rm -rf` on root and the home directory**
+  (`block-root-home-delete`), on by default. It also runs through
+  `scripts/hookify_check.py`, so other agents get it. `rm -rf build`
+  passes.
+
+### Fixed
+
+- **Prompt hooks no longer time out while a session starts.** hookify,
+  egregore, memory-palace and sanctum get 15 s on UserPromptSubmit instead
+  of 5 s, because a hook that normally takes 0.8 s was killed at 5.4 s on a
+  session's first prompt. imbue's scope guard keeps its 30 s and launches
+  at most 12 programs to measure a branch instead of 33, and 2 to reuse
+  its cache.
+- **`/leyline:reinstall-all-plugins` keeps saved data.** It ran a plain
+  `claude plugin uninstall`, which deletes the plugin's data directory and
+  options. It now keeps the data and sets the options again, and it reports
+  a plugin that could not be removed. `/leyline:update-all-plugins` no
+  longer ignores an unknown flag and updates anyway.
+- **leyline's `star_repo` says when it has starred.** Claude Code does not
+  show a message from an async hook, so the hook is now synchronous.
+- **phantom's `zoom` returns the region.** A capture of the whole screen
+  replaced it, so the model never saw the detail it asked for.
+- **Install commands that failed.** The release notes, the OpenClaw bridge
+  README and `framework_detect.py` said `claude plugin install
+  athola/...`, and conjure's README installed `athola`. hookify,
+  memory-palace and spec-kit used `claude install` or `claude plugins add`.
+  Each now adds the marketplace and names a plugin, and a test rejects all
+  of these forms.
+- **abstract resolves a configured `target_repo` through GitHub** before it
+  searches for an existing Discussion. A search under a renamed
+  repository's old name finds nothing, so the learning was posted again.
+  When GitHub cannot answer, nothing is posted and the next session tries
+  again.
+- **imbue's scope guard measures again when the clock was set back.** It
+  replayed its last result, as WSL's clock corrections made it do.
+- **The hook performance guide covers all 71 hooks.** It listed 7, with
+  timeouts that had since changed. `scripts/benchmark_hooks.py` measures
+  them, and a test keeps the table current.
+- **The README is an index of about 160 lines, down from 258.** One table lists
+  every plugin with a command to start with. The network settings and the
+  notes for other agents moved to the book, in "Safety, Network and Data"
+  and "Using Other Agents".
+- **The README's demo is a new recording** under the new name, half as long
+  and a quarter of the size.
+- **CI checks that skipped changes they should have read.** The root
+  suite now runs on every pull request. A plugin's lock file runs the
+  type check, and the root lock file runs lint. The Python 3.9 job also
+  covers plugin scripts, the marketplace migration and
+  `hookify_check.py`. The commit hook runs a plugin's tests for any of its
+  files, not only `.py` and `.md`. The release page starts with the
+  changelog section of its version.
+
 ## [1.11.0] - 2026-12-21
 
 Process scaffolding that a frontier model does not need is cut or made

@@ -1,6 +1,6 @@
 # Plugin Compatibility Matrix
 
-This document tracks version compatibility between Abstract and plugins in the claude-night-market ecosystem.
+This document tracks version compatibility between Abstract and plugins in the Night Market Flow ecosystem.
 
 ## Version Strategy
 

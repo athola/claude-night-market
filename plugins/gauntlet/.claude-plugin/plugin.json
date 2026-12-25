@@ -1,6 +1,6 @@
 {
   "name": "gauntlet",
-  "version": "1.11.0",
+  "version": "2.0.0",
   "description": "Codebase learning through knowledge extraction, code knowledge graph, challenges, and spaced repetition. Prevents knowledge atrophy for experienced developers and accelerates onboarding for new ones.",
   "skills": [
     "./skills/challenge",
@@ -41,6 +41,6 @@
     "url": "https://github.com/athola"
   },
   "license": "MIT",
-  "homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/gauntlet",
-  "repository": "https://github.com/athola/claude-night-market"
+  "homepage": "https://github.com/athola/night-market-flow/tree/master/plugins/gauntlet",
+  "repository": "https://github.com/athola/night-market-flow"
 }

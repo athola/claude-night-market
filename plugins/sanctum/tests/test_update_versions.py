@@ -569,3 +569,13 @@ def test_find_version_files_never_enters_an_excluded_directory(monkeypatch):
         ]
         assert visited, "find_version_files must walk with os.walk"
         assert not any(".venv" in Path(d).parts for d in visited)
+
+
+def test_the_openclaw_manifest_is_a_version_file(tmp_path: Path) -> None:
+    """It is outside .claude-plugin, and stayed at 1.7.1 for many releases."""
+    manifest = tmp_path / "bridge" / "openclaw" / "openclaw.plugin.json"
+    manifest.parent.mkdir(parents=True)
+    manifest.write_text('{"name": "x", "version": "1.7.1"}')
+    assert manifest in update_versions.find_version_files(tmp_path)
+    assert update_versions.update_version_file(manifest, "2.0.0", dry_run=False)
+    assert '"version": "2.0.0"' in manifest.read_text()

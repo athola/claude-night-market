@@ -35,7 +35,7 @@ Bulk update version strings across all version files in the repository.
 ### Example Output
 
 ```
-Searching for version files in: /home/user/claude-night-market
+Searching for version files in: /home/user/night-market-flow
 
 Found 16 version file(s):
   - plugins/abstract/pyproject.toml

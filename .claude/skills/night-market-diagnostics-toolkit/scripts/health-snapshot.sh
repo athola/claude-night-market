@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# health-snapshot.sh: read-only repo health summary for claude-night-market.
+# health-snapshot.sh: read-only repo health summary for night-market-flow.
 #
 # Runs the cheap, non-mutating diagnostic checks and prints a PASS/FAIL
 # table. Failing checks dump their output to stderr so the table stays

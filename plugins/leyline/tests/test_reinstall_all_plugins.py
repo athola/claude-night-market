@@ -193,11 +193,11 @@ class TestCategorizePlugins:
         When categorize_plugins is called
         Then the marketplace should be extracted correctly.
         """
-        plugins = {"test@claude-night-market": [{"version": "1.0.0"}]}
+        plugins = {"test@night-market-flow": [{"version": "1.0.0"}]}
 
         reinstallable, _ = reinstall_all_plugins.categorize_plugins(plugins)
 
-        assert reinstallable[0]["marketplace"] == "claude-night-market"
+        assert reinstallable[0]["marketplace"] == "night-market-flow"
 
     @pytest.mark.bdd
     def test_categorize_handles_no_marketplace(self) -> None:
@@ -340,7 +340,7 @@ class TestGenerateScript:
         script_content = mock_write.call_args[0][0]
         assert "#!/bin/bash" in script_content
         assert "test@market" in script_content
-        assert "claude plugin uninstall" in script_content
+        assert "claude plugin uninstall --keep-data" in script_content
         assert "claude plugin install" in script_content
 
     @patch("pathlib.Path.write_text")
@@ -360,6 +360,35 @@ class TestGenerateScript:
 @pytest.mark.unit
 class TestExecuteReinstall:
     """Test the actual reinstall execution."""
+
+    @patch("subprocess.run")
+    def test_saved_options_are_set_again(
+        self,
+        mock_run: MagicMock,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """Scenario: the uninstall deletes the options, as Claude Code's does."""
+        settings = tmp_path / "settings.json"
+        options = {"test@market": {"options": {"on": True, "name": "a b"}}}
+        settings.write_text(json.dumps({"pluginConfigs": options}))
+        monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
+
+        def run(command: list[str], **kwargs: object) -> MagicMock:
+            if "uninstall" in command:
+                settings.write_text("{}")
+            return MagicMock(returncode=0, stderr="")
+
+        mock_run.side_effect = run
+        plugins = [{"full_name": "test@market", "name": "test", "marketplace": "m"}]
+        reinstall_all_plugins.execute_reinstall(plugins, [])
+        assert mock_run.call_args_list[1].args[0][3:] == [
+            "--config",
+            "on=true",
+            "--config",
+            "name=a b",
+            "test@market",
+        ]
 
     @patch("subprocess.run")
     def test_execute_successful_reinstall(
@@ -386,6 +415,10 @@ class TestExecuteReinstall:
 
         # Should have called uninstall and install for each plugin
         assert mock_run.call_count == EXPECTED_SUBPROCESS_CALLS
+        # A plain uninstall deletes the plugin's saved data.
+        assert mock_run.call_args_list[0].args[0][2:4] == ["uninstall", "--keep-data"]
+        install = mock_run.call_args_list[1].args[0]
+        assert install == ["claude", "plugin", "install", "test@market"]
 
         captured = capsys.readouterr()
         assert "[OK]" in captured.out
@@ -401,21 +434,26 @@ class TestExecuteReinstall:
 
         Given an uninstall command fails
         When execute_reinstall is called
-        Then it should continue with install phase.
+        Then it should continue with the install phase, show the reason, and
+        not claim that everything was reinstalled.
         """
         # First call (uninstall) fails, second (install) succeeds
         mock_run.side_effect = [
-            MagicMock(returncode=1, stderr=""),
+            MagicMock(returncode=1, stderr="unknown option '--keep-data'"),
             MagicMock(returncode=0, stderr=""),
         ]
 
         reinstallable = [{"full_name": "test@market", "name": "test"}]
         excluded: PluginList = []
 
-        reinstall_all_plugins.execute_reinstall(reinstallable, excluded)
+        with pytest.raises(SystemExit) as excinfo:
+            reinstall_all_plugins.execute_reinstall(reinstallable, excluded)
 
+        assert excinfo.value.code == 1
         captured = capsys.readouterr()
         assert "[WARN]" in captured.out  # Uninstall warning
+        assert "unknown option '--keep-data'" in captured.out
+        assert "successfully" not in captured.out
         assert "[OK]" in captured.out  # Install success
 
     @patch("subprocess.run")
@@ -613,3 +651,54 @@ def test_generate_script_quotes_plugin_names(
     assert f'"{evil}"' not in script
     assert f"'{evil}'" in script
     assert '"(Excluded: y"$(id))"' not in script
+
+
+@pytest.mark.unit
+def test_the_generated_script_installs_with_the_saved_options(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """GIVEN a claude that records its arguments
+    WHEN the generated script runs
+    THEN each plugin is installed by its own name with its options
+    """
+    options = {"a@m": {"options": {"name": "a b"}}}
+    (tmp_path / "settings.json").write_text(json.dumps({"pluginConfigs": options}))
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
+    script = tmp_path / "reinstall.sh"
+    monkeypatch.setattr(reinstall_all_plugins, "_create_script_path", lambda: script)
+    plugins = [
+        {"full_name": f"{n}@m", "name": n, "marketplace": "m"} for n in ("a", "b")
+    ]
+    reinstall_all_plugins.generate_script(plugins, [])
+    claude = tmp_path / "claude"
+    claude.write_text('#!/bin/sh\nfor word; do printf "%s|" "$word"; done >> "$LOG"\n')
+    claude.chmod(0o755)
+    log = tmp_path / "log"
+    subprocess.run(
+        ["/bin/bash", str(script)],
+        env={"PATH": f"{tmp_path}:/usr/bin:/bin", "LOG": str(log)},
+        check=True,
+        capture_output=True,
+    )
+    calls = log.read_text()
+    assert "plugin|install|--config|name=a b|a@m|" in calls
+    assert "plugin|install|b@m|" in calls
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("flag", ["--help", "--dry-run"])
+def test_a_flag_does_not_start_an_update(tmp_path: Path, flag: str) -> None:
+    """update_all_plugins.py takes no options, and must not ignore one."""
+    script = Path(reinstall_all_plugins.__file__).with_name("update_all_plugins.py")
+    claude = tmp_path / "claude"
+    claude.write_text('#!/bin/sh\ntouch "$HOME/called"\n')
+    claude.chmod(0o755)
+    done = subprocess.run(
+        [sys.executable, str(script), flag],
+        env={"PATH": f"{tmp_path}:/usr/bin:/bin", "HOME": str(tmp_path)},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert "usage:" in done.stdout + done.stderr
+    assert not (tmp_path / "called").exists()

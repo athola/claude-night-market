@@ -1,7 +1,7 @@
 {
   "name": "conserve",
-  "version": "1.11.0",
-  "description": "Resource optimization and performance monitoring toolkit for efficient Claude Code workflows",
+  "version": "2.0.0",
+  "description": "Context, token and resource optimization for any coding agent; hooks and context band are Claude Code extras",
   "skills": [
     "./skills/action-first-output",
     "./skills/agent-expenditure",
@@ -56,8 +56,8 @@
     "url": "https://github.com/athola"
   },
   "license": "MIT",
-  "homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/conserve",
-  "repository": "https://github.com/athola/claude-night-market",
+  "homepage": "https://github.com/athola/night-market-flow/tree/master/plugins/conserve",
+  "repository": "https://github.com/athola/night-market-flow",
   "dependencies": [
     "leyline"
   ]
